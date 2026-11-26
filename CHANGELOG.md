@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **`MockApiServer.ProxiedExchanges()`** (`Bruinet.Api.Mocking`): the calls a recording proxy passed on, as
+  `ContractExchange` evidence with the real service's URL, so a live contract run of an app in its own process needs
+  no call log in the app (AD-035).
 - **`DtoRoundTrip`** (`Bruinet.Api.Contracts`): a create or update read back compared on the app's DTO classes, not
   JSON; every sent property needs a rule, and `ValueRules` compares instants, numbers and lists.
 - **The Recorder** (`tools/Bruinet.Recorder`, `bruinet scrape record`, MCP `scrape_record_open`, `_start`, `_stop`,

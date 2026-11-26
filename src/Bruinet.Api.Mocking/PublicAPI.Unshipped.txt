@@ -100,3 +100,4 @@ static Bruinet.Api.Mocking.SampleFiles.Resolve(string! samplesDirectory, string!
 static readonly Bruinet.Api.Mocking.MockApiServer.DefaultJsonOptions -> System.Text.Json.JsonSerializerOptions!
 static readonly Bruinet.Api.Mocking.MockApiServer.DefaultRequestTimeout -> System.TimeSpan
 static readonly Bruinet.Api.Mocking.MockApiServer.RequestPollInterval -> System.TimeSpan
+Bruinet.Api.Mocking.MockApiServer.ProxiedExchanges() -> System.Collections.Generic.IReadOnlyList<Bruinet.Api.Contracts.ContractExchange!>!

@@ -25,6 +25,29 @@ public sealed class MockApiServerReplayTests : IDisposable
     }
 
     [Fact]
+    public async Task Proxied_exchanges_carry_the_services_host_and_leave_out_stubbed_calls()
+    {
+        _service.Post("/todos").ReturnsText("""{"id":2}""", 201, "application/json");
+        using var proxy = MockApiServer.Start();
+        using var app = new HttpClient { BaseAddress = new Uri(proxy.BaseUrl) };
+        proxy.Record(_service.BaseUrl);
+        proxy.Get("/health").ReturnsText("ok");
+
+        Assert.Equal("ok", await app.GetStringAsync("/health"));
+        using var created = await app.PostAsync("/todos?x=1", new StringContent("""{"title":"Milk"}""", Encoding.UTF8, "application/json"));
+
+        var exchange = Assert.Single(proxy.ProxiedExchanges());
+        Assert.Equal(_service.BaseUrl.TrimEnd('/') + "/todos?x=1", exchange.Path);
+        Assert.Equal("POST", exchange.Method);
+        Assert.Equal(201, exchange.StatusCode);
+        Assert.Equal("""{"title":"Milk"}""", exchange.RequestBody);
+        Assert.StartsWith("application/json", exchange.RequestContentType, StringComparison.Ordinal);
+        Assert.Equal("""{"id":2}""", exchange.ResponseBody);
+        Assert.StartsWith("application/json", exchange.ContentType, StringComparison.Ordinal);
+        Assert.Equal(TimeSpan.Zero, exchange.TimestampUtc.Offset);
+    }
+
+    [Fact]
     public async Task Calls_recorded_through_the_proxy_are_answered_in_replay_with_the_service_gone()
     {
         _service.Get("/todos").ReturnsText("""[{"id":1}]""", contentType: "application/json");
