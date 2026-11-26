@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **`DtoRoundTrip`** (`Bruinet.Api.Contracts`): a create or update read back compared on the app's DTO classes, not
+  JSON; every sent property needs a rule, and `ValueRules` compares instants, numbers and lists.
 - **The Recorder** (`tools/Bruinet.Recorder`, `bruinet scrape record`, MCP `scrape_record_open`, `_start`, `_stop`,
   `_status`, `_wait`): a window with the app in a webview, for a site the walk may not press on. A person clicks; a
   session gets the page captures and, new in `recording.json`, an event of kind `press` per press (`name`, `role`,

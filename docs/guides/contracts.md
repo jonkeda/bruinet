@@ -42,6 +42,12 @@ status, the response and request bodies, whether the body was truncated, and the
 
 For a create or update, `RoundTripCheck` compares what the app sent with what the service returned when read back.
 
+`DtoRoundTrip` does the same on the app's own DTO classes, read with the app's own serializer options, so a date or
+number the app's converters read wrongly fails too. Each property the request type sends is `Same` in the read type,
+`Map` (another type or form, with the reason) or `NotReadBack`; a sent property no rule covers fails the check.
+`Compare(name, entered, read)` checks one read, and `CompareSent` warns where the request already differed from what
+was entered. Instants compare as instants, and a read `DateTime` without a zone fails.
+
 ## A hermetic run
 
 Collect the writes the mock backend received as `RecordedWrite`s and pass them to
