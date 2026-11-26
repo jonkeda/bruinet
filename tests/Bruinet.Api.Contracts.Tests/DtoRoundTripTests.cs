@@ -116,6 +116,18 @@ public sealed class DtoRoundTripTests
         Assert.Equal("Name", warning.Path);
     }
 
+    [Fact]
+    public void CompareSent_SkipsWhatWasNotEntered()
+    {
+        var round = Complete();
+        var sent = round.ReadSent("""{"name":"A","rate":7,"type_id":3,"password":"x"}""");
+
+        var result = round.CompareSent("sent", new Sent { Name = "A", TypeId = 0 }, sent);
+
+        Assert.Empty(result.Issues);
+        Assert.Equal(1, result.ItemCount);
+    }
+
     public sealed class Sent
     {
         public string? Name { get; set; }

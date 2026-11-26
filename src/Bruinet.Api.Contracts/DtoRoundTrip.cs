@@ -139,7 +139,8 @@ public sealed class DtoRoundTrip<TSent, TRead>
 
     /// <summary>
     /// Compares what the scenario entered with the request the app sent. A difference is a warning: it places the
-    /// fault on the write side (the form or the request mapper), and the reads fail on it as well.
+    /// fault on the write side (the form or the request mapper), and the reads fail on it as well. A property the
+    /// scenario left null or at its default (0, false) in <paramref name="input"/> was not entered and is not compared.
     /// </summary>
     /// <param name="name">The check's name in the report.</param>
     /// <param name="input">What the scenario entered.</param>
@@ -156,8 +157,13 @@ public sealed class DtoRoundTrip<TSent, TRead>
 
         foreach (var rule in _rules.DistinctBy(rule => rule.SentPath))
         {
+            if (rule.Sent(input) is not { } entered || IsDefault(entered))
+            {
+                continue;
+            }
+
             result.ItemCount++;
-            if (ValueRules.Difference(rule.Sent(input), rule.Sent(sent)) is { } difference)
+            if (ValueRules.Difference(entered, rule.Sent(sent)) is { } difference)
             {
                 result.Add(ContractSeverity.Warning, rule.SentPath, $"Entered and sent differ: {difference.Replace("sent ", "entered ", StringComparison.Ordinal).Replace("read back ", "sent ", StringComparison.Ordinal)}.");
             }
@@ -191,6 +197,9 @@ public sealed class DtoRoundTrip<TSent, TRead>
     }
 
     private static string Capital(string text) => text.Length == 0 ? text : char.ToUpperInvariant(text[0]) + text[1..];
+
+    private static bool IsDefault(object value)
+        => value.GetType().IsValueType && value.Equals(Activator.CreateInstance(value.GetType()));
 
     private sealed record Rule(
         string SentPath,
