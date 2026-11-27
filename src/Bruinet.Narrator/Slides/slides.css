@@ -25,7 +25,7 @@ body.slide {
 h1 { font-size: 80px; font-weight: 600; line-height: 1.1; }
 header { margin-bottom: 56px; border-left: 12px solid var(--slide-accent); padding-left: 40px; }
 .subtitle { color: var(--slide-muted); font-size: 44px; margin-top: 16px; }
-main { flex: 1; display: flex; flex-direction: column; justify-content: center; min-height: 0; }
+main { flex: 1; display: flex; flex-direction: column; justify-content: safe center; min-height: 0; overflow: hidden; }
 .caption { color: var(--slide-muted); font-size: 36px; margin-top: 40px; }
 :empty:not(img) { display: none; }
 
@@ -44,6 +44,9 @@ table { border-collapse: collapse; width: 100%; font-size: 38px; }
 th, td { text-align: left; padding: 18px 28px; border-bottom: 2px solid var(--slide-panel); }
 th { color: var(--slide-muted); font-weight: 600; border-bottom: 4px solid var(--slide-accent); }
 tr:nth-child(even) td { background: var(--slide-panel); }
+/* Past six rows the table gets smaller, so ten rows fit below a title, a subtitle and a caption. */
+table:has(tbody tr:nth-child(7)) { font-size: 28px; }
+table:has(tbody tr:nth-child(7)) :is(th, td) { padding: 6px 28px; }
 
 .numbers { display: flex; gap: 48px; justify-content: space-between; }
 .number { flex: 1; background: var(--slide-panel); border-radius: 24px; padding: 56px 40px; text-align: center; }
