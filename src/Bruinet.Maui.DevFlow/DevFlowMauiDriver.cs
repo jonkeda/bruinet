@@ -637,6 +637,15 @@ public sealed class DevFlowMauiDriver : IMauiDriver
             return;
         }
 
+        // On Android the device's Back key, as a user's: the agent's back pops the page stack and
+        // passes a popup (a Mopups sheet) shown above it.
+        if (_app is AndroidLaunch android)
+        {
+            android.Back();
+            Changed();
+            return;
+        }
+
         Act(_agent.Back(), "go back");
     }
 

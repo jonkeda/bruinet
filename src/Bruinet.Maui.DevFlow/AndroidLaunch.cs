@@ -135,6 +135,9 @@ internal sealed class AndroidLaunch : ILaunchedApp
             Run(_adb, [.. _device, "shell", "input", "text", text.Replace("%", "\\%", StringComparison.Ordinal).Replace(" ", "%s", StringComparison.Ordinal)]);
     }
 
+    /// <summary>The device's Back key: the app's popups, sheets and pages take it as a user's back.</summary>
+    public void Back() => Run(_adb, [.. _device, "shell", "input", "keyevent", "KEYCODE_BACK"]);
+
     /// <summary>Deletes <paramref name="count"/> characters before the cursor, as the Delete key does.</summary>
     public void Delete(int count)
     {

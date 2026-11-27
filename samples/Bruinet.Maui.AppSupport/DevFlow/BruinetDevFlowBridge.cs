@@ -455,6 +455,10 @@ public static class BruinetDevFlowBridge
                         : id.StartsWith(request.Id, StringComparison.Ordinal);
                 })
                 .ToList();
+            // The agent's tree holds only shown views; a list's spare cells and a page left in the
+            // tree also carry the AutomationId, and the agent's bare id means the shown one.
+            if (targets.Count > 1 && targets.Where(IsShown).ToList() is { Count: > 0 } shown)
+                targets = shown;
             var name = request.AutomationId is { Length: > 0 } automationId ? $"'{automationId}'" : $"element {request.Id}";
             if (targets.Count != 1 || BehaviorCommand(targets[0]) is not { } command)
                 return Answer(declared: false, delivered: false, HResults.UIA_E_NOTSUPPORTED, string.Empty, 0,
@@ -467,7 +471,21 @@ public static class BruinetDevFlowBridge
         });
     }
 
+    // A view's own behavior, or else the one behavior among its descendants: a wrapper such as MauiCore's
+    // ExactButton (a ContentView) takes its tap through a ClickableContainer inside it. A view with
+    // several such descendants is a container whose parts are tapped one by one.
     private static (System.Windows.Input.ICommand Command, object? Parameter)? BehaviorCommand(Microsoft.Maui.Controls.VisualElement element)
+    {
+        if (OwnBehaviorCommand(element) is { } own)
+            return own;
+        if (element is Microsoft.Maui.Controls.View { GestureRecognizers.Count: > 0 })
+            return null;
+
+        var found = Descendants(element).Select(OwnBehaviorCommand).OfType<(System.Windows.Input.ICommand, object?)>().Take(2).ToList();
+        return found.Count == 1 ? found[0] : null;
+    }
+
+    private static (System.Windows.Input.ICommand Command, object? Parameter)? OwnBehaviorCommand(Microsoft.Maui.Controls.VisualElement element)
     {
         foreach (var behavior in element.Behaviors.Where(IsPlatformBehavior))
         {
@@ -477,6 +495,30 @@ public static class BruinetDevFlowBridge
         }
 
         return null;
+    }
+
+    private static bool IsShown(Microsoft.Maui.Controls.VisualElement element)
+    {
+        if (element.Handler is null || element.Width <= 0 || element.Height <= 0)
+            return false;
+        for (Microsoft.Maui.Controls.Element? at = element; at is not null; at = at.Parent)
+        {
+            if (at is Microsoft.Maui.Controls.VisualElement { IsVisible: false })
+                return false;
+        }
+
+        return true;
+    }
+
+    private static IEnumerable<Microsoft.Maui.Controls.VisualElement> Descendants(Microsoft.Maui.IVisualTreeElement root)
+    {
+        foreach (var child in root.GetVisualChildren())
+        {
+            if (child is Microsoft.Maui.Controls.VisualElement element)
+                yield return element;
+            foreach (var below in Descendants(child))
+                yield return below;
+        }
     }
 
     private static bool IsPlatformBehavior(Microsoft.Maui.Controls.Behavior behavior)

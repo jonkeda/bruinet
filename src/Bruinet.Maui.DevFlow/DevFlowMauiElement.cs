@@ -141,8 +141,12 @@ internal sealed class DevFlowMauiElement : IMauiElement
     {
         StepperPart.Minus => "-",
         StepperPart.Plus => "+",
-        _ => Info.Text ?? ShownTime(),
+        _ => Info.Text ?? ShownTime() ?? SpannedText(),
     };
+
+    // A Label built from spans has no Text for the agent; its FormattedString reads as its spans' text.
+    private string? SpannedText()
+        => Info.Type == "Label" && Property("FormattedText") is { Length: > 0 } text ? text : null;
 
     // A TimePicker shows its time, which the agent does not give as text: read from its Time, as 24-hour hours and minutes.
     private string? ShownTime()
