@@ -148,6 +148,9 @@ public sealed class BddRunnerHost
             case BddRunnerReadPage:
                 return Opened().ReadPage();
 
+            case BddRunnerScript script:
+                return await ScriptAsync(Opened(), script, number).ConfigureAwait(false);
+
             case BddRunnerBreak debug:
                 return await BreakAsync(Opened(), debug).ConfigureAwait(false);
 
@@ -201,6 +204,40 @@ public sealed class BddRunnerHost
             var step = Step(open, result, ran);
             open.RecordIfFinished();
             return step;
+        }
+        finally
+        {
+            lock (_stepLock)
+            {
+                _step = null;
+            }
+
+            cancel.Dispose();
+        }
+    }
+
+    // A script between two steps, canceled as a step is: by a cancel read after it, or its own timeout.
+    private async Task<BddRunnerScriptResult> ScriptAsync(OpenScenario open, BddRunnerScript script, long number)
+    {
+        var (runner, reason) = Scripts.UatScripts.Load();
+        if (runner is null)
+        {
+            return Scripts.UatScripts.NotRun(reason!);
+        }
+
+        var cancel = new CancellationTokenSource();
+        lock (_stepLock)
+        {
+            _step = cancel;
+            if (_canceledThrough >= number)
+            {
+                cancel.Cancel();
+            }
+        }
+
+        try
+        {
+            return await runner.RunAsync(script, open.ScriptScope(), cancel.Token).ConfigureAwait(false);
         }
         finally
         {
@@ -538,6 +575,9 @@ public sealed class BddRunnerHost
 
         // The current page's controls, read between steps. With none current (a phrase of the fixture's drove the page, or
         // a state started the app), the page the steps so far drove last, as the trace names it; else the page that shows.
+        // What a script reaches of this scenario: its pages in its context.
+        public Scripts.IUatScriptScope ScriptScope() => new Scripts.UatScriptScope(_runtime.Reflection, Runner.Context, Fixture);
+
         public BddRunnerPageState ReadPage()
             => _runtime.Reflection.ReadCurrentPage(Runner.Context, findShowing: true, drivenLast: Session.Results.SelectMany(step => step.Calls).LastOrDefault()?.Page);
 

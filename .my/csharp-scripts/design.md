@@ -1,6 +1,6 @@
 # C# scripts: design
 
-Status: step 1 built (the compiler, `src/Bruinet.Uat.Scripts`); steps 2 to 7 not. Run through the CLI (`bruinet script`) and the MCP server (`run_script`,
+Status: steps 1 and 2 built (the compiler, and `bruinet script run | check` on the suite's runner); steps 3 to 7 not. Run through the CLI (`bruinet script`) and the MCP server (`run_script`,
 `check_script`).
 
 ## The need
@@ -15,10 +15,10 @@ the suite's runner in seconds, with its result handed back as text or JSON:
 
 ```csharp
 // scripts/leftover-hours.csx
-var hours = await Pages.Open<HoursPage>();
+var hours = Pages.Open<HoursPage>();
 var mine = hours.Rows.Where(row => row.Description.Text.StartsWith("BRN-")).ToList();
 foreach (var row in mine)
-    await row.Delete();
+    row.Delete();
 mine.Count   // the result: the last expression
 ```
 
@@ -90,7 +90,8 @@ The members map onto pieces the runner already has; the names are proposals.
 
 | Member | What it is | From |
 | --- | --- | --- |
-| `Pages.Open<T>()`, `Pages.Current`, `Pages.Get<T>()` | Navigate to a page object, the page the app shows now, a page object over what is shown | `UatPageTracker`, the head's navigation |
+| `Pages.Open<T>()`, `Pages.Current`, `Pages.Get<T>()` | Open a page as "I am on the ... page" does (and make it current), the current page, a page object over what is shown. Not async: page objects wait themselves | `IUatScriptScope` over `UatReflectionRuntime` (built) |
+| `Fixture`, `Services` | The suite's fixture and the scenario's DI scope, for what page objects do not cover | built |
 | `App` | The head's session (the browser page, the MAUI driver, the window) for what page objects do not cover | The fixture's session (`UatSessions`) |
 | `Data` | The suite's test sets and definitions (`Data["Contacts"]`) | `Bruinet.TestData` |
 | `Accounts` | The suite's accounts, `Accounts.SignIn("Creator")` | B14 |
@@ -103,8 +104,9 @@ The members map onto pieces the runner already has; the names are proposals.
 
 ## Three ways a script runs
 
-1. **Fresh** (default): the runner makes (or takes the kept) fixture as for a scenario, runs the
-   script, and keeps the fixture warm for the next one. `--state "..."` sets a declared state first.
+1. **Fresh** (default): a Step-through of a scenario of the call's own that only pauses (as `set_state` writes one),
+   so the app is made exactly as for a scenario; the script runs at the pause, then the run stops and the warm
+   runner keeps the fixture for the next one. Fresh and attached are one path in the runner. `--state "..."` sets a declared state first.
 2. **In a paused Step-through**: with a `step_start` or `set_state` session open, the script runs
    in that app, between two steps. Afterwards `step_move` goes on from where the app now is. This
    is the immediate window the IDE does not have for a scenario.
@@ -131,6 +133,22 @@ tools/Bruinet.Cli/Lsp/BddMcpServer*.cs       run_script, check_script
 The compiler sits in the runner, not the CLI: references must be the suite's assemblies as the
 runner loaded them, and the CLI does not load the suite. `check` without a running app still asks
 the runner (it starts without opening a fixture).
+
+## What step 2 settled
+
+- **Two load contexts in the runner.** `Bruinet.Uat.Scripts` and its Roslyn load into a context of their own from the
+  folder `BRUINET_SCRIPTS` names (the tool's): the Todo web suite carries an older Roslyn through Blazor's tooling,
+  which the runner's context has already. Bruinet and the suite's types still come from the runner's context, so
+  `IUatScriptRunner` and the page types are shared. Each script's assembly loads into a collectible context that
+  resolves its globals to the compiler's copy; 100 runs in a row leave none behind (test).
+- **Results never read a page object's getters.** Only values, collections, records, anonymous objects and tuples are
+  walked into JSON; any other object is its `ToString()`; a page object of the suite is its controls, as `step_state`
+  reads them.
+- **`check` needs no runner.** It compiles in the CLI against the suite's build output first, then the framework.
+- **A timed-out script is let go.** Its token is cancelled and the run answers `timedOut`; a script that ignores the
+  token may still run in the runner until it ends.
+- Measured on the Todo web suite (bUnit head): a script that opens the list and returns it, 4.2 s with the app's start,
+  2 s on the warm runner.
 
 ## The CLI
 
@@ -182,10 +200,10 @@ Each step ships with its tests (`Bruinet.Uat.Tests`, `Bruinet.Cli.Tests`) and th
 1. **Compile.** *(Built: `src/Bruinet.Uat.Scripts`, 7 tests in `tests/Bruinet.Uat.Scripts.Tests`.)* `ScriptCompiler` against a loaded suite: references, globals, `#load`, diagnostics
    with the file's line and column. Tests: a good script, a type error, a `#load`, a missing member
    of a page object.
-2. **Run fresh.** `BddRunnerScript` in the runner, `ScriptRunner` with the collectible context,
+2. **Run fresh.** *(Built: `BddRunnerScript` / `BddRunnerScriptResult`, `IUatScriptScope`, `UatScripts`, `ScriptRunner`, `bruinet script run | check`; 16 unit tests, 6 runner tests in `McpScriptTests`.)* `BddRunnerScript` in the runner, `ScriptRunner` with the collectible context,
    result JSON and control states, the run's folder; `bruinet script run | check`. Test on the Html
    Todo head: open a page, return its list's count. Check the runner's memory after 100 runs.
-3. **MCP.** `check_script`, `run_script`, the instructions line, the tools-list test.
+3. **MCP.** `check_script` and `run_script` already answer `tools/call` (the CLI calls them); left: their `tools/list` entries and schemas, the instructions line, the tools-list test.
 4. **Attach.** Run in the paused Step-through; `step_move` after a script. Test: pause, script
    checks a box, step on, the next step sees it.
 5. **Steps and states.** `Step(...)` with its limits (Given/When and callable steps only, one phrase, no session phrases), the steps listed in the answer, `State(...)`, `--state`. Tests: a `Then` refused, a block refused. `check_scenario` reports a step that names a `.csx`.

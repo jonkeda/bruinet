@@ -11,6 +11,8 @@
     <!-- A package of its own, not in Bruinet.Uat: every suite carries Uat, and only a runner asked to run a script
          needs a compiler (AD-026 R3, a dependency users should not get). -->
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+    <!-- The runner's side: IUatScriptRunner and the open scenario's IUatScriptScope. -->
+    <ProjectReference Include="..\Bruinet.Uat\Bruinet.Uat.csproj" />
   </ItemGroup>
 
   <ItemGroup>

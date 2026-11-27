@@ -73,6 +73,8 @@ The Scraper drives Playwright's Chromium. Install it once per machine with
 | `bruinet scenario preview <file> [--out page.html]` | A feature file's preview as a page (`--suite`, `--host`) | [Visual Studio Preview](../guides/visual-studio-preview.md) |
 | `bruinet scenario why <file>:<line> [--suite <name>]` | Where a scenario's newest failure first parted from its last green run: the step, the kind of change, and the files changed since that touch it; reads only (the MCP tool `diff_since_green`), and with no failure or no green run to compare it says so and exits 0 | [Visual Studio Preview](../guides/visual-studio-preview.md) |
 | `bruinet scenario results delete [<file>[:<line>] \| --suite <name>]` | Deletes old results of a scenario, a file or a suite from every run; asks first | |
+| `bruinet script run <file.csx> \| --code "<statements>" [--suite <name>] [--arg key=value]… [--timeout <minutes>]` | Runs a C# script in the suite's app on its runner, as a scenario runs: the script reaches the suite's page objects (`Pages.Open<T>()`, `Pages.Get<T>()`, `Pages.Current`), `Args`, `Fixture` and `Services`; its last expression is the result (JSON; a page object is its controls) and what it writes to the console is kept. The run is kept in `TestResults/scripts/`. Exit 1 when the script failed (`Fail("why")`, an exception) or timed out, 2 when it does not compile | |
+| `bruinet script check <file.csx> \| --code "<statements>" [--suite <name>]` | Compiles a script against the suite's build, with no app: its errors and warnings as `file(line,column)`. Exit 2 when it does not compile | |
 | `bruinet friction add --stage <stage> --what <text> --cost <text> --change <text> --where <text> [--workaround <text>] [--log <file>]` | Adds a row to the suite's friction log (`.testing/400-FrictionLog.md`, found from this folder up), numbered after its last row and dated today; prints the number | [friction-log](../../.github/skills/friction-log/SKILL.md) |
 | `bruinet suite pages [--suite <folder>] [--map <file>] [--places <file>] [--write] [--check] [--json]` | A suite's page checklist, read from its source: a row per page object with its kind (list, form, view), its named fields, buttons, tabs and typed rows, the specs and tests that visit it, and its gaps; under it the pages of the list of places (`.testing/175-Places.json`, or the map when the suite has no list) without a page object. `--write` writes `.testing/180-Pages.md` and keeps each row's Owed column; `--check` exits 1 when that document is not what the source says now | |
 | `bruinet spec check <spec or folder>...` | Checks every spec (`*.spec.md`, a folder searched for them) against the format ([the spec format](../spec/spec-format.md)): header, sections, rules with ids, an example per rule, plain words. Exit 1 when a spec has a finding | [runnable specs](../guides/runnable-specs.md) |
@@ -108,7 +110,7 @@ The Scraper drives Playwright's Chromium. Install it once per machine with
 `bruinet --version` prints the version.
 
 `--json` prints one JSON document: on `scrape` commands, `data validate`, `phrases`, `references`, `describe` and `list`,
-`scenario why` and `results delete`, `tests affected`, `sql snapshot`, `stale` and `check`, and `http stale` and `check`.
+`scenario why` and `results delete`, `script run` and `check`, `tests affected`, `sql snapshot`, `stale` and `check`, and `http stale` and `check`.
 With nothing to report it prints `[]` or an object, never nothing.
 
 For tools, not people:

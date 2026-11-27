@@ -24,6 +24,8 @@ namespace Bruinet.Bdd.Runner;
 [JsonDerivedType(typeof(BddRunnerScreenshotTaken), "screenshotTaken")]
 [JsonDerivedType(typeof(BddRunnerReadPage), "readPage")]
 [JsonDerivedType(typeof(BddRunnerPageState), "pageState")]
+[JsonDerivedType(typeof(BddRunnerScript), "script")]
+[JsonDerivedType(typeof(BddRunnerScriptResult), "scriptResult")]
 [JsonDerivedType(typeof(BddRunnerClose), "close")]
 [JsonDerivedType(typeof(BddRunnerPrepare), "prepare")]
 [JsonDerivedType(typeof(BddRunnerCancel), "cancel")]
@@ -202,6 +204,30 @@ public sealed record BddRunnerPageState(string? Page, IReadOnlyList<BddRunnerCon
 /// <param name="Unreadable">Why it could not be read, when it could not.</param>
 [System.Diagnostics.CodeAnalysis.Experimental("BRUINET010", UrlFormat = "https://github.com/jonkeda/bruinet/blob/main/docs/experimental.md#{0}")]
 public sealed record BddRunnerControlState(string Name, string Kind, bool? Shown, string? Value, string? Unreadable);
+
+/// <summary>
+/// Runs a C# script in the open scenario's app, between two steps (the scripts design, step 2). Answered by
+/// <see cref="BddRunnerScriptResult"/>, or <see cref="BddRunnerFailed"/> when the runner has no script compiler (the
+/// folder <c>BRUINET_SCRIPTS</c> names). A <see cref="BddRunnerCancel"/> ends it as it ends a step.
+/// </summary>
+/// <param name="Code">The script's text.</param>
+/// <param name="Path">Its file, for diagnostics and <c>#load</c>; null for inline code.</param>
+/// <param name="Args">Its arguments, by key.</param>
+/// <param name="TimeoutSeconds">How long it may run.</param>
+[System.Diagnostics.CodeAnalysis.Experimental("BRUINET010", UrlFormat = "https://github.com/jonkeda/bruinet/blob/main/docs/experimental.md#{0}")]
+public sealed record BddRunnerScript(string Code, string? Path, IReadOnlyDictionary<string, string>? Args, double TimeoutSeconds) : BddRunnerMessage;
+
+/// <summary>How a script ran.</summary>
+/// <param name="Status"><c>passed</c>; <c>failed</c> (it threw, or called Fail); <c>error</c> (it did not compile); <c>canceled</c> or <c>timedOut</c>.</param>
+/// <param name="Result">Its last expression as JSON; null when it has none, or did not end.</param>
+/// <param name="Text">Its last expression as text, for a person.</param>
+/// <param name="Page">The page's controls, when the result is a page object.</param>
+/// <param name="Output">What it wrote to the console.</param>
+/// <param name="Diagnostics">The compiler's errors and warnings, as <c>file(line,column): error CS0103: message</c>.</param>
+/// <param name="Message">Why it failed: the exception's message and where in the script, or Fail's reason.</param>
+/// <param name="Milliseconds">How long it ran, compiling included.</param>
+[System.Diagnostics.CodeAnalysis.Experimental("BRUINET010", UrlFormat = "https://github.com/jonkeda/bruinet/blob/main/docs/experimental.md#{0}")]
+public sealed record BddRunnerScriptResult(string Status, string? Result, string? Text, BddRunnerPageState? Page, string Output, IReadOnlyList<string> Diagnostics, string? Message, long Milliseconds) : BddRunnerMessage;
 
 /// <summary>Closes the open scenario: its fixture and app. Answered by <see cref="BddRunnerDone"/>.</summary>
 /// <param name="Keep">

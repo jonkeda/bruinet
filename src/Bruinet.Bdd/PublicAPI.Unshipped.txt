@@ -976,6 +976,32 @@ Bruinet.Bdd.Runner.BddRunnerScreenshotTaken
 Bruinet.Bdd.Runner.BddRunnerScreenshotTaken.BddRunnerScreenshotTaken(string! Path) -> void
 Bruinet.Bdd.Runner.BddRunnerScreenshotTaken.Path.get -> string!
 Bruinet.Bdd.Runner.BddRunnerScreenshotTaken.Path.init -> void
+Bruinet.Bdd.Runner.BddRunnerScript
+Bruinet.Bdd.Runner.BddRunnerScript.Args.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>?
+Bruinet.Bdd.Runner.BddRunnerScript.Args.init -> void
+Bruinet.Bdd.Runner.BddRunnerScript.Code.get -> string!
+Bruinet.Bdd.Runner.BddRunnerScript.Code.init -> void
+Bruinet.Bdd.Runner.BddRunnerScript.Path.get -> string?
+Bruinet.Bdd.Runner.BddRunnerScript.Path.init -> void
+Bruinet.Bdd.Runner.BddRunnerScript.TimeoutSeconds.get -> double
+Bruinet.Bdd.Runner.BddRunnerScript.TimeoutSeconds.init -> void
+Bruinet.Bdd.Runner.BddRunnerScriptResult
+Bruinet.Bdd.Runner.BddRunnerScriptResult.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Bruinet.Bdd.Runner.BddRunnerScriptResult.Diagnostics.init -> void
+Bruinet.Bdd.Runner.BddRunnerScriptResult.Message.get -> string?
+Bruinet.Bdd.Runner.BddRunnerScriptResult.Message.init -> void
+Bruinet.Bdd.Runner.BddRunnerScriptResult.Milliseconds.get -> long
+Bruinet.Bdd.Runner.BddRunnerScriptResult.Milliseconds.init -> void
+Bruinet.Bdd.Runner.BddRunnerScriptResult.Output.get -> string!
+Bruinet.Bdd.Runner.BddRunnerScriptResult.Output.init -> void
+Bruinet.Bdd.Runner.BddRunnerScriptResult.Page.get -> Bruinet.Bdd.Runner.BddRunnerPageState?
+Bruinet.Bdd.Runner.BddRunnerScriptResult.Page.init -> void
+Bruinet.Bdd.Runner.BddRunnerScriptResult.Result.get -> string?
+Bruinet.Bdd.Runner.BddRunnerScriptResult.Result.init -> void
+Bruinet.Bdd.Runner.BddRunnerScriptResult.Status.get -> string!
+Bruinet.Bdd.Runner.BddRunnerScriptResult.Status.init -> void
+Bruinet.Bdd.Runner.BddRunnerScriptResult.Text.get -> string?
+Bruinet.Bdd.Runner.BddRunnerScriptResult.Text.init -> void
 Bruinet.Bdd.Runner.BddRunnerSkip
 Bruinet.Bdd.Runner.BddRunnerSkip.BddRunnerSkip(string? Message) -> void
 Bruinet.Bdd.Runner.BddRunnerSkip.Message.get -> string?

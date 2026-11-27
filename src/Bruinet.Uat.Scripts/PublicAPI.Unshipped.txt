@@ -15,7 +15,11 @@ Bruinet.Uat.Scripts.ScriptContext
 Bruinet.Uat.Scripts.ScriptContext.Args.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
 Bruinet.Uat.Scripts.ScriptContext.CancellationToken.get -> System.Threading.CancellationToken
 Bruinet.Uat.Scripts.ScriptContext.Fail(string! why) -> void
+Bruinet.Uat.Scripts.ScriptContext.Fixture.get -> object?
+Bruinet.Uat.Scripts.ScriptContext.Pages.get -> Bruinet.Uat.Scripts.ScriptPages!
+Bruinet.Uat.Scripts.ScriptContext.ScriptContext(Bruinet.Uat.Scripts.IUatScriptScope? scope, System.Collections.Generic.IReadOnlyDictionary<string!, string!>? args, System.Threading.CancellationToken cancellationToken) -> void
 Bruinet.Uat.Scripts.ScriptContext.ScriptContext(System.Collections.Generic.IReadOnlyDictionary<string!, string!>? args = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+Bruinet.Uat.Scripts.ScriptContext.Services.get -> System.IServiceProvider?
 Bruinet.Uat.Scripts.ScriptDiagnostic
 Bruinet.Uat.Scripts.ScriptDiagnostic.Column.get -> int
 Bruinet.Uat.Scripts.ScriptDiagnostic.Column.init -> void
@@ -34,12 +38,21 @@ Bruinet.Uat.Scripts.ScriptFailedException
 Bruinet.Uat.Scripts.ScriptFailedException.ScriptFailedException() -> void
 Bruinet.Uat.Scripts.ScriptFailedException.ScriptFailedException(string! message) -> void
 Bruinet.Uat.Scripts.ScriptFailedException.ScriptFailedException(string! message, System.Exception! innerException) -> void
+Bruinet.Uat.Scripts.ScriptPages
+Bruinet.Uat.Scripts.ScriptPages.Current.get -> object?
+Bruinet.Uat.Scripts.ScriptPages.Get<T>() -> T!
+Bruinet.Uat.Scripts.ScriptPages.Open<T>() -> T!
+Bruinet.Uat.Scripts.ScriptPages.Types.get -> System.Collections.Generic.IReadOnlyList<System.Type!>!
 Bruinet.Uat.Scripts.ScriptReferences
 Bruinet.Uat.Scripts.ScriptReferences.Files.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Bruinet.Uat.Scripts.ScriptRunner
+Bruinet.Uat.Scripts.ScriptRunner.RunAsync(Bruinet.Bdd.Runner.BddRunnerScript! request, Bruinet.Uat.Scripts.IUatScriptScope! scope, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Bruinet.Bdd.Runner.BddRunnerScriptResult!>!
+Bruinet.Uat.Scripts.ScriptRunner.ScriptRunner() -> void
 Bruinet.Uat.Scripts.ScriptSeverity
 Bruinet.Uat.Scripts.ScriptSeverity.Error = 1 -> Bruinet.Uat.Scripts.ScriptSeverity
 Bruinet.Uat.Scripts.ScriptSeverity.Warning = 0 -> Bruinet.Uat.Scripts.ScriptSeverity
 const Bruinet.Uat.Scripts.ScriptCompiler.InlineName = "script.csx" -> string!
+const Bruinet.Uat.Scripts.ScriptRunner.OutputKept = 65536 -> int
 override Bruinet.Uat.Scripts.ScriptDiagnostic.ToString() -> string!
 static Bruinet.Uat.Scripts.ScriptCompiler.Compile(string! code, string? path, Bruinet.Uat.Scripts.ScriptReferences! references, System.Type? globals = null) -> Bruinet.Uat.Scripts.ScriptCompilation!
 static Bruinet.Uat.Scripts.ScriptCompiler.Imports.get -> System.Collections.Generic.IReadOnlyList<string!>!

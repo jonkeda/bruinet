@@ -11,7 +11,13 @@ namespace Bruinet.Uat.Scripts;
 [Experimental("BRUINET010", UrlFormat = "https://github.com/jonkeda/bruinet/blob/main/docs/experimental.md#{0}")]
 public sealed class ScriptReferences
 {
-    private ScriptReferences(IReadOnlyList<string> files) => Files = files;
+    private readonly Lazy<IReadOnlyList<MetadataReference>> _metadata;
+
+    private ScriptReferences(IReadOnlyList<string> files)
+    {
+        Files = files;
+        _metadata = new Lazy<IReadOnlyList<MetadataReference>>(() => [.. files.Select(file => MetadataReference.CreateFromFile(file))]);
+    }
 
     /// <summary>The assembly files, one per assembly name.</summary>
     public IReadOnlyList<string> Files { get; }
@@ -46,7 +52,8 @@ public sealed class ScriptReferences
         return new ScriptReferences([.. byName.Values]);
     }
 
-    internal IEnumerable<MetadataReference> Metadata() => Files.Select(file => MetadataReference.CreateFromFile(file));
+    // Read once: a reference holds the file's metadata, and a runner compiles many scripts against the same suite.
+    internal IReadOnlyList<MetadataReference> Metadata() => _metadata.Value;
 
     private static bool IsManaged(string file)
     {

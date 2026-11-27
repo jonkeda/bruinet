@@ -136,6 +136,8 @@ public sealed partial class BddLanguageServer
         {
             [TestArtifactOptions.RootDirectoryEnvironmentVariable] = BddRunResults.RootFor(suite.ProjectDirectory),
             [BddScenarioSource.SourceDirectoryEnvironmentVariable] = suite.ProjectDirectory,
+            // The script compiler, which a suite does not carry (the scripts design).
+            [Bruinet.Uat.Scripts.UatScripts.Variable] = ScriptsFolder,
         };
 
     // Each scenario in turn, a step at a time to its end or its first failure; the runner records it.

@@ -116,6 +116,8 @@ public sealed partial class BddMcpServer : IDisposable
                 "list_steps" => ListSteps(Suite(arguments), arguments),
                 "list_states" => ListStates(Suite(arguments), arguments),
                 "set_state" => SetState(arguments),
+                "run_script" => RunScript(arguments),
+                "check_script" => CheckScript(arguments),
                 "list_pages" => ListPages(Suite(arguments), arguments),
                 "list_test_sets" => Capped("testSets", TestSets(Suite(arguments)), arguments),
                 "check_scenario" => Validate(Required(arguments, "path"), (string?)arguments["text"]),

@@ -498,13 +498,29 @@ public sealed class UatReflectionRuntime
                 $"Page '{pageName}' was not found. Available pages: {FormatPageNames()}."));
         }
 
+        if (OpenPage(context, page, out _) is { } failure)
+        {
+            return Task.FromResult(BddStepResult.Failed(invocation, failure));
+        }
+
+        context.Diagnostics.Add($"page:{page.Key}");
+        return Task.FromResult(BddStepResult.Passed(invocation));
+    }
+
+    /// <summary>
+    /// Opens a page as "I am on the ... page" does: the fixture's navigation, else the page opens itself when the app is not
+    /// at its address; then waits until it is ready and makes it current. Null when it opened, else why not.
+    /// </summary>
+    /// <param name="context">The scenario's context.</param>
+    /// <param name="page">The page.</param>
+    /// <param name="instance">The page object, when there is one.</param>
+    internal static string? OpenPage(BddExecutionContext context, UatRuntimePage page, out object? instance)
+    {
         page.Navigate?.Invoke();
-        var instance = GetPageInstance(context, page);
+        instance = GetPageInstance(context, page);
         if (instance is null)
         {
-            return Task.FromResult(BddStepResult.Failed(
-                invocation,
-                $"Page '{page.Name}' requires an active DI scope."));
+            return $"Page '{page.Name}' requires an active DI scope.";
         }
 
         // No fixture method: a page that knows where it is opens itself, unless the app is at its address already (it may
@@ -516,16 +532,38 @@ public sealed class UatReflectionRuntime
 
         if (!WaitPageReady(instance))
         {
-            return Task.FromResult(BddStepResult.Failed(
-                invocation,
-                $"Page '{page.Name}' did not become ready."));
+            return $"Page '{page.Name}' did not become ready.";
         }
 
+        MakeCurrent(context, page);
+        return null;
+    }
+
+    /// <summary>Makes a page the current one, as a step that ends on it does.</summary>
+    /// <param name="context">The scenario's context.</param>
+    /// <param name="page">The page.</param>
+    internal static void MakeCurrent(BddExecutionContext context, UatRuntimePage page)
+    {
         context.CurrentPageName = page.Key;
         context.AppItems[CurrentPageItemKey] = page;
-        context.Diagnostics.Add($"page:{page.Key}");
-        return Task.FromResult(BddStepResult.Passed(invocation));
     }
+
+    /// <summary>The current page, as steps see it; null when none is.</summary>
+    /// <param name="context">The scenario's context.</param>
+    internal UatRuntimePage? CurrentPage(BddExecutionContext context)
+        => context.AppItems.TryGetValue(CurrentPageItemKey, out var value) && value is UatRuntimePage current ? current
+            : context.CurrentPageName is { } name && _pages.TryGetValue(name, out var named) ? named
+            : null;
+
+    /// <summary>A page's object in the scenario: the fixture's, or the scope's.</summary>
+    /// <param name="context">The scenario's context.</param>
+    /// <param name="page">The page.</param>
+    internal static object? PageInstance(BddExecutionContext context, UatRuntimePage page) => GetPageInstance(context, page);
+
+    /// <summary>A page's controls and what each shows, as a Step-through reads the current one.</summary>
+    /// <param name="page">The page.</param>
+    /// <param name="instance">Its object.</param>
+    internal Bruinet.Bdd.Runner.BddRunnerPageState ReadPage(UatRuntimePage page, object instance) => UatPageState.Read(page, instance, masked: TraceMask);
 
     private Task<BddStepResult> AssertPageAsync(
         BddExecutionContext context,

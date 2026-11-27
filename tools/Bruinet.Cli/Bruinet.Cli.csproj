@@ -39,6 +39,8 @@
     <!-- spec check, spec trace: the Spec module -->
     <ProjectReference Include="..\..\src\Bruinet.Spec\Bruinet.Spec.csproj" />
     <ProjectReference Include="..\..\src\Bruinet.Api.OpenApi\Bruinet.Api.OpenApi.csproj" />
+    <!-- bruinet script, run_script: the compiler the suite's runner loads from beside the tool (BRUINET_SCRIPTS). -->
+    <ProjectReference Include="..\..\src\Bruinet.Uat.Scripts\Bruinet.Uat.Scripts.csproj" />
   </ItemGroup>
 
   <ItemGroup>
