@@ -59,29 +59,29 @@ public sealed class ScriptRunner : IUatScriptRunner
         var console = Console.Out;
         var context = new ScriptLoadContext();
         LastContext = new WeakReference(context);
+        var globals = new ScriptContext(scope, request.Args, linked.Token);
         Console.SetOut(output);
         try
         {
             var factory = Factory(context, compiled);
-            var globals = new ScriptContext(scope, request.Args, linked.Token);
             var task = (Task<object>)factory.Invoke(null, [new object?[] { globals, null }])!;
 
             // A script that does not look at its token is let go on a timeout: it is reported, and it may still run.
             var value = await task.WaitAsync(linked.Token).ConfigureAwait(false);
             var (json, text, page) = ScriptResults.Format(value, scope);
-            return new BddRunnerScriptResult("passed", json, text, page, Kept(output), diagnostics, null, clock.ElapsedMilliseconds);
+            return new BddRunnerScriptResult("passed", json, text, page, Kept(output), diagnostics, null, clock.ElapsedMilliseconds, Ran(globals));
         }
         catch (Exception exception) when (Unwrap(exception) is OperationCanceledException && linked.IsCancellationRequested)
         {
             var status = timeout.IsCancellationRequested && !cancellationToken.IsCancellationRequested ? "timedOut" : "canceled";
             var why = status == "timedOut" ? $"The script ran longer than {request.TimeoutSeconds:0} s." : "The script was canceled.";
-            return new BddRunnerScriptResult(status, null, null, null, Kept(output), diagnostics, why, clock.ElapsedMilliseconds);
+            return new BddRunnerScriptResult(status, null, null, null, Kept(output), diagnostics, why, clock.ElapsedMilliseconds, Ran(globals));
         }
         catch (Exception exception) when (exception is not OutOfMemoryException)
         {
             var failure = Unwrap(exception);
             var message = failure is ScriptFailedException ? failure.Message : Describe(failure, request.Path);
-            return new BddRunnerScriptResult("failed", null, null, null, Kept(output), diagnostics, message, clock.ElapsedMilliseconds);
+            return new BddRunnerScriptResult("failed", null, null, null, Kept(output), diagnostics, message, clock.ElapsedMilliseconds, Ran(globals));
         }
         finally
         {
@@ -101,6 +101,8 @@ public sealed class ScriptRunner : IUatScriptRunner
                    .FirstOrDefault(method => method is not null)
                ?? throw new InvalidOperationException("The compiled script has no entry.");
     }
+
+    private static IReadOnlyList<string>? Ran(ScriptContext globals) => globals.Steps.Count == 0 ? null : [.. globals.Steps];
 
     private static Exception Unwrap(Exception exception)
     {

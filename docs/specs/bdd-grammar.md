@@ -179,6 +179,7 @@ type suffix removed (`Page`, `Button`, `Entry`, ...) and split into words: `Todo
 | `BDD029` | a heading or file name in the form before feature files (`# UAT:`, `## Phrase:`, `*.uat.md`, `*.phrases.md`); `bruinet data validate --fix` rewrites it |
 | `BDD031` | warning: a heading that looks like a section but is not one, read as prose |
 | `BDD032` | two Examples sections of one outline have the same name |
+| `BDD033` | a step names a C# script (`.csx`): a feature file never calls one ([scripts](../guides/visual-studio-preview.md#copilot-and-other-agents)) |
 
 Binder (`UATB0xx`) and argument (`UATA0xx`) diagnostics are raised in the binder and the value
 reader (`BddBinder`, `BddValues`, `BddPhraseDeclarations`).

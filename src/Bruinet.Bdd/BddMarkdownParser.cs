@@ -647,6 +647,12 @@ public static partial class BddMarkdownParser
                     continue;
                 }
 
+                // A scenario reads as the spec: what a script does is hidden in a file its reader does not open.
+                if (text.Contains(".csx", StringComparison.OrdinalIgnoreCase))
+                {
+                    AddError("BDD033", $"'{text}' names a C# script: a feature file never calls one. Make what the script does a step or a page member.", line);
+                }
+
                 var effectiveKeyword = ResolveEffectiveKeyword(keyword, currentEffectiveKeyword, line);
                 currentEffectiveKeyword = effectiveKeyword;
                 _index++;

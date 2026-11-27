@@ -7,7 +7,7 @@ namespace Bruinet.Uat.Scripts;
 /// <see cref="Fail"/>. Data, accounts, steps and states join it in later steps of the scripts design.
 /// </summary>
 [Experimental("BRUINET010", UrlFormat = "https://github.com/jonkeda/bruinet/blob/main/docs/experimental.md#{0}")]
-public class ScriptContext
+public partial class ScriptContext
 {
     private readonly IUatScriptScope? _scope;
 
@@ -50,6 +50,75 @@ public class ScriptContext
     /// <param name="why">What the person should know.</param>
     [DoesNotReturn]
     public void Fail(string why) => throw new ScriptFailedException(why);
+
+    /// <summary>Each step the script ran, as <c>text: status</c>, for its answer.</summary>
+    internal List<string> Steps { get; } = [];
+
+    /// <summary>
+    /// Runs one Given or When phrase of the suite, or a callable step, as a scenario's step would: to get the app somewhere
+    /// in the suite's words. Never a Then: checking the app is what scenarios are for. Its <c>{placeholders}</c> take
+    /// <paramref name="values"/> in order. A step that fails ends the script.
+    /// </summary>
+    /// <param name="text">One line, keyword first: <c>When I book {hours} hours</c>.</param>
+    /// <param name="values">The placeholders' values, in order.</param>
+    public void Step(string text, params object?[] values) => Run(Phrase(text, values), state: false);
+
+    /// <summary>Puts the app in a declared state (<c>[BddState]</c>), as a Given of it would.</summary>
+    /// <param name="state">The state's phrase, without Given: <c>a project with {count} hours booked</c>.</param>
+    /// <param name="values">The placeholders' values, in order.</param>
+    public void State(string state, params object?[] values)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        Run(Phrase("Given " + (state.StartsWith("Given ", StringComparison.Ordinal) ? state["Given ".Length..] : state), values), state: true);
+    }
+
+    private void Run(string text, bool state)
+    {
+        var scope = _scope ?? throw new InvalidOperationException("This script runs without an app: no step to run.");
+        var ran = scope.StepAsync(text, state, CancellationToken).GetAwaiter().GetResult();
+        Steps.Add($"{ran.Text}: {ran.Status}");
+        if (ran.Status != "passed")
+        {
+            throw new ScriptFailedException($"The step '{ran.Text}' {(ran.Status == "refused" ? "was refused" : "failed")}: {ran.Message}");
+        }
+    }
+
+    // The scripts design's limits on Step: one line, a Given or a When, every placeholder given.
+    private static string Phrase(string text, object?[] values)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        if (text.Contains('\n', StringComparison.Ordinal))
+        {
+            throw new ArgumentException($"Step takes one phrase, one line: '{text.Split('\n')[0]}' has more. A script that runs steps one after another should be a scenario.", nameof(text));
+        }
+
+        text = text.Trim();
+        if (text.StartsWith("Then ", StringComparison.Ordinal))
+        {
+            throw new ArgumentException($"'{text}' checks the app, which a scenario does: Step runs a Given or a When.", nameof(text));
+        }
+
+        if (!text.StartsWith("Given ", StringComparison.Ordinal) && !text.StartsWith("When ", StringComparison.Ordinal))
+        {
+            throw new ArgumentException($"'{text}': Step takes a phrase that starts with Given or When.", nameof(text));
+        }
+
+        var next = 0;
+        var filled = Placeholder().Replace(text, match => next < values.Length
+            ? Convert.ToString(values[next++], System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty
+            : match.Value);
+        if (Placeholder().Match(filled) is { Success: true } left)
+        {
+            throw new ArgumentException($"'{text}' still has {left.Value}: give its value after the phrase, Step(\"...\", value).", nameof(text));
+        }
+
+        return next < values.Length
+            ? throw new ArgumentException($"'{text}' has {next} placeholders and {values.Length} values.", nameof(values))
+            : filled;
+    }
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"\{[^{}]+\}")]
+    private static partial System.Text.RegularExpressions.Regex Placeholder();
 }
 
 /// <summary>The suite's page objects, as a script reaches them.</summary>

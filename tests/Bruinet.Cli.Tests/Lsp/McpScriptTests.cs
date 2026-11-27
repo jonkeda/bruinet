@@ -159,6 +159,72 @@ public sealed class McpScriptTests : IDisposable
     }
 
     [Fact]
+    public void RunScript_Step_RunsTheSuitesPhrase_InTheScenariosApp_AndTheAnswerListsIt()
+    {
+        var run = Answer(Call("run_script", new JsonObject
+        {
+            ["code"] = """
+                Step("Given the list gains an item");
+                Step("When the list gains an item");
+                ((Bruinet.Bdd.LanguageServer.Tests.ScriptListFixture)Fixture!).Gained
+                """,
+        }));
+
+        Assert.True((string?)run["status"] == "passed", run.ToJsonString());
+        Assert.Equal("2", run["result"]!.ToJsonString());
+        Assert.Equal(["Given the list gains an item: passed", "When the list gains an item: passed"], run["steps"]!.AsArray().Select(step => (string?)step));
+    }
+
+    [Fact]
+    public void RunScript_Step_OfNoPhraseOfTheSuite_IsRefused_AndFailsTheScript()
+    {
+        var run = Answer(Call("run_script", new JsonObject { ["code"] = """Step("When the list flies away");""" }));
+
+        Assert.Equal("failed", (string?)run["status"]);
+        Assert.StartsWith("The step 'When the list flies away' was refused: It binds to no step of the suite", (string?)run["message"], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RunScript_State_SetsADeclaredState_AndRefusesAPhraseThatIsNone()
+    {
+        var set = Answer(Call("run_script", new JsonObject
+        {
+            ["code"] = """State("the list holds {count} items", 5); ((Bruinet.Bdd.LanguageServer.Tests.ScriptListFixture)Fixture!).Gained""",
+        }));
+        var refused = Answer(Call("run_script", new JsonObject { ["code"] = """State("the list gains an item");""" }));
+
+        Assert.Equal("5", set["result"]!.ToJsonString());
+        Assert.Contains("no declared state", (string?)refused["message"], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RunScript_WithAState_StartsTheScriptFromIt()
+    {
+        var run = Answer(Call("run_script", new JsonObject
+        {
+            ["state"] = "the list holds 4 items",
+            ["code"] = "((Bruinet.Bdd.LanguageServer.Tests.ScriptListFixture)Fixture!).Gained",
+        }));
+        var wrong = Call("run_script", new JsonObject { ["state"] = "the list gains an item", ["code"] = "1" });
+
+        Assert.Equal("4", run["result"]!.ToJsonString());
+        Assert.True((bool)wrong["isError"]!);
+        Assert.Contains("not a declared state", (string)wrong["content"]![0]!["text"]!, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void CheckScenario_AStepThatNamesAScript_IsReported()
+    {
+        var check = Call("check_scenario", new JsonObject
+        {
+            ["path"] = Path.Combine(Suite, "Features", "cleanup.feature.md"),
+            ["text"] = "# Feature: Clean up\n\n## Scenario: Leftovers go\n\n```gherkin\nWhen I run Scripts/leftovers.csx\n```\n",
+        });
+
+        Assert.Contains("BDD033", (string)check["content"]![0]!["text"]!, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void RunScript_Attached_WithNoStepThroughPaused_SaysSo()
     {
         var result = Call("run_script", new JsonObject { ["attach"] = true, ["code"] = "1" });
@@ -189,7 +255,7 @@ public sealed class McpScriptTests : IDisposable
         var run = tools["run_script"];
         Assert.False((bool)run["annotations"]!["readOnlyHint"]!);
         Assert.Equal("string", (string?)run["inputSchema"]!["properties"]!["args"]!["additionalProperties"]!["type"]);
-        Assert.Equal(["suite", "path", "code", "args", "attach", "timeoutMinutes"], run["inputSchema"]!["properties"]!.AsObject().Select(property => property.Key));
+        Assert.Equal(["suite", "path", "code", "state", "args", "attach", "timeoutMinutes"], run["inputSchema"]!["properties"]!.AsObject().Select(property => property.Key));
         Assert.True((bool)tools["check_script"]["annotations"]!["readOnlyHint"]!);
         Assert.Contains("check_script, then run_script", instructions, StringComparison.Ordinal);
         Assert.Contains("A feature file never calls a script.", instructions, StringComparison.Ordinal);
@@ -229,7 +295,12 @@ public sealed class ScriptListFixture
 
     /// <summary>The list gains an item: a step's, or a script's.</summary>
     [BddGiven("the list gains an item")]
+    [BddWhen("the list gains an item")]
     public void Gain() => Gained++;
+
+    /// <summary>A declared state: the list as if it had gained this many.</summary>
+    [BddState("the list holds {count} items")]
+    public void Holds(int count) => Gained = count;
 
     [BddThen("the list has gained {count} items")]
     public void HasGained(int count) => Assert.True(count == Gained, $"The list gained {Gained} items, not {count}.");

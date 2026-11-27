@@ -495,38 +495,12 @@ public sealed partial class BddMcpServer : IDisposable
     private object SetState(JsonObject arguments)
     {
         var suite = Suite(arguments);
-        var state = OneLine(Required(arguments, "state"), "state");
-        if (state.StartsWith("Given ", StringComparison.OrdinalIgnoreCase))
-        {
-            state = state["Given ".Length..].Trim();
-        }
-
+        var (state, match) = DeclaredState(suite, Required(arguments, "state"));
         var page = (string?)arguments["pageObject"] is { Length: > 0 } named ? OneLine(named, "pageObject") : null;
         var testData = (string?)arguments["testData"] is { Length: > 0 } set ? OneLine(set, "testData") : null;
         if (testData is not null && !TestSets(suite).Contains(testData, StringComparer.Ordinal))
         {
             throw new ToolProblem($"'{testData}' is not a test set of {suite.Name}: list_test_sets names them.");
-        }
-
-        // A placeholder left in (the state as list_states writes it) would be the parameter's value: '{testSet}'.
-        if (System.Text.RegularExpressions.Regex.Match(state, @"\{[^{}]+\}") is { Success: true } placeholder)
-        {
-            throw new ToolProblem($"'{state}' still has {placeholder.Value}: write the state with its parameters filled in, as a Given "
-                + "says it (list_states gives each one's type). testData is the scenario's test data, not a parameter of the state.");
-        }
-
-        var catalog = Catalogs(suite).Default;
-        var step = new BddStep(BddStepKeyword.Given, Bruinet.Bdd.BddEffectiveStepKeyword.Given, state, null, new BddSourceLocation(null, 1));
-        if (!catalog.Patterns.Any(pattern => pattern.IsState && pattern.TryMatch(step) is not null))
-        {
-            throw new ToolProblem($"'{state}' is not a declared state of {suite.Name}: list_states names them.");
-        }
-
-        // The runner binds the step against every phrase: a more specific Given that is no state would win there.
-        var bound = catalog.Match(step);
-        if (bound is not [{ Pattern.IsState: true } match])
-        {
-            throw new ToolProblem($"'{state}' binds to {string.Join(" and ", bound.Select(other => other.Pattern.CommandId))}, not to a state alone: say the state as list_states gives it.");
         }
 
         var metadata = new List<string>();
@@ -586,6 +560,37 @@ public sealed partial class BddMcpServer : IDisposable
         return paused is not JsonObject { } after || after["lastStepFailed"] is not null || after["paused"] is null
             ? paused
             : StepMove(new JsonObject { ["move"] = "over", ["timeoutMinutes"] = timeout });
+    }
+
+    // A declared state as a Given says it, checked as the runner will bind it: one line, every placeholder filled, and
+    // binding to the state alone. Only a declared state runs, and no argument can add a line or a table cell.
+    private (string State, BddCommandMatch Match) DeclaredState(BddSuite suite, string given)
+    {
+        var state = OneLine(given, "state");
+        if (state.StartsWith("Given ", StringComparison.OrdinalIgnoreCase))
+        {
+            state = state["Given ".Length..].Trim();
+        }
+
+        // A placeholder left in (the state as list_states writes it) would be the parameter's value: '{testSet}'.
+        if (System.Text.RegularExpressions.Regex.Match(state, @"\{[^{}]+\}") is { Success: true } placeholder)
+        {
+            throw new ToolProblem($"'{state}' still has {placeholder.Value}: write the state with its parameters filled in, as a Given "
+                + "says it (list_states gives each one's type). testData is the scenario's test data, not a parameter of the state.");
+        }
+
+        var catalog = Catalogs(suite).Default;
+        var step = new BddStep(BddStepKeyword.Given, Bruinet.Bdd.BddEffectiveStepKeyword.Given, state, null, new BddSourceLocation(null, 1));
+        if (!catalog.Patterns.Any(pattern => pattern.IsState && pattern.TryMatch(step) is not null))
+        {
+            throw new ToolProblem($"'{state}' is not a declared state of {suite.Name}: list_states names them.");
+        }
+
+        // The runner binds the step against every phrase: a more specific Given that is no state would win there.
+        var bound = catalog.Match(step);
+        return bound is [{ Pattern.IsState: true } match]
+            ? (state, match)
+            : throw new ToolProblem($"'{state}' binds to {string.Join(" and ", bound.Select(other => other.Pattern.CommandId))}, not to a state alone: say the state as list_states gives it.");
     }
 
     // A paused app's screenshot, copied beside the solution (the runner saves it under its shadow copy, in the temp folder,

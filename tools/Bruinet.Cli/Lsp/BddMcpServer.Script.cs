@@ -37,13 +37,29 @@ public sealed partial class BddMcpServer
             throw new ToolProblem($"{suite.Name} is not built: build it first.");
         }
 
+        // A state first, as set_state checks it: its Given runs before the pause, so the script starts from it.
+        var state = (string?)arguments["state"] is { Length: > 0 } given ? DeclaredState(suite, given) : ((string State, BddCommandMatch Match)?)null;
+        var lines = new List<string> { "# Feature: Script", string.Empty };
+        if (state is { Match.Pattern.Namespace.Length: > 0 } named)
+        {
+            lines.AddRange(["## Metadata", string.Empty, "| Field | Value |", "| --- | --- |", $"| {BddMetadataFields.Using} | {named.Match.Pattern.Namespace} |", string.Empty]);
+        }
+
+        var heading = lines.Count + 1;
+        lines.AddRange(["## Scenario: Script", string.Empty, "```gherkin"]);
+        if (state is { } set)
+        {
+            lines.Add($"Given {set.State}");
+        }
+
+        lines.AddRange([$"Then {Bruinet.Uat.UatReflectionRuntime.PausePhrase}", "```", string.Empty]);
         var feature = Path.Combine(suite.ProjectDirectory, ".bruinet", $"script-{Guid.NewGuid():N}.feature.md");
         Directory.CreateDirectory(Path.GetDirectoryName(feature)!);
-        File.WriteAllText(feature, string.Join("\n", "# Feature: Script", string.Empty, "## Scenario: Script", string.Empty, "```gherkin", $"Then {Bruinet.Uat.UatReflectionRuntime.PausePhrase}", "```", string.Empty));
+        File.WriteAllText(feature, string.Join("\n", lines));
         object started;
         try
         {
-            started = StepStart(new JsonObject { ["path"] = feature, ["line"] = 3, ["suite"] = suite.Name });
+            started = StepStart(new JsonObject { ["path"] = feature, ["line"] = heading, ["suite"] = suite.Name });
         }
         finally
         {
@@ -55,6 +71,12 @@ public sealed partial class BddMcpServer
             if (started is not JsonObject { } opened || opened["paused"] is null)
             {
                 throw new ToolProblem($"The suite's app did not open for the script: {Cap(started is JsonObject answer ? answer.ToJsonString() : started.ToString(), 2000)}");
+            }
+
+            if (state is not null && StepMove(new JsonObject { ["move"] = "over", ["timeoutMinutes"] = minutes }) is var after
+                && (after is not JsonObject { } moved || moved["paused"] is null || moved["lastStepFailed"] is not null))
+            {
+                throw new ToolProblem($"The state was not set, so the script did not run: {Cap(after is JsonObject failed ? (string?)failed["message"] ?? failed.ToJsonString() : after.ToString(), 2000)}");
             }
 
             var (result, reason) = _server.StepScriptAsync(new BddRunnerScript(code, path, ScriptArgs(arguments), minutes * 60)).GetAwaiter().GetResult();
@@ -179,6 +201,7 @@ public sealed partial class BddMcpServer
                 ["reason"] = page.Reason,
             } : null,
             ["message"] = result.Message,
+            ["steps"] = result.Steps is { Count: > 0 } steps ? new JsonArray([.. steps.Select(step => (JsonNode)step)]) : null,
             ["output"] = output.Length == 0 ? null : output,
             ["diagnostics"] = result.Diagnostics.Count == 0 ? null : new JsonArray([.. result.Diagnostics.Select(each => (JsonNode)RelativeDiagnostic(each))]),
             ["milliseconds"] = result.Milliseconds,

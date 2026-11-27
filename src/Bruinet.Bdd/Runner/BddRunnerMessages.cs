@@ -226,8 +226,9 @@ public sealed record BddRunnerScript(string Code, string? Path, IReadOnlyDiction
 /// <param name="Diagnostics">The compiler's errors and warnings, as <c>file(line,column): error CS0103: message</c>.</param>
 /// <param name="Message">Why it failed: the exception's message and where in the script, or Fail's reason.</param>
 /// <param name="Milliseconds">How long it ran, compiling included.</param>
+/// <param name="Steps">Each suite phrase it ran with <c>Step</c> or <c>State</c>, as <c>text: status</c>; null when none.</param>
 [System.Diagnostics.CodeAnalysis.Experimental("BRUINET010", UrlFormat = "https://github.com/jonkeda/bruinet/blob/main/docs/experimental.md#{0}")]
-public sealed record BddRunnerScriptResult(string Status, string? Result, string? Text, BddRunnerPageState? Page, string Output, IReadOnlyList<string> Diagnostics, string? Message, long Milliseconds) : BddRunnerMessage;
+public sealed record BddRunnerScriptResult(string Status, string? Result, string? Text, BddRunnerPageState? Page, string Output, IReadOnlyList<string> Diagnostics, string? Message, long Milliseconds, IReadOnlyList<string>? Steps = null) : BddRunnerMessage;
 
 /// <summary>Closes the open scenario: its fixture and app. Answered by <see cref="BddRunnerDone"/>.</summary>
 /// <param name="Keep">

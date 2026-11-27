@@ -24,10 +24,16 @@ internal static class ScriptCommands
         var (file, code, suite, solution, json) = Common();
         var args = new Option<string[]>("--arg") { Description = "An argument, key=value; the script reads it as Args[\"key\"]. Repeat for more.", AllowMultipleArgumentsPerToken = false };
         var timeout = new Option<int?>("--timeout") { Description = "End the script after this many minutes, 1 to 60; 2 when left out." };
-        var command = new Command("run", "Run a script in the suite's app, on its runner, and give its result, output and the folder that keeps them.") { file, code, suite, args, timeout, solution, json };
+        var state = new Option<string?>("--state") { Description = "A declared state to put the app in first, as a Given says it: \"a project with 3 hours booked\"." };
+        var command = new Command("run", "Run a script in the suite's app, on its runner, and give its result, output and the folder that keeps them.") { file, code, suite, state, args, timeout, solution, json };
         command.Action(io, async (parsed, cancellationToken) =>
         {
             var arguments = Arguments(parsed, file, code, suite, io);
+            if (parsed.GetValue(state) is { } given)
+            {
+                arguments["state"] = given;
+            }
+
             if (parsed.GetValue(timeout) is { } minutes)
             {
                 arguments["timeoutMinutes"] = minutes;
@@ -143,6 +149,11 @@ internal static class ScriptCommands
         else if ((string?)run["text"] is { } shown)
         {
             text.AppendLine(shown);
+        }
+
+        foreach (var step in run["steps"]?.AsArray() ?? [])
+        {
+            text.AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"step {(string?)step}");
         }
 
         if (run["page"] is { } page)

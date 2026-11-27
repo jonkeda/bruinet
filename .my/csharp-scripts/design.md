@@ -1,6 +1,6 @@
 # C# scripts: design
 
-Status: steps 1 to 4 built (the compiler, `bruinet script run | check` on the suite's runner, the MCP tools `run_script` and `check_script`, and `attach` in a paused Step-through); steps 5 to 7 not. Run through the CLI (`bruinet script`) and the MCP server (`run_script`,
+Status: steps 1 to 5 built (the compiler, `bruinet script run | check` on the suite's runner, the MCP tools `run_script` and `check_script`, `attach` in a paused Step-through, and `Step`, `State` and `state`); steps 6 and 7 not. Run through the CLI (`bruinet script`) and the MCP server (`run_script`,
 `check_script`).
 
 ## The need
@@ -206,7 +206,7 @@ Each step ships with its tests (`Bruinet.Uat.Tests`, `Bruinet.Cli.Tests`) and th
 3. **MCP.** *(Built: both in `tools/list`, `check_script` read-only and `run_script` writes; `args` an object of strings; the instructions line; `mcp-tools.txt` and a schema test. The guide's agent list names them.)* `check_script`, `run_script`, the instructions line, the tools-list test.
 4. **Attach.** *(Built: `run_script` `attach: true`; the answer says where it is still paused. Not attached while a Step-through is going, or attached with none paused, is refused with what to do. MCP only: the CLI's process has no Step-through of its own to attach to. 3 tests.)* Run in the paused Step-through; `step_move` after a script. Test: pause, script
    checks a box, step on, the next step sees it.
-5. **Steps and states.** `Step(...)` with its limits (Given/When and callable steps only, one phrase, no session phrases), the steps listed in the answer, `State(...)`, `--state`. Tests: a `Then` refused, a block refused. `check_scenario` reports a step that names a `.csx`.
+5. **Steps and states.** *(Built: `Step` and `State` in `ScriptContext`, the shape checked in the script and the binding in the runner (`IUatScriptScope.StepAsync`), against the open feature file's callables; `steps` in the answer; `state` / `--state`, checked as `set_state` checks it (one helper now); `BDD033` in the parser, so the gate and the IDE report it too. Not yet: a step's page namespace (`Using`) for a script that runs in no feature file of its own, which `set_state`'s metadata gives a state only.)* `Step(...)` with its limits (Given/When and callable steps only, one phrase, no session phrases), the steps listed in the answer, `State(...)`, `--state`. Tests: a `Then` refused, a block refused. `check_scenario` reports a step that names a `.csx`.
 6. **Editor.** `script init`, the CodeLens.
 7. *(Maybe)* file-based apps for CI.
 

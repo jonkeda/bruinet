@@ -270,7 +270,9 @@ VS Code) and any other MCP client:
   for `step_state` and `step_screenshot`;
 - `check_script` and `run_script` are for what no phrase or page member covers yet: a C# script (`.csx`, or `code`)
   against the suite's page objects (`Pages.Open<T>()`, `Pages.Get<T>()`, `Pages.Current`, `Fixture`, `Services`,
-  `Args`, `Fail(why)`). `check_script` compiles it against the suite's build and gives its errors as file(line,column);
+  `Args`, `Fail(why)`), which may also run one of the suite's `Given` or `When` phrases or a callable step to get
+  somewhere (`Step("When I book {hours} hours", 8)`, never a `Then`, one line at a time) and put the app in a declared
+  state (`State("...")`; `run_script`'s `state` does it before the script starts). `check_script` compiles it against the suite's build and gives its errors as file(line,column);
   `run_script` runs it in the suite's app on its runner and gives its status, its last expression as JSON (a page
   object as its controls), its output and the folder under `TestResults/scripts` that keeps the run. With
   `attach: true` it runs in the Step-through `step_start` or `set_state` paused, between two steps, and the run stays

@@ -576,7 +576,7 @@ public sealed class BddRunnerHost
         // The current page's controls, read between steps. With none current (a phrase of the fixture's drove the page, or
         // a state started the app), the page the steps so far drove last, as the trace names it; else the page that shows.
         // What a script reaches of this scenario: its pages in its context.
-        public Scripts.IUatScriptScope ScriptScope() => new Scripts.UatScriptScope(_runtime.Reflection, Runner.Context, Fixture);
+        public Scripts.IUatScriptScope ScriptScope() => new Scripts.UatScriptScope(_runtime, _commands, Scenario.Source.Source.FilePath ?? string.Empty, Runner.Context, Fixture);
 
         public BddRunnerPageState ReadPage()
             => _runtime.Reflection.ReadCurrentPage(Runner.Context, findShowing: true, drivenLast: Session.Results.SelectMany(step => step.Calls).LastOrDefault()?.Page);

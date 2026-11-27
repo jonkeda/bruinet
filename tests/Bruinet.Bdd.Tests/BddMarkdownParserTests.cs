@@ -458,6 +458,25 @@ public sealed class BddMarkdownParserTests
     }
 
     [Fact]
+    public void Parse_AStepThatNamesAScript_IsBdd033()
+    {
+        var result = BddMarkdownParser.Parse("""
+            # Feature: Clean up
+
+            ## Scenario: Leftovers go
+
+            ```gherkin
+            Given I am on the Hours page
+            When I run Scripts/leftover-hours.csx
+            ```
+            """);
+
+        var problem = Assert.Single(result.Diagnostics);
+        Assert.Equal(("BDD033", 7), (problem.Code, problem.Location.LineNumber));
+        Assert.Contains("never calls one", problem.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Parse_AnExamplesBlockWithoutATable_IsUat017_AndTheNextBlockStillReads()
     {
         var result = BddMarkdownParser.Parse("""

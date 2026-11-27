@@ -20,6 +20,8 @@ Bruinet.Uat.Scripts.ScriptContext.Pages.get -> Bruinet.Uat.Scripts.ScriptPages!
 Bruinet.Uat.Scripts.ScriptContext.ScriptContext(Bruinet.Uat.Scripts.IUatScriptScope? scope, System.Collections.Generic.IReadOnlyDictionary<string!, string!>? args, System.Threading.CancellationToken cancellationToken) -> void
 Bruinet.Uat.Scripts.ScriptContext.ScriptContext(System.Collections.Generic.IReadOnlyDictionary<string!, string!>? args = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
 Bruinet.Uat.Scripts.ScriptContext.Services.get -> System.IServiceProvider?
+Bruinet.Uat.Scripts.ScriptContext.State(string! state, params object?[]! values) -> void
+Bruinet.Uat.Scripts.ScriptContext.Step(string! text, params object?[]! values) -> void
 Bruinet.Uat.Scripts.ScriptDiagnostic
 Bruinet.Uat.Scripts.ScriptDiagnostic.Column.get -> int
 Bruinet.Uat.Scripts.ScriptDiagnostic.Column.init -> void

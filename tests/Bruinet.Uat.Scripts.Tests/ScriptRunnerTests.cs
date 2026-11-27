@@ -34,6 +34,18 @@ public sealed class FakeScope : IUatScriptScope
 
     public object Get(Type pageType) => Current = List;
 
+    /// <summary>The steps it was asked to run, with whether as a state.</summary>
+    public List<(string Text, bool State)> Steps { get; } = [];
+
+    /// <summary>The step that fails, when one should.</summary>
+    public string? Failing { get; set; }
+
+    public Task<UatScriptStep> StepAsync(string text, bool state, CancellationToken cancellationToken)
+    {
+        Steps.Add((text, state));
+        return Task.FromResult(text == Failing ? new UatScriptStep(text, "failed", "The list is empty.") : new UatScriptStep(text, "passed", null));
+    }
+
     public BddRunnerPageState? Read(object page)
         => page is TodoListPage list ? new BddRunnerPageState("Todo List", [new BddRunnerControlState("Count", "Label", true, list.Count.ToString(System.Globalization.CultureInfo.InvariantCulture), null)], null) : null;
 }
@@ -128,6 +140,56 @@ public sealed class ScriptRunnerTests
         var ran = await RunAsync("await Task.Delay(Timeout.Infinite, CancellationToken);", cancellationToken: cancel.Token);
 
         Assert.Equal("canceled", ran.Status);
+    }
+
+    [Fact]
+    public async Task Step_runs_a_Given_or_When_with_its_values_and_the_answer_lists_it()
+    {
+        var ran = await RunAsync("""
+            Step("Given the list has {count} items", 3);
+            Step("When I sync");
+            """);
+
+        Assert.True(ran.Status == "passed", ran.Message);
+        Assert.Equal([("Given the list has 3 items", false), ("When I sync", false)], _scope.Steps);
+        Assert.Equal(["Given the list has 3 items: passed", "When I sync: passed"], ran.Steps);
+    }
+
+    [Theory]
+    [InlineData("Then the list has 3 items", "checks the app")]
+    [InlineData("And I sync", "Given or When")]
+    [InlineData("I sync", "Given or When")]
+    [InlineData("When I sync\nWhen I sync again", "one phrase")]
+    [InlineData("When I book {hours} hours", "{hours}")]
+    public async Task Step_refuses_what_is_not_one_Given_or_When(string text, string why)
+    {
+        // The text as a C# literal in the script: its line break written as \n.
+        var ran = await RunAsync($"Step(\"{text.Replace("\n", "\\n", StringComparison.Ordinal)}\");");
+
+        Assert.Equal("failed", ran.Status);
+        Assert.Contains(why, ran.Message, StringComparison.Ordinal);
+        Assert.Empty(_scope.Steps);
+    }
+
+    [Fact]
+    public async Task A_failed_step_fails_the_script_with_the_steps_message()
+    {
+        _scope.Failing = "When I sync";
+
+        var ran = await RunAsync("""Step("When I sync"); 1""");
+
+        Assert.Equal("failed", ran.Status);
+        Assert.Equal("The step 'When I sync' failed: The list is empty.", ran.Message);
+        Assert.Equal(["When I sync: failed"], ran.Steps);
+    }
+
+    [Fact]
+    public async Task State_asks_for_a_declared_state_as_a_Given()
+    {
+        var ran = await RunAsync("""State("the list has {count} items", 3);""");
+
+        Assert.True(ran.Status == "passed", ran.Message);
+        Assert.Equal([("Given the list has 3 items", true)], _scope.Steps);
     }
 
     [Fact]
