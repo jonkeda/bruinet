@@ -117,3 +117,30 @@ reads `.csx` (the C# extension with OmniSharp, Rider) completes the globals and 
 Dev Kit does not read `.csx`. Bruinet compiles scripts with `BRUINET_SCRIPT` defined, which leaves the stub out, so the
 real globals are the ones that run. Write it again after the suite's build moves. A script is not a test, and a feature
 file never calls one: what worked becomes a page member, a step or a scenario.
+
+### A script as a program of its own
+
+For a job that runs without the `bruinet` tool (a CI step, a scheduled clean-up), write the script as a .NET 10
+file-based app: a `.cs` file that references the suite and opens it in its own process, with the same members a `.csx`
+has.
+
+```csharp
+#:project ../Shop.Uat/Shop.Uat.csproj
+#:project ../../Brinell/src/Bruinet.Uat.Scripts/Bruinet.Uat.Scripts.csproj
+#:property NoWarn=BRUINET010
+#:property PublishAot=false
+using Bruinet.Uat.Scripts;
+using Shop.UITests.Pages;
+
+using var app = BruinetScript.Open("../Shop.Uat/bdd.config.md", args: BruinetScript.Pairs(args));
+var hours = app.Pages.Open<HoursPage>();
+Console.WriteLine(hours.Rows.GetItemCount());
+```
+
+`dotnet run cleanup.cs -- where=acc` runs it, and so does `bruinet script run cleanup.cs --arg where=acc`, which passes
+the exit code on. `BruinetScript.Open` makes the suite's app as a scenario's run does: the suite's source folder, its
+results folder, its build output (`BRUINET_BUILT_OUTPUT`, so a fixture that looks for its app above its output finds it)
+and the config's `WorkingDirectory`; `state:` starts from a declared state. Disposing it ends the app and puts those
+back. `PublishAot=false` is needed: a file-based app is built for AOT by default, which turns off the reflection-based
+JSON that Playwright and other test libraries use. The first run builds the program and the suite (a minute on the
+Todo sample); later runs start in the time the app takes.

@@ -41,9 +41,20 @@ internal static class ScriptCommands
         var args = new Option<string[]>("--arg") { Description = "An argument, key=value; the script reads it as Args[\"key\"]. Repeat for more.", AllowMultipleArgumentsPerToken = false };
         var timeout = new Option<int?>("--timeout") { Description = "End the script after this many minutes, 1 to 60; 2 when left out." };
         var state = new Option<string?>("--state") { Description = "A declared state to put the app in first, as a Given says it: \"a project with 3 hours booked\"." };
-        var command = new Command("run", "Run a script in the suite's app, on its runner, and give its result, output and the folder that keeps them.") { file, code, suite, state, args, timeout, solution, json };
+        var command = new Command("run", "Run a script in the suite's app, on its runner, and give its result, output and the folder that keeps them. A .cs file is a program of its own (BruinetScript.Open): dotnet runs it, with --arg key=value as its arguments.") { file, code, suite, state, args, timeout, solution, json };
         command.Action(io, async (parsed, cancellationToken) =>
         {
+            // A program of its own (a .NET file-based app that opens the suite with BruinetScript.Open): dotnet runs it.
+            if (parsed.GetValue(file) is { } program && program.EndsWith(".cs", StringComparison.OrdinalIgnoreCase))
+            {
+                if (parsed.GetValue(code) is not null || parsed.GetValue(state) is not null || parsed.GetValue(suite) is not null || parsed.GetValue(timeout) is not null || parsed.GetValue(json))
+                {
+                    throw new ArgumentException($"'{program}' is a program: it opens its suite and state itself (BruinetScript.Open), so give it only --arg.");
+                }
+
+                return await RunProgramAsync(Path.GetFullPath(program, io.CurrentDirectory), parsed.GetValue(args) ?? [], io, cancellationToken).ConfigureAwait(false);
+            }
+
             var arguments = Arguments(parsed, file, code, suite, io);
             if (parsed.GetValue(state) is { } given)
             {
@@ -78,6 +89,46 @@ internal static class ScriptCommands
             };
         });
         return command;
+    }
+
+    // dotnet run <file> -- key=value...: its output as it comes, and its exit code; Ctrl+C ends it.
+    private static async Task<int> RunProgramAsync(string program, string[] pairs, CliIo io, CancellationToken cancellationToken)
+    {
+        if (!File.Exists(program))
+        {
+            throw new ArgumentException($"No program at {program}.");
+        }
+
+        var start = new System.Diagnostics.ProcessStartInfo("dotnet") { WorkingDirectory = Path.GetDirectoryName(program)!, UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
+        foreach (var argument in (string[])["run", program, "--", .. pairs.Select(pair => { _ = Pair(pair); return pair; })])
+        {
+            start.ArgumentList.Add(argument);
+        }
+
+        using var process = System.Diagnostics.Process.Start(start) ?? throw new InvalidOperationException("dotnet did not start.");
+        var output = Copy(process.StandardOutput, io.Out);
+        var error = Copy(process.StandardError, io.Error);
+        try
+        {
+            await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            process.Kill(entireProcessTree: true);
+            return BruinetCommand.Stopped;
+        }
+
+        await Task.WhenAll(output, error).ConfigureAwait(false);
+        return process.ExitCode;
+
+        static async Task Copy(StreamReader from, TextWriter to)
+        {
+            // To the end: a killed process closes its streams.
+            while (await from.ReadLineAsync(CancellationToken.None).ConfigureAwait(false) is { } line)
+            {
+                await to.WriteLineAsync(line).ConfigureAwait(false);
+            }
+        }
     }
 
     private static Command Check(CliIo io)

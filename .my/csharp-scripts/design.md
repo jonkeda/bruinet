@@ -1,6 +1,6 @@
 # C# scripts: design
 
-Status: steps 1 to 6 built (the compiler, `bruinet script run | check` on the suite's runner, the MCP tools `run_script` and `check_script`, `attach` in a paused Step-through, `Step`, `State` and `state`, and the editor: `script init` and the VS Code lenses); step 7 not. Run through the CLI (`bruinet script`) and the MCP server (`run_script`,
+Status: steps 1 to 7 built: the compiler, `bruinet script run | check` on the suite's runner, the MCP tools `run_script` and `check_script`, `attach` in a paused Step-through, `Step`, `State` and `state`, the editor (`script init`, the VS Code lenses), and a script as a program of its own (`BruinetScript.Open`). What is left: extract the decisions to `.docs/` and delete this topic (docs-upkeep). Run through the CLI (`bruinet script`) and the MCP server (`run_script`,
 `check_script`).
 
 ## The need
@@ -208,7 +208,7 @@ Each step ships with its tests (`Bruinet.Uat.Tests`, `Bruinet.Cli.Tests`) and th
    checks a box, step on, the next step sees it.
 5. **Steps and states.** *(Built: `Step` and `State` in `ScriptContext`, the shape checked in the script and the binding in the runner (`IUatScriptScope.StepAsync`), against the open feature file's callables; `steps` in the answer; `state` / `--state`, checked as `set_state` checks it (one helper now); `BDD033` in the parser, so the gate and the IDE report it too. Not yet: a step's page namespace (`Using`) for a script that runs in no feature file of its own, which `set_state`'s metadata gives a state only.)* `Step(...)` with its limits (Given/When and callable steps only, one phrase, no session phrases), the steps listed in the answer, `State(...)`, `--state`. Tests: a `Then` refused, a block refused. `check_scenario` reports a step that names a `.csx`.
 6. **Editor.** *(Built: `bruinet script init` writes `Scripts/_globals.csx`, every line of it under `#if !BRUINET_SCRIPT`, which Bruinet defines, so the stub is for the editor only. Roslyn reads an `#r` even in a region `#if` leaves out, so every `#r` now resolves to nothing and one in active code is refused as `BRUINET100`. VS Code: Run script and Check script lenses on each `.csx`, through the CLI, into a Bruinet Scripts output pane; not through the language server, which needs nothing new for it. Completion was checked by compiling the stub as an editor does, not in an editor.)* `script init`, the CodeLens.
-7. *(Maybe)* file-based apps for CI.
+7. **A program of its own.** *(Built: `UatScriptSession.Open` in Bruinet.Uat opens a pausing scenario in the caller's process through the runner's own open; `BruinetScript : ScriptContext` gives a program the globals; `BruinetScript.Pairs(args)`; `bruinet script run x.cs` hands it to `dotnet run`. The open sets what the tool sets for a runner, `BRUINET_BUILT_OUTPUT` included, since a file-based app's output is a temp folder, and puts it back on Dispose. A file-based app needs `#:property PublishAot=false`: its AOT default turns off reflection JSON, which Playwright uses. Tried on the Todo web suite: 56 s with the build, 15 s after. 4 tests.)* File-based apps for CI.
 
 ## Open points
 

@@ -182,6 +182,30 @@ public sealed class BddRunnerHost
     private OpenScenario Opened()
         => _open ?? throw new InvalidOperationException("No scenario is open.");
 
+    /// <summary>
+    /// Opens a scenario of a feature file in this process, as an open request does, for a script that is a program of its
+    /// own: its scope, and what ends it (AfterScenario, then the fixture).
+    /// </summary>
+    /// <param name="config">The suite's config file.</param>
+    /// <param name="pages">The suite's Pages assembly, by path or name.</param>
+    /// <param name="feature">The feature file.</param>
+    /// <param name="scenario">The scenario's name.</param>
+    internal static (Scripts.IUatScriptScope Scope, Action End) OpenForScript(string config, string pages, string feature, string scenario)
+    {
+        var open = OpenScenario.Open(new BddRunnerOpen(config, pages, feature, scenario, "script"), kept: null);
+        return (open.ScriptScope(), () =>
+        {
+            try
+            {
+                open.Release();
+            }
+            finally
+            {
+                End(open.Fixture);
+            }
+        });
+    }
+
     private async Task<BddRunnerStep> StepAsync(OpenScenario open, long number)
     {
         var cancel = new CancellationTokenSource();
