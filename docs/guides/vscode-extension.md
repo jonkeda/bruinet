@@ -116,7 +116,9 @@ It writes `Scripts/_globals.csx` in the suite's project. Start each script with 
 reads `.csx` (the C# extension with OmniSharp, Rider) completes the globals and the suite's page objects from it; C#
 Dev Kit does not read `.csx`. Bruinet compiles scripts with `BRUINET_SCRIPT` defined, which leaves the stub out, so the
 real globals are the ones that run. Write it again after the suite's build moves. A script is not a test, and a feature
-file never calls one: what worked becomes a page member, a step or a scenario.
+file never calls one: what worked becomes a page member, a step or a scenario. `Step("...")` runs one `Given` or
+`When` line of the suite, never a `Then`, and `State("...")` one declared state; an `#r` is refused (`BRUINET100`): a
+script uses what the suite references.
 
 ### A script as a program of its own
 

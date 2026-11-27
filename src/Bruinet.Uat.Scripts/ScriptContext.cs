@@ -4,7 +4,7 @@ namespace Bruinet.Uat.Scripts;
 
 /// <summary>
 /// What a script sees as its globals: the suite's pages, the scenario's services, its arguments, its cancellation, and
-/// <see cref="Fail"/>. Data, accounts, steps and states join it in later steps of the scripts design.
+/// <see cref="Fail"/>, <see cref="Step"/> and <see cref="State"/>.
 /// </summary>
 [Experimental("BRUINET010", UrlFormat = "https://github.com/jonkeda/bruinet/blob/main/docs/experimental.md#{0}")]
 public partial class ScriptContext
@@ -83,7 +83,7 @@ public partial class ScriptContext
         }
     }
 
-    // The scripts design's limits on Step: one line, a Given or a When, every placeholder given.
+    // AD-047's limits on Step: one line, a Given or a When, every placeholder given.
     private static string Phrase(string text, object?[] values)
     {
         ArgumentNullException.ThrowIfNull(text);

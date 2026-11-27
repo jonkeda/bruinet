@@ -4,7 +4,7 @@ using Xunit;
 namespace Bruinet.Bdd.LanguageServer.Tests;
 
 /// <summary>
-/// run_script and check_script (the scripts design, step 2): a C# script runs in the suite's app on its runner process,
+/// run_script and check_script (AD-047): a C# script runs in the suite's app on its runner process,
 /// reaches its pages, and its run is kept; a check compiles it against the suite's build.
 /// </summary>
 public sealed class McpScriptTests : IDisposable

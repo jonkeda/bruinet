@@ -4,7 +4,7 @@ using Bruinet.Bdd.Runner;
 namespace Bruinet.Uat.Scripts;
 
 /// <summary>
-/// What a C# script reaches of the open scenario it runs in (the scripts design): the suite's pages, the one that is
+/// What a C# script reaches of the open scenario it runs in (AD-047): the suite's pages, the one that is
 /// current, and the scenario's services. Plain types only, so the script compiler (<c>Bruinet.Uat.Scripts</c>, its own
 /// package) builds on it without Uat knowing the compiler.
 /// </summary>
