@@ -97,3 +97,23 @@ While a **debugged** run is paused at a step, the moves are **Alt+Shift+F10**, *
 and **Ctrl+Shift+F11** (the context keys `bruinetBdd.paused`, `bruinetBdd.pausedAtCall`,
 `bruinetBdd.pausedInCall`), with the debugger's own F5 and Shift+F5; F10 and F11 stay the C#
 debugger's. The bar's buttons do the same either way.
+## C# Scripts
+
+A C# script (`.csx`) runs against the suite's page objects without a test or a build of its own: to look at the app,
+set it up or clean it up where no phrase or page member does it yet. **Run script** and **Check script** sit at the top
+of each `.csx` (and in its context menu): they save it, run `bruinet script run` or `bruinet script check` on it, and
+write the answer to the **Bruinet Scripts** output pane: the status, the result (a page object as its controls), the
+steps it ran, its output and the folder under `TestResults/scripts` that keeps the run.
+
+For completion of what a script can use (`Pages`, `Step`, `State`, `Fixture`, `Services`, `Args`, `Fail`), write the
+editor's stub once the suite is built, from the Bruinet root:
+
+```powershell
+bruinet script init --suite Bruinet.Samples.Todo.Web.Uat
+```
+
+It writes `Scripts/_globals.csx` in the suite's project. Start each script with `#load "_globals.csx"`. An editor that
+reads `.csx` (the C# extension with OmniSharp, Rider) completes the globals and the suite's page objects from it; C#
+Dev Kit does not read `.csx`. Bruinet compiles scripts with `BRUINET_SCRIPT` defined, which leaves the stub out, so the
+real globals are the ones that run. Write it again after the suite's build moves. A script is not a test, and a feature
+file never calls one: what worked becomes a page member, a step or a scenario.

@@ -141,6 +141,30 @@ public sealed partial class BddMcpServer
         };
     }
 
+    /// <summary>
+    /// Writes the editor's stub (<c>Scripts/_globals.csx</c> in the suite's project) from the suite's build: its assemblies,
+    /// relative to the stub, for the editor's <c>#r</c>. Gives where it is and how many assemblies it names.
+    /// </summary>
+    /// <param name="suiteName">The suite; the only one when null.</param>
+    internal (string Path, int References) WriteScriptStub(string? suiteName)
+    {
+        var suite = Suite(new JsonObject { ["suite"] = suiteName });
+        Catalogs(suite);
+        if (suite.RunnerAssemblies is not { } assemblies)
+        {
+            throw new ToolProblem($"{suite.Name} is not built: build it first, so the stub can name its assemblies.");
+        }
+
+        var folder = Path.Combine(suite.ProjectDirectory, "Scripts");
+        Directory.CreateDirectory(folder);
+        var references = ScriptReferences.Of(Directory.EnumerateFiles(Path.GetDirectoryName(assemblies.Start)!, "*.dll").Order(StringComparer.OrdinalIgnoreCase)).Files
+            .Select(file => Path.GetRelativePath(folder, file))
+            .ToList();
+        var path = Path.Combine(folder, ScriptStub.FileName);
+        File.WriteAllText(path, ScriptStub.Text(references));
+        return (path, references.Count);
+    }
+
     // The script's text: 'code', or the file 'path' names (relative to the solution).
     private (string Code, string? Path) ScriptText(JsonObject arguments)
     {

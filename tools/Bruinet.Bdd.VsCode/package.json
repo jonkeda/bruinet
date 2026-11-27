@@ -76,6 +76,16 @@
         "category": "Bruinet BDD"
       },
       {
+        "command": "bruinetBdd.runScript",
+        "title": "Run Script on the Suite's Runner",
+        "category": "Bruinet BDD"
+      },
+      {
+        "command": "bruinetBdd.checkScript",
+        "title": "Check Script Against the Suite",
+        "category": "Bruinet BDD"
+      },
+      {
         "command": "bruinetBdd.continue",
         "title": "Continue BDD Run",
         "category": "Bruinet BDD",
@@ -97,6 +107,14 @@
         }
       ],
       "editor/context": [
+        {
+          "command": "bruinetBdd.runScript",
+          "when": "resourceExtname == .csx"
+        },
+        {
+          "command": "bruinetBdd.checkScript",
+          "when": "resourceExtname == .csx"
+        },
         {
           "command": "bruinetBdd.toggleStepBreakpoint",
           "when": "resourceFilename =~ /\\.(feature|steps)\\.md$/"

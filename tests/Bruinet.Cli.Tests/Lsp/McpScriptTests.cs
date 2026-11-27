@@ -213,6 +213,25 @@ public sealed class McpScriptTests : IDisposable
     }
 
     [Fact]
+    public void ScriptInit_WritesTheEditorsStub_AndAScriptThatLoadsItRunsWithTheRealGlobals()
+    {
+        var (path, references) = _server.WriteScriptStub(null);
+
+        Assert.Equal(Path.Combine(Suite, "Scripts", "_globals.csx"), path);
+        Assert.True(references > 1);
+        Assert.Contains($"/{Path.GetFileName(typeof(ScriptListFixture).Assembly.Location)}\"", File.ReadAllText(path), StringComparison.Ordinal);
+
+        var script = Path.Combine(Suite, "Scripts", "items.csx");
+        File.WriteAllText(script, "#load \"_globals.csx\"\nPages.Open<Bruinet.Bdd.LanguageServer.Tests.ScriptListPage>().Items.Count");
+        var check = Answer(Call("check_script", new JsonObject { ["path"] = script }));
+        var run = Answer(Call("run_script", new JsonObject { ["path"] = script }));
+
+        Assert.True((bool)check["compiles"]!, check.ToJsonString());
+        Assert.True((string?)run["status"] == "passed", run.ToJsonString());
+        Assert.Equal("3", run["result"]!.ToJsonString());
+    }
+
+    [Fact]
     public void CheckScenario_AStepThatNamesAScript_IsReported()
     {
         var check = Call("check_scenario", new JsonObject

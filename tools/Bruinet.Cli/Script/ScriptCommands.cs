@@ -17,7 +17,23 @@ internal static class ScriptCommands
     {
         Run(io),
         Check(io),
+        Init(io),
     };
+
+    private static Command Init(CliIo io)
+    {
+        var suite = new Option<string?>("--suite") { Description = "The suite whose scripts it is for; the only one when left out." };
+        var solution = Solution();
+        var command = new Command("init", "Write Scripts/_globals.csx in the suite's project: a script that starts with #load \"_globals.csx\" gets its globals completed in an editor that reads .csx. Bruinet leaves it out when it runs the script.") { suite, solution };
+        command.Action(io, async (parsed, _) =>
+        {
+            using var server = new BddMcpServer(SolutionFolder(parsed.GetValue(solution), io.CurrentDirectory));
+            var (path, references) = server.WriteScriptStub(parsed.GetValue(suite));
+            await io.Out.WriteLineAsync($"Wrote {path} ({references} assemblies of the suite's build). Start a script with #load \"{Bruinet.Uat.Scripts.ScriptStub.FileName}\".").ConfigureAwait(false);
+            return 0;
+        });
+        return command;
+    }
 
     private static Command Run(CliIo io)
     {

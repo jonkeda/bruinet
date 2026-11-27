@@ -5,7 +5,8 @@ language server as the Visual Studio extension:
 - the gate's diagnostics as you type;
 - completion, hover, go to definition, find references, quick fixes and rename;
 - a Scenario Preview;
-- running and debugging scenarios from Test Explorer, with step breakpoints.
+- running and debugging scenarios from Test Explorer, with step breakpoints;
+- Run script and Check script above each C# script (`.csx`) against the suite's page objects.
 
 It needs the .NET 10 runtime, and the C# extension to debug.
 

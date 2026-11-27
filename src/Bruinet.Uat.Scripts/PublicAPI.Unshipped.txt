@@ -53,10 +53,14 @@ Bruinet.Uat.Scripts.ScriptRunner.ScriptRunner() -> void
 Bruinet.Uat.Scripts.ScriptSeverity
 Bruinet.Uat.Scripts.ScriptSeverity.Error = 1 -> Bruinet.Uat.Scripts.ScriptSeverity
 Bruinet.Uat.Scripts.ScriptSeverity.Warning = 0 -> Bruinet.Uat.Scripts.ScriptSeverity
+Bruinet.Uat.Scripts.ScriptStub
 const Bruinet.Uat.Scripts.ScriptCompiler.InlineName = "script.csx" -> string!
+const Bruinet.Uat.Scripts.ScriptCompiler.Symbol = "BRUINET_SCRIPT" -> string!
 const Bruinet.Uat.Scripts.ScriptRunner.OutputKept = 65536 -> int
+const Bruinet.Uat.Scripts.ScriptStub.FileName = "_globals.csx" -> string!
 override Bruinet.Uat.Scripts.ScriptDiagnostic.ToString() -> string!
 static Bruinet.Uat.Scripts.ScriptCompiler.Compile(string! code, string? path, Bruinet.Uat.Scripts.ScriptReferences! references, System.Type? globals = null) -> Bruinet.Uat.Scripts.ScriptCompilation!
 static Bruinet.Uat.Scripts.ScriptCompiler.Imports.get -> System.Collections.Generic.IReadOnlyList<string!>!
 static Bruinet.Uat.Scripts.ScriptReferences.Of(System.Collections.Generic.IEnumerable<string!>! files) -> Bruinet.Uat.Scripts.ScriptReferences!
 static Bruinet.Uat.Scripts.ScriptReferences.OfThisProcess() -> Bruinet.Uat.Scripts.ScriptReferences!
+static Bruinet.Uat.Scripts.ScriptStub.Text(System.Collections.Generic.IEnumerable<string!>! references) -> string!

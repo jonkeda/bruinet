@@ -1,6 +1,6 @@
 # C# scripts: design
 
-Status: steps 1 to 5 built (the compiler, `bruinet script run | check` on the suite's runner, the MCP tools `run_script` and `check_script`, `attach` in a paused Step-through, and `Step`, `State` and `state`); steps 6 and 7 not. Run through the CLI (`bruinet script`) and the MCP server (`run_script`,
+Status: steps 1 to 6 built (the compiler, `bruinet script run | check` on the suite's runner, the MCP tools `run_script` and `check_script`, `attach` in a paused Step-through, `Step`, `State` and `state`, and the editor: `script init` and the VS Code lenses); step 7 not. Run through the CLI (`bruinet script`) and the MCP server (`run_script`,
 `check_script`).
 
 ## The need
@@ -207,7 +207,7 @@ Each step ships with its tests (`Bruinet.Uat.Tests`, `Bruinet.Cli.Tests`) and th
 4. **Attach.** *(Built: `run_script` `attach: true`; the answer says where it is still paused. Not attached while a Step-through is going, or attached with none paused, is refused with what to do. MCP only: the CLI's process has no Step-through of its own to attach to. 3 tests.)* Run in the paused Step-through; `step_move` after a script. Test: pause, script
    checks a box, step on, the next step sees it.
 5. **Steps and states.** *(Built: `Step` and `State` in `ScriptContext`, the shape checked in the script and the binding in the runner (`IUatScriptScope.StepAsync`), against the open feature file's callables; `steps` in the answer; `state` / `--state`, checked as `set_state` checks it (one helper now); `BDD033` in the parser, so the gate and the IDE report it too. Not yet: a step's page namespace (`Using`) for a script that runs in no feature file of its own, which `set_state`'s metadata gives a state only.)* `Step(...)` with its limits (Given/When and callable steps only, one phrase, no session phrases), the steps listed in the answer, `State(...)`, `--state`. Tests: a `Then` refused, a block refused. `check_scenario` reports a step that names a `.csx`.
-6. **Editor.** `script init`, the CodeLens.
+6. **Editor.** *(Built: `bruinet script init` writes `Scripts/_globals.csx`, every line of it under `#if !BRUINET_SCRIPT`, which Bruinet defines, so the stub is for the editor only. Roslyn reads an `#r` even in a region `#if` leaves out, so every `#r` now resolves to nothing and one in active code is refused as `BRUINET100`. VS Code: Run script and Check script lenses on each `.csx`, through the CLI, into a Bruinet Scripts output pane; not through the language server, which needs nothing new for it. Completion was checked by compiling the stub as an editor does, not in an editor.)* `script init`, the CodeLens.
 7. *(Maybe)* file-based apps for CI.
 
 ## Open points

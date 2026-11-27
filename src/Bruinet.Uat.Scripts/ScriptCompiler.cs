@@ -57,6 +57,9 @@ public static class ScriptCompiler
     /// <summary>The file name diagnostics give for a script that has no file (inline code).</summary>
     public const string InlineName = "script.csx";
 
+    /// <summary>Defined in every script Bruinet compiles: what an editor's stub declares (<see cref="ScriptStub"/>) is left out.</summary>
+    public const string Symbol = "BRUINET_SCRIPT";
+
     /// <summary>The namespaces every script has without a <c>using</c>.</summary>
     public static IReadOnlyList<string> Imports { get; } =
     [
@@ -84,7 +87,7 @@ public static class ScriptCompiler
 
         var tree = CSharpSyntaxTree.ParseText(
             SourceText.From(code, Encoding.UTF8),
-            new CSharpParseOptions(LanguageVersion.Latest, kind: SourceCodeKind.Script),
+            new CSharpParseOptions(LanguageVersion.Latest, kind: SourceCodeKind.Script, preprocessorSymbols: [Symbol]),
             file);
         var options = new CSharpCompilationOptions(
             OutputKind.DynamicallyLinkedLibrary,
@@ -92,8 +95,10 @@ public static class ScriptCompiler
             nullableContextOptions: NullableContextOptions.Enable,
             optimizationLevel: OptimizationLevel.Debug,
             sourceReferenceResolver: new SourceFileResolver([], folder),
-            // No resolver for #r: a script uses what the suite references, and nothing is restored.
-            metadataReferenceResolver: null);
+            // A script uses what the suite references, and nothing is restored: an #r resolves to what is referenced
+            // already, and one in active code is refused below. The compiler reads #r in a region #if leaves out too,
+            // and the editor's stub holds its #r there.
+            metadataReferenceResolver: new NoReferences(MetadataReference.CreateFromFile(globals.Assembly.Location)));
 
         var compilation = CSharpCompilation.CreateScriptCompilation(
             $"bruinet-script-{Guid.NewGuid():N}",
@@ -107,17 +112,36 @@ public static class ScriptCompiler
         using var image = new MemoryStream();
         using var symbols = new MemoryStream();
         var emitted = compilation.Emit(image, symbols, options: new EmitOptions(debugInformationFormat: DebugInformationFormat.PortablePdb));
+        var refused = compilation.SyntaxTrees
+            .SelectMany(each => each.GetCompilationUnitRoot().GetReferenceDirectives())
+            .Where(directive => directive.IsActive)
+            .Select(directive => directive.GetLocation().GetMappedLineSpan())
+            .Select(span => new ScriptDiagnostic(span.Path is { Length: > 0 } at ? at : file, span.StartLinePosition.Line + 1, span.StartLinePosition.Character + 1, ScriptSeverity.Error, "BRUINET100",
+                "A script has no #r: it uses what the suite references, so add the reference to the suite's project."))
+            .ToList();
         var diagnostics = emitted.Diagnostics
             .Where(diagnostic => diagnostic.Severity is DiagnosticSeverity.Error or DiagnosticSeverity.Warning)
             .Select(diagnostic => Describe(diagnostic, file))
+            .Concat(refused)
             .OrderBy(diagnostic => diagnostic.File, StringComparer.Ordinal)
             .ThenBy(diagnostic => diagnostic.Line)
             .ThenBy(diagnostic => diagnostic.Column)
             .ToList();
 
-        return emitted.Success
+        return emitted.Success && refused.Count == 0
             ? new ScriptCompilation(diagnostics, [.. image.ToArray()], [.. symbols.ToArray()], globals)
             : new ScriptCompilation(diagnostics, [], [], globals);
+    }
+
+    // Every #r resolves to a reference the script has already, so the compiler adds nothing.
+    private sealed class NoReferences(PortableExecutableReference already) : MetadataReferenceResolver
+    {
+        public override ImmutableArray<PortableExecutableReference> ResolveReference(string reference, string? baseFilePath, MetadataReferenceProperties properties)
+            => [already];
+
+        public override bool Equals(object? other) => ReferenceEquals(this, other);
+
+        public override int GetHashCode() => already.GetHashCode();
     }
 
     private static ScriptDiagnostic Describe(Diagnostic diagnostic, string file)

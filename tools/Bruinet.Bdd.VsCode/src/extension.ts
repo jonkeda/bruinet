@@ -8,6 +8,7 @@ import { LanguageClient, LanguageClientOptions, ServerOptions } from "vscode-lan
 import * as breakpoints from "./breakpoints";
 import { deleteResults, ScenarioPreview } from "./preview";
 import { BddStepping, Move, StepPaused } from "./stepping";
+import { registerScripts } from "./scripts";
 import { ScenarioTests } from "./tests";
 
 const featureOrSteps = /\.(feature|steps)\.md$/i;
@@ -53,6 +54,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Bruine
   };
   client = new LanguageClient("bruinetBdd", "Bruinet BDD", serverOptions, clientOptions);
   await client.start();
+  registerScripts(context, server);
 
   const tests = new ScenarioTests(client, (line, file, paused) => preview.running(line, file, paused), {
     started: () => stepping.started(),
