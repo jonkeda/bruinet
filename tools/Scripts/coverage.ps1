@@ -75,6 +75,7 @@ param(
         'Bruinet.Logging.Tests',
         'Bruinet.Api.Replay.Tests',
         'Bruinet.Traits.Tests',
+        'Bruinet.Uat.Scripts.Tests',
         'Bruinet.Spec.Tests',
         'MauiHeadless.Tests',
         'MauiHeadless.Tests.MSTest',

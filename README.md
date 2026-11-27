@@ -108,6 +108,7 @@ The packages come from this organisation's GitHub Packages feed, not nuget.org: 
 | `Bruinet.Bdd` | Markdown feature files: parse, bind, values, tables, callable steps and run, with no UI |
 | `Bruinet.Bdd.Abstractions` | The step attributes alone, for a page-object project that declares phrases without running them |
 | `Bruinet.Uat` | Markdown-driven UAT scenario runtime for xUnit |
+| `Bruinet.Uat.Scripts` | C# scripts (`.csx`) against a suite's page objects: the compiler the suite runner loads; the `bruinet` tool brings it |
 | `Bruinet.TestData` | Typed, validated test data and test sets |
 | `Bruinet.Logging` | An app's log kept by the step that made it, for the step's result: `AddBruinetStepLog()` |
 | `Bruinet.Api.Mocking` | WireMock servers for UI tests |

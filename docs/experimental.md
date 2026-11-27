@@ -8,7 +8,7 @@ accept it.
 
 `Bruinet.Bdd`'s engine and runner protocol: the parser (`BddMarkdownParser`), the binder and its
 catalogs, the callables, the config reader and writer, the scenario files and runner, and every
-`Bruinet.Bdd.Runner` type. Uat, the `bruinet` command line, Presenter, Workspace and Narrator are
+`Bruinet.Bdd.Runner` type, and `Bruinet.Uat.Scripts` (the script compiler and its globals). Uat, the `bruinet` command line, Presenter, Workspace and Narrator are
 built on them. They change whenever those packages need them to, without a major version.
 
 What is not marked is promised: the step-definition attributes and `BddStepDefinitionsBase`, the

@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <PackageTags>$(PackageTags);bdd;uat;scripts;csx</PackageTags>
+    <RootNamespace>Bruinet.Uat.Scripts</RootNamespace>
+    <Description>C# scripts against a suite's page objects, test data and accounts: the compiler the suite runner loads to run them (bruinet script, MCP run_script).</Description>
+    <PackageId>Bruinet.Uat.Scripts</PackageId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- A package of its own, not in Bruinet.Uat: every suite carries Uat, and only a runner asked to run a script
+         needs a compiler (AD-026 R3, a dependency users should not get). -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Bruinet.Uat.Scripts.Tests" />
+  </ItemGroup>
+
+</Project>
