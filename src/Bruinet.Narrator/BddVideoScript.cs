@@ -52,7 +52,11 @@ public sealed record BddVideoScene(
     string? Outro,
     IReadOnlyList<BddVideoLine> Lines,
     int Line,
-    int ScenarioLine);
+    int ScenarioLine)
+{
+    /// <summary>The slide this scene shows instead of a scenario (<c>## Slide:</c>); null for a scenario's scene. Its spoken line is <see cref="Intro"/>.</summary>
+    public BddVideoSlide? Slide { get; init; }
+}
 
 /// <summary>What is said at one step.</summary>
 /// <param name="Step">The step as written in the scenario: keyword and text, a call by its call line.</param>

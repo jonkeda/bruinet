@@ -17,6 +17,9 @@ public sealed record BddSceneRequest(int Number, string Name, string Scenario, s
     /// <summary>What the recording was made from (<see cref="BddKeptScenes.Hash"/>), written to its timeline; null when the scene is not kept.</summary>
     public string? Hash { get; init; }
 
+    /// <summary>The voice the scene's lines were spoken with, written to its timeline; null for the default voice.</summary>
+    public string? Voice { get; init; }
+
     /// <summary>The pause of each action, and when a step's line is said.</summary>
     public BddScenePacing Pacing { get; init; } = BddScenePacing.Default;
 
@@ -126,6 +129,7 @@ public sealed class BddSceneRecording : IBddStepPacer, IAsyncDisposable
             Width = size.Width,
             Height = size.Height,
             Hash = _request.Hash,
+            Voice = _request.Voice,
             Interactions = interactions,
             Source = source,
         };

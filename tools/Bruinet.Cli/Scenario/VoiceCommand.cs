@@ -118,11 +118,29 @@ internal static class VoiceCommand
                     if (synthesizer is AzureSpeech or AzureOpenAiSpeech)
                     {
                         var rows = new List<IndexRow>();
-                        foreach (var scene in check.Scenes)
+                        var pronunciations = Pronunciations.Load(check.ConfigDirectory);
+                        foreach (var scene in check.Script.Scenes)
                         {
                             var before = library.Lines.Count;
-                            await BddSceneClips.SpeakAsync(scene, synthesizer, voice, scratch, cancellationToken).ConfigureAwait(false);
-                            rows.AddRange(RowsOf(scene, library.Lines.Skip(before).ToList()));
+                            if (scene.Slide is not null)
+                            {
+                                // A slide says its one line, as BddSlideScenes does when the video is made.
+                                if (scene.Intro is { } said)
+                                {
+                                    await Speech.ClipAsync(synthesizer, pronunciations?.Apply(said) ?? said, voice, Path.Combine(scratch, "slide.wav"), cancellationToken).ConfigureAwait(false);
+                                    rows.AddRange(library.Lines.Skip(before).Take(1).Select(line => new IndexRow(scene.Name, "Slide", SpokenLine.Parse(said).Plain, line.Key)));
+                                }
+
+                                continue;
+                            }
+
+                            if (check.Scenes.FirstOrDefault(plan => ReferenceEquals(plan.Scene, scene)) is not { } plan)
+                            {
+                                continue;
+                            }
+
+                            await BddSceneClips.SpeakAsync(plan, synthesizer, voice, scratch, cancellationToken).ConfigureAwait(false);
+                            rows.AddRange(RowsOf(plan, library.Lines.Skip(before).ToList()));
                         }
 
                         indexed.Add((path, check.Script.Title, rows));

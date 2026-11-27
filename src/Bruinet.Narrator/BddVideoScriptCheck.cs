@@ -94,6 +94,12 @@ public sealed record BddVideoScriptCheck(
             Markup(spoken, line, script.Voice, Report);
         }
 
+        var scriptFolder = Path.GetDirectoryName(Path.GetFullPath(filePath))!;
+        foreach (var scene in script.Scenes.Where(scene => scene.Slide is not null))
+        {
+            BddSlideCheck.Check(scene.Slide!, scene.Line, scriptFolder, Report);
+        }
+
         if (UnknownStyle(script, configDirectory, read, home, speechCache) is { } unknown)
         {
             Report(BddDiagnosticSeverity.Warning, UnknownStyleCode, unknown, script.InstructionsLine);
@@ -147,7 +153,7 @@ public sealed record BddVideoScriptCheck(
     }
 
     // A line's markup: well-formed, its attributes known, and what the script's voice follows (null voice: the settings decide at record time).
-    private static void Markup(string text, int line, string? voice, Action<BddDiagnosticSeverity, string, string, int> report)
+    internal static void Markup(string text, int line, string? voice, Action<BddDiagnosticSeverity, string, string, int> report)
     {
         var spoken = SpokenLine.Parse(text);
         foreach (var problem in spoken.Problems)

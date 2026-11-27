@@ -103,6 +103,8 @@ The Scraper drives Playwright's Chromium. Install it once per machine with
 | `bruinet voice buy [--project <folder>] [--yes]` | As `fill`, and buys the lines found nowhere from the voice's service; asks first | |
 | `bruinet voice prune [--project <folder>] [--yes]` | Deletes the clips no script says any more; asks first, and refused when a script has errors | |
 | `bruinet voice index [--project <folder>]` | Writes `speech-clips.md` beside the scripts: per video, each line, where it is said, and its clip | |
+| `bruinet video check <file>` | Checks a video script (`*.video.md`) or a reel (`*.reel.md`): its form, its slides, and for a reel that each part's scenes are kept and in the reel's voice. Exit 1 on an error | [Narrated Recordings](../guides/narrated-recordings.md#reels) |
+| `bruinet video reel <file> [--out <video>]` | Makes a reel: draws its slides and joins the kept scenes of each video script it names into one video, renumbered in reel order. Default video: `<reel>.mp4` in the Recordings folder of the reel's repository. Exit 1 when the reel has errors | |
 | `bruinet controls generate <paths>…` | Each `.tpl.cs` in the files and folders given to its `.gen.cs` (`--members all\|actions\|state`) | [generator contract](../../.github/skills/maui-control/references/generator-contract.md) |
 
 `bruinet --version` prints the version.

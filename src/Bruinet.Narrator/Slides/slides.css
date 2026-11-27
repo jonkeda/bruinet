@@ -1,0 +1,55 @@
+:root {
+  --slide-background: #0f1b2d;
+  --slide-foreground: #ffffff;
+  --slide-muted: #a9b8cc;
+  --slide-accent: #e4002b;
+  --slide-panel: #182840;
+  --slide-font: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body { width: 1920px; height: 1080px; overflow: hidden; }
+
+body.slide {
+  display: flex;
+  flex-direction: column;
+  padding: 96px 128px;
+  background: var(--slide-background);
+  color: var(--slide-foreground);
+  font-family: var(--slide-font);
+  font-size: 44px;
+  line-height: 1.35;
+}
+
+h1 { font-size: 80px; font-weight: 600; line-height: 1.1; }
+header { margin-bottom: 56px; border-left: 12px solid var(--slide-accent); padding-left: 40px; }
+.subtitle { color: var(--slide-muted); font-size: 44px; margin-top: 16px; }
+main { flex: 1; display: flex; flex-direction: column; justify-content: center; min-height: 0; }
+.caption { color: var(--slide-muted); font-size: 36px; margin-top: 40px; }
+:empty:not(img) { display: none; }
+
+.layout-title main { align-items: flex-start; }
+.layout-title h1 { font-size: 120px; border-left: 16px solid var(--slide-accent); padding-left: 48px; }
+.layout-title .subtitle { font-size: 56px; padding-left: 64px; margin-top: 32px; }
+
+.lines { list-style: none; }
+.lines li { position: relative; padding-left: 64px; margin: 20px 0; }
+.lines li::before { content: ""; position: absolute; left: 0; top: 0.5em; width: 24px; height: 24px; background: var(--slide-accent); border-radius: 50%; }
+
+figure { display: flex; justify-content: center; align-items: center; min-height: 0; flex: 1; }
+figure img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 16px; }
+
+table { border-collapse: collapse; width: 100%; font-size: 38px; }
+th, td { text-align: left; padding: 18px 28px; border-bottom: 2px solid var(--slide-panel); }
+th { color: var(--slide-muted); font-weight: 600; border-bottom: 4px solid var(--slide-accent); }
+tr:nth-child(even) td { background: var(--slide-panel); }
+
+.numbers { display: flex; gap: 48px; justify-content: space-between; }
+.number { flex: 1; background: var(--slide-panel); border-radius: 24px; padding: 56px 40px; text-align: center; }
+.number .value { display: block; font-size: 120px; font-weight: 700; color: var(--slide-foreground); line-height: 1; }
+.number .label { display: block; margin-top: 24px; color: var(--slide-muted); font-size: 40px; }
+
+.layout-split main { flex-direction: row; align-items: center; gap: 80px; }
+.layout-split .lines { flex: 1; }
+.layout-split figure { flex: 1; height: 100%; }

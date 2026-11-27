@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Slides in video scripts** (`## Slide:`, AD-047): six layouts (`Title`, `Text`, `Image`, `Table`, `Numbers`,
+  `Split`) drawn from HTML at 1920×1080 by `Bruinet.Html.Playwright`'s `ISlideRenderer`, found at run time
+  (`SlideRenderers`); a `Data` JSON file a test writes fills a table or numbers when the video is made; `slides.css`
+  beside the script changes the look. Checks `VID040`-`VID043`; `bruinet voice` covers slide lines.
+- **Reels** (`*.reel.md`, `bruinet video reel`, `bruinet video check`, AD-047): one video from slides and the kept
+  scenes of several suites' video scripts, renumbered in reel order and in one voice (`VID050`-`VID056`). A scene's
+  timeline now keeps the voice it was recorded in (`BddSceneTimeline.Voice`).
 - **`MockApiServer.ProxiedExchanges()`** (`Bruinet.Api.Mocking`): the calls a recording proxy passed on, as
   `ContractExchange` evidence with the real service's URL, so a live contract run of an app in its own process needs
   no call log in the app (AD-035).

@@ -61,7 +61,8 @@ internal sealed class BddVideoScriptPreviewWriter(string text, string filePath, 
 
     private void WriteScene(BddVideoScene scene, int number, BddVideoScenePlan? plan)
     {
-        _html.Append(CultureInfo.InvariantCulture, $"<h2 class=\"uat-scenario\" data-line=\"{scene.Line}\"><span class=\"uat-kw\">Scene {number}</span> {Encode(scene.Name)}</h2>\n");
+        var kind = scene.Slide is { } slide ? $"Slide {number}</span> <span class=\"uat-kw\">{slide.Layout}" : $"Scene {number}";
+        _html.Append(CultureInfo.InvariantCulture, $"<h2 class=\"uat-scenario\" data-line=\"{scene.Line}\"><span class=\"uat-kw\">{kind}</span> {Encode(scene.Name)}</h2>\n");
         if (scene.Scenario is { } address)
         {
             var name = plan is null ? address : $"{plan.Scenario.Name} ({Path.GetFileName(plan.FeatureFile)})";

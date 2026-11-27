@@ -65,6 +65,7 @@ How this differs from the other trees:
 - [AD-044: One product, four modules](decisions/ad-044-one-product-four-modules.md)
 - [AD-045: The factory keeps what a test proved](decisions/ad-045-the-factory-keeps-what-a-test-proved.md)
 - [AD-046: A test reaches a service through API objects on a session](decisions/ad-046-a-test-reaches-a-service-through-api-objects-on-a-session.md)
+- [AD-047: A slide is a drawn page, and a reel joins kept scenes in one voice](decisions/ad-047-a-slide-is-a-drawn-page-and-a-reel-joins-kept-scenes.md)
 
 ## Contracts
 

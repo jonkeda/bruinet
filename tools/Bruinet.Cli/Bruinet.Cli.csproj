@@ -39,6 +39,8 @@
     <!-- spec check, spec trace: the Spec module -->
     <ProjectReference Include="..\..\src\Bruinet.Spec\Bruinet.Spec.csproj" />
     <ProjectReference Include="..\..\src\Bruinet.Api.OpenApi\Bruinet.Api.OpenApi.csproj" />
+    <!-- video reel: draws a reel's slides (SlideRenderers finds it). -->
+    <ProjectReference Include="..\..\src\Bruinet.Html.Playwright\Bruinet.Html.Playwright.csproj" />
   </ItemGroup>
 
   <ItemGroup>
