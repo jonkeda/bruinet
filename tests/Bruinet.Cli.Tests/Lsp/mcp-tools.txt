@@ -10,6 +10,8 @@ record_video
 write_review
 list_states
 set_state
+check_script
+run_script
 run_scenario
 upgrade
 list_results

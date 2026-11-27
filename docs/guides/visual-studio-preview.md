@@ -268,6 +268,13 @@ VS Code) and any other MCP client:
 - `list_states` gives the states the suite's app can be put in (`[BddState]`, see
   [states](step-definitions.md#states)); `set_state` puts it in one on the suite's runner and leaves it paused there,
   for `step_state` and `step_screenshot`;
+- `check_script` and `run_script` are for what no phrase or page member covers yet: a C# script (`.csx`, or `code`)
+  against the suite's page objects (`Pages.Open<T>()`, `Pages.Get<T>()`, `Pages.Current`, `Fixture`, `Services`,
+  `Args`, `Fail(why)`). `check_script` compiles it against the suite's build and gives its errors as file(line,column);
+  `run_script` runs it in the suite's app on its runner and gives its status, its last expression as JSON (a page
+  object as its controls), its output and the folder under `TestResults/scripts` that keeps the run. A script is not a
+  test and a feature file never calls one: what worked becomes a page member, a step or a scenario.
+  `bruinet script run | check` does the same from a terminal;
 - `step_start`, `step_move` and `step_screenshot` are the preview's Step through for an agent: each answers
   where the run paused (file, line, step, depth, page, arguments), whether the step just run failed, or how it
   ended; a step still running after the wait (2 minutes) answers Waiting, and `wait` waits again;

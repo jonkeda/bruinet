@@ -120,6 +120,22 @@ public sealed class McpScriptTests : IDisposable
     }
 
     [Fact]
+    public void TheToolList_GivesBothScriptTools_WithTheirSchemas_AndTheInstructionsSayWhenToUseThem()
+    {
+        var tools = _server.Handle("""{"jsonrpc":"2.0","id":1,"method":"tools/list"}""")!["result"]!["tools"]!.AsArray()
+            .ToDictionary(tool => (string)tool!["name"]!, tool => tool!.AsObject());
+        var instructions = (string)_server.Handle("""{"jsonrpc":"2.0","id":2,"method":"initialize","params":{}}""")!["result"]!["instructions"]!;
+
+        var run = tools["run_script"];
+        Assert.False((bool)run["annotations"]!["readOnlyHint"]!);
+        Assert.Equal("string", (string?)run["inputSchema"]!["properties"]!["args"]!["additionalProperties"]!["type"]);
+        Assert.Equal(["suite", "path", "code", "args", "timeoutMinutes"], run["inputSchema"]!["properties"]!.AsObject().Select(property => property.Key));
+        Assert.True((bool)tools["check_script"]["annotations"]!["readOnlyHint"]!);
+        Assert.Contains("check_script, then run_script", instructions, StringComparison.Ordinal);
+        Assert.Contains("A feature file never calls a script.", instructions, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void RunScript_NeedsCodeOrAPath()
     {
         var result = Call("run_script", new JsonObject());

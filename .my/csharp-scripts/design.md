@@ -1,6 +1,6 @@
 # C# scripts: design
 
-Status: steps 1 and 2 built (the compiler, and `bruinet script run | check` on the suite's runner); steps 3 to 7 not. Run through the CLI (`bruinet script`) and the MCP server (`run_script`,
+Status: steps 1 to 3 built (the compiler, `bruinet script run | check` on the suite's runner, and the MCP tools `run_script` and `check_script`); steps 4 to 7 not. Run through the CLI (`bruinet script`) and the MCP server (`run_script`,
 `check_script`).
 
 ## The need
@@ -203,7 +203,7 @@ Each step ships with its tests (`Bruinet.Uat.Tests`, `Bruinet.Cli.Tests`) and th
 2. **Run fresh.** *(Built: `BddRunnerScript` / `BddRunnerScriptResult`, `IUatScriptScope`, `UatScripts`, `ScriptRunner`, `bruinet script run | check`; 16 unit tests, 6 runner tests in `McpScriptTests`.)* `BddRunnerScript` in the runner, `ScriptRunner` with the collectible context,
    result JSON and control states, the run's folder; `bruinet script run | check`. Test on the Html
    Todo head: open a page, return its list's count. Check the runner's memory after 100 runs.
-3. **MCP.** `check_script` and `run_script` already answer `tools/call` (the CLI calls them); left: their `tools/list` entries and schemas, the instructions line, the tools-list test.
+3. **MCP.** *(Built: both in `tools/list`, `check_script` read-only and `run_script` writes; `args` an object of strings; the instructions line; `mcp-tools.txt` and a schema test. The guide's agent list names them.)* `check_script`, `run_script`, the instructions line, the tools-list test.
 4. **Attach.** Run in the paused Step-through; `step_move` after a script. Test: pause, script
    checks a box, step on, the next step sees it.
 5. **Steps and states.** `Step(...)` with its limits (Given/When and callable steps only, one phrase, no session phrases), the steps listed in the answer, `State(...)`, `--state`. Tests: a `Then` refused, a block refused. `check_scenario` reports a step that names a `.csx`.

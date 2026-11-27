@@ -119,6 +119,7 @@ public sealed class McpToolsTests : IDisposable
             ["draft_feature"] = new() { ["path"] = Feature },
             ["find_step_usages"] = new() { ["symbol"] = $"{typeof(StepCounterFixture).FullName}.Counts" },
             ["list_results"] = new() { ["status"] = "all" },
+            ["check_script"] = new() { ["code"] = "Args.Count" },
             ["get_trace"] = new() { ["path"] = Feature, ["line"] = 10 },
             ["diff_since_green"] = new() { ["path"] = Feature, ["line"] = 10 },
             ["get_http_calls"] = new() { ["path"] = Feature, ["line"] = 3 },

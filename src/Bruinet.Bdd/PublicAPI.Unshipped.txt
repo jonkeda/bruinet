@@ -979,6 +979,7 @@ Bruinet.Bdd.Runner.BddRunnerScreenshotTaken.Path.init -> void
 Bruinet.Bdd.Runner.BddRunnerScript
 Bruinet.Bdd.Runner.BddRunnerScript.Args.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>?
 Bruinet.Bdd.Runner.BddRunnerScript.Args.init -> void
+Bruinet.Bdd.Runner.BddRunnerScript.BddRunnerScript(string! Code, string? Path, System.Collections.Generic.IReadOnlyDictionary<string!, string!>? Args, double TimeoutSeconds) -> void
 Bruinet.Bdd.Runner.BddRunnerScript.Code.get -> string!
 Bruinet.Bdd.Runner.BddRunnerScript.Code.init -> void
 Bruinet.Bdd.Runner.BddRunnerScript.Path.get -> string?
@@ -986,6 +987,7 @@ Bruinet.Bdd.Runner.BddRunnerScript.Path.init -> void
 Bruinet.Bdd.Runner.BddRunnerScript.TimeoutSeconds.get -> double
 Bruinet.Bdd.Runner.BddRunnerScript.TimeoutSeconds.init -> void
 Bruinet.Bdd.Runner.BddRunnerScriptResult
+Bruinet.Bdd.Runner.BddRunnerScriptResult.BddRunnerScriptResult(string! Status, string? Result, string? Text, Bruinet.Bdd.Runner.BddRunnerPageState? Page, string! Output, System.Collections.Generic.IReadOnlyList<string!>! Diagnostics, string? Message, long Milliseconds) -> void
 Bruinet.Bdd.Runner.BddRunnerScriptResult.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<string!>!
 Bruinet.Bdd.Runner.BddRunnerScriptResult.Diagnostics.init -> void
 Bruinet.Bdd.Runner.BddRunnerScriptResult.Message.get -> string?

@@ -44,6 +44,8 @@ public sealed partial class BddMcpServer
     private static readonly Param Session = new("session", "string", "The session id.", Required: true);
     private static readonly Param Confirm = new("confirm", "boolean", "The person agreed; false when left out.");
     private static readonly Param RunTimeout = new("timeoutMinutes", "integer", "End it after this long, 1 to 120; 10 when left out.");
+    private static readonly Param ScriptPath = new("path", "string", "The script's .csx file, relative to the solution; or give code.");
+    private static readonly Param ScriptCode = new("code", "string", "The script's statements, instead of a file; its last expression is the result.");
     private static readonly Param StepTimeout = new("timeoutMinutes", "integer", "How long to wait, 1 to 10; 2 when left out.");
 
     /// <summary>The tools, as <c>tools/list</c> gives them: the scenarios' first, then the Scraper's.</summary>
@@ -62,6 +64,8 @@ public sealed partial class BddMcpServer
         Writes("write_review", "Writes the review page an agent hands over when a feature is done: what it did, what changed, and each video record_video made, with captions, chapters and every step's result. Gives the page's path, to open in a browser.", new("title", "string", "What the work was.", Required: true), new("summary", "string", "A paragraph or two on what was done."), new("changes", "array", "What changed, a line each; code spans in backticks are kept."), new("videos", "array", "The videos (.mp4) record_video made.", Required: true), new("path", "string", "Where the page goes; beside the first video when left out.")),
         Reads("list_states", "The states the suite's app can be put in, declared with [BddState] in its test project: each state's phrase, its parameters and the method that sets it. A Given may name one; set_state puts the app in one.", OneSuite, Max),
         Writes("set_state", "Puts the suite's app in a declared state (list_states) on the suite's runner, against its own host and database, and leaves it paused there as a Step-through: step_state and step_screenshot read the app, step_move 'stop' ends it; no run_scenario meanwhile. Use it to look at a screen without clicking to it.", new("state", "string", "The state as a Given says it, its parameters filled in, e.g. 'signed in as Alice'.", Required: true), OneSuite, new("testData", "string", "The test set to start from; the suite's DefaultTestData when left out."), new("pageObject", "string", "The page the app is on in that state (list_pages): checked, and the page step_state then reads."), StepTimeout),
+        Reads("check_script", "Compiles a C# script (.csx) against the suite's build, with no app: its errors and warnings as file(line,column): error CS0103: message. Its globals: Pages.Open<T>(), Pages.Get<T>(), Pages.Current, Fixture, Services, Args, Fail(why). Runs and writes nothing.", OneSuite, ScriptPath, ScriptCode),
+        Writes("run_script", "Runs a C# script (.csx) in the suite's app on its runner, as a scenario runs: for looking at the app or setting it up where no phrase or page member does it. Gives status (passed, failed, error, timedOut), its last expression as JSON (a page object as its controls), output, diagnostics, and the folder that keeps the run. Not a test: what worked becomes a page member, a step or a scenario.", OneSuite, ScriptPath, ScriptCode, new("args", "object", "Arguments the script reads as Args[\"key\"], each a string."), new("timeoutMinutes", "integer", "End it after this long, 1 to 60; 2 when left out.")),
         Writes("run_scenario", "Runs the scenario at 'line' of a feature file (an outline's every row), or every scenario of it, on the suite's runner, and waits: each scenario's status and, for a failed one, the step, the failure and sinceGreen (where it parted from its last green run). Runs the file on disk with the suite's last build: give build: true after changing C#. Not while a Step-through is paused.", Feature, new("line", "integer", "A line of the scenario: its heading, a tag or a step; every scenario of the file when left out."), LinkedSuite, new("build", "boolean", "Build the suite's project first; false when left out."), RunTimeout, new("replay", "string", "The run's HTTP and SQL replay mode, for a suite that replays its dependencies; the suite's own when left out.", Values: ["record", "replay", "refresh"]), new("trace", "string", "all: the page after every step; failed: after a failed one (the default); off: no trace.", Values: ["all", "failed", "off"])),
         Writes("upgrade", "Moves a project that uses Bruinet to the names this Bruinet has: applies the rename rows of the changes list (packages, namespaces, types) to the folder's code, projects and the names a suite holds as text, then builds. Gives what each rename changed per file and the build errors no rename explains. check: true changes nothing. The same as bruinet upgrade.", new("folder", "string", "The folder of the project that uses Bruinet, relative to the solution.", Required: true), new("from", "string", "The change the project already follows (a rename row's Commit); every rename when left out."), new("check", "boolean", "Say what would change and change nothing; false when left out."), new("build", "boolean", "Build afterwards and give the errors; true when left out.")),
         Reads("list_results", "The newest result of each scenario, from any run (run_scenario, the IDE, the xUnit gate): suite, file, the heading's line, scenario, status, when, the kind of failure and the start of its message. Of a feature file, a suite or every suite; failed ones unless status is all. A suite that cannot load is named under notLoaded. get_trace gives what a run did, diff_since_green what changed since it passed.", new("path", "string", "A feature file: only its scenarios."), new("suite", "string", "A suite's name; every suite when left out (or the one a linked file is picked in)."), new("status", "string", "failed when left out.", Values: ["failed", "all"]), Max),
@@ -118,6 +122,8 @@ public sealed partial class BddMcpServer
         - run_scenario runs one (build: true after changing C#); a failure comes with its why.
         - On red: list_results names the failures, get_trace gives what a run did, diff_since_green what changed since it passed.
         - step_start and step_move step through one; set_state puts the app in a declared state.
+        - No phrase or page member for what you need to look at or set up: check_script, then run_script, against the
+          suite's page objects; turn what worked into a page member or a step. A feature file never calls a script.
         - When a feature is done: record_video, then write_review.
         Scraper (page objects from the pages Explore and the walk captured), from scrape_list_projects:
         - Pages: scrape_explore, scrape_list_pages, scrape_get_page, scrape_detect_patterns, scrape_draft_page_objects, scrape_build.
@@ -183,6 +189,11 @@ public sealed partial class BddMcpServer
             if (Type == "array")
             {
                 property["items"] = new JsonObject { ["type"] = "string" };
+            }
+
+            if (Type == "object")
+            {
+                property["additionalProperties"] = new JsonObject { ["type"] = "string" };
             }
 
             return property;
