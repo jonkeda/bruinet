@@ -272,7 +272,9 @@ VS Code) and any other MCP client:
   against the suite's page objects (`Pages.Open<T>()`, `Pages.Get<T>()`, `Pages.Current`, `Fixture`, `Services`,
   `Args`, `Fail(why)`). `check_script` compiles it against the suite's build and gives its errors as file(line,column);
   `run_script` runs it in the suite's app on its runner and gives its status, its last expression as JSON (a page
-  object as its controls), its output and the folder under `TestResults/scripts` that keeps the run. A script is not a
+  object as its controls), its output and the folder under `TestResults/scripts` that keeps the run. With
+  `attach: true` it runs in the Step-through `step_start` or `set_state` paused, between two steps, and the run stays
+  paused there: `step_move` goes on from the app as the script left it. A script is not a
   test and a feature file never calls one: what worked becomes a page member, a step or a scenario.
   `bruinet script run | check` does the same from a terminal;
 - `step_start`, `step_move` and `step_screenshot` are the preview's Step through for an agent: each answers

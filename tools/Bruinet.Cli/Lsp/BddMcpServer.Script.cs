@@ -16,9 +16,20 @@ public sealed partial class BddMcpServer
     // scenario, and the script runs before the pause. The run ends after it; the fixture stays warm for the next.
     private JsonObject RunScript(JsonObject arguments)
     {
-        var suite = Suite(arguments);
         var (code, path) = ScriptText(arguments);
         var minutes = Whole(arguments, "timeoutMinutes", 1, 60) ?? 2;
+        var (going, paused) = _server.StepThrough;
+        if ((bool?)arguments["attach"] == true)
+        {
+            return RunAttached(code, path, minutes, arguments, going, paused);
+        }
+
+        if (going)
+        {
+            throw new ToolProblem("A Step-through is going: give attach: true to run the script in its app where it is paused, or end it with step_move 'stop' first.");
+        }
+
+        var suite = Suite(arguments);
         // Loaded first: a suite is read when a tool first needs it, and only then are its build's assemblies known.
         Catalogs(suite);
         if (suite.RunnerAssemblies is null)
@@ -41,7 +52,7 @@ public sealed partial class BddMcpServer
 
         try
         {
-            if (started is not JsonObject { } paused || paused["paused"] is null)
+            if (started is not JsonObject { } opened || opened["paused"] is null)
             {
                 throw new ToolProblem($"The suite's app did not open for the script: {Cap(started is JsonObject answer ? answer.ToJsonString() : started.ToString(), 2000)}");
             }
@@ -58,6 +69,32 @@ public sealed partial class BddMcpServer
         {
             StepMove(new JsonObject { ["move"] = "stop" });
         }
+    }
+
+    // In the Step-through an agent or the IDE paused (step_start, set_state), between two steps: it stays paused there,
+    // and the steps go on from the app as the script left it.
+    private JsonObject RunAttached(string code, string? path, int minutes, JsonObject arguments, bool going, StepPausedParams? paused)
+    {
+        if (paused is null)
+        {
+            throw new ToolProblem(going
+                ? "The Step-through is running a step: step_move 'wait' until it pauses, then run the script."
+                : "No Step-through is paused: start one with step_start or set_state, then run the script with attach: true.");
+        }
+
+        var (result, reason) = _server.StepScriptAsync(new BddRunnerScript(code, path, ScriptArgs(arguments), minutes * 60)).GetAwaiter().GetResult();
+        if (result is null)
+        {
+            throw new ToolProblem(reason ?? "The script did not run.");
+        }
+
+        var suite = (string?)arguments["suite"] is { } named ? SuiteNamed(named) : null;
+        var answer = ScriptAnswer(suite, result, KeepScript(code, path, result));
+        var at = Describe(paused);
+        at.Remove("paused");
+        answer["paused"] = at;
+        answer["next"] = "Still paused where it was: step_move goes on from the app as the script left it.";
+        return answer;
     }
 
     // Compiled against the suite's build output (its own Bruinet and page objects first), with no app and nothing run.
@@ -118,13 +155,13 @@ public sealed partial class BddMcpServer
         return folder;
     }
 
-    private JsonObject ScriptAnswer(BddSuite suite, BddRunnerScriptResult result, string folder)
+    private JsonObject ScriptAnswer(BddSuite? suite, BddRunnerScriptResult result, string folder)
     {
         var lines = result.Output.Split('\n');
         var output = lines.Length <= OutputLines ? result.Output : string.Join('\n', lines.Take(OutputLines)) + $"\n… {lines.Length - OutputLines} more lines in output.txt";
         return new JsonObject
         {
-            ["suite"] = suite.Name,
+            ["suite"] = suite?.Name,
             ["status"] = result.Status,
             ["result"] = result.Result is { } json ? JsonNode.Parse(json) : null,
             ["text"] = result.Result is null ? result.Text : null,

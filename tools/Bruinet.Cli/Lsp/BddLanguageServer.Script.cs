@@ -8,6 +8,21 @@ public sealed partial class BddLanguageServer
     /// <summary>The folder with the script compiler the runner loads (<c>BRUINET_SCRIPTS</c>): beside the server, as it is built.</summary>
     internal static string ScriptsFolder => AppContext.BaseDirectory;
 
+    /// <summary>Whether a Step-through is going, and where it is paused (null while a step runs); a run's not counted.</summary>
+    internal (bool Going, StepPausedParams? Paused) StepThrough
+    {
+        get
+        {
+            StepRun? run;
+            lock (_gate)
+            {
+                run = _step;
+            }
+
+            return (run is not null, run?.Stepper?.Paused is not null && LastStepEvent.Last is StepPausedParams paused ? paused : null);
+        }
+    }
+
     /// <summary>
     /// Runs a script in the paused Step-through's app, between two steps; the run stays paused where it was. Held still as a
     /// screenshot is: a move while the script runs is refused.

@@ -32,8 +32,20 @@ public sealed class McpScriptTests : IDisposable
             | --- | --- |
             | Pages | {typeof(ScriptListFixture).Assembly.Location} |
             """);
+        File.WriteAllText(Feature, """
+            # Feature: Groceries
+
+            ## Scenario: Gains
+
+            ```gherkin
+            Given the list gains an item
+            Then the list has gained 3 items
+            ```
+            """);
         _server = new BddMcpServer(_solution);
     }
+
+    private string Feature => Path.Combine(Suite, "Features", "groceries.feature.md");
 
     private string Suite => Path.Combine(_solution, typeof(ScriptListFixture).Assembly.GetName().Name!);
 
@@ -120,6 +132,54 @@ public sealed class McpScriptTests : IDisposable
     }
 
     [Fact]
+    public void RunScript_Attached_RunsInThePausedStepThrough_AndTheNextStepsSeeWhatItDid()
+    {
+        var paused = Answer(Call("step_start", new JsonObject { ["path"] = Feature, ["line"] = 3 }));
+        Assert.Equal(6, (int?)paused["line"]);
+
+        var run = Answer(Call("run_script", new JsonObject
+        {
+            ["attach"] = true,
+            ["code"] = """
+                var list = (Bruinet.Bdd.LanguageServer.Tests.ScriptListFixture)Fixture!;
+                list.Gain();
+                list.Gain();
+                list.Gained
+                """,
+        }));
+
+        Assert.True((string?)run["status"] == "passed", run.ToJsonString());
+        Assert.Equal("2", run["result"]!.ToJsonString());
+        Assert.Equal(6, (int?)run["paused"]!["line"]);
+
+        // Still paused where it was: the steps go on from the app the script left.
+        Assert.Equal(7, (int?)Answer(Call("step_move", new JsonObject { ["move"] = "over" }))["line"]);
+        var ended = Answer(Call("step_move", new JsonObject { ["move"] = "over" }));
+        Assert.Equal("passed", (string?)ended["status"]);
+    }
+
+    [Fact]
+    public void RunScript_Attached_WithNoStepThroughPaused_SaysSo()
+    {
+        var result = Call("run_script", new JsonObject { ["attach"] = true, ["code"] = "1" });
+
+        Assert.True((bool)result["isError"]!);
+        Assert.Contains("step_start or set_state", (string)result["content"]![0]!["text"]!, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RunScript_NotAttached_WhileAStepThroughIsPaused_SaysHowToRunInIt()
+    {
+        Answer(Call("step_start", new JsonObject { ["path"] = Feature, ["line"] = 3 }));
+
+        var result = Call("run_script", new JsonObject { ["code"] = "1" });
+
+        Assert.True((bool)result["isError"]!);
+        Assert.Contains("attach: true", (string)result["content"]![0]!["text"]!, StringComparison.Ordinal);
+        Call("step_move", new JsonObject { ["move"] = "stop" });
+    }
+
+    [Fact]
     public void TheToolList_GivesBothScriptTools_WithTheirSchemas_AndTheInstructionsSayWhenToUseThem()
     {
         var tools = _server.Handle("""{"jsonrpc":"2.0","id":1,"method":"tools/list"}""")!["result"]!["tools"]!.AsArray()
@@ -129,7 +189,7 @@ public sealed class McpScriptTests : IDisposable
         var run = tools["run_script"];
         Assert.False((bool)run["annotations"]!["readOnlyHint"]!);
         Assert.Equal("string", (string?)run["inputSchema"]!["properties"]!["args"]!["additionalProperties"]!["type"]);
-        Assert.Equal(["suite", "path", "code", "args", "timeoutMinutes"], run["inputSchema"]!["properties"]!.AsObject().Select(property => property.Key));
+        Assert.Equal(["suite", "path", "code", "args", "attach", "timeoutMinutes"], run["inputSchema"]!["properties"]!.AsObject().Select(property => property.Key));
         Assert.True((bool)tools["check_script"]["annotations"]!["readOnlyHint"]!);
         Assert.Contains("check_script, then run_script", instructions, StringComparison.Ordinal);
         Assert.Contains("A feature file never calls a script.", instructions, StringComparison.Ordinal);
@@ -161,9 +221,19 @@ public sealed class McpScriptTests : IDisposable
     }
 }
 
-/// <summary>The fixture a script runs in: no app, one page with a list.</summary>
+/// <summary>The fixture a script runs in: no app, one page with a list, and steps that count what the list gained.</summary>
 public sealed class ScriptListFixture
 {
+    /// <summary>How many items the list gained.</summary>
+    public int Gained { get; private set; }
+
+    /// <summary>The list gains an item: a step's, or a script's.</summary>
+    [BddGiven("the list gains an item")]
+    public void Gain() => Gained++;
+
+    [BddThen("the list has gained {count} items")]
+    public void HasGained(int count) => Assert.True(count == Gained, $"The list gained {Gained} items, not {count}.");
+
     /// <summary>The list page, as a suite's fixture holds its pages.</summary>
     public ScriptListPage ListPage { get; } = new();
 }
