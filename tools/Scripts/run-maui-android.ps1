@@ -8,7 +8,8 @@
     Builds a Debug APK with its assemblies embedded (Appium installs it itself, so Fast Deployment
     must be off) for the host's emulator ABI, builds the UI-test project for net10.0, uninstalls the
     app so Appium installs the new build, reverses the given ports into the device so the app reaches
-    a mock server on the host at 127.0.0.1, and runs dotnet test with APPIUM_PLATFORM=android.
+    a mock server on the host at 127.0.0.1, hides the system's crash and "isn't responding" dialogs,
+    and runs dotnet test with APPIUM_PLATFORM=android.
     For Bruinet's own sample suite use run-android-tests.ps1.
 
     With -Runner devflow the app is built with BruinetDevFlow=true (the DevFlow agent and Bruinet's
@@ -124,6 +125,9 @@ foreach ($port in $ReversePort) {
     & $adb reverse "tcp:$port" "tcp:$port" | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "adb reverse for port $port failed." }
 }
+
+# A system "isn't responding" or crash dialog covers the app and fails every test after it, so hide them.
+& $adb shell settings put global hide_error_dialogs 1 | Out-Null
 
 $env:APPIUM_PLATFORM = 'android'
 if ($devFlow) {
