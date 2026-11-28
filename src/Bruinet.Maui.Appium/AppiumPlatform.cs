@@ -172,6 +172,9 @@ internal abstract class AppiumPlatform
     /// <summary>Moves the keyboard focus on from <paramref name="element"/> to the next field, as the Tab key does.</summary>
     public virtual void FocusNext(AppiumMauiElement element) => element.Native.SendKeys(OpenQA.Selenium.Keys.Tab);
 
+    /// <summary>Presses the keyboard's Enter or Search key on a text field.</summary>
+    public virtual void Submit(AppiumMauiElement element) => element.Native.Submit();
+
     /// <summary>Whether the soft keyboard is up.</summary>
     public static bool IsKeyboardShown(AppiumDriver driver)
         => driver.ExecuteScript("mobile: isKeyboardShown", new Dictionary<string, object>()) is true;

@@ -925,7 +925,7 @@ internal sealed partial class AppiumMauiElement : IMauiElement, IShownWhenFound
     public string? GetCssValue(string propertyName) => Live(() => _element.GetCssValue(propertyName));
 
     /// <inheritdoc />
-    public void Submit() => Marked(InteractionKind.Key, "Enter", () => Live(() => _element.Submit()));
+    public void Submit() => Marked(InteractionKind.Key, "Enter", () => Live(() => _driver.Appium.Submit(this)));
 
     #endregion
 
