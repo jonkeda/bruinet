@@ -265,6 +265,34 @@ public abstract class CollectionObjectBase<TParent, TSelf, TItem>
         return roots.Count == 0 ? "0" : $"{roots.Count}:{roots[0].InstanceKey}:{roots[^1].InstanceKey}";
     }
 
+    /// <summary>
+    /// Where the first and last realized rows are and what they say, as one comparable string.
+    /// </summary>
+    /// <remarks>
+    /// A swipe up at the top of a list that refreshes on a pull reloads it: the rows are new
+    /// elements in the same place with the same text. <see cref="RealizedRows"/> takes that for a
+    /// move, so a swipe the platform cannot confirm (Android) also has to change this.
+    /// </remarks>
+    private string RealizedPlacement()
+    {
+        var roots = TryGetItemRoots();
+        return roots.Count == 0
+            ? "0"
+            : string.Create(CultureInfo.InvariantCulture,
+                $"{roots.Count}:{roots[0].Location.Y}:{roots[0].Text}:{roots[^1].Location.Y}:{roots[^1].Text}");
+    }
+
+    /// <summary>
+    /// Whether a step up moved the list: the realized rows changed, and for a step the platform
+    /// could not confirm, their placement changed too.
+    /// </summary>
+    private bool MovedUp(ScrollStep step, string rowsBefore, string? placementBefore, out string rows)
+    {
+        rows = RealizedRows();
+        return rows != rowsBefore
+               && (step is not ScrollStep.Unconfirmed || placementBefore is null || RealizedPlacement() != placementBefore);
+    }
+
     /// <summary>The logical indexes of the realized rows, in tree order, as one comparable string.</summary>
     private string RealizedLogicalIndexes()
     {
@@ -678,9 +706,10 @@ public abstract class CollectionObjectBase<TParent, TSelf, TItem>
             }
 
             state.Rows ??= RealizedRows();
-            if (ScrollHelper.Moving(() => (ScrollTarget ?? root).ScrollContent(-1)) is ScrollStep.Moved or ScrollStep.Unconfirmed
-                && RealizedRows() is var rows
-                && rows != state.Rows)
+            var placement = RealizedPlacement();
+            var step = ScrollHelper.Moving(() => (ScrollTarget ?? root).ScrollContent(-1));
+            if (step is ScrollStep.Moved or ScrollStep.Unconfirmed
+                && MovedUp(step, state.Rows, placement, out var rows))
             {
                 state.Rows = rows;
                 return Observation.Pending("moved up");
@@ -926,13 +955,14 @@ public abstract class CollectionObjectBase<TParent, TSelf, TItem>
             }
 
             state.Rows ??= RealizedRows();
-            switch (ScrollHelper.Moving(() => (ScrollTarget ?? root).ScrollContent(-1)))
+            var placement = RealizedPlacement();
+            var step = ScrollHelper.Moving(() => (ScrollTarget ?? root).ScrollContent(-1));
+            switch (step)
             {
                 // A swipe (Android) cannot confirm it moved; the realized rows changing can.
                 case ScrollStep.Moved:
                 case ScrollStep.Unconfirmed:
-                    var rows = RealizedRows();
-                    if (rows == state.Rows)
+                    if (!MovedUp(step, state.Rows, placement, out var rows))
                     {
                         return AtTheTop(state);
                     }

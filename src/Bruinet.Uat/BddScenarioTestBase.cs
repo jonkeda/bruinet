@@ -88,10 +88,33 @@ public abstract class BddScenarioTestBase<TFixture>
     protected virtual string? CaptureEvidenceOnFailure(BddBoundScenario scenario)
     {
         var screenshotService = GetScreenshotService();
-        return screenshotService?.Capture(
+        var path = screenshotService?.Capture(
             EvidenceTestClassName,
             FormatEvidenceScenarioName(scenario),
             EvidenceDescription);
+        SaveFailureTree(screenshotService, path);
+        return path;
+    }
+
+    // The tree shows what a locator could and could not see, which the pixels do not; a head with no pixels already
+    // saved its tree in place of the screenshot.
+    private static void SaveFailureTree(IScreenshotService? service, string? path)
+    {
+        if (service is not Core.Services.ScreenshotService { ReadFailureTree: { } read }
+            || string.IsNullOrEmpty(path) || !File.Exists(path)
+            || path == Core.Services.ScreenshotService.TreePathFor(path))
+        {
+            return;
+        }
+
+        try
+        {
+            File.WriteAllText(Core.Services.ScreenshotService.FailureTreePathFor(path), read());
+        }
+        catch (Exception error) when (error is not OutOfMemoryException)
+        {
+            Debug.WriteLine($"No failure tree: {error.Message}");
+        }
     }
 
     /// <summary>
