@@ -1308,7 +1308,14 @@ internal sealed partial class AppiumMauiElement : IMauiElement, IShownWhenFound
         var chosen = false;
         try
         {
-            choose(_driver.FindAllChrome(AndroidPickerItems, PickerItemsTimeoutMs));
+            choose(SettledPickerItems());
+            // A tap while the dialog still animated in shows the row pressed and chooses nothing.
+            if (!SpinWait.SpinUntil(() => _driver.FindElements(AndroidPickerList).Count == 0, PickerCloseTimeoutMs))
+            {
+                throw new ActionRefusedException(
+                    $"'{AutomationId}' kept its dialog open after {operation} tapped a row: the tap chose nothing.");
+            }
+
             chosen = true;
         }
         finally
@@ -1318,6 +1325,37 @@ internal sealed partial class AppiumMauiElement : IMauiElement, IShownWhenFound
                 TryDismissPicker();
             }
         }
+    }
+
+    /// <summary>How long the picker's dialog gets to close after a row was tapped.</summary>
+    private const int PickerCloseTimeoutMs = 3000;
+
+    /// <summary>
+    /// The dialog's rows once two reads in a row place them the same, so a tap does not land while the
+    /// dialog still animates in; after <see cref="PickerItemsTimeoutMs"/> the last read is used.
+    /// </summary>
+    private IReadOnlyList<IMauiElement> SettledPickerItems()
+    {
+        var items = _driver.FindAllChrome(AndroidPickerItems, PickerItemsTimeoutMs);
+        var placement = Placement(items);
+        var deadline = DateTime.UtcNow.AddMilliseconds(PickerItemsTimeoutMs);
+        while (DateTime.UtcNow < deadline)
+        {
+            Thread.Sleep(100);
+            var next = _driver.FindAllChrome(AndroidPickerItems, PickerItemsTimeoutMs);
+            var nextPlacement = Placement(next);
+            if (nextPlacement == placement)
+            {
+                return next;
+            }
+
+            (items, placement) = (next, nextPlacement);
+        }
+
+        return items;
+
+        static string Placement(IReadOnlyList<IMauiElement> rows)
+            => string.Join(';', rows.Select(row => row.Rect.ToString()));
     }
 
     /// <summary>
