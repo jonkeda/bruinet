@@ -769,6 +769,13 @@ public abstract class CollectionObjectBase<TParent, TSelf, TItem>
                     unreadable = new ElementNotReadyException(Locator, NotReadyReason.NotVisible, partlyShown.Message);
                     continue;
                 }
+                catch (ScopeNotReadyException gone) when (gone.Readiness.State is ScopeReadinessState.MissingRoot or ScopeReadinessState.StaleRoot)
+                {
+                    // The row was recycled while it was read (a scroll or a re-sort of the list):
+                    // not this one; the next look reads the rows as they are now.
+                    unreadable = new ElementNotReadyException(Locator, NotReadyReason.NotVisible, gone.Message);
+                    continue;
+                }
 
                 if (!key.IsHeldBy(root))
                 {
