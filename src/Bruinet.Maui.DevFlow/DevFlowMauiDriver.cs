@@ -357,8 +357,7 @@ public sealed class DevFlowMauiDriver : IMauiDriver
             return;
 
         // The agent's bounds are in device-independent units; adb's input is in pixels.
-        _density ??= _agent.Status()?.Device?.DisplayDensity is > 0 and var density ? density : 1;
-        var scale = _density.Value;
+        var scale = ScreenPixelsPerUnit;
         var x = (int)((bounds.X + bounds.Width / 2) * scale);
         var low = (int)((bounds.Y + bounds.Height * 0.8) * scale);
         var high = (int)((bounds.Y + bounds.Height * 0.2) * scale);
@@ -366,6 +365,12 @@ public sealed class DevFlowMauiDriver : IMauiDriver
         Changed();
         Settle();
     }
+
+    /// <inheritdoc />
+    /// <remarks>The agent's bounds are device-independent units; on Android adb works in pixels.</remarks>
+    public double ScreenPixelsPerUnit
+        => _app is not AndroidLaunch ? 1.0
+            : _density ??= _agent.Status()?.Device?.DisplayDensity is > 0 and var density ? density : 1;
 
     private double? _density;
 
