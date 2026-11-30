@@ -74,6 +74,11 @@ public static class BddVideoComposer
             throw new InvalidOperationException($"No scene has a video, so there is nothing to compose.{Environment.NewLine}{string.Join(Environment.NewLine, warnings)}");
         }
 
+        // A step's Speed shortens its scene's time: the video's parts are cut and sped by ffmpeg, and every
+        // time after them moves up, before the scenes are put on the one clock.
+        var spans = recorded.Select(scene => BddSceneSpeed.Spans(scene.Scene)).ToList();
+        recorded = [.. recorded.Select((scene, index) => (scene.Folder, BddSceneSpeed.Apply(scene.Scene, spans[index])))];
+
         var timeline = new List<BddSceneTimeline>();
         var offset = 0d;
         foreach (var (_, scene) in recorded)
@@ -85,13 +90,14 @@ public static class BddVideoComposer
                 // The scenes' WAVs go with their folder once the voice is in the video.
                 Clips = [.. scene.Clips.Select(clip => clip with { Wav = null, Start = clip.Start + offset, End = clip.End + offset })],
                 Interactions = scene.Interactions?.Select(interaction => interaction with { At = interaction.At + offset }).ToList(),
+                Sped = scene.Sped?.Select(span => span with { Start = span.Start + offset, End = span.End + offset }).ToList(),
             });
             offset += scene.Duration;
         }
 
         var combined = new BddVideoTimeline(title, timeline);
         var marks = BddTouchOverlay.Ass(combined, recorded[0].Scene.Width, recorded[0].Scene.Height, touches ?? BddTouchMarks.Default);
-        return new BddVideoComposition(combined, Captions(combined), Chapters(combined, offsets: Offsets(recorded)), Arguments(recorded, outputVideo, marks is not null), warnings) { Touches = marks };
+        return new BddVideoComposition(combined, Captions(combined), Chapters(combined, offsets: Offsets(recorded)), Arguments(recorded, outputVideo, marks is not null, spans), warnings) { Touches = marks };
     }
 
     /// <summary>The extension of a run's scenes folder, removed once its video is made.</summary>
@@ -227,7 +233,7 @@ public static class BddVideoComposer
 
     // The scenes' videos, scaled and padded to the first one's size, joined; each line's WAV
     // delayed to its time and mixed; the chapters file last.
-    private static List<string> Arguments(List<(string Folder, BddSceneTimeline Scene)> scenes, string outputVideo, bool touches)
+    private static List<string> Arguments(List<(string Folder, BddSceneTimeline Scene)> scenes, string outputVideo, bool touches, List<IReadOnlyList<BddSpedSpan>> spans)
     {
         var arguments = new List<string> { "-y" };
         foreach (var (folder, scene) in scenes)
@@ -258,9 +264,13 @@ public static class BddVideoComposer
         var graph = new StringBuilder();
         for (var index = 0; index < scenes.Count; index++)
         {
+            // A scene with a sped or cut step is shortened first; the rest is as for any scene.
+            var shortened = BddSceneSpeed.Filter(index, spans[index], $"c{index}");
+            graph.Append(shortened);
+            var source = shortened is null ? $"[{index}:v]" : $"[c{index}]";
             graph.Append(width > 0 && height > 0
-                ? $"[{index}:v]scale={width}:{height}:force_original_aspect_ratio=decrease,pad={width}:{height}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30[v{index}];"
-                : $"[{index}:v]setsar=1,fps=30[v{index}];");
+                ? $"{source}scale={width}:{height}:force_original_aspect_ratio=decrease,pad={width}:{height}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30[v{index}];"
+                : $"{source}setsar=1,fps=30[v{index}];");
         }
 
         for (var index = 0; index < scenes.Count; index++)

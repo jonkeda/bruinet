@@ -226,7 +226,7 @@ internal static class VoiceCommand
             places.Add(("Intro", intro));
         }
 
-        places.AddRange(scene.Says.OrderBy(pair => pair.Key).Select(pair => (pair.Value.Step, pair.Value.Say)));
+        places.AddRange(scene.Says.Where(pair => pair.Value.Say.Length > 0).OrderBy(pair => pair.Key).Select(pair => (pair.Value.Step, pair.Value.Say)));
         if (scene.Scene.Outro is { } outro)
         {
             places.Add(("Outro", outro));

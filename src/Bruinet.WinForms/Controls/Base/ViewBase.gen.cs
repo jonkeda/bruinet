@@ -25,6 +25,15 @@ namespace Bruinet.WinForms.Controls;
 public abstract partial class ViewBase<TScope> : ObjectBase, IControlObject<TScope>, IControlHost<IWinFormsElement>
     where TScope : IWinFormsScope<TScope>
 {
+    #region PressKeys
+
+    [global::System.CodeDom.Compiler.GeneratedCode("Bruinet.Generator", "1.0")]
+    public TScope PressKeys(string keys, int? timeoutMs = null)
+    {
+        return RunDoWithElement(element => { PressKeysCore(element, keys, timeoutMs); }, timeoutMs);
+    }
+
+    #endregion
     #region SendKeys
 
     [global::System.CodeDom.Compiler.GeneratedCode("Bruinet.Generator", "1.0")]

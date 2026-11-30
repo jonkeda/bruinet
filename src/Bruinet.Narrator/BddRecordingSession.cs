@@ -206,7 +206,7 @@ public sealed class BddRecordingSession
                 var number = IndexOf(scenes, plan.Scene) + 1;
                 var folder = SceneFolder(number);
                 var clips = await BddSceneClips.SpeakAsync(plan, _synthesizer, Voice, folder, cancellationToken).ConfigureAwait(false);
-                return new BddSceneRequest(number, plan.Scene.Name, address, folder, clips, Beat) { Hash = BddKeptScenes.Hash(plan, Voice, Beat, Instructions, Pacing), Pacing = Pacing, Voice = Voice };
+                return new BddSceneRequest(number, plan.Scene.Name, address, folder, clips, Beat) { Hash = BddKeptScenes.Hash(plan, Voice, Beat, Instructions, Pacing), Pacing = Pacing, Voice = Voice, Speeds = plan.Says.Where(pair => pair.Value.Speed is not null).ToDictionary(pair => pair.Key, pair => pair.Value.Speed!.Value) };
             }
         }
 

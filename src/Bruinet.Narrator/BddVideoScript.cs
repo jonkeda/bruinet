@@ -65,4 +65,11 @@ public sealed record BddVideoScene(
 /// <param name="Step">The step as written in the scenario: keyword and text, a call by its call line.</param>
 /// <param name="Say">What is said before the step runs.</param>
 /// <param name="Line">The row's line in the script.</param>
-public sealed record BddVideoLine(string Step, string Say, int Line);
+public sealed record BddVideoLine(string Step, string Say, int Line)
+{
+    /// <summary>
+    /// How much faster the step's wait plays in the made video (<c>Speed</c>): a number of times,
+    /// <see cref="BddSceneSpeed.Cut"/> to leave it out, null for its own speed.
+    /// </summary>
+    public double? Speed { get; init; }
+}

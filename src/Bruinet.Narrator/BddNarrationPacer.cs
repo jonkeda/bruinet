@@ -234,7 +234,7 @@ public sealed record BddSceneClips(SpeechClip? Intro, IReadOnlyDictionary<int, S
 
         var intro = plan.Scene.Intro is { } introText ? await Clip(introText, "intro.wav").ConfigureAwait(false) : null;
         var says = new Dictionary<int, SpeechClip>();
-        foreach (var (line, say) in plan.Says.OrderBy(pair => pair.Key))
+        foreach (var (line, say) in plan.Says.Where(pair => pair.Value.Say.Length > 0).OrderBy(pair => pair.Key))
         {
             says[line] = await Clip(say.Say, $"line-{line}.wav").ConfigureAwait(false);
         }

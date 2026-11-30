@@ -55,6 +55,7 @@ That was the list.
 | `## Scene:` | a chapter; one scenario, run and recorded |
 | `Scenario:` | the scenario's address: its file relative to the suite's config, `#`, its name with every run of other characters as one `-` (the `BddScenario` trait) |
 | paragraph before the table | said before the first step |
+| `Speed` | an optional third column: a step's wait played faster (`8x`, from 1.5 to 64) or left out (`cut`) in the made video ([Speed And Cuts](#speed-and-cuts)) |
 | `Step`, `Say` | said as that step runs (or before it, with `Say \| before`); the step as the scenario writes it, keyword included (a `## Step:` call by its call line). A step with no row runs silently |
 | paragraph after the table | said after the last step |
 
@@ -171,6 +172,35 @@ own follows its beat while the line before it still plays, so a state that lasts
 loading state after a tap) is still there to check. `Say | before` keeps the older
 order: each line is said, then its step runs in silence. A scene's kept recording is out of date
 when `Pause` or `Say` change.
+
+## Speed And Cuts
+
+A build, an install or a sign-in is a wait nobody wants to watch. A third column of the scene's table says what
+the made video does with a step's wait:
+
+```markdown
+| Step | Say | Speed |
+| --- | --- | --- |
+| When I press Ctrl+F5 | Start it without the debugger. | |
+| Then the console should say "Hello, World!" | The app builds, and says hello. | 6x |
+| Then the package should be installed | | cut |
+```
+
+| Value | The made video |
+| --- | --- |
+| `8x` (or `8`; from 1.5 to 64) | plays the step's wait that many times faster, with `▶▶ 8×` in the top-right corner while it does |
+| `cut` | leaves the wait out: the picture jumps from its start to the step's end |
+| empty | plays the step as it ran |
+
+What is sped up or cut is the step's wait, not the step: from 0.4 seconds after its line has been said (or
+after it started, when it has no line) to its end. So a line is always heard at its own speed, over the picture
+it was said to, and the viewer sees what is waited for begin. A wait shorter than a second is left as it is.
+A step that is only sped up has a row with an empty `Say`.
+
+The scene is recorded as it ran, and its kept `video.mp4` stays whole. The video's time is shortened when it is
+made: every later step, line, caption, chapter and mark is where the shorter video has it, and the made
+`.timeline.json` lists the stretches (`sped`). The badge is drawn with the touch marks, so `Touches | off` has
+none. A scene's kept recording is out of date when a step's `Speed` is set or changes.
 
 ## Markup In A Line
 
@@ -430,7 +460,7 @@ what is about to be pressed.
 | a swipe, pull to refresh | a dot travels the swipe's way with a fading trail, then an arrow |
 | text set or cleared | the field is outlined, with a keyboard chip (the text itself shows in the app) |
 | Enter, Back, the flyout menu | a chip in the bottom-right corner: `⏎ Enter`, `← Back`, `☰ Menu` |
-| a keyboard shortcut (`PressShortcut` on a WPF or WinForms control) | its keys, large, at the bottom in the middle for a second and a half: `Ctrl  +  Shift  +  N`, `F5`, `Ctrl  +  K   then   Ctrl  +  C` |
+| a keyboard shortcut (`PressKeys` on a WPF or WinForms control) | its keys, large, at the bottom in the middle for a second and a half: `Ctrl  +  Shift  +  N`, `F5`, `Ctrl  +  K   then   Ctrl  +  C` |
 
 Each mark is the colour (`TouchColor`, the settings, `BRUINET_TOUCH_COLOR`, else Exact red
 `#E8111E`) over a white stroke and a dark halo, so it reads on light and dark pages, and is sized

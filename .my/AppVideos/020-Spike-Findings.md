@@ -65,7 +65,7 @@ recorder list, which keeps its order.
 | "Choose where it is kept" changes nothing on screen: the location was already that folder, remembered from the run before | A stage that resets what the app remembers |
 | The account's initials are in the title bar, and an `INSIDERS / BRUINETVIDEO` badge beside them. Visual Studio signed the new profile in by itself on first start | A stage with a signed-out profile, or blur (recorder 8) |
 | Full project paths show in the dialog, the status bar and the console | A short neutral stage folder (`C:\Videos\…`) |
-| 17 seconds of the 65 are the build and the console starting, with one line said over them | Speed and cuts (recorder 6) |
+| 17 seconds of the 65 are the build and the console starting, with one line said over them | Speed and cuts (recorder 6). Since built: [speed and cuts](#speed-and-cuts) |
 | The video is 1920×1140 at 125% scaling: not a standard size, and the text is larger than a viewer expects | A fixed stage size at 100% (recorder 5). The size since built, the scaling warned of: [a fixed stage size](#a-fixed-stage-size) |
 | The console window lands wherever Windows puts it | Window placement for windows of other processes. Since `DesktopStage.MoveTo` |
 
@@ -239,7 +239,7 @@ WPF or WinForms; a key chip existed only for Enter, Back and Menu.
 
 | Half | What is there now |
 | --- | --- |
-| Pressing | `PressShortcut("Ctrl+F5")` on every WPF and WinForms control. Real keys, through `PhysicalInput`, sent to whatever has the focus in the app, and refused unless the app's window is in front (the guard typing already had). `KeyChord` reads the text: held keys, the key pressed, presses in a row |
+| Pressing | `PressKeys("Ctrl+F5")` on every WPF and WinForms control (first named `PressShortcut`: a name ending in `Shortcut` in a control template is the generator's own, and `Bruinet.Cli.Tests`, not run at the time, failed on it). Real keys, through `PhysicalInput`, sent to whatever has the focus in the app, and refused unless the app's window is in front (the guard typing already had). `KeyChord` reads the text: held keys, the key pressed, presses in a row |
 | Drawing | A key interaction that is a shortcut is drawn as its keys, large, at the bottom in the middle, for 1.6 seconds, with rings or with the pointer. A single key stays the corner chip |
 
 | Check | Result |
@@ -276,9 +276,33 @@ scaling with what the screen's size says.
 What this does not change is the look: at 125% the picture holds less and its text is larger. That needs
 a monitor, or a virtual machine, at 100%, which is the plan's stage and not code.
 
+## Speed and cuts
+
+Recorder item 6 is built as a third column of the scene's table: `Speed`, a number of times (`8x`) or
+`cut`. It is about a step's wait, not the step: what comes after its spoken line, from 0.4 seconds on, to
+its end. So a line is never sped up, and the viewer sees the build start before it races.
+
+| Part | How |
+| --- | --- |
+| The script | `Step \| Say \| Speed`; a row with an empty `Say` for a step that is only sped up; a value that is no speed is an error (`VID003`) |
+| Recording | unchanged: the scene is recorded as it ran. The step's speed is written into the scene's timeline, and is part of the scene's hash |
+| Making the video | the scene's time is shortened first (`BddSceneSpeed`): ffmpeg takes its video apart at the stretch, brings the frames closer or drops them, and joins it; every later step, line, caption, chapter and mark moves up by what is saved |
+| In the picture | `▶▶ 6×` in the top-right corner while a stretch plays faster |
+
+| Check | Result |
+| --- | --- |
+| Reading a speed, the stretch of a step with and without a line, the times after it, a cut, the ffmpeg filters, the script's column (`tests/Bruinet.Narrator.Tests/BddSceneSpeedTests.cs`) | 23 new cases pass |
+| The composer with a sped scene: later scenes, voice delays and chapters move up (`BddVideoComposerTests`), and the hash (`BddKeptScenesTests`) | 2 new tests pass, with the narrator's other 264 |
+| The spike: the wait for the project at `4x`, the wait for the console at `6x` | the video is 47 seconds where it was 54; the made file's length is the timeline's; the badge shows; the console's text is there right after the stretch |
+
+Not composition, unlike the pointer: changing a `Speed` means recording the scene again, because the
+value travels in the scene's timeline. Reading it from the script when the video is stitched would lift
+that, and is the next thing to do here. The sound is only the voice, so nothing is pitched up. A cut is a
+hard jump, with no fade.
+
 ## Next
 
-The framework gaps are closed, and the pointer, typing, shortcuts and a fixed size are in. What the video lacks is the rest of the plan's recorder list, in its order:
-speed and cuts for the build (item 6), zoom and focus (item 7), blur (item 8). And the stage
+The framework gaps are closed, and the pointer, typing, shortcuts, a fixed size and speed are in. What the video lacks is the rest of the plan's recorder list, in its order:
+zoom and focus (item 7), blur (item 8), joins and music (item 9). And the stage
 of a second app, Outlook or VS Code, to see what of `VisualStudioStage` repeats. Then the pointer and typing (recorder items 2 and
 3), which are what the video still lacks most.

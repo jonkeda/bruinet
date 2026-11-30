@@ -141,7 +141,7 @@ public sealed record BddVideoScriptCheck(
             yield return (intro, scene.Line, scene);
         }
 
-        foreach (var say in scene.Lines)
+        foreach (var say in scene.Lines.Where(line => line.Say.Length > 0))
         {
             yield return (say.Say, say.Line, scene);
         }

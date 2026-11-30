@@ -837,3 +837,28 @@ Bruinet.Narrator.BddScenePacing.Typing.get -> System.TimeSpan
 Bruinet.Narrator.BddScenePacing.Typing.init -> void
 const Bruinet.Narrator.BddScenePacing.MaxTypingMs = 500 -> int
 const Bruinet.Narrator.BddRecordingSession.TypingVariable = "BRUINET_TYPING" -> string!
+Bruinet.Narrator.BddSceneSpeed
+Bruinet.Narrator.BddSpedSpan
+Bruinet.Narrator.BddSpedSpan.BddSpedSpan(double Start, double End, double Speed) -> void
+Bruinet.Narrator.BddSpedSpan.End.get -> double
+Bruinet.Narrator.BddSpedSpan.End.init -> void
+Bruinet.Narrator.BddSpedSpan.Speed.get -> double
+Bruinet.Narrator.BddSpedSpan.Speed.init -> void
+Bruinet.Narrator.BddSpedSpan.Start.get -> double
+Bruinet.Narrator.BddSpedSpan.Start.init -> void
+Bruinet.Narrator.BddSceneRequest.Speeds.get -> System.Collections.Generic.IReadOnlyDictionary<int, double>!
+Bruinet.Narrator.BddSceneRequest.Speeds.init -> void
+Bruinet.Narrator.BddSceneTimeline.Sped.get -> System.Collections.Generic.IReadOnlyList<Bruinet.Narrator.BddSpedSpan!>?
+Bruinet.Narrator.BddSceneTimeline.Sped.init -> void
+Bruinet.Narrator.BddTimedStep.Speed.get -> double?
+Bruinet.Narrator.BddTimedStep.Speed.init -> void
+Bruinet.Narrator.BddVideoLine.Speed.get -> double?
+Bruinet.Narrator.BddVideoLine.Speed.init -> void
+const Bruinet.Narrator.BddSceneSpeed.Cut = 0 -> double
+const Bruinet.Narrator.BddSceneSpeed.Fastest = 64 -> double
+const Bruinet.Narrator.BddSceneSpeed.Slowest = 1.5 -> double
+static Bruinet.Narrator.BddSceneSpeed.Apply(Bruinet.Narrator.BddSceneTimeline! scene, System.Collections.Generic.IReadOnlyList<Bruinet.Narrator.BddSpedSpan!>! spans) -> Bruinet.Narrator.BddSceneTimeline!
+static Bruinet.Narrator.BddSceneSpeed.Filter(int input, System.Collections.Generic.IReadOnlyList<Bruinet.Narrator.BddSpedSpan!>! spans, string! output) -> string?
+static Bruinet.Narrator.BddSceneSpeed.Map(System.Collections.Generic.IReadOnlyList<Bruinet.Narrator.BddSpedSpan!>! spans, double time) -> double
+static Bruinet.Narrator.BddSceneSpeed.Spans(Bruinet.Narrator.BddSceneTimeline! scene) -> System.Collections.Generic.IReadOnlyList<Bruinet.Narrator.BddSpedSpan!>!
+static Bruinet.Narrator.BddSceneSpeed.TryParse(string? cell, out double? speed) -> bool

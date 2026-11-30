@@ -82,7 +82,7 @@ public class RecordedInteractionTests
         Exception? refused;
         using (Interactions.Begin(target, log))
         {
-            refused = Record.Exception(() => shell.NavHomeButton.PressShortcut("ctrl+shift+n"));
+            refused = Record.Exception(() => shell.NavHomeButton.PressKeys("ctrl+shift+n"));
         }
 
         // Either way it is one key interaction, named as a person reads it, on the control.

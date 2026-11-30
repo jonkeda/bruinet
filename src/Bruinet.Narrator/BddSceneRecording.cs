@@ -23,6 +23,9 @@ public sealed record BddSceneRequest(int Number, string Name, string Scenario, s
     /// <summary>The pause of each action, and when a step's line is said.</summary>
     public BddScenePacing Pacing { get; init; } = BddScenePacing.Default;
 
+    /// <summary>The steps whose wait the made video speeds up or cuts, by the step's line in the feature file.</summary>
+    public IReadOnlyDictionary<int, double> Speeds { get; init; } = new Dictionary<int, double>();
+
     /// <summary>The scene's video file.</summary>
     public string VideoPath => Path.Combine(Folder, "video.mp4");
 
@@ -140,6 +143,10 @@ public sealed class BddSceneRecording : IBddStepPacer, IAsyncDisposable
             Voice = _request.Voice,
             Interactions = interactions,
             Source = source,
+        };
+        timeline = _request.Speeds.Count == 0 ? timeline : timeline with
+        {
+            Steps = [.. timeline.Steps.Select(step => _request.Speeds.TryGetValue(step.Line, out var speed) ? step with { Speed = speed } : step)],
         };
         timeline.Save(_request.TimelinePath);
         return timeline;

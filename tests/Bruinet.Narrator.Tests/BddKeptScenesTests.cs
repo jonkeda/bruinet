@@ -102,6 +102,20 @@ public sealed class BddKeptScenesTests : IDisposable
         Assert.NotEqual(BddKeptScenes.Hash(plan, null, beat, pacing: Typing(60)), BddKeptScenes.Hash(plan, null, beat, pacing: Typing(90)));
     }
 
+    [Fact]
+    public void A_scene_is_out_of_date_when_a_steps_speed_is_set_or_changes()
+    {
+        var plan = Plans("First.")[0];
+        BddVideoScenePlan With(double? speed) => plan with
+        {
+            Says = plan.Says.ToDictionary(pair => pair.Key, pair => pair.Value with { Speed = speed }),
+        };
+
+        Assert.Equal(Hash(plan), Hash(With(null)));
+        Assert.NotEqual(Hash(plan), Hash(With(8)));
+        Assert.NotEqual(Hash(With(8)), Hash(With(BddSceneSpeed.Cut)));
+    }
+
     private static string Hash(BddVideoScenePlan plan) => BddKeptScenes.Hash(plan, null, TimeSpan.FromMilliseconds(600));
 
     private IReadOnlyList<BddVideoScenePlan> Plans(string firstLine)

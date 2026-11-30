@@ -37,7 +37,7 @@ process, so a context attached by `WindowHandle` keeps that one window.
 It is for an app the suite did not build: a Visual Studio started with the test host's variables opened an
 empty console window on every build.
 
-A control presses a keyboard shortcut with `PressShortcut("Ctrl+Shift+N")`: keys joined by `+` (`Ctrl`, `Shift`,
+A control presses a keyboard shortcut with `PressKeys("Ctrl+Shift+N")`: keys joined by `+` (`Ctrl`, `Shift`,
 `Alt`, `Win`, then a letter, a digit, `F1` to `F24` or a name such as `Enter`, `Esc`, `Tab`, `Delete`, `Up`), presses
 in a row by a comma (`Ctrl+K, Ctrl+C`). They are real keys, through `PhysicalInput` (AD-005), and go to whatever has
 the focus in the app, so the call is refused unless the app's window is in front; the control is where the press is

@@ -147,6 +147,12 @@ public static class BddTouchOverlay
                 }
             }
 
+            // A stretch that plays faster says so while it does: the picture is not what the clock was.
+            foreach (var span in scene.Sped ?? [])
+            {
+                draw.Faster(span);
+            }
+
             sceneStart = sceneEnd;
         }
 
@@ -564,6 +570,18 @@ public static class BddTouchOverlay
             }
 
             Chip(start, Math.Min(sceneEnd, start + ChipTime), KeyText(key));
+        }
+
+        // In the top-right corner while a stretch plays faster: how many times.
+        public void Faster(BddSpedSpan span)
+        {
+            if (span.Speed <= BddSceneSpeed.Cut || span.End <= span.Start)
+            {
+                return;
+            }
+
+            var times = span.Speed.ToString("0.#", CultureInfo.InvariantCulture);
+            Event(3, span.Start, span.End, $"{{\\an9\\pos({F(_width - 24)},24)\\fad(80,150)}}▶▶ {times}×", style: "Chip");
         }
 
         // A chip in the bottom-right corner: Enter, Back, Menu.

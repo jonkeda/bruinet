@@ -156,10 +156,13 @@ public abstract partial class ViewBase<TScope> : ObjectBase, IControlObject<TSco
     /// through <c>PhysicalInput</c>: prefer the command's own button or menu item in a test, and a shortcut
     /// where the shortcut is what is shown.
     /// </summary>
+    /// <param name="element">The pre-found element.</param>
     /// <param name="keys">The shortcut.</param>
-    /// <param name="timeoutMs">How long the control may take to be ready; the default when null.</param>
-    public TScope PressShortcut(string keys, int? timeoutMs = null)
-        => RunDoWithElement(element => element.PressShortcut(keys), timeoutMs);
+    /// <param name="timeoutMs">Optional timeout in milliseconds.</param>
+    protected virtual void PressKeysCore(IWpfElement element, string keys, int? timeoutMs = null)
+    {
+        element.PressShortcut(keys);
+    }
 
     /// <summary>Whether an action waits for the element to be visible before it runs.</summary>
     protected virtual bool RequiresVisibilityForAction => true;

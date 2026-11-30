@@ -275,17 +275,26 @@ public static class BddVideoScriptParser
             if (!_header)
             {
                 _header = true;
-                if (cells.Count < 2 || !cells[0].Equals("Step", StringComparison.OrdinalIgnoreCase) || !cells[1].Equals("Say", StringComparison.OrdinalIgnoreCase))
+                if (cells.Count < 2 || !cells[0].Equals("Step", StringComparison.OrdinalIgnoreCase) || !cells[1].Equals("Say", StringComparison.OrdinalIgnoreCase)
+                    || (cells.Count > 2 && !cells[2].Equals("Speed", StringComparison.OrdinalIgnoreCase)))
                 {
-                    report(BddDiagnosticSeverity.Error, BadTableCode, "A scene's table has the columns 'Step | Say'.", number);
+                    report(BddDiagnosticSeverity.Error, BadTableCode, "A scene's table has the columns 'Step | Say', and 'Speed' after them when a step's wait is sped up or cut.", number);
                 }
 
                 return;
             }
 
-            if (cells.Count >= 2 && cells[0].Length > 0 && cells[1].Length > 0)
+            double? speed = null;
+            if (cells.Count > 2 && !BddSceneSpeed.TryParse(cells[2], out speed))
             {
-                _lines.Add(new BddVideoLine(cells[0], cells[1], number));
+                report(BddDiagnosticSeverity.Error, BadValueCode,
+                    string.Create(CultureInfo.InvariantCulture, $"Speed is how many times faster a step's wait plays ({BddSceneSpeed.Slowest} to {BddSceneSpeed.Fastest}, as 8x), or cut: not '{cells[2]}'."), number);
+            }
+
+            // A step that is only sped up has a row with nothing to say.
+            if (cells.Count >= 2 && cells[0].Length > 0 && (cells[1].Length > 0 || speed is not null))
+            {
+                _lines.Add(new BddVideoLine(cells[0], cells[1], number) { Speed = speed });
             }
         }
 

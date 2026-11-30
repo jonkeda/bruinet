@@ -67,6 +67,9 @@ public sealed record BddSceneTimeline(
     /// <summary>The voice the scene's lines were spoken with; null for the default voice or a scene recorded before it was kept. A reel joins only scenes of one voice.</summary>
     public string? Voice { get; init; }
 
+    /// <summary>In a made video: the stretches that play faster or were cut, on the video's clock. Null in a scene as recorded.</summary>
+    public IReadOnlyList<BddSpedSpan>? Sped { get; init; }
+
     /// <summary>The file a scene's timeline is kept in beside its video.</summary>
     public const string FileName = "timeline.json";
 
@@ -95,7 +98,11 @@ public sealed record BddSceneTimeline(
 /// <param name="End">When it ended, in seconds.</param>
 /// <param name="Status">Its result; a call's is its worst step's.</param>
 /// <param name="Message">A failed step's message.</param>
-public sealed record BddTimedStep(int Line, string Text, double Start, double End, BddStepResultStatus Status, string? Message = null);
+public sealed record BddTimedStep(int Line, string Text, double Start, double End, BddStepResultStatus Status, string? Message = null)
+{
+    /// <summary>How much faster the step's wait plays in the made video; 0 leaves it out; null for its own speed.</summary>
+    public double? Speed { get; init; }
+}
 
 /// <summary>An interaction, on the video's clock: what a touch mark is drawn from.</summary>
 /// <param name="Kind">What was done.</param>

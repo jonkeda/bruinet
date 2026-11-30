@@ -70,6 +70,35 @@ public sealed class BddVideoComposerTests : IDisposable
     }
 
     [Fact]
+    public void A_sped_step_shortens_its_scene_and_every_later_time_in_the_video_with_it()
+    {
+        // The first scene's step waits 4 s after its line; at 4 times, 3.6 s of them play in 0.9 s.
+        var scenes = Scenes();
+        scenes[0] = (scenes[0].Folder, scenes[0].Scene with
+        {
+            Duration = 9,
+            Steps = [new BddTimedStep(6, "Given I am on the list", 3.5, 8, BddStepResultStatus.Passed) { Speed = 4 }],
+        });
+
+        var plan = BddVideoComposer.Plan("How it works", scenes, Path.Combine(_scenes, "out.mp4"));
+        var graph = plan.Arguments[plan.Arguments.ToList().IndexOf("-filter_complex") + 1];
+
+        var saved = 4.1 - (4.1 / 4);
+        Assert.Equal(9 - saved, plan.Timeline.Scenes[0].Duration, 3);
+        Assert.Equal(9 - saved + 1, plan.Timeline.Scenes[1].Clips[0].Start, 3);
+        var sped = Assert.Single(plan.Timeline.Scenes[0].Sped!);
+        Assert.Equal((3.9, 4d), (sped.Start, sped.Speed));
+
+        Assert.Contains("[s0_1]trim=start=3.9:end=8,setpts=(PTS-STARTPTS)/4[p0_1];", graph, StringComparison.Ordinal);
+        Assert.Contains("concat=n=3:v=1:a=0[c0];[c0]scale=640:480", graph, StringComparison.Ordinal);
+        Assert.Contains("[1:v]scale=640:480", graph, StringComparison.Ordinal);
+        Assert.Contains("[2:a]adelay=2000:all=1[a0]", graph, StringComparison.Ordinal);
+        Assert.Contains($"[3:a]adelay={(long)Math.Round((9 - saved + 1) * 1000)}:all=1[a1]", graph, StringComparison.Ordinal);
+        Assert.Contains($"START={(long)((9 - saved) * 1000)}", plan.Chapters, StringComparison.Ordinal);
+        Assert.Contains("▶▶ 4×", plan.Touches, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void A_scene_without_a_video_is_left_out_and_said()
     {
         var scenes = Scenes();

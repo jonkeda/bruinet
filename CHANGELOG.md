@@ -8,13 +8,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **`Speed`** in a video script's scene table (a third column, `BddSceneSpeed`): a step's wait played faster
+  (`8x`, 1.5 to 64) or left out (`cut`) in the made video. Only what comes after the step's spoken line is
+  touched; the scene is recorded as it ran and the video's time is shortened when it is made, with every later
+  step, line, caption, chapter and mark moved up and the stretches listed in the timeline (`sped`). A sped
+  stretch shows `▶▶ 8×` while it plays. A row may have an empty `Say` when it only speeds a step.
 - **A fixed stage size** (`DesktopStage.Place`, `Frame`, `Scale`, `MoveTo`, `Bruinet.FlaUI.Windowing`): the app's
   window at a given size as it is seen (its unseen resize edge allowed for), and that part of the monitor as the
   recording target, so a screen recording is 1920 by 1080 on any monitor that holds it. `MoveTo` puts another
   app's window inside the picture. A recording of a monitor at other than 100% scaling says so in its warnings
   (`Bruinet.Narrator.Windows`).
-- **Keyboard shortcuts** on WPF and WinForms: `PressShortcut("Ctrl+Shift+N")` on every control (`ViewBase`),
-  `IWpfElement`/`IWinFormsElement` (with a default body) and `UiaElementBase`; `KeyChord` (`Bruinet.FlaUI`) reads
+- **Keyboard shortcuts** on WPF and WinForms: `PressKeys("Ctrl+Shift+N")` on every control (`ViewBase`),
+  `PressShortcut` on `IWpfElement`/`IWinFormsElement` (with a default body) and `UiaElementBase`; `KeyChord` (`Bruinet.FlaUI`) reads
   `Ctrl+F5`, `Alt+F4`, `Ctrl+K, Ctrl+C`. Real keys through `PhysicalInput`, refused unless the app's window is in
   front, logged as one key interaction. A narrated video draws a shortcut as its keys, large, at the bottom in the
   middle for a second and a half; a single key (Enter, Back, Menu) stays a chip in the corner.
