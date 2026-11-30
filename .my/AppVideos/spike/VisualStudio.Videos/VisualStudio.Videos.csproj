@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Spike (.my/AppVideos/000-Plan.md, step 0): a narrated video of Visual Studio, made with the
+       narrator as it is. Not in Bruinet.sln; built and run by hand. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RootNamespace>VisualStudio.Videos</RootNamespace>
+    <NoWarn>$(NoWarn);BRUINET010</NoWarn>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <EnforceCodeStyleInBuild>false</EnforceCodeStyleInBuild>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\src\Bruinet.Core\Bruinet.Core.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Bruinet.Wpf\Bruinet.Wpf.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Bruinet.Uat\Bruinet.Uat.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="bdd.config.md" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Features\**\*.feature.md" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="VideoScripts\**\*.video.md" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="TestSettings\**\*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Bruinet.Bdd" />
+  </ItemGroup>
+
+</Project>

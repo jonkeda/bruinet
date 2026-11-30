@@ -1,6 +1,8 @@
 using System.Drawing;
 using System.Globalization;
 using Bruinet.Core.Diagnostics;
+using Bruinet.Core.Recording;
+using Bruinet.FlaUI.Windowing;
 using FlaUI.Core.Definitions;
 using FlaUI.Core.Input;
 
@@ -159,13 +161,27 @@ public abstract class UiaElementBase
 
     #region Actions
 
+    // A recorded video's touch mark (AD-024): the target as it is, just before the action runs, in
+    // physical pixels as the video's frames are, whatever the test process's DPI awareness. Reported
+    // once per action, outside the read that may find the element gone; nothing is read when nothing
+    // records. The label is the automation id, or the name of an element that has none (a menu item).
+    private void Marked(InteractionKind kind, Action touch) => Marked(kind, null, touch);
+
+    private void Marked(InteractionKind kind, string? key, Action touch)
+    {
+        using var mark = Interactions.Report(kind, () => PhysicalPixels.Read(() => Rect), Label, key: key);
+        Live(touch);
+    }
+
+    private string? Label() => AutomationId is { Length: > 0 } id ? id : Name;
+
     /// <summary>
     /// Activates the element through the first pattern it has: Invoke (a button), Toggle (a check
     /// box), SelectionItem (a radio button, a list item, a tab), ExpandCollapse (a combo box, a
     /// tree item). One with none of them is clicked with the pointer, through
     /// <see cref="PhysicalInput"/>.
     /// </summary>
-    public void Click() => Live(() =>
+    public void Click() => Marked(InteractionKind.Tap, () =>
     {
         if (Element.Patterns.Invoke.PatternOrDefault is { } invoke)
         {
@@ -200,19 +216,19 @@ public abstract class UiaElementBase
 
     /// <summary>Invokes the element (Invoke pattern).</summary>
     /// <exception cref="NotSupportedException">The element has no Invoke pattern.</exception>
-    public void Invoke() => Live(() => Pattern(Element.Patterns.Invoke.PatternOrDefault, "Invoke").Invoke());
+    public void Invoke() => Marked(InteractionKind.Tap, () => Pattern(Element.Patterns.Invoke.PatternOrDefault, "Invoke").Invoke());
 
     /// <summary>Flips the element's Toggle state once (Toggle pattern).</summary>
     /// <exception cref="NotSupportedException">The element has no Toggle pattern.</exception>
-    public void Toggle() => Live(() => Pattern(Element.Patterns.Toggle.PatternOrDefault, "Toggle").Toggle());
+    public void Toggle() => Marked(InteractionKind.Tap, () => Pattern(Element.Patterns.Toggle.PatternOrDefault, "Toggle").Toggle());
 
     /// <summary>Selects the element (SelectionItem pattern).</summary>
     /// <exception cref="NotSupportedException">The element has no SelectionItem pattern.</exception>
-    public void Select() => Live(() => Pattern(Element.Patterns.SelectionItem.PatternOrDefault, "SelectionItem").Select());
+    public void Select() => Marked(InteractionKind.Tap, () => Pattern(Element.Patterns.SelectionItem.PatternOrDefault, "SelectionItem").Select());
 
     /// <summary>Writes <paramref name="value"/> through the Value pattern.</summary>
     /// <exception cref="NotSupportedException">The element has no Value pattern.</exception>
-    public void SetValue(string value) => Live(() => Pattern(Element.Patterns.Value.PatternOrDefault, "Value").SetValue(value));
+    public void SetValue(string value) => Marked(InteractionKind.Type, () => Pattern(Element.Patterns.Value.PatternOrDefault, "Value").SetValue(value));
 
     /// <summary>
     /// Enters <paramref name="text"/>: <see cref="TextInputMethod.SetValue"/> (the default here)
@@ -220,7 +236,7 @@ public abstract class UiaElementBase
     /// <see cref="TextInputMethod.Paste"/> type with the keyboard, through
     /// <see cref="PhysicalInput"/>. An element with no Value pattern is typed into.
     /// </summary>
-    public void SendKeys(string text, TextInputMethod method = TextInputMethod.SetValue) => Live(() =>
+    public void SendKeys(string text, TextInputMethod method = TextInputMethod.SetValue) => Marked(InteractionKind.Type, () =>
     {
         ArgumentNullException.ThrowIfNull(text);
         if (method == TextInputMethod.SetValue && Element.Patterns.Value.PatternOrDefault is { } value)
@@ -255,7 +271,7 @@ public abstract class UiaElementBase
     /// <param name="key">A <c>VirtualKeyShort</c> name (<c>HOME</c>, <c>RIGHT</c>) or a single character to type.</param>
     /// <exception cref="ArgumentException"><paramref name="key"/> names no key.</exception>
     /// <exception cref="ActionRefusedException">The key had to be typed and the app is not in front, or the window refused it.</exception>
-    public void PressKey(string key) => Live(() =>
+    public void PressKey(string key) => Marked(InteractionKind.Key, key, () =>
     {
         ArgumentException.ThrowIfNullOrEmpty(key);
         var virtualKey = global::FlaUI.Core.WindowsAPI.VirtualKeyShort.NONAME;
@@ -297,7 +313,7 @@ public abstract class UiaElementBase
     /// <param name="y">Pixels from the element's top edge.</param>
     /// <exception cref="NotSupportedException">The element has no window of its own (a WPF element).</exception>
     /// <exception cref="ActionRefusedException">The window did not take the click.</exception>
-    public void ClickWithin(int x, int y) => Live(() =>
+    public void ClickWithin(int x, int y) => Marked(InteractionKind.Tap, () =>
     {
         var window = Element.Properties.NativeWindowHandle.ValueOrDefault;
         if (window == IntPtr.Zero)
@@ -326,7 +342,7 @@ public abstract class UiaElementBase
     }
 
     /// <summary>Empties the element through the Value pattern, or else selects all and deletes with the keyboard.</summary>
-    public void Clear() => Live(() =>
+    public void Clear() => Marked(InteractionKind.Clear, () =>
     {
         if (Element.Patterns.Value.PatternOrDefault is { } value)
         {
@@ -345,28 +361,28 @@ public abstract class UiaElementBase
     public void Focus() => Live(() => Element.Focus());
 
     /// <summary>Double-clicks with the pointer, through <see cref="PhysicalInput"/>: UI Automation has no pattern for it.</summary>
-    public void DoubleClick() => Live(() =>
+    public void DoubleClick() => Marked(InteractionKind.DoubleTap, () =>
     {
         PhysicalInput.Used($"{GetType().Name}.DoubleClick", "a pattern for the double click's command");
         Element.DoubleClick();
     });
 
     /// <summary>Right-clicks with the pointer, through <see cref="PhysicalInput"/>: UI Automation has no pattern for it.</summary>
-    public void RightClick() => Live(() =>
+    public void RightClick() => Marked(InteractionKind.RightClick, () =>
     {
         PhysicalInput.Used($"{GetType().Name}.RightClick", "a context menu reachable by pattern");
         Element.RightClick();
     });
 
     /// <summary>Moves the pointer over the element, through <see cref="PhysicalInput"/>.</summary>
-    public void Hover() => Live(() =>
+    public void Hover() => Marked(InteractionKind.Hover, () =>
     {
         PhysicalInput.Used($"{GetType().Name}.Hover", "the hover's content reachable by pattern");
         Mouse.MoveTo(Center());
     });
 
     /// <summary>Presses and holds with the pointer, through <see cref="PhysicalInput"/>.</summary>
-    public void LongPress(int durationMs = 1000) => Live(() =>
+    public void LongPress(int durationMs = 1000) => Marked(InteractionKind.LongPress, () =>
     {
         PhysicalInput.Used($"{GetType().Name}.LongPress", "a pattern for the long press's command");
         Mouse.Position = Center();
@@ -408,7 +424,7 @@ public abstract class UiaElementBase
 
     /// <summary>Writes <paramref name="value"/> through the RangeValue pattern.</summary>
     /// <exception cref="NotSupportedException">The element has no RangeValue pattern.</exception>
-    public void SetRangeValue(double value) => Live(() => Pattern(Element.Patterns.RangeValue.PatternOrDefault, "RangeValue").SetValue(value));
+    public void SetRangeValue(double value) => Marked(InteractionKind.Tap, () => Pattern(Element.Patterns.RangeValue.PatternOrDefault, "RangeValue").SetValue(value));
 
     #endregion
 
@@ -426,11 +442,11 @@ public abstract class UiaElementBase
 
     /// <summary>Expands the element (ExpandCollapse pattern).</summary>
     /// <exception cref="NotSupportedException">The element has no ExpandCollapse pattern.</exception>
-    public void Expand() => Live(() => Pattern(Element.Patterns.ExpandCollapse.PatternOrDefault, "ExpandCollapse").Expand());
+    public void Expand() => Marked(InteractionKind.Tap, () => Pattern(Element.Patterns.ExpandCollapse.PatternOrDefault, "ExpandCollapse").Expand());
 
     /// <summary>Collapses the element (ExpandCollapse pattern).</summary>
     /// <exception cref="NotSupportedException">The element has no ExpandCollapse pattern.</exception>
-    public void Collapse() => Live(() => Pattern(Element.Patterns.ExpandCollapse.PatternOrDefault, "ExpandCollapse").Collapse());
+    public void Collapse() => Marked(InteractionKind.Tap, () => Pattern(Element.Patterns.ExpandCollapse.PatternOrDefault, "ExpandCollapse").Collapse());
 
     #endregion
 

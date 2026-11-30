@@ -1,0 +1,134 @@
+# Spike: a narrated video of Visual Studio
+
+Status: done, 2026-11-30. Step 0 of [the plan](000-Plan.md). Visual Studio only; Outlook and VS Code
+were not touched ([what is still open](#not-measured)). Gaps 2 and 3 below were closed the same day, in
+`Bruinet.FlaUI` ([after the spike](#after-the-spike)).
+
+## The result
+
+A 65-second narrated video of Visual Studio 2026: File, New, Project; the Console App template; a name;
+Create; the editor with `Program.cs`; Start Without Debugging; the console saying "Hello, World!". It was
+made by `dotnet test` from a feature file and a video script, with no change to anything under `src`
+(the take with the framework's own marks, after gaps 2 and 3 were closed, is 53 seconds).
+
+| What | Where |
+| --- | --- |
+| The video, its captions and timeline | `TestResults/appvideos/recordings/first-console-app.mp4` (`.srt`, `.timeline.json`); not in git |
+| The suite | [spike/VisualStudio.Videos](spike/VisualStudio.Videos): one feature, one video script, four page objects, a fixture, a driver (about 630 lines of C#) |
+| The run's raw notes | `TestResults/appvideos/spike-notes.log` |
+
+The scenario takes about 50 seconds unrecorded and passed on each of its five runs after the one name fix
+below. Most of the glue is the stage (starting Visual Studio), the window calls and the driver.
+
+To record it again, from `spike/VisualStudio.Videos`, after building it and `tools/Bruinet.Cli`:
+
+```powershell
+$env:BRUINET_RECORD = "VideoScripts\first-console-app.video.md"; $env:BRUINET_RECORDERS = "..\..\..\..\tools\Bruinet.Cli\bin\Debug\net10.0\recorders"; $env:BRUINET_RECORD_DIR = "..\..\..\..\TestResults\appvideos\recordings"; dotnet test --no-build
+```
+
+It starts a Visual Studio of its own (`/rootSuffix BruinetVideo`) in front, on the primary monitor, for
+about a minute and a half. A developer's own Visual Studio is not touched.
+
+## What worked with no change
+
+| Finding | Detail |
+| --- | --- |
+| **Visual Studio's UI Automation tree is good** | The start window, the three pages of the New Project dialog, the menus, toolbars, document tabs and status bar all have names, and most have automation ids (`button_Next`, `projectNameText`, `ListViewTemplates`, `MenuBar`). Every action of the scenario went through a UI Automation pattern; nothing moved the mouse or typed |
+| **Bruinet.Wpf drives a foreign app** | Its buttons, text boxes and tab items worked on Visual Studio unchanged, attached by window handle. The plan's "desktop head" does not need new controls for this much |
+| **The narrator needs nothing new** | A WPF UAT suite with `BRUINET_RECORD` gave the video, the voice (a Windows voice), captions and timeline on the first recording |
+| **A whole monitor can be recorded already** | `RecordingTarget.Monitor` exists and the Windows recorder takes it; a fixture or driver that is `IRecordable` chooses it. The plan listed this as missing; it is not |
+| **Menus are found** | Visual Studio's menus are in its main window's own UI Automation tree, so `File > New > Project/Solution...` worked as three clicks. The page phrase `I choose {path}` is a generic step in the making |
+| **Page phrases and name inference fit** | `I tap Next`, `I set Project Name to "…"`, `I should be on the Configure Project page` bound to page objects named after what the screen says |
+
+## What needed glue, and belongs in the framework
+
+Ordered by how much the next video needs it.
+
+| # | Gap | What the spike did | Where it belongs |
+| --- | --- | --- | --- |
+| 1 | **A Bruinet.Wpf driver holds one window for good.** Visual Studio starts on one window (the start window), ends on another (the main window), and shows dialogs as more. | `ProcessWindowsDriver`: an `IWpfDriver` over every visible top-level window of the process, front first, each a Bruinet.Wpf context attached by handle | `Bruinet.FlaUI`'s `DesktopApp`: search all of the process's windows, and follow the main window when it changes |
+| 2 | **Bruinet.Wpf elements log no interactions**, so a WPF or WinForms recording has no touch marks at all. Only the MAUI, Appium and Playwright elements report. | `Marks.Tap` reported from the suite's own phrases; a generic verb (`I tap Next`) stayed unmarked. Since deleted | `UiaElementBase`'s action methods, as `FlaUIMauiElement` does |
+| 3 | **An element's bounds are in the test process's pixels, not the screen's.** The test host is not DPI aware, so at 125% scaling every rectangle is a fifth too small and marks land in the wrong place. | Multiplied by the monitor's scale; the marks then sit exactly on the controls | The same place as 2: read bounds per-monitor aware, as the MAUI element does |
+| 4 | **The app inherits the test host's environment.** `dotnet test` sets MSBuild and .NET host variables; a Visual Studio started with them opened two empty terminal windows (MSBuild worker nodes) on every build, in front of the editor. | The stage removes `MSBUILD*`, `DOTNET*`, `VSTEST*`, `NUGET*`, `COREHOST*` and `BRUINET*` before starting it; the windows are gone | A launch option in `DesktopApp.Launch`: a clean environment for an app the suite did not build |
+| 5 | **The taskbar is in a monitor recording**, with the titles of everything else open on the machine. | Recorded the monitor cropped to its work area. A cropped monitor is only taken by the ffmpeg screen-region recorder, the last resort | Let the Windows.Graphics.Capture recorder crop, or record on a monitor or virtual desktop with nothing else on it |
+| 6 | **Starting and tidying the app is per app.** Its own profile, the start window skipped, maximized, brought to the front, stray tool windows closed. | `VisualStudioStage`, about 250 lines, with Visual Studio's automation (DTE) for tidying | The plan's "stage": a small base that does front, size and clean environment, with the app's part on top |
+
+## What the video shows is still wrong
+
+None of these stopped the video; all of them stop it from being publishable. They match the plan's
+recorder list, which keeps its order.
+
+| Seen in the video | Plan item |
+| --- | --- |
+| The touch mark is a red dot and ring over the control's own label: on a menu item it hides the word being clicked. A phone idiom on a desktop | A pointer drawn at composition (recorder 2) |
+| The project name appears in one frame; nothing is typed | Paced typing (recorder 3) |
+| "Choose where it is kept" changes nothing on screen: the location was already that folder, remembered from the run before | A stage that resets what the app remembers |
+| The account's initials are in the title bar, and an `INSIDERS / BRUINETVIDEO` badge beside them. Visual Studio signed the new profile in by itself on first start | A stage with a signed-out profile, or blur (recorder 8) |
+| Full project paths show in the dialog, the status bar and the console | A short neutral stage folder (`C:\Videos\…`) |
+| 17 seconds of the 65 are the build and the console starting, with one line said over them | Speed and cuts (recorder 6) |
+| The video is 1920×1140 at 125% scaling: not a standard size, and the text is larger than a viewer expects | A fixed stage size at 100% (recorder 5) |
+| The console window lands wherever Windows puts it | Window placement for windows of other processes |
+
+## Smaller findings
+
+- **The console is another process's window** (Windows Terminal). The spike found it by its title. Its
+  text was **not** readable through UI Automation from a Bruinet.Wpf context: "Hello, World!" was on
+  screen and not in the tree that was read. The step asserts the window, not the words.
+- **A name on screen is not the name in the tree, and it changes between versions.** The menu item is
+  `Project/Solution...` in Visual Studio 2026; the first run failed on `Project...`. The failure said
+  which control was not found within 5 seconds, which was enough to fix it in one look at the tree.
+- **Windows let the test bring Visual Studio to the front** every time, after an Alt key tap (the usual
+  way round the foreground lock). That one key press is the spike's only physical input.
+- **A fresh profile is not empty.** The first start showed a sign-in window for about 20 seconds, then
+  opened a Copilot Chat pane and a "What's new" tab; later starts did not. A stage has to be warmed once.
+- **The region recorder warns** that its start is when ffmpeg opened the screen, not its first frame, so
+  steps may be a frame or two early. Not visible in this video.
+- **The scratch probes** (three small PowerShell scripts over `System.Windows.Automation`: dump the tree,
+  invoke, set a value) were the fastest way to learn a screen's names before writing a page object. The
+  Scraper was not tried.
+- **Left on this machine:** the Visual Studio profile `BruinetVideo` under
+  `%LOCALAPPDATA%\Microsoft\VisualStudio`, signed in with the Windows account. Deleting those two folders
+  removes it.
+
+## Not measured
+
+| Open | Why not |
+| --- | --- |
+| Outlook, classic and new | New Outlook was open on this machine with a real mailbox; a demo profile comes first |
+| VS Code, and any page over the debugging port | Not started. The repository already connects Playwright to a WebView2 inside Visual Studio over that port (`tests/Bruinet.Bdd.VisualStudio.UITests`), so the route is known to work for WebView2 |
+| The code editor: typing, reading a line | The scenario never types code |
+| Tool windows, trees (Solution Explorer), context menus | Not in the scenario |
+| The Scraper on Visual Studio | Probes were enough for four screens |
+| Menus and dialogs in a *window* recording | Went straight to the monitor; whether a window capture misses them is still unmeasured |
+| The yellow capture border, 60 frames a second | The final take used the region recorder, which has neither |
+
+## What this changes in the plan
+
+1. **Step 1 is smaller than planned.** No new control package is needed to start: the work is gaps 1 to 4
+   above, all in `Bruinet.FlaUI` and `Bruinet.Wpf`, and they also fix touch marks for every existing WPF
+   and WinForms suite. The `Bruinet.Desktop` question can wait for Outlook.
+2. **Recorder item 1 changes meaning.** Recording an area already works. What is missing is cropping in
+   the Windows recorder (gap 5) and a stage with nothing else on it.
+3. **The stage is the largest piece of per-app work**, larger than the page objects (four small classes
+   here). It deserves its own step before the second app.
+4. **The order of the recorder list holds**: the pointer and typing are what a viewer misses first.
+
+## After the spike
+
+Gaps 2 and 3 are closed in `src/Bruinet.FlaUI/UiaElementBase.cs`: every action reports itself to the
+interaction log, with its target's bounds read per-monitor aware (`PhysicalPixels`) and labelled by its
+automation id, or its name when it has none (a menu item).
+
+| Check | Result |
+| --- | --- |
+| A new test on the WPF sample app (`tests/Bruinet.Wpf.UITests/Tests/RecordedInteractionTests.cs`): a click and typed text are logged over their controls, in physical pixels | passes |
+| `Bruinet.Wpf.UITests` (17), `Bruinet.WinForms.UITests` (48), `Bruinet.Wpf.Tests` (68), `Bruinet.WinForms.Tests` (79), `Bruinet.FlaUI.Tests` (15) | all pass |
+| The spike re-recorded with `Marks.cs` deleted, on a 125% display | all ten actions are in the timeline and marked on their controls, the generic `I tap Next` and both text fields included |
+
+The marks' look is unchanged: still the red dot and ring that cover a menu item's word. That is the
+pointer, recorder item 2.
+
+## Next
+
+Gap 1, which removes `ProcessWindowsDriver`, then gap 4 (a clean environment at launch). After those a
+Visual Studio suite is a stage and page objects only.

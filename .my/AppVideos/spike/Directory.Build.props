@@ -1,0 +1,4 @@
+<Project>
+  <!-- The spike builds as a test project of the repository: its packages and their central versions. -->
+  <Import Project="$(MSBuildThisFileDirectory)../../../tests/Directory.Build.props" />
+</Project>

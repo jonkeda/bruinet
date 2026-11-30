@@ -1,0 +1,13 @@
+global using Xunit;
+global using Bruinet.Core.Composition;
+global using Bruinet.Core.Interfaces;
+global using Bruinet.Core.Locators;
+global using Bruinet.Core.Recording;
+global using Bruinet.Uat;
+global using Bruinet.Wpf.Context;
+global using Bruinet.Wpf.Controls.Buttons;
+global using Bruinet.Wpf.Controls.Text;
+global using Bruinet.Wpf.Interfaces;
+global using Bruinet.Wpf.Pages;
+global using Bruinet.Wpf.Testing;
+global using Microsoft.Extensions.DependencyInjection;

@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Touch marks on WPF and WinForms recordings** (`Bruinet.FlaUI`, AD-024): `UiaElementBase`'s actions (click, invoke,
+  toggle, select, expand, text set or cleared, a key, double and right click, hover, long press, a range value) report
+  themselves to the interaction log, with the target's bounds in physical pixels whatever the test process's DPI
+  awareness, and its automation id or, without one, its name. Before, only the MAUI, Appium and Playwright elements
+  reported, so a narrated video of a WPF or WinForms app had no marks.
 - **Slides in video scripts** (`## Slide:`, AD-047): six layouts (`Title`, `Text`, `Image`, `Table`, `Numbers`,
   `Split`) drawn from HTML at 1920×1080 by `Bruinet.Html.Playwright`'s `ISlideRenderer`, found at run time
   (`SlideRenderers`); a `Data` JSON file a test writes fills a table or numbers when the video is made; `slides.css`
