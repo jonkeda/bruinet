@@ -26,6 +26,6 @@ Then I should be on the Additional Information page
 When I tap Create
 Then I should be on the Visual Studio page
 And the editor should show Program.cs
-When I tap Start Without Debugging
+When I press Ctrl+F5
 Then the console should say "Hello, World!"
 ```

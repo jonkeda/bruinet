@@ -91,6 +91,13 @@ public interface IWinFormsElement
     void Focus();
 
     /// <summary>
+    /// Presses a keyboard shortcut (<c>Ctrl+Shift+N</c>, <c>F5</c>, <c>Ctrl+K, Ctrl+C</c>) with the keyboard, the app
+    /// in front. An element that has no keyboard to press (a stand-in) does not support it.
+    /// </summary>
+    /// <param name="keys">The shortcut.</param>
+    void PressShortcut(string keys) => throw new NotSupportedException("This element presses no shortcuts.");
+
+    /// <summary>
     /// Presses one key (a key name such as <c>HOME</c>, or one character): sent to the control's own window, so it
     /// needs neither focus nor the app in front.
     /// </summary>

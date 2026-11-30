@@ -91,6 +91,7 @@ public static class BddTouchOverlay
     private const double SwipeTravel = 0.4;
     private const double DoubleTapGap = 0.12;
     private const double ChipTime = 0.6;
+    private const double ShortcutTime = 1.6;
     private const double TypeTime = 0.4;
     private const double PointerTravel = 0.55;
     private const double PointerDwell = 0.2;
@@ -233,7 +234,7 @@ public static class BddTouchOverlay
             var at = interaction.At;
             if (interaction.Kind == InteractionKind.Key)
             {
-                Chip(Clamp(at, sceneStart, sceneEnd), Clamp(at + ChipTime, sceneStart, sceneEnd), KeyText(interaction.Key));
+                Key(interaction.Key, Clamp(at, sceneStart, sceneEnd), sceneEnd);
                 return;
             }
 
@@ -305,7 +306,7 @@ public static class BddTouchOverlay
                 var at = Start(interaction.At);
                 if (interaction.Kind == InteractionKind.Key)
                 {
-                    Chip(at, Start(at + ChipTime), KeyText(interaction.Key));
+                    Key(interaction.Key, at, sceneEnd);
                     continue;
                 }
 
@@ -397,6 +398,7 @@ public static class BddTouchOverlay
                 .Append("Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n")
                 .Append("Style: Mark,Arial,20,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,5,0,0,0,1\n")
                 .Append(CultureInfo.InvariantCulture, $"Style: Chip,Segoe UI Symbol,{size},&H00FFFFFF,&H00FFFFFF,{Opaque(_accent)},&H64000000,1,0,0,0,100,100,0,0,3,{Math.Round(size / 3)},0,3,24,24,24,1\n\n")
+                .Append(CultureInfo.InvariantCulture, $"Style: Keys,Segoe UI,{Math.Round(size * 1.5)},&H00FFFFFF,&H00FFFFFF,&H00202020,&H64000000,1,0,0,0,100,100,1,0,3,{Math.Round(size / 2)},0,2,24,24,{Math.Round(size * 1.6)},1\n\n")
                 .Append("[Events]\n")
                 .Append("Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n")
                 .Append(_events);
@@ -546,6 +548,24 @@ public static class BddTouchOverlay
             Event(2, start, end, $"{{\\an5\\p1\\1c{_accent}\\1a{fillAlpha}\\3c{_accent}\\bord{F(stroke)}\\shad0{placement}}}{drawing}");
         }
 
+        // A key: a chip in the corner for one a phone has (Enter, Back, Menu); a keyboard shortcut as
+        // its keys, large, at the bottom in the middle, long enough to read.
+        private void Key(string? key, double start, double sceneEnd)
+        {
+            if (IsShortcut(key))
+            {
+                var end = Math.Min(sceneEnd, start + ShortcutTime);
+                if (end > start)
+                {
+                    Event(4, start, end, $"{{\\fad(80,250)}}{Escape(ShortcutText(key!))}", style: "Keys");
+                }
+
+                return;
+            }
+
+            Chip(start, Math.Min(sceneEnd, start + ChipTime), KeyText(key));
+        }
+
         // A chip in the bottom-right corner: Enter, Back, Menu.
         private void Chip(double start, double end, string text)
         {
@@ -573,6 +593,16 @@ public static class BddTouchOverlay
             _events.Append(CultureInfo.InvariantCulture, $"Dialogue: {layer},{Time(start)},{Time(end)},{style},,0,0,0,,{text}\n");
             Lines++;
         }
+
+        // A shortcut is more than one key: held with another (+) or pressed after another (,).
+        private static bool IsShortcut(string? key)
+            => key is { Length: > 2 } && (key.Contains('+', StringComparison.Ordinal) || key.Contains(',', StringComparison.Ordinal))
+               || key is { Length: 2 or 3 } function && function[0] == 'F' && function[1..].All(char.IsAsciiDigit);
+
+        // Ctrl+K, Ctrl+C as it reads on screen: the keys of a press set apart, the presses further apart.
+        private static string ShortcutText(string key)
+            => string.Join("   then   ", key.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+                .Select(press => string.Join("  +  ", press.Split('+', StringSplitOptions.TrimEntries))));
 
         private static string KeyText(string? key) => key switch
         {

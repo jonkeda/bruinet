@@ -518,3 +518,5 @@ virtual Bruinet.WinForms.Testing.WinFormsTestFixtureBase.GetArtifactPathProvider
 virtual Bruinet.WinForms.Testing.WinFormsTestFixtureBase.GetScreenshotDirectory() -> string!
 Bruinet.WinForms.Context.WinFormsTestContextOptions.CleanEnvironment.get -> bool
 Bruinet.WinForms.Context.WinFormsTestContextOptions.CleanEnvironment.set -> void
+Bruinet.WinForms.Controls.ViewBase<TScope>.PressShortcut(string! keys, int? timeoutMs = null) -> TScope
+Bruinet.WinForms.Interfaces.IWinFormsElement.PressShortcut(string! keys) -> void

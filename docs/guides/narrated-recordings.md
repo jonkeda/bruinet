@@ -430,6 +430,7 @@ what is about to be pressed.
 | a swipe, pull to refresh | a dot travels the swipe's way with a fading trail, then an arrow |
 | text set or cleared | the field is outlined, with a keyboard chip (the text itself shows in the app) |
 | Enter, Back, the flyout menu | a chip in the bottom-right corner: `⏎ Enter`, `← Back`, `☰ Menu` |
+| a keyboard shortcut (`PressShortcut` on a WPF or WinForms control) | its keys, large, at the bottom in the middle for a second and a half: `Ctrl  +  Shift  +  N`, `F5`, `Ctrl  +  K   then   Ctrl  +  C` |
 
 Each mark is the colour (`TouchColor`, the settings, `BRUINET_TOUCH_COLOR`, else Exact red
 `#E8111E`) over a white stroke and a dark halo, so it reads on light and dark pages, and is sized

@@ -68,6 +68,35 @@ public class RecordedInteractionTests
         Assert.Equal(TimeSpan.FromMilliseconds(200), typed.Duration);
     }
 
+    [Fact]
+    public void AShortcut_IsPressedWhenTheAppIsInFront_AndRefusedWithAReasonWhenItIsNot()
+    {
+        // Which of the two holds is the desktop's doing: the suite keeps its app behind the person's
+        // windows, and an earlier test's real input may have left it in front.
+        var shell = new ShellPage(_fixture.Context);
+        shell.WaitLoaded(true);
+        var log = new Log();
+        var target = ((IRecordable)_fixture.Context).RecordingTarget;
+        Assert.NotNull(target);
+
+        Exception? refused;
+        using (Interactions.Begin(target, log))
+        {
+            refused = Record.Exception(() => shell.NavHomeButton.PressShortcut("ctrl+shift+n"));
+        }
+
+        // Either way it is one key interaction, named as a person reads it, on the control.
+        var key = Assert.Single(log.Taken, interaction => interaction.Kind == InteractionKind.Key);
+        Assert.Equal("Ctrl+Shift+N", key.Key);
+        Assert.Equal("NavHomeButton", key.Label);
+        if (refused is not null)
+        {
+            // Never typed into whatever is in front.
+            Assert.Contains("press Ctrl+Shift+N", refused.ToString(), StringComparison.Ordinal);
+            Assert.Contains("the window in front", refused.ToString(), StringComparison.Ordinal);
+        }
+    }
+
     private sealed class Log : IInteractionLog
     {
         public List<Interaction> Taken { get; } = [];

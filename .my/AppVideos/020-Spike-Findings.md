@@ -232,9 +232,29 @@ What it does not do: there is no caret, the other heads (MAUI, the browser, Andr
 once, and it is off unless a script asks. In this video the folder is typed too, 62 characters over four
 seconds, which is the scenario's doing: a step that sets what is already there should go.
 
+## Shortcuts
+
+Recorder item 4 had two halves, and only one was drawing. A scenario could not press a shortcut at all on
+WPF or WinForms; a key chip existed only for Enter, Back and Menu.
+
+| Half | What is there now |
+| --- | --- |
+| Pressing | `PressShortcut("Ctrl+F5")` on every WPF and WinForms control. Real keys, through `PhysicalInput`, sent to whatever has the focus in the app, and refused unless the app's window is in front (the guard typing already had). `KeyChord` reads the text: held keys, the key pressed, presses in a row |
+| Drawing | A key interaction that is a shortcut is drawn as its keys, large, at the bottom in the middle, for 1.6 seconds, with rings or with the pointer. A single key stays the corner chip |
+
+| Check | Result |
+| --- | --- |
+| Reading a shortcut, and refusing what names no key (`tests/Bruinet.FlaUI.Tests/KeyChordTests.cs`) | 18 new cases pass |
+| Drawing (`BddTouchOverlayTests`) | 2 new tests pass, with the narrator's other 263 |
+| WPF sample app: a shortcut is one key interaction on its control, and when the app is not in front it is refused with the reason (`RecordedInteractionTests`) | passes in two whole runs. Its first version assumed the app is never in front and failed inside a whole run: which of the two holds is the desktop's doing, and the test now checks both |
+| The spike: "When I press Ctrl+F5" in place of the toolbar button | the build starts from the keys, and "Ctrl + F5" shows in the picture as it does |
+
+The shortcut has no generic phrase of its own: the spike's page object declares `I press {keys}`. What
+a generic one should be bound to (a page, the app) belongs with the generic steps of the plan.
+
 ## Next
 
-The framework gaps are closed, and the pointer and typing are drawn. What the video lacks is the rest of the plan's recorder list, in its order:
-shortcut chips (item 4), a fixed stage size (item 5), speed and cuts for the build (item 6). And the stage
+The framework gaps are closed, and the pointer, typing and shortcuts are drawn. What the video lacks is the rest of the plan's recorder list, in its order:
+a fixed stage size (item 5), speed and cuts for the build (item 6). And the stage
 of a second app, Outlook or VS Code, to see what of `VisualStudioStage` repeats. Then the pointer and typing (recorder items 2 and
 3), which are what the video still lacks most.

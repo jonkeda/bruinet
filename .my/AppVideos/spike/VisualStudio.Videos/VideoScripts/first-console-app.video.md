@@ -23,7 +23,7 @@ This is Visual Studio. In one minute we create a console app and run it.
 | And I save it in the videos folder | Choose where it is kept. |
 | When I tap Create | Then create it. |
 | And the editor should show Program.cs | Visual Studio opens Program dot C S, with one line of code. |
-| When I tap Start Without Debugging | Start it without the debugger. |
+| When I press Ctrl+F5 | Start it without the debugger: Control F 5. |
 | Then the console should say "Hello, World!" | The app builds, and says hello in a console window. |
 
 That is all it takes.

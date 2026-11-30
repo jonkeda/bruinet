@@ -90,6 +90,13 @@ public interface IWpfElement
     /// <summary>Gives the element the keyboard focus.</summary>
     void Focus();
 
+    /// <summary>
+    /// Presses a keyboard shortcut (<c>Ctrl+Shift+N</c>, <c>F5</c>, <c>Ctrl+K, Ctrl+C</c>) with the keyboard, the app
+    /// in front. An element that has no keyboard to press (a stand-in) does not support it.
+    /// </summary>
+    /// <param name="keys">The shortcut.</param>
+    void PressShortcut(string keys) => throw new NotSupportedException("This element presses no shortcuts.");
+
     /// <summary>Double-clicks with the pointer (physical input).</summary>
     void DoubleClick();
 

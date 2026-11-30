@@ -114,3 +114,14 @@ Bruinet.FlaUI.Windowing.DesktopWindow.Title.init -> void
 static Bruinet.FlaUI.Windowing.DesktopStage.Close(Bruinet.FlaUI.Windowing.DesktopWindow! window) -> void
 static Bruinet.FlaUI.Windowing.DesktopStage.ForWindow(System.Func<string!>! handle) -> Bruinet.FlaUI.Windowing.DesktopStage!
 static Bruinet.FlaUI.Windowing.DesktopStage.Windows() -> System.Collections.Generic.IReadOnlyList<Bruinet.FlaUI.Windowing.DesktopWindow!>!
+Bruinet.FlaUI.KeyChord
+Bruinet.FlaUI.KeyChord.Key.get -> FlaUI.Core.WindowsAPI.VirtualKeyShort
+Bruinet.FlaUI.KeyChord.Key.init -> void
+Bruinet.FlaUI.KeyChord.KeyChord(System.Collections.Generic.IReadOnlyList<FlaUI.Core.WindowsAPI.VirtualKeyShort>! Modifiers, FlaUI.Core.WindowsAPI.VirtualKeyShort Key, string! Label) -> void
+Bruinet.FlaUI.KeyChord.Label.get -> string!
+Bruinet.FlaUI.KeyChord.Label.init -> void
+Bruinet.FlaUI.KeyChord.Modifiers.get -> System.Collections.Generic.IReadOnlyList<FlaUI.Core.WindowsAPI.VirtualKeyShort>!
+Bruinet.FlaUI.KeyChord.Modifiers.init -> void
+Bruinet.FlaUI.UiaElementBase.PressShortcut(string! keys) -> void
+static Bruinet.FlaUI.KeyChord.LabelOf(System.Collections.Generic.IEnumerable<Bruinet.FlaUI.KeyChord!>! chords) -> string!
+static Bruinet.FlaUI.KeyChord.Parse(string! keys) -> System.Collections.Generic.IReadOnlyList<Bruinet.FlaUI.KeyChord!>!

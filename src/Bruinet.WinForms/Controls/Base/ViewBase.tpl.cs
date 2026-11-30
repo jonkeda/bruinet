@@ -150,6 +150,17 @@ public abstract partial class ViewBase<TScope> : ObjectBase, IControlObject<TSco
         return ContainingScope;
     }
 
+    /// <summary>
+    /// Presses a keyboard shortcut (<c>Ctrl+Shift+N</c>, <c>F5</c>, <c>Ctrl+K, Ctrl+C</c>) with the app in front:
+    /// the keys go to whatever has the focus in the app, and the press is marked on this control. Real keys,
+    /// through <c>PhysicalInput</c>: prefer the command's own button or menu item in a test, and a shortcut
+    /// where the shortcut is what is shown.
+    /// </summary>
+    /// <param name="keys">The shortcut.</param>
+    /// <param name="timeoutMs">How long the control may take to be ready; the default when null.</param>
+    public TScope PressShortcut(string keys, int? timeoutMs = null)
+        => RunDoWithElement(element => element.PressShortcut(keys), timeoutMs);
+
     /// <summary>Whether an action waits for the element to be visible before it runs.</summary>
     protected virtual bool RequiresVisibilityForAction => true;
 

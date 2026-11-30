@@ -334,6 +334,56 @@ public abstract class UiaElementBase
     });
 
     /// <summary>
+    /// Presses a keyboard shortcut (<c>Ctrl+Shift+N</c>, <c>F5</c>, <c>Ctrl+K, Ctrl+C</c>) with the keyboard,
+    /// through <see cref="PhysicalInput"/>: a shortcut is the app's own keyboard route, and the keys go to
+    /// whatever has the focus in it. Only when the app's window is in front; the element is where the press
+    /// is marked, and is not given the focus.
+    /// </summary>
+    /// <param name="keys">The shortcut, as <see cref="KeyChord.Parse"/> reads it.</param>
+    /// <exception cref="ArgumentException"><paramref name="keys"/> names no shortcut.</exception>
+    /// <exception cref="ActionRefusedException">The app is not in front, or Windows refused the keys.</exception>
+    public void PressShortcut(string keys)
+    {
+        var chords = KeyChord.Parse(keys);
+        var label = KeyChord.LabelOf(chords);
+        Marked(InteractionKind.Key, label, () =>
+        {
+            PhysicalInput.Used($"{GetType().Name}.PressShortcut", "the command's own button or menu item");
+            EnsureKeysReachTheApp($"press {label}");
+            try
+            {
+                foreach (var chord in chords)
+                {
+                    var held = 0;
+                    try
+                    {
+                        for (; held < chord.Modifiers.Count; held++)
+                        {
+                            Keyboard.Press(chord.Modifiers[held]);
+                        }
+
+                        Keyboard.Type(chord.Key);
+                    }
+                    finally
+                    {
+                        // Never left held, whatever went wrong after one went down.
+                        while (held-- > 0)
+                        {
+                            Keyboard.Release(chord.Modifiers[held]);
+                        }
+                    }
+                }
+            }
+            catch (System.ComponentModel.Win32Exception refused)
+            {
+                throw new ActionRefusedException(
+                    $"Windows refused the shortcut '{label}' for {this} ({refused.Message}): synthetic input is refused while the "
+                    + "desktop is locked, or when the app runs elevated and the test does not.", refused);
+            }
+        });
+    }
+
+    /// <summary>
     /// Refuses keyboard input when the app's window is not in front: the keys would go to the window that is, which
     /// is someone else's.
     /// </summary>

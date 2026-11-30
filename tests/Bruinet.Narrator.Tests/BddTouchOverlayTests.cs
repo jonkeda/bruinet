@@ -194,6 +194,28 @@ public sealed class BddTouchOverlayTests
         Assert.Equal(BddTouchMode.Pointer, BddTouchMarks.For(script, _ => null).Mode);
     }
 
+    [Fact]
+    public void A_shortcut_is_its_keys_at_the_bottom_for_long_enough_to_read_and_a_single_key_stays_a_corner_chip()
+    {
+        BddTimedInteraction Key(double at, string key) => new(InteractionKind.Key, at, new BddBox(0, 0, 0, 0)) { Key = key };
+
+        var ass = Ass(Scene(1000, 500, Key(1, "Ctrl+Shift+N"), Key(3, "Ctrl+K, Ctrl+C"), Key(5, "F5"), Key(7, "Enter")));
+
+        Assert.Contains("Style: Keys,", ass, StringComparison.Ordinal);
+        Assert.Contains(@"Dialogue: 4,0:00:01.00,0:00:02.60,Keys,,0,0,0,,{\fad(80,250)}Ctrl  +  Shift  +  N", ass, StringComparison.Ordinal);
+        Assert.Contains("Ctrl  +  K   then   Ctrl  +  C", ass, StringComparison.Ordinal);
+        Assert.Contains(@"Dialogue: 4,0:00:05.00,0:00:06.60,Keys,,0,0,0,,{\fad(80,250)}F5", ass, StringComparison.Ordinal);
+        Assert.Contains(@"Dialogue: 3,0:00:07.00,0:00:07.60,Chip,,0,0,0,,{\fad(80,150)}⏎ Enter", ass, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_shortcut_shows_with_the_pointer_too()
+    {
+        var keys = new BddTimedInteraction(InteractionKind.Key, 1, new BddBox(0, 0, 0, 0)) { Key = "Ctrl+F5" };
+
+        Assert.Contains("Keys,,0,0,0,,{\\fad(80,250)}Ctrl  +  F5", Pointer(Scene(1000, 500, keys)), StringComparison.Ordinal);
+    }
+
     private static string Pointer(BddSceneTimeline scene)
         => BddTouchOverlay.Ass(new BddVideoTimeline("T", [scene]), scene.Width, scene.Height, BddTouchMarks.Default with { Mode = BddTouchMode.Pointer })!;
 

@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Keyboard shortcuts** on WPF and WinForms: `PressShortcut("Ctrl+Shift+N")` on every control (`ViewBase`),
+  `IWpfElement`/`IWinFormsElement` (with a default body) and `UiaElementBase`; `KeyChord` (`Bruinet.FlaUI`) reads
+  `Ctrl+F5`, `Alt+F4`, `Ctrl+K, Ctrl+C`. Real keys through `PhysicalInput`, refused unless the app's window is in
+  front, logged as one key interaction. A narrated video draws a shortcut as its keys, large, at the bottom in the
+  middle for a second and a half; a single key (Enter, Back, Menu) stays a chip in the corner.
 - **`Typing`** in a video script (`BRUINET_TYPING`, `BddScenePacing.Typing`, `ActionPacing.Type`): the milliseconds
   a typed character takes. A field's text is then written a character more each time while the scene records, 4
   seconds at most for one text, through the route that sets it at once: no keyboard is used. Its mark lasts as
