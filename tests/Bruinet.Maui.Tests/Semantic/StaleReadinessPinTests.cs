@@ -635,6 +635,32 @@ public class StaleReadinessPinTests : SemanticControlTestsBase
     }
 
     /// <summary>
+    /// A search for a row that is not realized yet steps down through the list. It never scrolls
+    /// towards item 0, which on a head that jumps to an index took the list back to its top, and it
+    /// goes on while the platform confirms each step moved the list, though no matching row came yet.
+    /// </summary>
+    [Fact]
+    [Trait("Pin", "review")]
+    public void ItemWhere_WithNoMatchingRowRealizedYet_StepsDownUntilItAppears()
+    {
+        var steps = 0;
+        _listRoot.Setup(e => e.ScrollContent(1, 0)).Returns(() =>
+        {
+            if (++steps == 3)
+            {
+                _rows.Add(Row("Row_X", "X").Object);
+            }
+
+            return ScrollStep.Moved;
+        });
+
+        var item = NewPage().Rows.ItemWhere(_ => true, timeoutMs: 5000);
+
+        Assert.Equal("X", item.Name.GetText());
+        _listRoot.Verify(e => e.ScrollTowards(0), Times.Never);
+    }
+
+    /// <summary>
     /// (D6) Item(index) waits like Item(key). Fails today: it answers "no item" at once, while a
     /// row that appears a moment later is exactly what a test is waiting for.
     /// </summary>

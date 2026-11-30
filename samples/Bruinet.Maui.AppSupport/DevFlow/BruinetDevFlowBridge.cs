@@ -703,9 +703,9 @@ public static class BruinetDevFlowBridge
             if (targets.Count > 1 && targets.Where(IsShown).ToList() is { Count: > 0 } shown)
                 targets = shown;
             var name = request.AutomationId is { Length: > 0 } automationId ? $"'{automationId}'" : $"element {request.Id}";
-            if (targets.Count != 1 || BehaviorCommand(targets[0]) is not { } command)
+            if (targets.Count != 1 || BehaviorCommand(targets[0], request.LongPress) is not { } command)
                 return Answer(declared: false, delivered: false, HResults.UIA_E_NOTSUPPORTED, string.Empty, 0,
-                    targets.Count == 1 ? $"{name} has no platform behavior with a Command" : $"{targets.Count} views match {name}");
+                    targets.Count == 1 ? $"{name} has no platform behavior with a {(request.LongPress ? "LongPressCommand" : "Command")}" : $"{targets.Count} views match {name}");
             if (!targets[0].IsEnabled || !command.Command.CanExecute(command.Parameter))
                 return Answer(declared: true, delivered: false, HResults.UIA_E_ELEMENTNOTAVAILABLE, string.Empty, 0, "the behavior's command cannot execute");
 
@@ -717,24 +717,25 @@ public static class BruinetDevFlowBridge
     // A view's own behavior, or else the one behavior among its descendants: a wrapper such as MauiCore's
     // ExactButton (a ContentView) takes its tap through a ClickableContainer inside it. A view with
     // several such descendants is a container whose parts are tapped one by one.
-    private static (System.Windows.Input.ICommand Command, object? Parameter)? BehaviorCommand(Microsoft.Maui.Controls.VisualElement element)
+    private static (System.Windows.Input.ICommand Command, object? Parameter)? BehaviorCommand(Microsoft.Maui.Controls.VisualElement element, bool longPress)
     {
-        if (OwnBehaviorCommand(element) is { } own)
+        if (OwnBehaviorCommand(element, longPress) is { } own)
             return own;
         if (element is Microsoft.Maui.Controls.View { GestureRecognizers.Count: > 0 })
             return null;
 
-        var found = Descendants(element).Select(OwnBehaviorCommand).OfType<(System.Windows.Input.ICommand, object?)>().Take(2).ToList();
+        var found = Descendants(element).Select(descendant => OwnBehaviorCommand(descendant, longPress)).OfType<(System.Windows.Input.ICommand, object?)>().Take(2).ToList();
         return found.Count == 1 ? found[0] : null;
     }
 
-    private static (System.Windows.Input.ICommand Command, object? Parameter)? OwnBehaviorCommand(Microsoft.Maui.Controls.VisualElement element)
+    private static (System.Windows.Input.ICommand Command, object? Parameter)? OwnBehaviorCommand(Microsoft.Maui.Controls.VisualElement element, bool longPress)
     {
         foreach (var behavior in element.Behaviors.Where(IsPlatformBehavior))
         {
             var type = behavior.GetType();
-            if (type.GetProperty("Command")?.GetValue(behavior) is System.Windows.Input.ICommand command)
-                return (command, type.GetProperty("CommandParameter")?.GetValue(behavior));
+            var name = longPress ? "LongPressCommand" : "Command";
+            if (type.GetProperty(name)?.GetValue(behavior) is System.Windows.Input.ICommand command)
+                return (command, type.GetProperty(name + "Parameter")?.GetValue(behavior));
         }
 
         return null;
@@ -943,6 +944,9 @@ public static class BruinetDevFlowBridge
         public string? Id { get; set; }
 
         public string[]? Exclude { get; set; }
+
+        /// <summary>Runs the behavior's long-press command instead of its tap command.</summary>
+        public bool LongPress { get; set; }
     }
 
     private sealed class VerbRequest

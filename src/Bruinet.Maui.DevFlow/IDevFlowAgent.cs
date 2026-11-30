@@ -108,7 +108,7 @@ internal interface IDevFlowAgent : IDisposable
     /// has the AutomationId and an <c>Element.Id</c> starting with <paramref name="idPrefix"/>, or, with
     /// none, starting with none of <paramref name="exclude"/>. Not declared when it has no such command.
     /// </summary>
-    BridgeAnswer TapBehavior(string? automationId, string? idPrefix, IReadOnlyList<string> exclude) => BridgeAnswer.None("the app has no behavior tap route");
+    BridgeAnswer TapBehavior(string? automationId, string? idPrefix, IReadOnlyList<string> exclude, bool longPress = false) => BridgeAnswer.None("the app has no behavior tap route");
 
     /// <summary>
     /// Opens the SwipeView whose <c>Element.Id</c> starts with <paramref name="idPrefix"/> on
@@ -530,13 +530,13 @@ internal sealed class DevFlowAgent : IDevFlowAgent
         }
     }
 
-    public BridgeAnswer TapBehavior(string? automationId, string? idPrefix, IReadOnlyList<string> exclude)
+    public BridgeAnswer TapBehavior(string? automationId, string? idPrefix, IReadOnlyList<string> exclude, bool longPress = false)
     {
         if (_noBridge)
             return BridgeAnswer.None("the app carries no Bruinet bridge (AddBruinetBridge)");
         try
         {
-            return Bridge("/tapbehavior", new { automationId, id = idPrefix, exclude });
+            return Bridge("/tapbehavior", new { automationId, id = idPrefix, exclude, longPress });
         }
         finally
         {
