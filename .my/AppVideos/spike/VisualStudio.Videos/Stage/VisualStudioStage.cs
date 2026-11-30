@@ -15,7 +15,7 @@ public static class VisualStudioStage
     private static readonly TimeSpan StartTimeout = TimeSpan.FromMinutes(3);
     private static readonly TimeSpan Poll = TimeSpan.FromMilliseconds(250);
     private static readonly List<nint> Consoles = [];
-    private static ProcessWindowsDriver? _driver;
+    private static Process? _devenv;
 
     public static string Root { get; } = FindRoot();
 
@@ -33,7 +33,8 @@ public static class VisualStudioStage
         File.AppendAllText(NotesPath, $"{DateTime.Now:HH:mm:ss.fff} {line}{Environment.NewLine}");
     }
 
-    public static ProcessWindowsDriver Start()
+    /// <summary>Starts Visual Studio and answers its process; Bruinet.Wpf attaches to it, and <see cref="Prepare"/> sets the stage.</summary>
+    public static Process Start()
     {
         Directory.CreateDirectory(Results);
         File.WriteAllText(NotesPath, string.Empty);
@@ -44,7 +45,6 @@ public static class VisualStudioStage
 
         Directory.CreateDirectory(ProjectsFolder);
 
-        var clock = Stopwatch.StartNew();
         // Started with the test host's environment taken out: dotnet test sets MSBuild and .NET host
         // variables for its own children, and a Visual Studio that inherits them builds differently.
         var start = new ProcessStartInfo(Devenv(), $"/rootSuffix {RootSuffix}") { UseShellExecute = false };
@@ -59,27 +59,60 @@ public static class VisualStudioStage
         }
 
         Note($"taken out of Visual Studio's environment: {string.Join(", ", inherited)}");
-        var devenv = Process.Start(start)
+        return _devenv = Process.Start(start)
             ?? throw new InvalidOperationException("Visual Studio did not start.");
-        var driver = _driver = new ProcessWindowsDriver(devenv);
+    }
 
-        // The start window first; "Continue without code" leaves it for the main window.
+    /// <summary>
+    /// From the start window to the main window, maximized, in front and tidy. The context was
+    /// attached to the start window; Bruinet.FlaUI follows the app to the window that replaces it.
+    /// </summary>
+    public static void Prepare(IWpfTestContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        var clock = Stopwatch.StartNew();
         var skip = Locator.ByAutomationId("button_Skip");
         var menu = Locator.ByAutomationId("MenuBar");
-        Until(() => driver.FindElements(skip).Count > 0 || driver.FindElements(menu).Count > 0, "Visual Studio's first window");
-        Note($"first window after {clock.Elapsed.TotalSeconds:N1} s");
-        if (driver.FindElements(menu).Count == 0)
+        Until(() => context.TryFindElement(skip) is not null || context.TryFindElement(menu) is not null, "Visual Studio's first window");
+        var first = context.Driver.CurrentWindowHandle;
+        NoteWindows("at the start");
+        if (context.TryFindElement(menu) is null)
         {
-            driver.FindElements(skip)[0].Click();
-            Until(() => driver.FindElements(menu).Count > 0, "Visual Studio's main window");
+            // "Continue without code" closes the start window and opens the main one.
+            context.FindElement(skip).Click();
+            Until(() => TryFind(context, menu), "Visual Studio's main window");
         }
 
-        Note($"main window after {clock.Elapsed.TotalSeconds:N1} s");
-        var main = driver.FrontHandle;
-        Win32.Maximize(main);
-        Note(Win32.BringToFront(main) ? "in front: yes" : "in front: NO - Windows refused; the monitor recording shows whatever is in front");
-        Tidy(devenv.Id);
-        return driver;
+        NoteWindows("with the menu found");
+        var main = context.Driver.CurrentWindowHandle;
+        Note($"main window after {clock.Elapsed.TotalSeconds:N1} s; the start window was {first}, the main window is {main}");
+        Win32.Maximize(nint.Parse(main));
+        Note(Win32.BringToFront(nint.Parse(main)) ? "in front: yes" : "in front: NO - Windows refused; the monitor recording shows whatever is in front");
+        Tidy(_devenv!.Id);
+    }
+
+    private static void NoteWindows(string when)
+    {
+        foreach (var window in Win32.VisibleWindows().Where(window => window.ProcessId == _devenv!.Id))
+        {
+            Note($"window {when}: {window.Handle} '{window.Title}'");
+        }
+
+        using var now = Process.GetProcessById(_devenv!.Id);
+        Note($"main window handle {when}: {now.MainWindowHandle}");
+    }
+
+    // While the app goes from one window to the next, a read may find neither.
+    private static bool TryFind(IWpfTestContext context, Locator locator)
+    {
+        try
+        {
+            return context.TryFindElement(locator) is not null;
+        }
+        catch (Exception between) when (between is Bruinet.Core.Exceptions.StaleElementException or InvalidOperationException)
+        {
+            return false;
+        }
     }
 
     public static void Stop()
@@ -89,8 +122,10 @@ public static class VisualStudioStage
             Win32.Close(console);
         }
 
-        _driver?.Quit();
-        _driver?.Dispose();
+        if (_devenv is { HasExited: false })
+        {
+            _devenv.Kill(entireProcessTree: true);
+        }
     }
 
     /// <summary>
@@ -105,14 +140,14 @@ public static class VisualStudioStage
             () =>
             {
                 console = Win32.VisibleWindows().FirstOrDefault(window =>
-                    window.ProcessId != _driver!.Process.Id
+                    window.ProcessId != _devenv!.Id
                     && (window.Title.Contains("Debug Console", StringComparison.OrdinalIgnoreCase) || window.Title.Contains("HelloVideo.exe", StringComparison.OrdinalIgnoreCase)));
                 return console.Handle != 0;
             },
             "the console window",
             timeout);
         Consoles.Add(console.Handle);
-        foreach (var other in Win32.VisibleWindows().Where(window => window.ProcessId != _driver!.Process.Id && IsTerminal(window.ProcessId)))
+        foreach (var other in Win32.VisibleWindows().Where(window => window.ProcessId != _devenv!.Id && IsTerminal(window.ProcessId)))
         {
             Note($"terminal window on screen: '{other.Title}' ({Process.GetProcessById(other.ProcessId).ProcessName})");
         }

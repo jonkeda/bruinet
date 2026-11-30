@@ -66,6 +66,19 @@
                             Foreground="White"
                             AutomationProperties.AutomationId="NavLoginButton"/>
                     
+                    <!-- More than one window: a tool window with no owner, and a main window that is replaced. -->
+                    <Button Content="🧰  Tool window"
+                            Click="OpenToolWindow"
+                            Style="{StaticResource NavButtonStyle}"
+                            Foreground="White"
+                            AutomationProperties.AutomationId="OpenToolWindowButton"/>
+
+                    <Button Content="🔁  New main window"
+                            Click="ReplaceMainWindow"
+                            Style="{StaticResource NavButtonStyle}"
+                            Foreground="White"
+                            AutomationProperties.AutomationId="ReplaceMainWindowButton"/>
+
                     <Button Content="📝  Forms"
                             Command="{Binding NavigateFormsCommand}"
                             Style="{StaticResource NavButtonStyle}"

@@ -89,3 +89,5 @@ static Bruinet.FlaUI.UiaElements.Live(Bruinet.FlaUI.DesktopApp! app, System.Acti
 static Bruinet.FlaUI.UiaElements.Live<T>(Bruinet.FlaUI.DesktopApp! app, System.Func<T>! touch) -> T
 static Bruinet.FlaUI.Windowing.PhysicalPixels.Read<T>(System.Func<T>! read) -> T
 static readonly Bruinet.FlaUI.DesktopApp.DefaultStartTimeout -> System.TimeSpan
+Bruinet.FlaUI.DesktopApp.OtherWindows() -> System.Collections.Generic.IReadOnlyList<FlaUI.Core.AutomationElements.AutomationElement!>!
+static Bruinet.FlaUI.UiaElements.FindAllInApp(Bruinet.FlaUI.DesktopApp! app, Bruinet.Core.Locators.Locator! locator) -> System.Collections.Generic.IReadOnlyList<FlaUI.Core.AutomationElements.AutomationElement!>!

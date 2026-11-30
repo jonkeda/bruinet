@@ -36,6 +36,41 @@ internal static class NativeMethods
 
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
+    internal static extern bool IsWindow(IntPtr hwnd);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static extern bool IsWindowVisible(IntPtr hwnd);
+
+    private delegate bool EnumWindowsProc(IntPtr hwnd, IntPtr parameter);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool EnumWindows(EnumWindowsProc callback, IntPtr parameter);
+
+    /// <summary>
+    /// The visible top-level windows of a process, front first. A walk of the window list, not of the
+    /// UI Automation tree: cheap enough to ask on every search that misses.
+    /// </summary>
+    internal static List<IntPtr> VisibleWindowsOf(int processId)
+    {
+        var found = new List<IntPtr>();
+        EnumWindows(
+            (hwnd, _) =>
+            {
+                if (IsWindowVisible(hwnd) && GetWindowThreadProcessId(hwnd, out var owner) != 0 && owner == processId)
+                {
+                    found.Add(hwnd);
+                }
+
+                return true;
+            },
+            IntPtr.Zero);
+        return found;
+    }
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
     internal static extern bool SetForegroundWindow(IntPtr hwnd);
 
     [DllImport("user32.dll")]

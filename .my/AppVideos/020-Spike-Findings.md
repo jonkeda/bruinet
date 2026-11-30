@@ -1,7 +1,7 @@
 # Spike: a narrated video of Visual Studio
 
 Status: done, 2026-11-30. Step 0 of [the plan](000-Plan.md). Visual Studio only; Outlook and VS Code
-were not touched ([what is still open](#not-measured)). Gaps 2 and 3 below were closed the same day, in
+were not touched ([what is still open](#not-measured)). Gaps 1, 2 and 3 below were closed the same day, in
 `Bruinet.FlaUI` ([after the spike](#after-the-spike)).
 
 ## The result
@@ -9,12 +9,12 @@ were not touched ([what is still open](#not-measured)). Gaps 2 and 3 below were 
 A 65-second narrated video of Visual Studio 2026: File, New, Project; the Console App template; a name;
 Create; the editor with `Program.cs`; Start Without Debugging; the console saying "Hello, World!". It was
 made by `dotnet test` from a feature file and a video script, with no change to anything under `src`
-(the take with the framework's own marks, after gaps 2 and 3 were closed, is 53 seconds).
+(the last take, on the framework's own driver and marks after gaps 1 to 3 were closed, is 49 seconds).
 
 | What | Where |
 | --- | --- |
 | The video, its captions and timeline | `TestResults/appvideos/recordings/first-console-app.mp4` (`.srt`, `.timeline.json`); not in git |
-| The suite | [spike/VisualStudio.Videos](spike/VisualStudio.Videos): one feature, one video script, four page objects, a fixture, a driver (about 630 lines of C#) |
+| The suite | [spike/VisualStudio.Videos](spike/VisualStudio.Videos): one feature, one video script, four page objects, a fixture, a (about 550 lines of C# once the driver was deleted) |
 | The run's raw notes | `TestResults/appvideos/spike-notes.log` |
 
 The scenario takes about 50 seconds unrecorded and passed on each of its five runs after the one name fix
@@ -46,7 +46,7 @@ Ordered by how much the next video needs it.
 
 | # | Gap | What the spike did | Where it belongs |
 | --- | --- | --- | --- |
-| 1 | **A Bruinet.Wpf driver holds one window for good.** Visual Studio starts on one window (the start window), ends on another (the main window), and shows dialogs as more. | `ProcessWindowsDriver`: an `IWpfDriver` over every visible top-level window of the process, front first, each a Bruinet.Wpf context attached by handle | `Bruinet.FlaUI`'s `DesktopApp`: search all of the process's windows, and follow the main window when it changes |
+| 1 | **A Bruinet.Wpf driver holds one window for good.** Visual Studio starts on one window (the start window), ends on another (the main window), and shows dialogs as more. | `ProcessWindowsDriver`: an `IWpfDriver` over every visible top-level window of the process, front first, each a Bruinet.Wpf context attached by handle. Since deleted | `Bruinet.FlaUI`'s `DesktopApp`: search all of the process's windows, and follow the main window when it changes |
 | 2 | **Bruinet.Wpf elements log no interactions**, so a WPF or WinForms recording has no touch marks at all. Only the MAUI, Appium and Playwright elements report. | `Marks.Tap` reported from the suite's own phrases; a generic verb (`I tap Next`) stayed unmarked. Since deleted | `UiaElementBase`'s action methods, as `FlaUIMauiElement` does |
 | 3 | **An element's bounds are in the test process's pixels, not the screen's.** The test host is not DPI aware, so at 125% scaling every rectangle is a fifth too small and marks land in the wrong place. | Multiplied by the monitor's scale; the marks then sit exactly on the controls | The same place as 2: read bounds per-monitor aware, as the MAUI element does |
 | 4 | **The app inherits the test host's environment.** `dotnet test` sets MSBuild and .NET host variables; a Visual Studio started with them opened two empty terminal windows (MSBuild worker nodes) on every build, in front of the editor. | The stage removes `MSBUILD*`, `DOTNET*`, `VSTEST*`, `NUGET*`, `COREHOST*` and `BRUINET*` before starting it; the windows are gone | A launch option in `DesktopApp.Launch`: a clean environment for an app the suite did not build |
@@ -128,7 +128,31 @@ automation id, or its name when it has none (a menu item).
 The marks' look is unchanged: still the red dot and ring that cover a menu item's word. That is the
 pointer, recorder item 2.
 
+Gap 1 is closed in `DesktopApp` and its window (`Windowing/AppWindow.cs`), in two parts:
+
+| Part | What holds now |
+| --- | --- |
+| **The main window is followed** | When the app closes or hides its main window and its process shows another, that one becomes `RootElement` and `WindowHandle`, and so what a window recording records. Only when the process is known; a hidden window with nothing in its place (an app in the tray) stays, at the cost of one read |
+| **Other windows are searched** | The WPF and WinForms drivers look in the app's other visible top-level windows when the main window has no match (`UiaElements.FindAllInApp`). They are listed from the window list, not from a walk of the UI Automation desktop, so a search that misses stays cheap. An app with one window is searched as before |
+
+Two things the spike had wrong, found while doing this:
+
+- **Visual Studio does not close its start window, it hides it.** A rule that only followed a closed
+  window left the driver on the hidden one. The spike's own driver never noticed, because it looked at
+  every visible window each time.
+- **Menus and the New Project dialog are inside the main window's own tree.** The spike did not need
+  the other-window search for them; the WPF sample app's test does (a window with no owner).
+
+| Check | Result |
+| --- | --- |
+| Two new tests on the WPF sample app (`tests/Bruinet.Wpf.UITests/Tests/AppWindowsTests.cs`), which got a "Tool window" and a "New main window" button for them | pass; the tool-window test fails with the search switched off, and the main-window test failed before a closed window was asked for by its handle |
+| `Bruinet.Wpf.UITests` (19), `Bruinet.WinForms.UITests` (48), the three unit test projects (162) | all pass on the final code |
+| `Bruinet.WinForms.UITests`, one earlier run | two `AdvancedLoginTests` failed once in a whole-suite run and passed alone and in every run since (four). Not explained; the other-window search was then made to ignore a window that cannot be read (a drop-down list that closes), which is the likeliest cause |
+| MAUI on Windows shares the window code: a slice of `Bruinet.Maui.UITests` (navigation and recorded interactions) | 42 pass, 2 skipped; the whole suite was not run |
+| The spike re-recorded with `ProcessWindowsDriver` deleted | passes: attached to the start window, followed to the main window, in front, all ten actions marked |
+
 ## Next
 
-Gap 1, which removes `ProcessWindowsDriver`, then gap 4 (a clean environment at launch). After those a
-Visual Studio suite is a stage and page objects only.
+Gap 4 (a clean environment at launch) and the stage: after those a Visual Studio suite is page objects
+and a few lines of fixture. Then the pointer and typing (recorder items 2 and 3), which are what the
+video still lacks most.

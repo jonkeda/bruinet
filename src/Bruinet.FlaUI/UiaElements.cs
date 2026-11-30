@@ -154,6 +154,46 @@ public static class UiaElements
         return found;
     }
 
+    /// <summary>
+    /// Every element of the app matching <paramref name="locator"/> now: in its main window, and only
+    /// when that has none, in its other top-level windows, front first (the first that has any). One
+    /// attempt. An app with one window is searched exactly as <see cref="FindAll"/> searches it.
+    /// </summary>
+    /// <param name="app">The app.</param>
+    /// <param name="locator">What to look for.</param>
+    public static IReadOnlyList<AutomationElement> FindAllInApp(DesktopApp app, Locator locator)
+    {
+        ArgumentNullException.ThrowIfNull(app);
+        var found = FindAll(app, app.RootElement, locator);
+        if (found.Count > 0)
+        {
+            return found;
+        }
+
+        foreach (var window in app.OtherWindows())
+        {
+            IReadOnlyList<AutomationElement> elsewhere;
+            try
+            {
+                elsewhere = FindAll(app, window, locator);
+            }
+            catch (Exception failed) when (failed is not OutOfMemoryException)
+            {
+                // The window closed while it was searched (a drop-down list, a tooltip), in whatever way UI
+                // Automation says so. The other windows are a second look: one that cannot be read is no match,
+                // and never fails a search the main window has already answered.
+                continue;
+            }
+
+            if (elsewhere.Count > 0)
+            {
+                return elsewhere;
+            }
+        }
+
+        return found;
+    }
+
     // A WinUI WebView2 hosts its page in another process, and a UI Automation search from above it
     // stops there: nothing after it in the tree is found, although a tree walker still reaches it.
     // So a search that misses resumes in each subtree that follows a web view.

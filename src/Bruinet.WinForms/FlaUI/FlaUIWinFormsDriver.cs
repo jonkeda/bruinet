@@ -50,7 +50,7 @@ internal sealed class FlaUIWinFormsDriver : IWinFormsDriver, IRecordable
     /// <inheritdoc />
     public IReadOnlyList<IWinFormsElement> FindElements(Locator locator)
         => UiaElements.Live<IReadOnlyList<IWinFormsElement>>(_app, () =>
-            [.. UiaElements.FindAll(_app, _app.RootElement, locator).Select(found => new FlaUIWinFormsElement(found, _app))]);
+            [.. UiaElements.FindAllInApp(_app, locator).Select(found => new FlaUIWinFormsElement(found, _app))]);
 
     /// <inheritdoc />
     public IReadOnlyList<IWinFormsElement> TopLevelWindows()

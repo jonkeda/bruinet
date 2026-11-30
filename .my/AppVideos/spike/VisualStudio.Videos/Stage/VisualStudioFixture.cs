@@ -2,13 +2,32 @@ using VisualStudio.Videos.Pages;
 
 namespace VisualStudio.Videos.Stage;
 
-/// <summary>Starts the stage and hands its driver to a Bruinet.Wpf context: the suite's one fixture.</summary>
+/// <summary>
+/// Starts the stage and attaches a Bruinet.Wpf context to its process: the suite's one fixture. What
+/// a recording records is the fixture's to say: the monitor without its taskbar, so menus, dialogs and
+/// the console of another process are in the picture.
+/// </summary>
 [TestModuleScan(typeof(VisualStudioPage), NamespacePrefix = "VisualStudio.Videos.Pages")]
-public sealed class VisualStudioFixture : WpfTestFixtureBase
+public sealed class VisualStudioFixture : WpfTestFixtureBase, IRecordable
 {
     public VisualStudioFixture()
     {
+        VisualStudioStage.Prepare(Context);
         Composition = TestComposition.ForFixture(this, services => services.AddSingleton<IWpfTestContext>(Context));
+    }
+
+    public RecordingTarget? RecordingTarget
+    {
+        get
+        {
+            if (Context.Driver.HasExited)
+            {
+                return null;
+            }
+
+            var monitor = Win32.MonitorOf(nint.Parse(Context.Driver.CurrentWindowHandle));
+            return new RecordingTarget.Monitor(monitor, Win32.WorkArea(monitor));
+        }
     }
 
     public TestComposition Composition { get; }
@@ -18,7 +37,7 @@ public sealed class VisualStudioFixture : WpfTestFixtureBase
     protected override WpfTestContextOptions CreateTestContextOptions(WpfTestContextOptions loaded)
     {
         ArgumentNullException.ThrowIfNull(loaded);
-        loaded.Driver = VisualStudioStage.Start();
+        loaded.ProcessId = VisualStudioStage.Start().Id;
         return loaded;
     }
 

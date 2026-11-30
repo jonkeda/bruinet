@@ -104,7 +104,7 @@ public sealed class DesktopApp : IDisposable
         var left = launchTimeout - launched.Elapsed;
         var main = application.GetMainWindow(automation, left > MinimumWindowWait ? left : MinimumWindowWait)
             ?? throw new InvalidOperationException($"'{app}' showed no main window within {launchTimeout.TotalSeconds:0} s of starting.");
-        var window = new AppWindow(automation, main);
+        var window = new AppWindow(automation, main, MainWindowOf(application));
 
         WindowPlacement.ApplyRequested(window, environment);
         quiet?.Settle(window.Handle);
@@ -130,7 +130,7 @@ public sealed class DesktopApp : IDisposable
         var application = Application.Attach(process);
         var main = application.GetMainWindow(automation, TimeSpan.FromSeconds(30))
             ?? throw new InvalidOperationException($"The process '{process.ProcessName}' ({process.Id}) showed no main window within 30 s.");
-        return new DesktopApp(automation, application, new AppWindow(automation, main), null);
+        return new DesktopApp(automation, application, new AppWindow(automation, main, MainWindowOf(application)), null);
     }
 
     /// <summary>The UI Automation instance the app is read with.</summary>
@@ -139,10 +139,14 @@ public sealed class DesktopApp : IDisposable
     /// <summary>Builds search conditions for <see cref="Automation"/>.</summary>
     public ConditionFactory ConditionFactory { get; }
 
-    /// <summary>The app's top-level window, attached again by its handle if UI Automation has retired it.</summary>
+    /// <summary>
+    /// The app's top-level window, attached again by its handle if UI Automation has retired it. When
+    /// the app closed that window and its process is known, the process's main window as it is then:
+    /// an app that goes from a start window to its real one is followed.
+    /// </summary>
     public AutomationElement RootElement => _window.Element;
 
-    /// <summary>The top-level window's native handle; zero when UI Automation reported none.</summary>
+    /// <summary>The top-level window's native handle; zero when UI Automation reported none. Follows <see cref="RootElement"/>.</summary>
     public IntPtr WindowHandle => _window.Handle;
 
     /// <summary>Whether the app's process is known (launched, or attached by process).</summary>
@@ -181,6 +185,59 @@ public sealed class DesktopApp : IDisposable
     /// </summary>
     public IReadOnlyList<AutomationElement> TopLevelWindows()
         => _application != null ? _application.GetAllTopLevelWindows(Automation) : [RootElement];
+
+    /// <summary>
+    /// The app's other visible top-level windows, front first: a tool window, a second document
+    /// window, a dialog the app gave no owner. Listed from the window list, which is cheap, so a
+    /// search that misses in <see cref="RootElement"/> can look here every time. Empty when the
+    /// process is not known.
+    /// </summary>
+    public IReadOnlyList<AutomationElement> OtherWindows()
+    {
+        if (_application is null)
+        {
+            return [];
+        }
+
+        var main = WindowHandle;
+        var others = new List<AutomationElement>();
+        foreach (var handle in NativeMethods.VisibleWindowsOf(_application.ProcessId))
+        {
+            if (handle == main)
+            {
+                continue;
+            }
+
+            try
+            {
+                others.Add(Automation.FromHandle(handle));
+            }
+            catch (Exception gone) when (gone is not OutOfMemoryException)
+            {
+                // Closed between the list and the read (a menu, a tooltip): the next search has the windows as they are then.
+            }
+        }
+
+        return others;
+    }
+
+    // The process's main window as it is now; AppWindow.NoProcess once the process has gone.
+    private static Func<IntPtr> MainWindowOf(Application application)
+    {
+        var processId = application.ProcessId;
+        return () =>
+        {
+            try
+            {
+                using var process = Process.GetProcessById(processId);
+                return process.HasExited ? AppWindow.NoProcess : process.MainWindowHandle;
+            }
+            catch (Exception gone) when (gone is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception)
+            {
+                return AppWindow.NoProcess;
+            }
+        };
+    }
 
     /// <summary>The handles of <see cref="TopLevelWindows"/>, as text.</summary>
     public IReadOnlyCollection<string> WindowHandles()

@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **An app with more than one window** (`Bruinet.FlaUI`, and through it `Bruinet.Wpf`, `Bruinet.WinForms` and MAUI on
+  Windows): `DesktopApp` follows the app when it closes or hides its main window and shows another (a start window,
+  then the real one: Visual Studio), so `RootElement`, `WindowHandle` and what a recording records are the window the
+  app has now. The WPF and WinForms drivers search the app's other top-level windows when the main window has no
+  match (`UiaElements.FindAllInApp`, `DesktopApp.OtherWindows()`): a tool window or a dialog with no owner is found.
+  An app with one window is searched as before. Only when the app's process is known (launched, or attached by
+  process); a context attached by window handle keeps that window.
 - **Touch marks on WPF and WinForms recordings** (`Bruinet.FlaUI`, AD-024): `UiaElementBase`'s actions (click, invoke,
   toggle, select, expand, text set or cleared, a key, double and right click, hover, long press, a range value) report
   themselves to the interaction log, with the target's bounds in physical pixels whatever the test process's DPI
