@@ -275,6 +275,45 @@ public class DevFlowRunnerTests
     }
 
     [Fact]
+    public void GroupedListInAWrapper_WithItsGroupsCollapsed_IsPagedToAGroupHeader()
+    {
+        // Every group collapsed: no items to scroll to, and the second header lies below a long list header.
+        static List<ElementInfo> Page(bool scrolled) =>
+        [
+            Node("w", "Window", visible: false, enabled: false, children:
+            [
+                // A paging list wraps its CollectionView, so the page object's scroller is the wrapper.
+                Placed(Node("chapters", "PageableGroupedCollectionView", automationId: "chapters", children:
+                [
+                    Placed(Node("list_l", "CollectionView", children: scrolled
+                        ? [Placed(Node("Chapter_2", "Grid", automationId: "Chapter_2"), 300, 80)]
+                        : [Placed(Node("Header_h", "VerticalStackLayout"), 150, 740)]),
+                        150, 740),
+                ]), 150, 740),
+            ]),
+        ];
+        var agent = new FakeAgent(Page(false));
+        agent.Properties["list_l.IsGrouped"] = "True";
+        agent.Properties["list_l.ItemsSource.Count"] = "0";
+        var offset = 0.0;
+        var scrolls = 0;
+        agent.ScrolledBy = distance =>
+        {
+            Assert.True(++scrolls < 100, "paging did not stop at the end of the list");
+            var before = offset;
+            offset = Math.Clamp(offset + distance, 0, 1200);
+            agent.Windows = Page(offset > 500);
+
+            // iOS reports a rounding residue, not zero, when the list is already at its end.
+            return offset == before && distance > 0 ? 2.8e-14 : offset - before;
+        };
+        var list = Driver(agent).FindElements(Locator.ByAutomationId("chapters")).Single();
+
+        Assert.NotNull(list.TryFindByScrolling(Locator.ByAutomationId("Chapter_2")));
+        Assert.Null(list.TryFindByScrolling(Locator.ByAutomationId("Chapter_9")));
+    }
+
+    [Fact]
     public void ListRowElement_WhenItsContainerShowsAnotherItem_IsStale()
     {
         var agent = new FakeAgent(ListPage(("Row 1", 415), ("Row 2", 475)));
@@ -287,6 +326,21 @@ public class DevFlowRunnerTests
 
         Assert.False(label.Visible);
         Assert.Throws<StaleElementException>(() => label.Text);
+    }
+
+    [Fact]
+    public void ListRowElement_WhoseRowChangedBeforeATap_ReportsTheTapNotDone()
+    {
+        var agent = new FakeAgent(ListPage(("Row 1", 415), ("Row 2", 475)));
+        var driver = Driver(agent);
+        var label = driver.FindElements(Locator.ByText("Row 1")).Single();
+
+        // The list reloaded after the element was found: a not-ready report makes the call find it again.
+        agent.Windows = ListPage(("Row 9", 415), ("Row 2", 475));
+        driver.Refresh();
+
+        Assert.Throws<ElementNotReadyException>(() => label.PerformGesture(MauiGesture.Tap));
+        Assert.Empty(agent.Calls);
     }
 
     [Fact]
@@ -380,6 +434,24 @@ public class DevFlowRunnerTests
         Assert.Throws<RouteUnavailableException>(entry.ClearFocus);
     }
 
+    [Theory]
+    [InlineData("2026-11-30", false)]
+    [InlineData("2026-11-29", true)]
+    public void SetDate_AcceptsADateTheAppMoved_ButRaisesAClamp(string held, bool clamped)
+    {
+        var agent = new FakeAgent([Node("w", "Window", children: [Node("Week", "DatePicker")])]);
+        agent.Properties["Week.Date"] = held;
+        agent.Properties["Week.MaximumDate"] = "2026-11-29";
+        var picker = Driver(agent).FindElements(Locator.ByAutomationId("Week")).Single();
+
+        void Set() => picker.SetDate(new DateTime(2026, 12, 2));
+
+        if (clamped)
+            Assert.Throws<BruinetException>(Set);
+        else
+            Set();
+    }
+
     [Fact]
     public void MediaTransport_StandsInUnderWinUIsIds_ReadingTheElementsState()
     {
@@ -468,6 +540,122 @@ public class DevFlowRunnerTests
         var found = Driver(agent).FindElements(Locator.ByAutomationId("Row"));
 
         Assert.Equal([5, 6, 7], found.Select(row => row.PositionInSet));
+    }
+
+    [Fact]
+    public void GroupHeader_WithItsBareAutomationId_AndAMeasuringCopyOutsideTheTree_IsFound()
+    {
+        // iOS keeps a group header it made only to measure: the app lists two "Month" headers, the tree one.
+        var agent = new FakeAgent(ListPage(("Item 1", 415), ("October", 475)));
+        var rows = agent.Windows[0].Children![0].Children![0].Children!;
+        (rows[0].Id, rows[1].Id) = ("Row_aaaaaaaa", "Month");
+        (rows[0].AutomationId, rows[1].AutomationId) = ("Row", "Month");
+        agent.ListRows =
+        [
+            ("aaaaaaaa000000000000000000000000", "Row", 0),
+            ("bbbbbbbb000000000000000000000000", "Month", -1),
+            ("cccccccc000000000000000000000000", "Month", -1),
+        ];
+
+        Assert.Single(Driver(agent).FindElements(Locator.ByAutomationId("Month")));
+    }
+
+    [Fact]
+    public void GroupHeader_WithItsBareAutomationId_IsFound_WhenACopyWithoutBoundsHoldsARemovedGroup()
+    {
+        // After a search iOS keeps the old "Month" header without bounds; the tree leaves it out, but it
+        // still claims the row the app lists for it, a group no longer in the list.
+        var agent = new FakeAgent(ListPage(("October", 431), ("Old October", 0), ("Item 1", 475)));
+        var rows = agent.Windows[0].Children![0].Children![0].Children!;
+        (rows[0].Id, rows[1].Id, rows[2].Id) = ("Month", "Month_bbbbbbbb", "Row");
+        (rows[0].AutomationId, rows[1].AutomationId, rows[2].AutomationId) = ("Month", "Month", "Row");
+        rows[1].WindowBounds = null;
+        agent.ListRows =
+        [
+            ("aaaaaaaa000000000000000000000000", "Month", -1),
+            ("bbbbbbbb000000000000000000000000", "Month", -2),
+            ("cccccccc000000000000000000000000", "Row", 0),
+        ];
+
+        Assert.Single(Driver(agent).FindElements(Locator.ByAutomationId("Month")));
+    }
+
+    [Fact]
+    public void GroupHeader_WhoseAutomationIdEndsInADate_IsFound_ByItsBareAutomationId()
+    {
+        // "Week_20261123" ends in '_' and 8 hex digits, as an id the agent makes for a repeated AutomationId.
+        var agent = new FakeAgent(ListPage(("Week", 431), ("Old week", 0), ("Item 1", 475)));
+        var rows = agent.Windows[0].Children![0].Children![0].Children!;
+        (rows[0].Id, rows[1].Id, rows[2].Id) = ("Week_20261123", "Week_20261123_bbbbbbbb", "Row");
+        (rows[0].AutomationId, rows[1].AutomationId, rows[2].AutomationId) = ("Week_20261123", "Week_20261123", "Row");
+        rows[1].WindowBounds = null;
+        agent.ListRows =
+        [
+            ("aaaaaaaa000000000000000000000000", "Week_20261123", -1),
+            ("bbbbbbbb000000000000000000000000", "Week_20261123", -2),
+            ("cccccccc000000000000000000000000", "Row", 0),
+        ];
+
+        Assert.Single(Driver(agent).FindElements(Locator.ByAutomationId("Week_20261123")));
+    }
+
+    [Fact]
+    public void EntrySubclass_IsAnEntry_ByItsPlatformTextField()
+    {
+        var entry = Placed(Node("PromptField", "BorderlessEntry", text: "12.5"), 100);
+        entry.NativeType = "Microsoft.Maui.Platform.MauiTextField";
+        var agent = new FakeAgent(
+        [
+            Node("w", "Window", visible: false, enabled: false, children:
+            [
+                Placed(Node("Page", "ContentPage", children: [entry, Placed(Node("Title", "Label", text: "Amount"), 50)]), 0, 800),
+            ]),
+        ]);
+
+        Assert.Equal("PromptField", Driver(agent).FindElements(Locator.ByControlType("entry")).Single().AutomationId);
+    }
+
+    [Fact]
+    public void ActiveDialog_IsThePopupOnTop_WhenNoAlertIsOpen()
+    {
+        // A Mopups sheet sits in the window beside the page, as a modal page does; the bridge names it.
+        var agent = new FakeAgent(
+        [
+            Node("w", "Window", visible: false, enabled: false, children:
+            [
+                Placed(Node("Page", "ContentPage", children: [Placed(Node("Title", "Label", text: "Hours"), 0)]), 0, 800),
+                Placed(Node("aaaaaaaaaaaa", "DrawerView", children: [Placed(Node("Option", "Label", text: "Equipment"), 700)]), 600, 200),
+            ]),
+        ]);
+        agent.Windows[0].Children![1].AutomationId = null;
+        var app = new DevFlowMauiElement(Driver(agent), null);
+        Assert.Null(app.TryFindActiveDialog());
+
+        agent.PopupIds = ["aaaaaaaaaaaa00000000000000000000"];
+
+        Assert.Equal("Equipment", app.TryFindActiveDialog()!.FindElements(Locator.ByText("Equipment")).Single().Text);
+    }
+
+    [Fact]
+    public void Name_IsTheSemanticDescription_OfTheElementItsIdNames()
+    {
+        // The agent reads no attached property; the bridge gives each "Row" its description by Element.Id,
+        // including a cell iOS keeps off screen, which no node claims.
+        var agent = new FakeAgent(ListPage(("5", 415), ("2", 475)));
+        var rows = agent.Windows[0].Children![0].Children![0].Children!;
+        (rows[0].Id, rows[1].Id) = ("Row", "Row_bbbbbbbb");
+        foreach (var row in rows)
+            row.AutomationId = "Row";
+        agent.SemanticList =
+        [
+            ("bbbbbbbb000000000000000000000000", "Tue, 2", null),
+            ("aaaaaaaa000000000000000000000000", "Mon, 5", "Opens the day"),
+        ];
+
+        var found = Driver(agent).FindElements(Locator.ByAutomationId("Row"));
+
+        Assert.Equal(["Mon, 5", "Tue, 2"], found.Select(row => row.GetAttribute("Name")));
+        Assert.Equal("Opens the day", found[0].GetAttribute("HelpText"));
     }
 
     [Fact]
@@ -674,11 +862,27 @@ public class DevFlowRunnerTests
         public BridgeAnswer BridgeExchange(string? automationId, string verb, string argument = "")
             => Answer(automationId, verb, argument);
 
+        public List<string>? PopupIds { get; set; }
+
+        public IReadOnlyList<string>? Popups() => PopupIds;
+
         public bool BridgeDeclares(string? automationId, string verb) => Bridge.ContainsKey($"{automationId ?? "-"} {verb}");
 
         public List<(string ElementId, string? AutomationId, int Index)>? ListRows { get; set; }
 
         public IReadOnlyList<(string ElementId, string? AutomationId, int Index)>? Rows(string listAutomationId) => ListRows;
+
+        public List<(string ElementId, string? Description, string? Hint)>? SemanticList { get; set; }
+
+        public IReadOnlyList<(string ElementId, string? Description, string? Hint)>? Semantics(string automationId) => SemanticList;
+
+        /// <summary>How the list's native scroller moves by an amount, when the test models it; answers the distance moved.</summary>
+        public Func<double, double>? ScrolledBy { get; set; }
+
+        public BridgeAnswer ScrollBy(string listAutomationId, double distance)
+            => ScrolledBy is { } scroll
+                ? new BridgeAnswer(true, true, 0, scroll(distance).ToString(System.Globalization.CultureInfo.InvariantCulture), 0, string.Empty)
+                : BridgeAnswer.None("no scroll-by route");
 
         public BridgeAnswer Media(string automationId, string action, double seconds = 0)
             => Answer(automationId, "Media", $"{action} {seconds.ToString(System.Globalization.CultureInfo.InvariantCulture)}");

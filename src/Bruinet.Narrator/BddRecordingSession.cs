@@ -100,6 +100,9 @@ public sealed class BddRecordingSession
     /// <summary>The composed video's touch marks: the script's, with <see cref="BddTouchMarks.ColorVariable"/>'s accent when it names none.</summary>
     public BddTouchMarks Touches { get; init; } = BddTouchMarks.Default;
 
+    /// <summary>Draws the script's slides when the video is made; null when the run has none loaded (<see cref="SlideRenderers"/>).</summary>
+    public ISlideRenderer? SlideRenderer { get; init; }
+
     /// <summary>
     /// The run's session from the environment; null when <c>BRUINET_RECORD</c> is not set. Throws
     /// when the script has errors, or ffmpeg is missing: a recording that cannot be made should
@@ -159,7 +162,13 @@ public sealed class BddRecordingSession
         var instructions = script?.Script?.Instructions ?? read(InstructionsVariable);
         var library = script is null ? null : ClipLibrary.Find(configDirectory, read);
         var synthesizer = Speech.Find(voice, instructions, configDirectory, read, library: library);
-        return new BddRecordingSession(configDirectory, script, scenes, synthesizer, voice, beat, instructions) { KeepScenes = keep, Touches = BddTouchMarks.For(script?.Script, read), Pacing = pacing, Library = library };
+        ISlideRenderer? slides = null;
+        if (script?.Script?.Scenes.Any(scene => scene.Slide is not null) == true)
+        {
+            slides = SlideRenderers.Discover() ?? throw new InvalidOperationException(SlideRenderers.HowToGet);
+        }
+
+        return new BddRecordingSession(configDirectory, script, scenes, synthesizer, voice, beat, instructions) { KeepScenes = keep, Touches = BddTouchMarks.For(script?.Script, read), Pacing = pacing, Library = library, SlideRenderer = slides };
     }
 
     /// <summary>
@@ -192,7 +201,7 @@ public sealed class BddRecordingSession
                 var number = IndexOf(scenes, plan.Scene) + 1;
                 var folder = SceneFolder(number);
                 var clips = await BddSceneClips.SpeakAsync(plan, _synthesizer, Voice, folder, cancellationToken).ConfigureAwait(false);
-                return new BddSceneRequest(number, plan.Scene.Name, address, folder, clips, Beat) { Hash = BddKeptScenes.Hash(plan, Voice, Beat, Instructions, Pacing), Pacing = Pacing };
+                return new BddSceneRequest(number, plan.Scene.Name, address, folder, clips, Beat) { Hash = BddKeptScenes.Hash(plan, Voice, Beat, Instructions, Pacing), Pacing = Pacing, Voice = Voice };
             }
         }
 
@@ -218,19 +227,21 @@ public sealed class BddRecordingSession
         await _composing.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            if (_composed || !BddVideoComposer.IsComplete(ScenesFolder, Script.Script!.Scenes.Count))
+            if (_composed || !ScenariosComplete())
             {
                 return null;
             }
 
             _composed = true;
+            var script = Script.Script!;
+            await RenderSlidesAsync(cancellationToken).ConfigureAwait(false);
             if (KeepScenes)
             {
-                var video = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(ScenesFolder))!, $"{BddKeptScenes.NameOf(Script.Script.FilePath)}.mp4");
-                return Reported(await BddVideoComposer.StitchAsync(Script.Script.Title, ScenesFolder, video, Script.Script.Scenes.Count, cancellationToken, Touches).ConfigureAwait(false));
+                var video = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(ScenesFolder))!, $"{BddKeptScenes.NameOf(script.FilePath)}.mp4");
+                return Reported(await BddVideoComposer.StitchAsync(script.Title, ScenesFolder, video, script.Scenes.Count, cancellationToken, Touches).ConfigureAwait(false));
             }
 
-            return Reported(await BddVideoComposer.ComposeAsync(Script.Script.Title, ScenesFolder, cancellationToken, Touches).ConfigureAwait(false));
+            return Reported(await BddVideoComposer.ComposeAsync(script.Title, ScenesFolder, cancellationToken, Touches).ConfigureAwait(false));
         }
         finally
         {
@@ -251,6 +262,43 @@ public sealed class BddRecordingSession
     }
 
     private string SceneFolder(int number) => Path.Combine(ScenesFolder, $"scene-{number:00}");
+
+    // Every scenario's scene has finished; the slides are made after, when the video is.
+    private bool ScenariosComplete()
+    {
+        var scenes = Script!.Script!.Scenes;
+        return Enumerable.Range(1, scenes.Count)
+            .Where(number => scenes[number - 1].Slide is null)
+            .All(number => File.Exists(Path.Combine(SceneFolder(number), BddSceneTimeline.FileName)));
+    }
+
+    // A script's slides share its scenes' numbering; a kept static slide of the same hash is reused, one with Data is always made again (AD-047).
+    private async Task RenderSlidesAsync(CancellationToken cancellationToken)
+    {
+        var script = Script!.Script!;
+        var slides = script.Scenes.Select((scene, index) => (Scene: scene, Number: index + 1)).Where(pair => pair.Scene.Slide is not null).ToList();
+        if (slides.Count == 0)
+        {
+            return;
+        }
+
+        var renderer = SlideRenderer ?? throw new InvalidOperationException(SlideRenderers.HowToGet);
+        var baseFolder = Path.GetDirectoryName(Path.GetFullPath(script.FilePath))!;
+        var pronunciations = Pronunciations.Load(Script.ConfigDirectory);
+        foreach (var (scene, number) in slides)
+        {
+            await BddSlideScenes.RenderAsync(
+                new BddSlideRequest(scene, number, SceneFolder(number), baseFolder, renderer, Beat)
+                {
+                    Synthesizer = _synthesizer,
+                    Voice = Voice,
+                    Instructions = Instructions,
+                    Pronunciations = pronunciations,
+                    Reuse = KeepScenes,
+                },
+                cancellationToken).ConfigureAwait(false);
+        }
+    }
 
     private static int IndexOf(IReadOnlyList<BddVideoScene> scenes, BddVideoScene scene)
     {

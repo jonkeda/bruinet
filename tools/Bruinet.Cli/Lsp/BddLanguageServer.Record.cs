@@ -72,7 +72,9 @@ public sealed partial class BddLanguageServer
             var check = BddVideoScriptCheck.Check(file.Text, path);
             if (!check.Success || check.Scenes.Count == 0)
             {
-                return RecordTargetResult.Not(check.Success ? "The video script has no scenes." : $"The video script has errors: {check.Diagnostics.First(diagnostic => diagnostic.Severity == BddDiagnosticSeverity.Error).Message}");
+                return RecordTargetResult.Not(!check.Success
+                    ? $"The video script has errors: {check.Diagnostics.First(diagnostic => diagnostic.Severity == BddDiagnosticSeverity.Error).Message}"
+                    : check.Script?.Scenes.Count > 0 ? "The video script has only slides: a recording runs scenarios, so add a scene, or put the slides in a reel (bruinet video reel)." : "The video script has no scenes.");
             }
 
             var name = Path.GetFileName(path)[..^BddVideoScript.Extension.Length];

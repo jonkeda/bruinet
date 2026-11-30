@@ -30,6 +30,8 @@ Bruinet.Recording.IRecording.StopAsync(System.Threading.CancellationToken cancel
 Bruinet.Recording.IScreenRecorder
 Bruinet.Recording.IScreenRecorder.CanRecord(Bruinet.Core.Recording.RecordingTarget! target) -> bool
 Bruinet.Recording.IScreenRecorder.StartAsync(Bruinet.Core.Recording.RecordingTarget! target, Bruinet.Recording.RecordingOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Bruinet.Recording.IRecording!>!
+Bruinet.Recording.ISlideRenderer
+Bruinet.Recording.ISlideRenderer.RenderAsync(string! htmlPath, string! pngPath, int width, int height, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 Bruinet.Recording.ImageVideo
 Bruinet.Recording.ImageVideo.ImageVideo(System.Drawing.Size size, int framesPerSecond, Bruinet.Recording.IFrameSink! sink) -> void
 Bruinet.Recording.ImageVideo.Offer(long time, byte[]! image) -> void
@@ -75,11 +77,18 @@ Bruinet.Recording.ScreenRecorders
 Bruinet.Recording.ScreenRecorders.Find(Bruinet.Core.Recording.RecordingTarget! target) -> Bruinet.Recording.IScreenRecorder?
 Bruinet.Recording.ScreenRecorders.Recorders.get -> System.Collections.Generic.IReadOnlyList<Bruinet.Recording.IScreenRecorder!>!
 Bruinet.Recording.ScreenRecorders.ScreenRecorders(System.Collections.Generic.IEnumerable<Bruinet.Recording.IScreenRecorder!>! recorders) -> void
+Bruinet.Recording.SlideRendererAttribute
+Bruinet.Recording.SlideRendererAttribute.Order.get -> int
+Bruinet.Recording.SlideRendererAttribute.Order.init -> void
+Bruinet.Recording.SlideRendererAttribute.RendererType.get -> System.Type!
+Bruinet.Recording.SlideRendererAttribute.SlideRendererAttribute(System.Type! rendererType) -> void
+Bruinet.Recording.SlideRenderers
 abstract Bruinet.Recording.PacedVideo.Size.get -> System.Drawing.Size
 abstract Bruinet.Recording.PacedVideo.TakeLatest() -> System.ReadOnlyMemory<byte>
 const Bruinet.Recording.Ffmpeg.HowToGet = "Recording needs ffmpeg. Install it (Windows: winget install Gyan.FFmpeg.Essentials; macOS: brew install ffmpeg; Linux: your package manager), then open a new terminal so it is on PATH, or set BRUINET_FFMPEG to ffmpeg's executable." -> string!
 const Bruinet.Recording.Ffmpeg.Variable = "BRUINET_FFMPEG" -> string!
 const Bruinet.Recording.RecordingPackages.Variable = "BRUINET_RECORDERS" -> string!
+const Bruinet.Recording.SlideRenderers.HowToGet = "No slide renderer is loaded: reference Bruinet.Html.Playwright from the suite (or put it in BRUINET_RECORDERS) and install its Chromium." -> string!
 override Bruinet.Recording.FrameVideo.Size.get -> System.Drawing.Size
 override Bruinet.Recording.ImageVideo.Size.get -> System.Drawing.Size
 static Bruinet.Recording.Ffmpeg.Find(System.Func<string!, string?>? read = null) -> string?
@@ -92,4 +101,5 @@ static Bruinet.Recording.RecordingClock.FromSystemRelativeTime(System.TimeSpan s
 static Bruinet.Recording.RecordingClock.Now.get -> long
 static Bruinet.Recording.RecordingPackages.Load(System.Collections.Generic.IEnumerable<string!>! names, System.Func<string!, string?>? read = null) -> System.Collections.Generic.IReadOnlyList<System.Reflection.Assembly!>!
 static Bruinet.Recording.ScreenRecorders.Discover() -> Bruinet.Recording.ScreenRecorders!
+static Bruinet.Recording.SlideRenderers.Discover() -> Bruinet.Recording.ISlideRenderer?
 virtual Bruinet.Recording.PacedVideo.NoFrame.get -> string!

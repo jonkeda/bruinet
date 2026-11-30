@@ -13,6 +13,8 @@
     <!-- The UAT engine, and the page objects and controls its scenarios drive. -->
     <ProjectReference Include="..\..\..\..\src\Bruinet.Uat\Bruinet.Uat.csproj" />
     <ProjectReference Include="..\Bruinet.Samples.Todo.UITests\Bruinet.Samples.Todo.UITests.csproj" />
+    <!-- Draws the video scripts' slides when a run records them (SlideRenderers finds it). -->
+    <ProjectReference Include="..\..\..\..\src\Bruinet.Html.Playwright\Bruinet.Html.Playwright.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -25,6 +27,8 @@
     <!-- Video scripts: BRUINET_RECORD names one, relative to the config, in the run's folder. -->
     <None Update="Features\**\*.video.md" CopyToOutputDirectory="PreserveNewest" />
     <None Update="VideoScripts\**\*.video.md" CopyToOutputDirectory="PreserveNewest" />
+    <!-- A slide's picture, data and stylesheet are found beside its script (AD-047). -->
+    <None Update="VideoScripts\**\*.svg;VideoScripts\**\*.png;VideoScripts\**\*.json;VideoScripts\**\slides.css" CopyToOutputDirectory="PreserveNewest" />
     <!-- Files that must fail binding: a scenario without the Using its pages need. -->
     <None Update="ExpectedFailures\*.feature.md" CopyToOutputDirectory="PreserveNewest" />
     <None Update="TestSettings\**\*.json" CopyToOutputDirectory="PreserveNewest" />

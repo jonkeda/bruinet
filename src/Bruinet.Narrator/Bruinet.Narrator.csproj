@@ -18,6 +18,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The slides' standard layouts and their shared stylesheet (AD-047). -->
+    <EmbeddedResource Include="Slides\*.html;Slides\*.css" LogicalName="Bruinet.Narrator.Slides.%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Using Include="Bruinet.Bdd" />
   </ItemGroup>
 

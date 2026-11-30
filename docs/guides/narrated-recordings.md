@@ -62,6 +62,90 @@ The preview shows the script as it will play: every step of each scene, with its
 error (`VID011`-`VID013`), a row out of step order a warning (`VID014`); markup in a line has its own
 codes ([Markup In A Line](#markup-in-a-line)).
 
+## Slides
+
+A `## Slide:` section is a picture with a voice-over, between the scenes: a title card, a few
+lines, a screenshot, a table or a row of numbers. Slides and scenes are numbered together in the
+order of the script, and a slide is a chapter of the video like a scene (AD-047).
+
+```markdown
+## Slide: Statuses
+
+| Field | Value |
+| --- | --- |
+| Layout | Table |
+| Subtitle | What Next does |
+
+| Status | Next tap |
+| --- | --- |
+| Open | In progress |
+| Done | Open |
+
+A todo moves through three statuses.
+```
+
+| Field | Means |
+| --- | --- |
+| `Layout` | `Title`, `Text`, `Image`, `Table`, `Numbers` or `Split`; required (`VID040`) |
+| `Subtitle` | a line under the title |
+| `Image` | a picture (PNG, JPEG, SVG), relative to the script; it must be there (`VID042`) |
+| `Caption` | a line under the picture or the table |
+| `Data` | a JSON file a test writes during the run; read when the video is made ([below](#data-slides)) |
+| `Hold` | the seconds the slide shows; never shorter than its line |
+
+The body: `- ` lines are the slide's lines; the first table after the fields is its table (for
+`Numbers`, a `Label | Value` table, a row per number); any other paragraph is said.
+
+| Layout | Needs (`VID041`) | Holds at most (`VID043`) |
+| --- | --- | --- |
+| `Title` | nothing more | |
+| `Text` | lines | 5 lines |
+| `Image` | `Image` | |
+| `Table` | a table or `Data` | 10 rows and 5 columns |
+| `Numbers` | a table or `Data` | 4 numbers |
+| `Split` | lines and `Image` | 5 lines |
+
+A slide lasts half a second, its line and the beat; with `Hold`, the longer of `Hold` and its line.
+Without a line it shows for `Hold`, or 3 seconds. Its line is said in the script's voice and has a
+clip like any other ([Voice clips](#voice-clips)).
+
+The slide is a page of HTML (one template per layout, every value encoded) that Chromium draws at
+1920×1080 through Playwright; ffmpeg holds the picture as the slide's scene. A suite changes the
+look with a `slides.css` beside the script (or the reel): it is added after Bruinet's stylesheet,
+so it overrides what it names. Its variables are the quick way: `--slide-background`,
+`--slide-foreground`, `--slide-muted`, `--slide-accent`, `--slide-panel` and `--slide-font` in `:root`.
+
+Drawing needs `Bruinet.Html.Playwright` loaded in the run and Playwright's Chromium installed
+(`pwsh bin/Debug/net10.0/playwright.ps1 install chromium`). A suite references the project or
+package; a recording of a script with slides and no drawer stops with how to get one.
+
+### Data Slides
+
+`Data` names a JSON file a test of the run writes, so a slide can show what the run found. Its
+path has environment variables expanded; a full path is taken as it is, else the first that
+exists of the current folder, the script's folder and each folder above it. It is not checked when
+the script is checked; when the video is made and the file is not there, that slide is left out
+with a warning and the rest of the video is made.
+
+```json
+{
+  "title": "replaces the slide's title",
+  "subtitle": "replaces its subtitle",
+  "note": "replaces its caption",
+  "columns": ["Module", "Tests"],
+  "rows": [["Contacts", 12], ["Projects", 9]],
+  "numbers": [{ "label": "Passed", "value": "21" }]
+}
+```
+
+Every part is optional: `columns` and `rows` fill a `Table` slide, `numbers` a `Numbers` slide.
+A cell may be a string, a number or a boolean. A slide with data is drawn again each time the
+video is made and is never kept; a slide without data is kept and reused while its parts, picture,
+stylesheet, line, voice and beat stay the same.
+
+A script's slides are drawn when its last scenario has run, before the scenes are joined. A
+script of slides only has no scenario to run, so it is not recorded: put such slides in a reel.
+
 ## Pacing
 
 Three waits keep a recording watchable; none of them is in a test run that does not record.
@@ -365,6 +449,59 @@ happened and marked in the timeline. A scenario recorded on its own is named aft
 Kept scenes (Narrator mode, or `BRUINET_RECORD_KEEP`) stay in `<script>.scenes\scene-NN`: the
 scene's `video.mp4`, its spoken lines and its `timeline.json`, which holds what the scene was
 recorded from. A scene whose lines, steps, voice, beat, pause or `Say` changed since is out of date.
+
+## Reels
+
+A reel (`*.reel.md`) is one video from several suites: its own slides, and the kept scenes of
+video scripts in other suites, in the order it lists them. Nothing is run; each suite records
+its script first with `BRUINET_RECORD_KEEP=1`, and the reel joins what they kept (AD-047).
+
+```markdown
+# Reel: The app and the website
+
+| Field | Value |
+| --- | --- |
+| Voice | azure:coral |
+
+## Slide: One product, two screens
+
+| Field | Value |
+| --- | --- |
+| Layout | Title |
+
+## Scenes: Exact.Construction.UITests › contacts-live.video.md
+
+## Scenes: TestWeb/Bouw7.UITests › contacts-web.video.md
+
+| Field | Value |
+| --- | --- |
+| Recordings | ../TestWeb/TestResults/recordings |
+```
+
+| Part | Means |
+| --- | --- |
+| `# Reel:` | the video's title |
+| `Voice` | required (`VID051`): every scene must have been recorded in it (`VID056`); the slides are said in it |
+| `Instructions`, `Beat` | a cloud voice's tone and the beat (ms) for the reel's slides |
+| `## Slide:` | a slide as in a video script; its picture, data and `slides.css` relative to the reel |
+| `## Scenes: <suite> › <script>` | every scene of that script, as kept (`>` works for `›`). The suite folder is found beside the reel, else at the repository's root; the script is its path in the suite, else the first file of that name in it outside `bin` and `obj` |
+| `Recordings` | under a `Scenes` part: the suite's Recordings folder, relative to the reel, environment variables expanded |
+
+A `Scenes` part takes its scenes from `<Recordings>\<script>.scenes\scene-NN`. Recordings is the
+part's field, else `BRUINET_RECORD_DIR`, else `TestResults\recordings` at the suite's repository
+(where the IDEs and Presenter record). A scene that is not kept stops the reel (`VID055`), as does
+a script with errors (`VID054`). A slide of a script that has `Data` is drawn again from its file;
+its other slides are taken as kept.
+
+```powershell
+bruinet video check showcase.reel.md
+bruinet video reel showcase.reel.md --out showcase.mp4
+```
+
+The video, `.srt` and `.timeline.json` are made as for a script, a chapter per slide and scene,
+numbered in reel order; the reel's slides are drawn into `<video>.reel` beside it. Without
+`--out` the video is `<reel>.mp4` in `TestResults\recordings` of the reel's repository. Scenes are
+scaled to the size of the first; start with a slide for 1080p.
 
 ## Recorders
 

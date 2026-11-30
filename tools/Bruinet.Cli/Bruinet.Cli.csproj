@@ -41,6 +41,8 @@
     <ProjectReference Include="..\..\src\Bruinet.Api.OpenApi\Bruinet.Api.OpenApi.csproj" />
     <!-- bruinet script, run_script: the compiler the suite's runner loads from beside the tool (BRUINET_SCRIPTS). -->
     <ProjectReference Include="..\..\src\Bruinet.Uat.Scripts\Bruinet.Uat.Scripts.csproj" />
+    <!-- video reel: draws a reel's slides (SlideRenderers finds it). -->
+    <ProjectReference Include="..\..\src\Bruinet.Html.Playwright\Bruinet.Html.Playwright.csproj" />
   </ItemGroup>
 
   <ItemGroup>

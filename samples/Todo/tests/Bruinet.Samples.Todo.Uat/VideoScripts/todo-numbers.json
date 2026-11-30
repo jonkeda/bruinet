@@ -1,0 +1,8 @@
+{
+  "subtitle": "From the last run",
+  "numbers": [
+    { "label": "Todos", "value": "3" },
+    { "label": "Done", "value": "1" },
+    { "label": "Synced", "value": "100%" }
+  ]
+}

@@ -1,4 +1,4 @@
-# AD-047: A Script Is Scratch Work On The Suite's Runner
+# AD-048: A Script Is Scratch Work On The Suite's Runner
 
 **Decided:** a C# script (`.csx`) is a few statements against a suite's page objects, to look at the app, set it up or
 clean it up where no phrase or page member does it yet (2026-11-27):

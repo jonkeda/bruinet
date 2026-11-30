@@ -136,7 +136,7 @@ public sealed partial class BddLanguageServer
         {
             [TestArtifactOptions.RootDirectoryEnvironmentVariable] = BddRunResults.RootFor(suite.ProjectDirectory),
             [BddScenarioSource.SourceDirectoryEnvironmentVariable] = suite.ProjectDirectory,
-            // The script compiler, which a suite does not carry (AD-047).
+            // The script compiler, which a suite does not carry (AD-048).
             [Bruinet.Uat.Scripts.UatScripts.Variable] = ScriptsFolder,
         };
 

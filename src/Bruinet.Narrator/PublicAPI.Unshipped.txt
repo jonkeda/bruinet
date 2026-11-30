@@ -4,12 +4,16 @@ Bruinet.Narrator.AzureOpenAiSpeech.AzureOpenAiSpeech(Bruinet.Narrator.VoiceSecre
 Bruinet.Narrator.AzureOpenAiSpeech.Instructions.get -> string?
 Bruinet.Narrator.AzureOpenAiSpeech.Instructions.init -> void
 Bruinet.Narrator.AzureOpenAiSpeech.IsAvailable.get -> bool
+Bruinet.Narrator.AzureOpenAiSpeech.Library.get -> Bruinet.Narrator.ClipLibrary?
+Bruinet.Narrator.AzureOpenAiSpeech.Library.init -> void
 Bruinet.Narrator.AzureOpenAiSpeech.SynthesizeAsync(string! text, string? voice, string! wavPath, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.TimeSpan>!
 Bruinet.Narrator.AzureSpeech
 Bruinet.Narrator.AzureSpeech.AzureSpeech(Bruinet.Narrator.SpeechSecrets! secrets, System.Net.Http.HttpMessageHandler? handler = null, string? cacheFolder = null) -> void
 Bruinet.Narrator.AzureSpeech.Instructions.get -> string?
 Bruinet.Narrator.AzureSpeech.Instructions.init -> void
 Bruinet.Narrator.AzureSpeech.IsAvailable.get -> bool
+Bruinet.Narrator.AzureSpeech.Library.get -> Bruinet.Narrator.ClipLibrary?
+Bruinet.Narrator.AzureSpeech.Library.init -> void
 Bruinet.Narrator.AzureSpeech.SupportedElements.get -> System.Collections.Generic.IReadOnlySet<string!>!
 Bruinet.Narrator.AzureSpeech.SynthesizeAsync(string! text, string? voice, string! wavPath, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.TimeSpan>!
 Bruinet.Narrator.AzureSpeech.SynthesizeLineAsync(Bruinet.Narrator.SpokenLine! line, string? voice, string! wavPath, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.TimeSpan>!
@@ -52,15 +56,77 @@ Bruinet.Narrator.BddRecordingSession.FinishAsync(Bruinet.Narrator.BddSceneRecord
 Bruinet.Narrator.BddRecordingSession.Instructions.get -> string?
 Bruinet.Narrator.BddRecordingSession.KeepScenes.get -> bool
 Bruinet.Narrator.BddRecordingSession.KeepScenes.init -> void
+Bruinet.Narrator.BddRecordingSession.Library.get -> Bruinet.Narrator.ClipLibrary?
+Bruinet.Narrator.BddRecordingSession.Library.init -> void
 Bruinet.Narrator.BddRecordingSession.Pacing.get -> Bruinet.Narrator.BddScenePacing!
 Bruinet.Narrator.BddRecordingSession.Pacing.init -> void
 Bruinet.Narrator.BddRecordingSession.SceneForAsync(string! featureFile, string! scenarioName, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Bruinet.Narrator.BddSceneRequest?>!
 Bruinet.Narrator.BddRecordingSession.ScenesFolder.get -> string!
 Bruinet.Narrator.BddRecordingSession.Script.get -> Bruinet.Narrator.BddVideoScriptCheck?
+Bruinet.Narrator.BddRecordingSession.SlideRenderer.get -> Bruinet.Recording.ISlideRenderer?
+Bruinet.Narrator.BddRecordingSession.SlideRenderer.init -> void
 Bruinet.Narrator.BddRecordingSession.Touches.get -> Bruinet.Narrator.BddTouchMarks!
 Bruinet.Narrator.BddRecordingSession.Touches.init -> void
 Bruinet.Narrator.BddRecordingSession.Voice.get -> string?
 Bruinet.Narrator.BddRecordings
+Bruinet.Narrator.BddReel
+Bruinet.Narrator.BddReel.BddReel(string! FilePath, string? Title, string? Voice, System.TimeSpan? Beat, System.Collections.Generic.IReadOnlyList<Bruinet.Narrator.BddReelPart!>! Parts) -> void
+Bruinet.Narrator.BddReel.Beat.get -> System.TimeSpan?
+Bruinet.Narrator.BddReel.Beat.init -> void
+Bruinet.Narrator.BddReel.FilePath.get -> string!
+Bruinet.Narrator.BddReel.FilePath.init -> void
+Bruinet.Narrator.BddReel.Instructions.get -> string?
+Bruinet.Narrator.BddReel.Instructions.init -> void
+Bruinet.Narrator.BddReel.Parts.get -> System.Collections.Generic.IReadOnlyList<Bruinet.Narrator.BddReelPart!>!
+Bruinet.Narrator.BddReel.Parts.init -> void
+Bruinet.Narrator.BddReel.Title.get -> string?
+Bruinet.Narrator.BddReel.Title.init -> void
+Bruinet.Narrator.BddReel.Voice.get -> string?
+Bruinet.Narrator.BddReel.Voice.init -> void
+Bruinet.Narrator.BddReelComposer
+Bruinet.Narrator.BddReelItem
+Bruinet.Narrator.BddReelItem.BaseFolder.get -> string?
+Bruinet.Narrator.BddReelItem.BaseFolder.init -> void
+Bruinet.Narrator.BddReelItem.BddReelItem(int Number, string! Name) -> void
+Bruinet.Narrator.BddReelItem.Folder.get -> string?
+Bruinet.Narrator.BddReelItem.Folder.init -> void
+Bruinet.Narrator.BddReelItem.Name.get -> string!
+Bruinet.Narrator.BddReelItem.Name.init -> void
+Bruinet.Narrator.BddReelItem.Number.get -> int
+Bruinet.Narrator.BddReelItem.Number.init -> void
+Bruinet.Narrator.BddReelItem.Slide.get -> Bruinet.Narrator.BddVideoScene?
+Bruinet.Narrator.BddReelItem.Slide.init -> void
+Bruinet.Narrator.BddReelItem.Timeline.get -> Bruinet.Narrator.BddSceneTimeline?
+Bruinet.Narrator.BddReelItem.Timeline.init -> void
+Bruinet.Narrator.BddReelParse
+Bruinet.Narrator.BddReelParse.BddReelParse(Bruinet.Narrator.BddReel? Reel, System.Collections.Generic.IReadOnlyList<Bruinet.Bdd.BddDiagnostic!>! Diagnostics) -> void
+Bruinet.Narrator.BddReelParse.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<Bruinet.Bdd.BddDiagnostic!>!
+Bruinet.Narrator.BddReelParse.Diagnostics.init -> void
+Bruinet.Narrator.BddReelParse.Reel.get -> Bruinet.Narrator.BddReel?
+Bruinet.Narrator.BddReelParse.Reel.init -> void
+Bruinet.Narrator.BddReelParse.Success.get -> bool
+Bruinet.Narrator.BddReelParser
+Bruinet.Narrator.BddReelPart
+Bruinet.Narrator.BddReelPart.BddReelPart(int Line) -> void
+Bruinet.Narrator.BddReelPart.Line.get -> int
+Bruinet.Narrator.BddReelPart.Line.init -> void
+Bruinet.Narrator.BddReelPart.Recordings.get -> string?
+Bruinet.Narrator.BddReelPart.Recordings.init -> void
+Bruinet.Narrator.BddReelPart.Script.get -> string?
+Bruinet.Narrator.BddReelPart.Script.init -> void
+Bruinet.Narrator.BddReelPart.Slide.get -> Bruinet.Narrator.BddVideoScene?
+Bruinet.Narrator.BddReelPart.Slide.init -> void
+Bruinet.Narrator.BddReelPart.Suite.get -> string?
+Bruinet.Narrator.BddReelPart.Suite.init -> void
+Bruinet.Narrator.BddReelPlan
+Bruinet.Narrator.BddReelPlan.BddReelPlan(Bruinet.Narrator.BddReel? Reel, System.Collections.Generic.IReadOnlyList<Bruinet.Narrator.BddReelItem!>! Items, System.Collections.Generic.IReadOnlyList<Bruinet.Bdd.BddDiagnostic!>! Diagnostics) -> void
+Bruinet.Narrator.BddReelPlan.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<Bruinet.Bdd.BddDiagnostic!>!
+Bruinet.Narrator.BddReelPlan.Diagnostics.init -> void
+Bruinet.Narrator.BddReelPlan.Items.get -> System.Collections.Generic.IReadOnlyList<Bruinet.Narrator.BddReelItem!>!
+Bruinet.Narrator.BddReelPlan.Items.init -> void
+Bruinet.Narrator.BddReelPlan.Reel.get -> Bruinet.Narrator.BddReel?
+Bruinet.Narrator.BddReelPlan.Reel.init -> void
+Bruinet.Narrator.BddReelPlan.Success.get -> bool
 Bruinet.Narrator.BddReviewPage
 Bruinet.Narrator.BddSayMode
 Bruinet.Narrator.BddSayMode.Before = 1 -> Bruinet.Narrator.BddSayMode
@@ -107,6 +173,8 @@ Bruinet.Narrator.BddSceneRequest.Scenario.get -> string!
 Bruinet.Narrator.BddSceneRequest.Scenario.init -> void
 Bruinet.Narrator.BddSceneRequest.TimelinePath.get -> string!
 Bruinet.Narrator.BddSceneRequest.VideoPath.get -> string!
+Bruinet.Narrator.BddSceneRequest.Voice.get -> string?
+Bruinet.Narrator.BddSceneRequest.Voice.init -> void
 Bruinet.Narrator.BddSceneState
 Bruinet.Narrator.BddSceneState.Failed = 1 -> Bruinet.Narrator.BddSceneState
 Bruinet.Narrator.BddSceneState.NotRecorded = 0 -> Bruinet.Narrator.BddSceneState
@@ -139,10 +207,75 @@ Bruinet.Narrator.BddSceneTimeline.Steps.get -> System.Collections.Generic.IReadO
 Bruinet.Narrator.BddSceneTimeline.Steps.init -> void
 Bruinet.Narrator.BddSceneTimeline.Video.get -> string?
 Bruinet.Narrator.BddSceneTimeline.Video.init -> void
+Bruinet.Narrator.BddSceneTimeline.Voice.get -> string?
+Bruinet.Narrator.BddSceneTimeline.Voice.init -> void
 Bruinet.Narrator.BddSceneTimeline.Warnings.get -> System.Collections.Generic.IReadOnlyList<string!>!
 Bruinet.Narrator.BddSceneTimeline.Warnings.init -> void
 Bruinet.Narrator.BddSceneTimeline.Width.get -> int
 Bruinet.Narrator.BddSceneTimeline.Width.init -> void
+Bruinet.Narrator.BddSlideCheck
+Bruinet.Narrator.BddSlideData
+Bruinet.Narrator.BddSlideData.BddSlideData(string? Title = null, string? Subtitle = null, string? Note = null, System.Collections.Generic.IReadOnlyList<string!>? Columns = null, System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<string!>!>? Rows = null, System.Collections.Generic.IReadOnlyList<Bruinet.Narrator.BddSlideNumber!>? Numbers = null) -> void
+Bruinet.Narrator.BddSlideData.Columns.get -> System.Collections.Generic.IReadOnlyList<string!>?
+Bruinet.Narrator.BddSlideData.Columns.init -> void
+Bruinet.Narrator.BddSlideData.Note.get -> string?
+Bruinet.Narrator.BddSlideData.Note.init -> void
+Bruinet.Narrator.BddSlideData.Numbers.get -> System.Collections.Generic.IReadOnlyList<Bruinet.Narrator.BddSlideNumber!>?
+Bruinet.Narrator.BddSlideData.Numbers.init -> void
+Bruinet.Narrator.BddSlideData.Rows.get -> System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<string!>!>?
+Bruinet.Narrator.BddSlideData.Rows.init -> void
+Bruinet.Narrator.BddSlideData.Subtitle.get -> string?
+Bruinet.Narrator.BddSlideData.Subtitle.init -> void
+Bruinet.Narrator.BddSlideData.Title.get -> string?
+Bruinet.Narrator.BddSlideData.Title.init -> void
+Bruinet.Narrator.BddSlideLayout
+Bruinet.Narrator.BddSlideLayout.Image = 2 -> Bruinet.Narrator.BddSlideLayout
+Bruinet.Narrator.BddSlideLayout.Numbers = 4 -> Bruinet.Narrator.BddSlideLayout
+Bruinet.Narrator.BddSlideLayout.Split = 5 -> Bruinet.Narrator.BddSlideLayout
+Bruinet.Narrator.BddSlideLayout.Table = 3 -> Bruinet.Narrator.BddSlideLayout
+Bruinet.Narrator.BddSlideLayout.Text = 1 -> Bruinet.Narrator.BddSlideLayout
+Bruinet.Narrator.BddSlideLayout.Title = 0 -> Bruinet.Narrator.BddSlideLayout
+Bruinet.Narrator.BddSlideNumber
+Bruinet.Narrator.BddSlideNumber.BddSlideNumber(string! Label, string! Value) -> void
+Bruinet.Narrator.BddSlideNumber.Label.get -> string!
+Bruinet.Narrator.BddSlideNumber.Label.init -> void
+Bruinet.Narrator.BddSlideNumber.Value.get -> string!
+Bruinet.Narrator.BddSlideNumber.Value.init -> void
+Bruinet.Narrator.BddSlideRequest
+Bruinet.Narrator.BddSlideRequest.BaseFolder.get -> string!
+Bruinet.Narrator.BddSlideRequest.BaseFolder.init -> void
+Bruinet.Narrator.BddSlideRequest.BddSlideRequest(Bruinet.Narrator.BddVideoScene! Scene, int Number, string! Folder, string! BaseFolder, Bruinet.Recording.ISlideRenderer! Renderer, System.TimeSpan Beat) -> void
+Bruinet.Narrator.BddSlideRequest.Beat.get -> System.TimeSpan
+Bruinet.Narrator.BddSlideRequest.Beat.init -> void
+Bruinet.Narrator.BddSlideRequest.Folder.get -> string!
+Bruinet.Narrator.BddSlideRequest.Folder.init -> void
+Bruinet.Narrator.BddSlideRequest.Instructions.get -> string?
+Bruinet.Narrator.BddSlideRequest.Instructions.init -> void
+Bruinet.Narrator.BddSlideRequest.Number.get -> int
+Bruinet.Narrator.BddSlideRequest.Number.init -> void
+Bruinet.Narrator.BddSlideRequest.Pronunciations.get -> Bruinet.Narrator.Pronunciations?
+Bruinet.Narrator.BddSlideRequest.Pronunciations.init -> void
+Bruinet.Narrator.BddSlideRequest.Renderer.get -> Bruinet.Recording.ISlideRenderer!
+Bruinet.Narrator.BddSlideRequest.Renderer.init -> void
+Bruinet.Narrator.BddSlideRequest.Reuse.get -> bool
+Bruinet.Narrator.BddSlideRequest.Reuse.init -> void
+Bruinet.Narrator.BddSlideRequest.Scene.get -> Bruinet.Narrator.BddVideoScene!
+Bruinet.Narrator.BddSlideRequest.Scene.init -> void
+Bruinet.Narrator.BddSlideRequest.Synthesizer.get -> Bruinet.Narrator.ISpeechSynthesizer?
+Bruinet.Narrator.BddSlideRequest.Synthesizer.init -> void
+Bruinet.Narrator.BddSlideRequest.Voice.get -> string?
+Bruinet.Narrator.BddSlideRequest.Voice.init -> void
+Bruinet.Narrator.BddSlideScenes
+Bruinet.Narrator.BddSpeechUse
+Bruinet.Narrator.BddSpeechUse.Asked.get -> int
+Bruinet.Narrator.BddSpeechUse.Asked.init -> void
+Bruinet.Narrator.BddSpeechUse.BddSpeechUse(int Reused, int Asked, int Characters) -> void
+Bruinet.Narrator.BddSpeechUse.Characters.get -> int
+Bruinet.Narrator.BddSpeechUse.Characters.init -> void
+Bruinet.Narrator.BddSpeechUse.Lines.get -> int
+Bruinet.Narrator.BddSpeechUse.Reused.get -> int
+Bruinet.Narrator.BddSpeechUse.Reused.init -> void
+Bruinet.Narrator.BddSpeechUse.Summary.get -> string!
 Bruinet.Narrator.BddSpot
 Bruinet.Narrator.BddSpot.BddSpot(int X, int Y) -> void
 Bruinet.Narrator.BddSpot.X.get -> int
@@ -241,6 +374,8 @@ Bruinet.Narrator.BddVideoScene.Scenario.get -> string?
 Bruinet.Narrator.BddVideoScene.Scenario.init -> void
 Bruinet.Narrator.BddVideoScene.ScenarioLine.get -> int
 Bruinet.Narrator.BddVideoScene.ScenarioLine.init -> void
+Bruinet.Narrator.BddVideoScene.Slide.get -> Bruinet.Narrator.BddVideoSlide?
+Bruinet.Narrator.BddVideoScene.Slide.init -> void
 Bruinet.Narrator.BddVideoScenePlan
 Bruinet.Narrator.BddVideoScenePlan.Address.get -> string!
 Bruinet.Narrator.BddVideoScenePlan.BddVideoScenePlan(Bruinet.Narrator.BddVideoScene! Scene, string! FeatureFile, Bruinet.Bdd.BddScenario! Scenario, System.Collections.Generic.IReadOnlyList<Bruinet.Bdd.BddStep!>! Steps, System.Collections.Generic.IReadOnlyDictionary<int, Bruinet.Narrator.BddVideoLine!>! Says) -> void
@@ -298,13 +433,70 @@ Bruinet.Narrator.BddVideoScriptParse.Diagnostics.init -> void
 Bruinet.Narrator.BddVideoScriptParse.Script.get -> Bruinet.Narrator.BddVideoScript?
 Bruinet.Narrator.BddVideoScriptParse.Script.init -> void
 Bruinet.Narrator.BddVideoScriptParser
+Bruinet.Narrator.BddVideoSlide
+Bruinet.Narrator.BddVideoSlide.BddVideoSlide(string! Title, Bruinet.Narrator.BddSlideLayout Layout) -> void
+Bruinet.Narrator.BddVideoSlide.Caption.get -> string?
+Bruinet.Narrator.BddVideoSlide.Caption.init -> void
+Bruinet.Narrator.BddVideoSlide.Columns.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Bruinet.Narrator.BddVideoSlide.Columns.init -> void
+Bruinet.Narrator.BddVideoSlide.Data.get -> string?
+Bruinet.Narrator.BddVideoSlide.Data.init -> void
+Bruinet.Narrator.BddVideoSlide.Hold.get -> System.TimeSpan?
+Bruinet.Narrator.BddVideoSlide.Hold.init -> void
+Bruinet.Narrator.BddVideoSlide.Image.get -> string?
+Bruinet.Narrator.BddVideoSlide.Image.init -> void
+Bruinet.Narrator.BddVideoSlide.ImageLine.get -> int
+Bruinet.Narrator.BddVideoSlide.ImageLine.init -> void
+Bruinet.Narrator.BddVideoSlide.Layout.get -> Bruinet.Narrator.BddSlideLayout
+Bruinet.Narrator.BddVideoSlide.Layout.init -> void
+Bruinet.Narrator.BddVideoSlide.LayoutLine.get -> int
+Bruinet.Narrator.BddVideoSlide.LayoutLine.init -> void
+Bruinet.Narrator.BddVideoSlide.Lines.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Bruinet.Narrator.BddVideoSlide.Lines.init -> void
+Bruinet.Narrator.BddVideoSlide.Numbers.get -> System.Collections.Generic.IReadOnlyList<Bruinet.Narrator.BddSlideNumber!>!
+Bruinet.Narrator.BddVideoSlide.Rows.get -> System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<string!>!>!
+Bruinet.Narrator.BddVideoSlide.Rows.init -> void
+Bruinet.Narrator.BddVideoSlide.Subtitle.get -> string?
+Bruinet.Narrator.BddVideoSlide.Subtitle.init -> void
+Bruinet.Narrator.BddVideoSlide.TableLine.get -> int
+Bruinet.Narrator.BddVideoSlide.TableLine.init -> void
+Bruinet.Narrator.BddVideoSlide.Title.get -> string!
+Bruinet.Narrator.BddVideoSlide.Title.init -> void
 Bruinet.Narrator.BddVideoTimeline
 Bruinet.Narrator.BddVideoTimeline.BddVideoTimeline(string! Title, System.Collections.Generic.IReadOnlyList<Bruinet.Narrator.BddSceneTimeline!>! Scenes) -> void
 Bruinet.Narrator.BddVideoTimeline.Save(string! path) -> void
 Bruinet.Narrator.BddVideoTimeline.Scenes.get -> System.Collections.Generic.IReadOnlyList<Bruinet.Narrator.BddSceneTimeline!>!
 Bruinet.Narrator.BddVideoTimeline.Scenes.init -> void
+Bruinet.Narrator.BddVideoTimeline.Speech.get -> Bruinet.Narrator.BddSpeechUse?
+Bruinet.Narrator.BddVideoTimeline.Speech.init -> void
 Bruinet.Narrator.BddVideoTimeline.Title.get -> string!
 Bruinet.Narrator.BddVideoTimeline.Title.init -> void
+Bruinet.Narrator.ClipLibrary
+Bruinet.Narrator.ClipLibrary.AddAsync(string! key, string! wavPath, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Bruinet.Narrator.ClipLibrary.ClipLibrary(string! folder) -> void
+Bruinet.Narrator.ClipLibrary.CopyToAsync(string! key, string! wavPath, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Bruinet.Narrator.ClipLibrary.Folder.get -> string!
+Bruinet.Narrator.ClipLibrary.Has(string! key) -> bool
+Bruinet.Narrator.ClipLibrary.Lines.get -> System.Collections.Generic.IReadOnlyList<Bruinet.Narrator.ClipLine!>!
+Bruinet.Narrator.ClipLibrary.Missing.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Bruinet.Narrator.ClipLibrary.Mode.get -> Bruinet.Narrator.ClipLibraryMode
+Bruinet.Narrator.ClipLibrary.Mode.set -> void
+Bruinet.Narrator.ClipLibrary.PathOf(string! key) -> string!
+Bruinet.Narrator.ClipLibrary.Prune() -> int
+Bruinet.Narrator.ClipLibrary.Unreached() -> System.Collections.Generic.IReadOnlyList<string!>!
+Bruinet.Narrator.ClipLibrary.Use.get -> Bruinet.Narrator.BddSpeechUse?
+Bruinet.Narrator.ClipLibraryMode
+Bruinet.Narrator.ClipLibraryMode.Ask = 0 -> Bruinet.Narrator.ClipLibraryMode
+Bruinet.Narrator.ClipLibraryMode.Buy = 4 -> Bruinet.Narrator.ClipLibraryMode
+Bruinet.Narrator.ClipLibraryMode.Count = 2 -> Bruinet.Narrator.ClipLibraryMode
+Bruinet.Narrator.ClipLibraryMode.Fill = 3 -> Bruinet.Narrator.ClipLibraryMode
+Bruinet.Narrator.ClipLibraryMode.ReuseOnly = 1 -> Bruinet.Narrator.ClipLibraryMode
+Bruinet.Narrator.ClipLine
+Bruinet.Narrator.ClipLine.ClipLine(string! Key, string! Said) -> void
+Bruinet.Narrator.ClipLine.Key.get -> string!
+Bruinet.Narrator.ClipLine.Key.init -> void
+Bruinet.Narrator.ClipLine.Said.get -> string!
+Bruinet.Narrator.ClipLine.Said.init -> void
 Bruinet.Narrator.ISpeechSynthesizer
 Bruinet.Narrator.ISpeechSynthesizer.IsAvailable.get -> bool
 Bruinet.Narrator.ISpeechSynthesizer.SynthesizeAsync(string! text, string? voice, string! wavPath, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.TimeSpan>!
@@ -417,6 +609,8 @@ Bruinet.Narrator.SpokenProblemSeverity
 Bruinet.Narrator.SpokenProblemSeverity.Error = 1 -> Bruinet.Narrator.SpokenProblemSeverity
 Bruinet.Narrator.SpokenProblemSeverity.Warning = 0 -> Bruinet.Narrator.SpokenProblemSeverity
 Bruinet.Narrator.SsmlSupport
+Bruinet.Narrator.VoiceLineMissingException
+Bruinet.Narrator.VoiceLineMissingException.VoiceLineMissingException(string! line) -> void
 Bruinet.Narrator.VoiceNotConfiguredException
 Bruinet.Narrator.VoiceNotConfiguredException.VoiceNotConfiguredException(string! voice, System.Collections.Generic.IReadOnlyList<string!>! places) -> void
 Bruinet.Narrator.VoiceSecrets
@@ -468,8 +662,23 @@ const Bruinet.Narrator.BddRecordingSession.OutputVariable = "BRUINET_RECORD_OUT"
 const Bruinet.Narrator.BddRecordingSession.PauseVariable = "BRUINET_PAUSE" -> string!
 const Bruinet.Narrator.BddRecordingSession.Variable = "BRUINET_RECORD" -> string!
 const Bruinet.Narrator.BddRecordingSession.VoiceVariable = "BRUINET_VOICE" -> string!
+const Bruinet.Narrator.BddReel.Extension = ".reel.md" -> string!
+const Bruinet.Narrator.BddReelComposer.NoScriptCode = "VID054" -> string!
+const Bruinet.Narrator.BddReelComposer.NotKeptCode = "VID055" -> string!
+const Bruinet.Narrator.BddReelComposer.VoiceCode = "VID056" -> string!
+const Bruinet.Narrator.BddReelParser.BadScenesCode = "VID052" -> string!
+const Bruinet.Narrator.BddReelParser.NoPartsCode = "VID053" -> string!
+const Bruinet.Narrator.BddReelParser.NoTitleCode = "VID050" -> string!
+const Bruinet.Narrator.BddReelParser.NoVoiceCode = "VID051" -> string!
 const Bruinet.Narrator.BddScenePacing.MaxPauseMs = 5000 -> int
 const Bruinet.Narrator.BddSceneTimeline.FileName = "timeline.json" -> string!
+const Bruinet.Narrator.BddSlideCheck.LayoutCode = "VID040" -> string!
+const Bruinet.Narrator.BddSlideCheck.MissingPartCode = "VID041" -> string!
+const Bruinet.Narrator.BddSlideCheck.NoImageCode = "VID042" -> string!
+const Bruinet.Narrator.BddSlideCheck.TooMuchCode = "VID043" -> string!
+const Bruinet.Narrator.BddSlideScenes.Height = 1080 -> int
+const Bruinet.Narrator.BddSlideScenes.StylesheetName = "slides.css" -> string!
+const Bruinet.Narrator.BddSlideScenes.Width = 1920 -> int
 const Bruinet.Narrator.BddTouchMarks.ColorVariable = "BRUINET_TOUCH_COLOR" -> string!
 const Bruinet.Narrator.BddTouchMarks.DefaultColor = "#E8111E" -> string!
 const Bruinet.Narrator.BddTouchOverlay.PreRoll = 0.25 -> double
@@ -491,7 +700,16 @@ const Bruinet.Narrator.BddVideoScriptParser.BadTableCode = "VID005" -> string!
 const Bruinet.Narrator.BddVideoScriptParser.BadValueCode = "VID003" -> string!
 const Bruinet.Narrator.BddVideoScriptParser.NoScenarioCode = "VID004" -> string!
 const Bruinet.Narrator.BddVideoScriptParser.NoTitleCode = "VID001" -> string!
+const Bruinet.Narrator.BddVideoScriptParser.SlidePrefix = "## Slide:" -> string!
 const Bruinet.Narrator.BddVideoScriptParser.UnknownFieldCode = "VID002" -> string!
+const Bruinet.Narrator.BddVideoSlide.MaxColumns = 5 -> int
+const Bruinet.Narrator.BddVideoSlide.MaxLines = 5 -> int
+const Bruinet.Narrator.BddVideoSlide.MaxNumbers = 4 -> int
+const Bruinet.Narrator.BddVideoSlide.MaxRows = 10 -> int
+const Bruinet.Narrator.ClipLibrary.Extension = ".opus" -> string!
+const Bruinet.Narrator.ClipLibrary.FolderName = "speech" -> string!
+const Bruinet.Narrator.ClipLibrary.ReuseVariable = "BRUINET_VOICE_REUSE" -> string!
+const Bruinet.Narrator.ClipLibrary.Variable = "BRUINET_VOICE_LIBRARY" -> string!
 const Bruinet.Narrator.Pronunciations.FileName = "pronunciations.md" -> string!
 const Bruinet.Narrator.Pronunciations.ProblemCode = "VID025" -> string!
 const Bruinet.Narrator.SpeechSecrets.DefaultSampleRate = 24000 -> int
@@ -533,6 +751,12 @@ static Bruinet.Narrator.BddKeptScenes.State(string! scenesFolder, int number, st
 static Bruinet.Narrator.BddRecordingSession.FromEnvironment(string! configDirectory, System.Func<string!, string?>? read = null) -> Bruinet.Narrator.BddRecordingSession?
 static Bruinet.Narrator.BddRecordings.DefaultFolder(string! projectDirectory) -> string!
 static Bruinet.Narrator.BddRecordings.FindScene(string! configDirectory, string! featureFile, string! scenarioName) -> (Bruinet.Narrator.BddVideoScript! Script, Bruinet.Narrator.BddVideoScenePlan! Scene)?
+static Bruinet.Narrator.BddReelComposer.ComposeAsync(Bruinet.Narrator.BddReelPlan! plan, string! video, Bruinet.Recording.ISlideRenderer? renderer, Bruinet.Narrator.ISpeechSynthesizer? synthesizer, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Bruinet.Narrator.BddComposedVideo!>!
+static Bruinet.Narrator.BddReelComposer.DefaultVideo(string! reelPath) -> string!
+static Bruinet.Narrator.BddReelComposer.NameOf(string! reelPath) -> string!
+static Bruinet.Narrator.BddReelComposer.Plan(string! text, string! filePath, System.Func<string!, string?>? read = null) -> Bruinet.Narrator.BddReelPlan!
+static Bruinet.Narrator.BddReelComposer.RepositoryRoot(string! folder) -> string?
+static Bruinet.Narrator.BddReelParser.Parse(string! text, string! filePath) -> Bruinet.Narrator.BddReelParse!
 static Bruinet.Narrator.BddReviewPage.ToWebVtt(string! srt) -> string!
 static Bruinet.Narrator.BddReviewPage.Write(string! path, string! title, string? summary, System.Collections.Generic.IReadOnlyList<string!>! changes, System.Collections.Generic.IReadOnlyList<string!>! videos) -> void
 static Bruinet.Narrator.BddSceneClips.Silent.get -> Bruinet.Narrator.BddSceneClips!
@@ -540,6 +764,14 @@ static Bruinet.Narrator.BddSceneClips.SpeakAsync(Bruinet.Narrator.BddVideoSceneP
 static Bruinet.Narrator.BddScenePacing.Default.get -> Bruinet.Narrator.BddScenePacing!
 static Bruinet.Narrator.BddScenePacing.Of(Bruinet.Narrator.BddVideoScript? script) -> Bruinet.Narrator.BddScenePacing!
 static Bruinet.Narrator.BddSceneTimeline.Load(string! path) -> Bruinet.Narrator.BddSceneTimeline!
+static Bruinet.Narrator.BddSlideCheck.Check(Bruinet.Narrator.BddVideoSlide! slide, int line, string! baseFolder, System.Action<Bruinet.Bdd.BddDiagnosticSeverity, string!, string!, int>! report) -> void
+static Bruinet.Narrator.BddSlideData.Load(string! path) -> Bruinet.Narrator.BddSlideData!
+static Bruinet.Narrator.BddSlideData.Resolve(string! data, string! baseFolder) -> string?
+static Bruinet.Narrator.BddSlideScenes.Duration(System.TimeSpan? speech, System.TimeSpan beat, System.TimeSpan? hold) -> System.TimeSpan
+static Bruinet.Narrator.BddSlideScenes.Hash(Bruinet.Narrator.BddVideoScene! scene, string! baseFolder, string? voice, System.TimeSpan beat, string? instructions = null) -> string!
+static Bruinet.Narrator.BddSlideScenes.Page(Bruinet.Narrator.BddVideoSlide! slide, string! baseFolder, Bruinet.Narrator.BddSlideData? data = null) -> string!
+static Bruinet.Narrator.BddSlideScenes.RenderAsync(Bruinet.Narrator.BddSlideRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Bruinet.Narrator.BddSceneTimeline!>!
+static Bruinet.Narrator.BddSlideScenes.VideoArguments(string! picture, string! video, System.TimeSpan duration) -> System.Collections.Generic.IReadOnlyList<string!>!
 static Bruinet.Narrator.BddTimedInteraction.Of(Bruinet.Core.Recording.Interaction! interaction, long videoStart) -> Bruinet.Narrator.BddTimedInteraction!
 static Bruinet.Narrator.BddTouchMarks.Default.get -> Bruinet.Narrator.BddTouchMarks!
 static Bruinet.Narrator.BddTouchMarks.For(Bruinet.Narrator.BddVideoScript? script, System.Func<string!, string?>? read = null, string? setting = null) -> Bruinet.Narrator.BddTouchMarks!
@@ -552,6 +784,7 @@ static Bruinet.Narrator.BddVideoComposer.ComposeAsync(string! title, string! sce
 static Bruinet.Narrator.BddVideoComposer.IsComplete(string! scenesFolder, int sceneCount) -> bool
 static Bruinet.Narrator.BddVideoComposer.Plan(string! title, System.Collections.Generic.IReadOnlyList<(string! Folder, Bruinet.Narrator.BddSceneTimeline! Scene)>! scenes, string! outputVideo, Bruinet.Narrator.BddTouchMarks? touches = null) -> Bruinet.Narrator.BddVideoComposition!
 static Bruinet.Narrator.BddVideoComposer.ReadScenes(string! scenesFolder) -> System.Collections.Generic.IReadOnlyList<(string! Folder, Bruinet.Narrator.BddSceneTimeline! Scene)>!
+static Bruinet.Narrator.BddVideoComposer.StitchAsync(string! title, System.Collections.Generic.IReadOnlyList<(string! Folder, Bruinet.Narrator.BddSceneTimeline! Scene)>! chosen, string! video, string! workFolder, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken), Bruinet.Narrator.BddTouchMarks? touches = null) -> System.Threading.Tasks.Task<Bruinet.Narrator.BddComposedVideo!>!
 static Bruinet.Narrator.BddVideoComposer.StitchAsync(string! title, string! scenesFolder, string! video, int? sceneCount, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken), Bruinet.Narrator.BddTouchMarks? touches = null) -> System.Threading.Tasks.Task<Bruinet.Narrator.BddComposedVideo!>!
 static Bruinet.Narrator.BddVideoScript.IsVideoScript(string! path) -> bool
 static Bruinet.Narrator.BddVideoScriptCheck.Check(string! text, string! filePath, string? configDirectory = null, System.Func<string!, string?>? read = null, string? home = null, string? speechCache = null) -> Bruinet.Narrator.BddVideoScriptCheck!
@@ -559,6 +792,7 @@ static Bruinet.Narrator.BddVideoScriptCheck.FindConfigDirectory(string? director
 static Bruinet.Narrator.BddVideoScriptCheck.Written(Bruinet.Bdd.BddStep! step) -> string!
 static Bruinet.Narrator.BddVideoScriptParser.Parse(string! text, string! filePath) -> Bruinet.Narrator.BddVideoScriptParse!
 static Bruinet.Narrator.BddVideoTimeline.Load(string! path) -> Bruinet.Narrator.BddVideoTimeline!
+static Bruinet.Narrator.ClipLibrary.Find(string? configDirectory, System.Func<string!, string?>? read = null) -> Bruinet.Narrator.ClipLibrary?
 static Bruinet.Narrator.Pronunciations.Load(string? configDirectory) -> Bruinet.Narrator.Pronunciations?
 static Bruinet.Narrator.Pronunciations.Parse(string! text, string! path) -> Bruinet.Narrator.Pronunciations!
 static Bruinet.Narrator.Speech.ClipAsync(Bruinet.Narrator.ISpeechSynthesizer? synthesizer, string! text, string? voice, string! wavPath, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Bruinet.Narrator.SpeechClip!>!
@@ -588,60 +822,11 @@ static Bruinet.Narrator.VoiceSecretsPlaces.IsIgnored(string! folder) -> Bruinet.
 static readonly Bruinet.Narrator.AzureSpeechVoices.Fresh -> System.TimeSpan
 static readonly Bruinet.Narrator.BddRecordingSession.DefaultBeat -> System.TimeSpan
 static readonly Bruinet.Narrator.BddScenePacing.DefaultPause -> System.TimeSpan
+static readonly Bruinet.Narrator.BddSlideScenes.DefaultHold -> System.TimeSpan
+static readonly Bruinet.Narrator.BddSlideScenes.Lead -> System.TimeSpan
 static readonly Bruinet.Narrator.BddVideoComposer.FailureCaption -> System.TimeSpan
 static readonly Bruinet.Narrator.SpokenLine.Elements -> System.Collections.Generic.IReadOnlySet<string!>!
 static readonly Bruinet.Narrator.SsmlSupport.AzureSpeech -> System.Collections.Generic.IReadOnlySet<string!>!
 static readonly Bruinet.Narrator.SsmlSupport.AzureSpeechMai -> System.Collections.Generic.IReadOnlySet<string!>!
 static readonly Bruinet.Narrator.SsmlSupport.None -> System.Collections.Generic.IReadOnlySet<string!>!
 static readonly Bruinet.Narrator.SsmlSupport.Windows -> System.Collections.Generic.IReadOnlySet<string!>!
-Bruinet.Narrator.AzureOpenAiSpeech.Library.get -> Bruinet.Narrator.ClipLibrary?
-Bruinet.Narrator.AzureOpenAiSpeech.Library.init -> void
-Bruinet.Narrator.AzureSpeech.Library.get -> Bruinet.Narrator.ClipLibrary?
-Bruinet.Narrator.AzureSpeech.Library.init -> void
-Bruinet.Narrator.BddRecordingSession.Library.get -> Bruinet.Narrator.ClipLibrary?
-Bruinet.Narrator.BddRecordingSession.Library.init -> void
-Bruinet.Narrator.BddSpeechUse
-Bruinet.Narrator.BddSpeechUse.Asked.get -> int
-Bruinet.Narrator.BddSpeechUse.Asked.init -> void
-Bruinet.Narrator.BddSpeechUse.BddSpeechUse(int Reused, int Asked, int Characters) -> void
-Bruinet.Narrator.BddSpeechUse.Characters.get -> int
-Bruinet.Narrator.BddSpeechUse.Characters.init -> void
-Bruinet.Narrator.BddSpeechUse.Lines.get -> int
-Bruinet.Narrator.BddSpeechUse.Reused.get -> int
-Bruinet.Narrator.BddSpeechUse.Reused.init -> void
-Bruinet.Narrator.BddSpeechUse.Summary.get -> string!
-Bruinet.Narrator.BddVideoTimeline.Speech.get -> Bruinet.Narrator.BddSpeechUse?
-Bruinet.Narrator.BddVideoTimeline.Speech.init -> void
-Bruinet.Narrator.ClipLibrary
-Bruinet.Narrator.ClipLibrary.AddAsync(string! key, string! wavPath, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
-Bruinet.Narrator.ClipLibrary.ClipLibrary(string! folder) -> void
-Bruinet.Narrator.ClipLibrary.CopyToAsync(string! key, string! wavPath, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
-Bruinet.Narrator.ClipLibrary.Folder.get -> string!
-Bruinet.Narrator.ClipLibrary.Has(string! key) -> bool
-Bruinet.Narrator.ClipLibrary.Missing.get -> System.Collections.Generic.IReadOnlyList<string!>!
-Bruinet.Narrator.ClipLibrary.Mode.get -> Bruinet.Narrator.ClipLibraryMode
-Bruinet.Narrator.ClipLibrary.Mode.set -> void
-Bruinet.Narrator.ClipLibrary.PathOf(string! key) -> string!
-Bruinet.Narrator.ClipLibrary.Prune() -> int
-Bruinet.Narrator.ClipLibrary.Unreached() -> System.Collections.Generic.IReadOnlyList<string!>!
-Bruinet.Narrator.ClipLibrary.Use.get -> Bruinet.Narrator.BddSpeechUse?
-Bruinet.Narrator.ClipLibraryMode
-Bruinet.Narrator.ClipLibraryMode.Ask = 0 -> Bruinet.Narrator.ClipLibraryMode
-Bruinet.Narrator.ClipLibraryMode.Buy = 4 -> Bruinet.Narrator.ClipLibraryMode
-Bruinet.Narrator.ClipLibraryMode.Count = 2 -> Bruinet.Narrator.ClipLibraryMode
-Bruinet.Narrator.ClipLibraryMode.Fill = 3 -> Bruinet.Narrator.ClipLibraryMode
-Bruinet.Narrator.ClipLibraryMode.ReuseOnly = 1 -> Bruinet.Narrator.ClipLibraryMode
-Bruinet.Narrator.VoiceLineMissingException
-Bruinet.Narrator.VoiceLineMissingException.VoiceLineMissingException(string! line) -> void
-const Bruinet.Narrator.ClipLibrary.Extension = ".opus" -> string!
-const Bruinet.Narrator.ClipLibrary.FolderName = "speech" -> string!
-const Bruinet.Narrator.ClipLibrary.ReuseVariable = "BRUINET_VOICE_REUSE" -> string!
-const Bruinet.Narrator.ClipLibrary.Variable = "BRUINET_VOICE_LIBRARY" -> string!
-static Bruinet.Narrator.ClipLibrary.Find(string? configDirectory, System.Func<string!, string?>? read = null) -> Bruinet.Narrator.ClipLibrary?
-Bruinet.Narrator.ClipLibrary.Lines.get -> System.Collections.Generic.IReadOnlyList<Bruinet.Narrator.ClipLine!>!
-Bruinet.Narrator.ClipLine
-Bruinet.Narrator.ClipLine.ClipLine(string! Key, string! Said) -> void
-Bruinet.Narrator.ClipLine.Key.get -> string!
-Bruinet.Narrator.ClipLine.Key.init -> void
-Bruinet.Narrator.ClipLine.Said.get -> string!
-Bruinet.Narrator.ClipLine.Said.init -> void

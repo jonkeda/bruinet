@@ -9,6 +9,9 @@ Stage 7 of the site loop. Input: the run's results (`TestResults/*.trx`) and Bru
 (`TestResults/<run>/<test>/`: screenshot, step log, trace). Output: one line per failure in the
 run's report with its class and what was done.
 
+For a MAUI suite on a device head, in batches with an escape check per failure, use
+[fix-run](../fix-run/SKILL.md) instead.
+
 ## Classes
 
 | Class | Signs | What to do |

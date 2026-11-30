@@ -125,9 +125,27 @@ public static class BddVideoComposer
     public static async Task<BddComposedVideo> StitchAsync(string title, string scenesFolder, string video, int? sceneCount, CancellationToken cancellationToken = default, BddTouchMarks? touches = null)
     {
         var folder = Path.GetFullPath(scenesFolder).TrimEnd(Path.DirectorySeparatorChar);
-        var basePath = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(video))!, Path.GetFileNameWithoutExtension(video));
         var scenes = ReadScenes(folder);
         IReadOnlyList<(string Folder, BddSceneTimeline Scene)> chosen = sceneCount is { } count ? [.. scenes.Where(scene => scene.Scene.Number <= count)] : scenes;
+        return await StitchAsync(title, chosen, video, folder, cancellationToken, touches).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Stitches scenes from any folders into a video, in the order given (a reel joins several
+    /// scripts' kept scenes this way), with its captions and timeline beside it.
+    /// </summary>
+    /// <param name="title">The video's title.</param>
+    /// <param name="chosen">The scenes, in order, with their folders.</param>
+    /// <param name="video">The video to write.</param>
+    /// <param name="workFolder">Where ffmpeg's chapters and touch files are written.</param>
+    /// <param name="cancellationToken">Cancels ffmpeg.</param>
+    /// <param name="touches">The touch marks; every mark in Exact red when null.</param>
+    public static async Task<BddComposedVideo> StitchAsync(string title, IReadOnlyList<(string Folder, BddSceneTimeline Scene)> chosen, string video, string workFolder, CancellationToken cancellationToken = default, BddTouchMarks? touches = null)
+    {
+        ArgumentNullException.ThrowIfNull(chosen);
+        var folder = Path.GetFullPath(workFolder).TrimEnd(Path.DirectorySeparatorChar);
+        Directory.CreateDirectory(folder);
+        var basePath = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(video))!, Path.GetFileNameWithoutExtension(video));
         var plan = Plan(title, chosen, video, touches);
         if (plan.Touches is not null && !Ffmpeg.HasFilter("subtitles"))
         {

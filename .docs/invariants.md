@@ -56,7 +56,7 @@ The short list that must not be broken. Each links the decision that explains it
   [AD-017](decisions/ad-017-callable-phrases-are-sequences-not-programs.md)
 - **A script is not a test, and the spec never calls one.** A feature step that names a `.csx` is BDD033; a
   script's `Step` runs one Given or When, never a Then; a script's references are the suite's (BRUINET100).
-  [AD-047](decisions/ad-047-a-script-is-scratch-work-on-the-suites-runner.md)
+  [AD-048](decisions/ad-048-a-script-is-scratch-work-on-the-suites-runner.md)
 - **A tier is a head.** A feature below the UI runs on the opt-in `service` head from the same
   files; a UI step there is a bind error (UATB013); a scenario on several heads counts for each tier.
   [AD-020](decisions/ad-020-a-tier-is-a-head.md)

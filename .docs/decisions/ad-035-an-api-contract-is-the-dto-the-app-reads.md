@@ -26,7 +26,9 @@ real service can say whether it accepts a call, so a mock that answers never pas
 - one fixed log format: each app already logs its calls its own way; a mapping into `ContractExchange` is one method.
 
 **Planned:** record a live contract run through `Bruinet.Api.Replay` (AD-034), so a replay in CI answers with what the
-real service sent, and the live run stays the gate.
+real service sent, and the live run stays the gate. The first part is in: `MockApiServer.ProxiedExchanges()` gives the
+calls a recording proxy passed on as evidence, each with the real service's URL, so an app in its own process needs
+no call log of its own.
 
 **Broken when:** a contract passes with no call from the real service; a contract passes on production evidence the
 suite excluded; a truncated body passes as complete; a write passes the hermetic check without an expected request

@@ -11,7 +11,7 @@ public sealed record BddVideoScriptParse(BddVideoScript? Script, IReadOnlyList<B
 /// <summary>
 /// Reads a video script: <c># Video: title</c>, an optional <c>Field | Value</c> table (Voice, Instructions, Beat, Pause, Say, Touches, TouchColor),
 /// then <c>## Scene: name</c> sections, each with a <c>Scenario:</c> line, an intro paragraph, a
-/// <c>Step | Say</c> table and an outro paragraph.
+/// <c>Step | Say</c> table and an outro paragraph, and <c>## Slide: title</c> sections (<see cref="BddVideoSlide"/>).
 /// </summary>
 public static class BddVideoScriptParser
 {
@@ -33,6 +33,9 @@ public static class BddVideoScriptParser
     private const string TitlePrefix = "# Video:";
     private const string ScenePrefix = "## Scene:";
     private const string ScenarioPrefix = "Scenario:";
+
+    /// <summary>The heading of a slide section, in a video script or a reel.</summary>
+    public const string SlidePrefix = "## Slide:";
 
     /// <summary>Parses <paramref name="text"/>, the content of <paramref name="filePath"/>.</summary>
     /// <param name="text">The script's text, which may be unsaved.</param>
@@ -58,6 +61,7 @@ public static class BddVideoScriptParser
         BddSayMode? say = null;
         var scenes = new List<BddVideoScene>();
         SceneBuilder? scene = null;
+        BddSlideSection? slide = null;
 
         for (var index = 0; index < lines.Length; index++)
         {
@@ -76,6 +80,13 @@ public static class BddVideoScriptParser
                 continue;
             }
 
+            if (line.StartsWith(SlidePrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                Finish();
+                slide = new BddSlideSection(line[SlidePrefix.Length..].Trim(), number);
+                continue;
+            }
+
             if (line.StartsWith('#'))
             {
                 // Any other heading ends the scene: notes about the video are not narrated.
@@ -91,13 +102,31 @@ public static class BddVideoScriptParser
                     continue;
                 }
 
-                if (scene is null)
+                if (slide is not null)
+                {
+                    slide.Row(cells, number, Report);
+                }
+                else if (scene is null)
                 {
                     ReadField(cells, number);
                 }
                 else
                 {
                     scene.Row(cells, number, Report);
+                }
+
+                continue;
+            }
+
+            if (slide is not null)
+            {
+                if (line.Length == 0)
+                {
+                    slide.Blank();
+                }
+                else
+                {
+                    slide.Text(line);
                 }
 
                 continue;
@@ -129,6 +158,12 @@ public static class BddVideoScriptParser
 
         void Finish()
         {
+            if (slide is not null)
+            {
+                scenes.Add(SlideScene(slide, Report));
+                slide = null;
+            }
+
             if (scene is null)
             {
                 return;
@@ -196,7 +231,14 @@ public static class BddVideoScriptParser
         }
     }
 
-    private static List<string> Cells(string row)
+    // A slide plays as a scene with no scenario: its spoken paragraph is its intro.
+    internal static BddVideoScene SlideScene(BddSlideSection section, Action<BddDiagnosticSeverity, string, string, int> report)
+    {
+        var (slide, spoken) = section.Build(report);
+        return new BddVideoScene(section.Title, null, spoken, null, [], section.Line, section.Line) { Slide = slide };
+    }
+
+    internal static List<string> Cells(string row)
     {
         var inner = row.Trim();
         inner = inner.StartsWith('|') ? inner[1..] : inner;

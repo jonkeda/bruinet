@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using Bruinet.Api.Contracts;
 using Bruinet.Api.Replay;
 using WireMock;
 using WireMock.Matchers;
@@ -54,17 +55,8 @@ public sealed partial class MockApiServer
     public void CopyRecordedTo(HttpReplaySession session)
     {
         ArgumentNullException.ThrowIfNull(session);
-        string target;
-        Guid mapping;
-        lock (_replayGate)
-        {
-            target = _recordTarget ?? throw new InvalidOperationException("Nothing was recorded: call Record(target) first.");
-            mapping = _recordMapping;
-        }
-
-        // Only what the proxy answered: a call a hand-written stub answered is the test's, not the service's.
-        foreach (var entry in _server.LogEntries.Where(entry => entry.RequestMessage is not null && entry.ResponseMessage is not null && entry.MappingGuid == mapping)
-                     .OrderBy(entry => entry.RequestMessage!.DateTime))
+        var (target, entries) = ProxiedEntries();
+        foreach (var entry in entries)
         {
             var request = entry.RequestMessage!;
             var response = entry.ResponseMessage!;
@@ -105,6 +97,58 @@ public sealed partial class MockApiServer
             session.Add(exchange);
         }
     }
+
+    /// <summary>
+    /// The calls the proxy answered since <see cref="Record"/>, oldest first, as contract evidence (AD-035). Each path
+    /// is the real service's URL, not this server's, so a check that requires a remote host accepts it; a call a stub
+    /// answered is not listed.
+    /// </summary>
+    public IReadOnlyList<ContractExchange> ProxiedExchanges()
+    {
+        var (target, entries) = ProxiedEntries();
+        return [.. entries.Select(entry =>
+        {
+            var request = entry.RequestMessage!;
+            var response = entry.ResponseMessage!;
+            var answered = response.BodyData?.BodyAsString
+                ?? (response.BodyData?.BodyAsBytes is { Length: > 0 } bytes ? Encoding.UTF8.GetString(bytes) : null);
+            return new ContractExchange(
+                entry.Guid.ToString(),
+                new DateTimeOffset(DateTime.SpecifyKind(request.DateTime, DateTimeKind.Utc)),
+                request.Method,
+                target + new Uri(request.Url).PathAndQuery,
+                Convert.ToInt32(response.StatusCode, CultureInfo.InvariantCulture),
+                HeaderValue(response.Headers, "Content-Type"),
+                answered)
+            {
+                RequestContentType = HeaderValue(request.Headers, "Content-Type"),
+                RequestBody = request.Body,
+            };
+        })];
+    }
+
+    /// <summary>The record target and the log entries its proxy answered, oldest first.</summary>
+    private (string Target, IEnumerable<WireMock.Logging.ILogEntry> Entries) ProxiedEntries()
+    {
+        string target;
+        Guid mapping;
+        lock (_replayGate)
+        {
+            target = _recordTarget ?? throw new InvalidOperationException("Nothing was recorded: call Record(target) first.");
+            mapping = _recordMapping;
+        }
+
+        // Only what the proxy answered: a call a hand-written stub answered is the test's, not the service's.
+        return (target, _server.LogEntries
+            .Where(entry => entry.RequestMessage is not null && entry.ResponseMessage is not null && entry.MappingGuid == mapping)
+            .OrderBy(entry => entry.RequestMessage!.DateTime)
+            .ToList());
+    }
+
+    private static string? HeaderValue(IDictionary<string, WireMockList<string>>? headers, string name)
+        => headers?.FirstOrDefault(pair => pair.Key.Equals(name, StringComparison.OrdinalIgnoreCase)).Value is { } values
+            ? string.Join(", ", values)
+            : null;
 
     /// <summary>
     /// Replays <paramref name="recording"/>: each recorded call answered as recorded, the same call in recorded order (the

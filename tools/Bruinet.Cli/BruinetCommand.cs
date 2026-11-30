@@ -33,6 +33,7 @@ internal static class BruinetCommand
             Api.ApiCommands.Build(io),
             Scenario.VoiceCommand.Build(io),
             Script.ScriptCommands.Build(io),
+            Video.VideoCommands.Build(io),
             GenerateCommand.Build(io),
             ServerCommands.Mcp(io),
             ServerCommands.McpHost(io),

@@ -4,7 +4,7 @@ using Xunit;
 namespace Bruinet.Uat.Scripts.Tests;
 
 /// <summary>
-/// A script as a program of its own (<c>dotnet run cleanup.cs</c>, AD-047): the suite opened in this
+/// A script as a program of its own (<c>dotnet run cleanup.cs</c>, AD-048): the suite opened in this
 /// process as the runner opens it, with the globals a .csx has.
 /// </summary>
 public sealed class BruinetScriptTests : IDisposable

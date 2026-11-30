@@ -285,3 +285,19 @@ static Bruinet.Api.Contracts.RoundTripField.Same(string! sentPath, string? readP
 static Bruinet.Api.Contracts.TruncatedJson.CompleteArrayItems(string? body) -> (string! Json, int Count)?
 static Bruinet.Api.Contracts.UnregisteredEndpoints.Find(System.Collections.Generic.IEnumerable<Bruinet.Api.Contracts.ContractExchange!>! exchanges, System.Collections.Generic.IEnumerable<Bruinet.Api.Contracts.DtoContract!>! contracts) -> System.Collections.Generic.IReadOnlyList<Bruinet.Api.Contracts.UnregisteredEndpoint!>!
 Bruinet.Api.Contracts.FormFieldPlace.FormFieldPlace(string! Field, string! Typed, string? Path) -> void
+Bruinet.Api.Contracts.DtoRoundTrip
+static Bruinet.Api.Contracts.DtoRoundTrip.For<TSent, TRead>(System.Text.Json.JsonSerializerOptions! options) -> Bruinet.Api.Contracts.DtoRoundTrip<TSent, TRead>!
+Bruinet.Api.Contracts.DtoRoundTrip<TSent, TRead>
+Bruinet.Api.Contracts.DtoRoundTrip<TSent, TRead>.Compare(string! name, TSent input, TRead? read) -> Bruinet.Api.Contracts.ContractResult!
+Bruinet.Api.Contracts.DtoRoundTrip<TSent, TRead>.CompareSent(string! name, TSent input, TSent? sent) -> Bruinet.Api.Contracts.ContractResult!
+Bruinet.Api.Contracts.DtoRoundTrip<TSent, TRead>.Map<TS, TR>(System.Linq.Expressions.Expression<System.Func<TSent, TS>!>! sent, System.Linq.Expressions.Expression<System.Func<TRead, TR>!>! read, System.Func<TS, TR, bool>! same, string! reason, string? wireName = null) -> Bruinet.Api.Contracts.DtoRoundTrip<TSent, TRead>!
+Bruinet.Api.Contracts.DtoRoundTrip<TSent, TRead>.Map<TS, TR>(System.Linq.Expressions.Expression<System.Func<TSent, TS>!>! sent, System.Linq.Expressions.Expression<System.Func<TRead, TR>!>! read, System.Func<TS, TR, string?>! difference, string! reason, string? wireName = null) -> Bruinet.Api.Contracts.DtoRoundTrip<TSent, TRead>!
+Bruinet.Api.Contracts.DtoRoundTrip<TSent, TRead>.NotReadBack<T>(System.Linq.Expressions.Expression<System.Func<TSent, T>!>! sent, string! reason, string? wireName = null) -> Bruinet.Api.Contracts.DtoRoundTrip<TSent, TRead>!
+Bruinet.Api.Contracts.DtoRoundTrip<TSent, TRead>.Options.get -> System.Text.Json.JsonSerializerOptions!
+Bruinet.Api.Contracts.DtoRoundTrip<TSent, TRead>.ReadBack(string! json) -> TRead?
+Bruinet.Api.Contracts.DtoRoundTrip<TSent, TRead>.ReadSent(string! json) -> TSent?
+Bruinet.Api.Contracts.DtoRoundTrip<TSent, TRead>.Same<T>(System.Linq.Expressions.Expression<System.Func<TSent, T>!>! sent, System.Linq.Expressions.Expression<System.Func<TRead, T>!>! read, string? wireName = null) -> Bruinet.Api.Contracts.DtoRoundTrip<TSent, TRead>!
+Bruinet.Api.Contracts.DtoRoundTrip<TSent, TRead>.Uncovered() -> System.Collections.Generic.IReadOnlyList<string!>!
+Bruinet.Api.Contracts.ValueRules
+static Bruinet.Api.Contracts.ValueRules.Describe(object? value) -> string!
+static Bruinet.Api.Contracts.ValueRules.Difference(object? sent, object? read) -> string?

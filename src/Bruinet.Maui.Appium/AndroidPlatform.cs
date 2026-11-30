@@ -394,6 +394,17 @@ internal sealed class AndroidPlatform : AppiumPlatform
     public override void FocusNext(AppiumMauiElement element)
         => element.Driver.Driver.ExecuteScript("mobile: pressKey", new Dictionary<string, object> { { "keycode", 61 } });
 
+    /// <summary>
+    /// The Enter key as a key event (KEYCODE_ENTER) on the focused field, which MAUI's Entry completes on. Selenium's
+    /// Submit reads a <c>type</c> attribute first, which UiAutomator2 does not have.
+    /// </summary>
+    public override void Submit(AppiumMauiElement element)
+    {
+        if (!ReadFocused(element))
+            element.Native.Click();
+        element.Driver.Driver.ExecuteScript("mobile: pressKey", new Dictionary<string, object> { { "keycode", 66 } });
+    }
+
     public override void Drag(AppiumMauiElement element, int fromX, int fromY, int toX, int toY)
         => Script(element, "mobile: dragGesture", new Dictionary<string, object>
         {

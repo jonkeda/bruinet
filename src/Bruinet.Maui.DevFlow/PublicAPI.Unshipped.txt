@@ -17,6 +17,7 @@ Bruinet.Maui.DevFlow.DevFlowMauiDriver.GetAutomationTree() -> string!
 Bruinet.Maui.DevFlow.DevFlowMauiDriver.GetPageSource() -> string!
 Bruinet.Maui.DevFlow.DevFlowMauiDriver.GetScreenshot() -> byte[]!
 Bruinet.Maui.DevFlow.DevFlowMauiDriver.InvokeMenuItem(string! automationId) -> void
+Bruinet.Maui.DevFlow.DevFlowMauiDriver.IsAnotherAppInFront() -> bool
 Bruinet.Maui.DevFlow.DevFlowMauiDriver.NavigateBack() -> void
 Bruinet.Maui.DevFlow.DevFlowMauiDriver.NavigateTo(string! destination) -> void
 Bruinet.Maui.DevFlow.DevFlowMauiDriver.NavigationDepth() -> int
@@ -25,6 +26,7 @@ Bruinet.Maui.DevFlow.DevFlowMauiDriver.Platform.get -> Bruinet.Maui.Enums.MauiPl
 Bruinet.Maui.DevFlow.DevFlowMauiDriver.Quit() -> void
 Bruinet.Maui.DevFlow.DevFlowMauiDriver.Refresh() -> void
 Bruinet.Maui.DevFlow.DevFlowMauiDriver.ResetAppState() -> void
+Bruinet.Maui.DevFlow.DevFlowMauiDriver.ReturnToApp() -> void
 Bruinet.Maui.DevFlow.DevFlowMauiDriver.ShellChrome.get -> Bruinet.Maui.Interfaces.ShellChromeLocators!
 Bruinet.Maui.DevFlow.DevFlowMauiDriver.SupportsGesture(string! automationId, Bruinet.Maui.Interfaces.MauiGesture gesture) -> bool
 Bruinet.Maui.DevFlow.DevFlowMauiDriver.TakeScreenshot() -> byte[]!

@@ -180,6 +180,8 @@ baselines (environment-dependent tests such as `OccludedScreenshotTests`; platfo
 to fail before any change) before calling a failure a regression. Rebuild the sample app
 whenever `samples/` changed: `dotnet test` builds the test project, not the app it launches.
 
+To take a whole suite to green on a device head, batch by batch, use [fix-run](../fix-run/SKILL.md).
+
 ## Report
 
 Finish with: files changed, the tests added (name and what each proves), members added to

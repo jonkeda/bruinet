@@ -7,7 +7,7 @@ using static Bruinet.Cli.CommonOptions;
 namespace Bruinet.Cli.Script;
 
 /// <summary>
-/// <c>bruinet script run | check</c> (AD-047): a C# script against a suite's page objects, run in the suite's
+/// <c>bruinet script run | check</c> (AD-048): a C# script against a suite's page objects, run in the suite's
 /// app on its runner, or only compiled against its build. The MCP server's <c>run_script</c> and <c>check_script</c> as
 /// text. Exit codes (D3): 0 ran, 1 the script failed or timed out, 2 it did not compile or could not run, 130 Ctrl+C.
 /// </summary>

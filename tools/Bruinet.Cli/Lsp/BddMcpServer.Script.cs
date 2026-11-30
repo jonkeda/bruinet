@@ -6,7 +6,7 @@ using Bruinet.Uat.Scripts;
 
 namespace Bruinet.Bdd.LanguageServer;
 
-// C# scripts (AD-047): run_script runs one in the suite's app, check_script compiles it against the suite.
+// C# scripts (AD-048): run_script runs one in the suite's app, check_script compiles it against the suite.
 public sealed partial class BddMcpServer
 {
     /// <summary>The lines of a script's output an answer gives; the run's folder keeps all of it.</summary>

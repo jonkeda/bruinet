@@ -64,6 +64,9 @@ public sealed record BddSceneTimeline(
     IReadOnlyList<BddTimedInteraction>? Interactions = null,
     BddBox? Source = null)
 {
+    /// <summary>The voice the scene's lines were spoken with; null for the default voice or a scene recorded before it was kept. A reel joins only scenes of one voice.</summary>
+    public string? Voice { get; init; }
+
     /// <summary>The file a scene's timeline is kept in beside its video.</summary>
     public const string FileName = "timeline.json";
 

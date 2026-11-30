@@ -24,7 +24,7 @@ public static class BruinetDevFlowBridge
     /// <summary>The extension's namespace, in the reverse-domain form the agent requires: its routes are under <c>/api/v1/ext/dev.bruinet.bridge/</c>.</summary>
     public const string Namespace = "dev.bruinet.bridge";
 
-    /// <summary>Adds the bridge's routes to the agent: <c>invoke</c>, <c>exchange</c>, <c>declares</c>, <c>media</c>, <c>rows</c>, <c>selectrow</c>, <c>tapbehavior</c>, and on iOS <c>alert</c>.</summary>
+    /// <summary>Adds the bridge's routes to the agent: <c>invoke</c>, <c>exchange</c>, <c>declares</c>, <c>media</c>, <c>rows</c>, <c>selectrow</c>, <c>tapbehavior</c>, <c>back</c>, and on iOS <c>alert</c>.</summary>
     /// <param name="options">The agent's options, in <c>AddMauiDevFlowAgent(options => ...)</c>.</param>
     /// <returns>The same options.</returns>
     public static AgentOptions AddBruinetBridge(this AgentOptions options)
@@ -39,12 +39,19 @@ public static class BruinetDevFlowBridge
         extension.MapPost("/media", request => Media(request.BodyAs<MediaRequest>()));
         extension.MapGet("/rows", request => Rows(request.QueryParams.GetValueOrDefault("automationId")));
         extension.MapGet("/names", _ => Names());
+        extension.MapGet("/semantics", request => Semantics(request.QueryParams.GetValueOrDefault("automationId")));
         extension.MapPost("/selectrow", request => SelectRow(request.BodyAs<RowRequest>()));
+        extension.MapPost("/scrollrow", request => ScrollRow(request.BodyAs<RowRequest>()));
+        extension.MapPost("/scrollby", request => ScrollBy(request.BodyAs<ScrollByRequest>()));
         extension.MapPost("/openswipe", request => OpenSwipe(request.BodyAs<SwipeOpenRequest>()));
         extension.MapPost("/tapbehavior", request => TapBehavior(request.BodyAs<BehaviorTapRequest>()));
+        extension.MapPost("/back", _ => Back());
+        extension.MapGet("/popups", _ => Popups());
 #if IOS
         extension.MapGet("/alert", _ => Alert(null));
         extension.MapPost("/alert", request => Alert(request.BodyAs<AlertRequest>() ?? new AlertRequest()));
+        extension.MapGet("/sheet", _ => Sheet(close: false));
+        extension.MapPost("/sheet", _ => Sheet(close: true));
 #endif
         return options;
     }
@@ -76,15 +83,34 @@ public static class BruinetDevFlowBridge
     /// </summary>
     /// <param name="page">The popup page that opened.</param>
     public static void PopupOpened(Page page)
+        => PopupOpened(page, null);
+
+    /// <summary>
+    /// Shows a popup page in the agent's tree while it is open (see <see cref="PopupOpened(Page)"/>), and
+    /// lets the bridge's back close it as a phone's back does: the popup hears the back press first, and
+    /// when it does not handle it, <paramref name="close"/> closes it (the popup library's own removal).
+    /// </summary>
+    /// <param name="page">The popup page that opened.</param>
+    /// <param name="close">Closes the popup, or null when back cannot close it.</param>
+    public static void PopupOpened(Page page, Func<Page, Task>? close)
     {
         if (BruinetBridgeGate.IsOpen && VisualChildren(page) is { } children && !children.Contains(page))
+        {
             children.Add(page);
+            if (close is not null)
+                PopupCloses.AddOrUpdate(page, close);
+        }
     }
 
-    /// <summary>Takes a popup page that <see cref="PopupOpened"/> showed out of the agent's tree again.</summary>
+    /// <summary>Takes a popup page that <see cref="PopupOpened(Page)"/> showed out of the agent's tree again.</summary>
     /// <param name="page">The popup page that closed.</param>
     public static void PopupClosed(Page page)
-        => VisualChildren(page)?.Remove(page);
+    {
+        PopupCloses.Remove(page);
+        VisualChildren(page)?.Remove(page);
+    }
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Page, Func<Page, Task>> PopupCloses = new();
 
     // A Window's visual children are its logical children (its page and modal pages), kept in this
     // Element list. The page goes straight into the list: AddLogicalChild would re-parent it, and only
@@ -166,24 +192,51 @@ public static class BruinetDevFlowBridge
         });
     }
 
-    // The alert presented last, over every window of the app.
-    private static UIKit.UIAlertController? TopAlert()
+    /// <summary>
+    /// Whether the system's share sheet (a UIActivityViewController, also the "open in" sheet a file
+    /// is handed to) is over the app, or with <paramref name="close"/> closes it: the agent's tree
+    /// shows no controller UIKit presents.
+    /// </summary>
+    private static async Task<HttpResponse> Sheet(bool close)
     {
-        UIKit.UIAlertController? found = null;
+        if (!BruinetBridgeGate.IsOpen)
+            return Answer(declared: false, delivered: false, HResults.UIA_E_NOTSUPPORTED, string.Empty, 0, "the bridge is off");
+
+        return await Microsoft.Maui.ApplicationModel.MainThread.InvokeOnMainThreadAsync(async () =>
+        {
+            var sheet = TopPresented<UIKit.UIActivityViewController>();
+            if (!close)
+                return HttpResponse.Json(new { open = sheet is not null });
+            if (sheet is null)
+                return Answer(declared: true, delivered: false, HResults.UIA_E_ELEMENTNOTAVAILABLE, string.Empty, 0, "no share sheet is open");
+
+            var closed = new TaskCompletionSource();
+            sheet.DismissViewController(true, closed.SetResult);
+            await closed.Task;
+            return Answer(declared: true, delivered: true, HResults.S_OK, string.Empty, 0, string.Empty);
+        });
+    }
+
+    private static T? TopPresented<T>() where T : UIKit.UIViewController
+    {
+        T? found = null;
         foreach (var scene in UIKit.UIApplication.SharedApplication.ConnectedScenes.OfType<UIKit.UIWindowScene>())
         {
             foreach (var window in scene.Windows)
             {
                 for (var controller = window.RootViewController; controller is not null; controller = controller.PresentedViewController)
                 {
-                    if (controller is UIKit.UIAlertController alert)
-                        found = alert;
+                    if (controller is T match)
+                        found = match;
                 }
             }
         }
 
         return found;
     }
+
+    // The alert presented last, over every window of the app.
+    private static UIKit.UIAlertController? TopAlert() => TopPresented<UIKit.UIAlertController>();
 
     // A tapped alert button: UIKit closes the alert, then runs the action's handler. The handler is
     // private (the "handler" key), so this is for test-only debug builds; a block's invoke pointer
@@ -275,7 +328,7 @@ public static class BruinetDevFlowBridge
 
     /// <summary>
     /// The item index of each row a list (CollectionView, ListView, CarouselView) has realized, by the
-    /// row's <c>Element.Id</c>: what UI Automation's <c>PositionInSet</c> gives on Windows and the agent
+    /// row's <c>Element.Id</c>, and the list's item count across its groups: what UI Automation's <c>PositionInSet</c> gives on Windows and the agent
     /// gives nowhere. The runner matches the ids to the agent's, which are made from them. A header
     /// answers -1, and a container still showing an item that was removed -2.
     /// </summary>
@@ -288,24 +341,123 @@ public static class BruinetDevFlowBridge
 
         return await Microsoft.Maui.ApplicationModel.MainThread.InvokeOnMainThreadAsync(() =>
         {
-            if (FindElement(automationId) is not Microsoft.Maui.Controls.ItemsView list)
+            if (FindList(automationId) is not { } list)
                 return Answer(declared: false, delivered: false, HResults.UIA_E_ELEMENTNOTAVAILABLE, string.Empty, 0, $"no list '{automationId}' is on screen");
 
-            var items = list.ItemsSource as System.Collections.IList ?? list.ItemsSource?.Cast<object>().ToList();
+            var items = ItemsOf(list);
+            var groups = list is Microsoft.Maui.Controls.GroupableItemsView { IsGrouped: true }
+                ? list.ItemsSource?.Cast<object>().ToHashSet(ReferenceEqualityComparer.Instance)
+                : null;
             var rows = ((Microsoft.Maui.IVisualTreeElement)list).GetVisualChildren()
                 .OfType<Microsoft.Maui.Controls.Element>()
                 .Select(row => new
                 {
                     id = row.Id.ToString("N"),
                     automationId = (row as Microsoft.Maui.Controls.VisualElement)?.AutomationId,
-                    // -1: not an item (a header or footer, which carries the list's own context);
+                    // -1: not an item (a header or footer, of the list or of a group);
                     // -2: an item no longer in the source, which a recycled container still shows.
-                    index = row.BindingContext is not { } item || ReferenceEquals(item, list.BindingContext) || items is null ? -1
+                    index = row.BindingContext is not { } item || ReferenceEquals(item, list.BindingContext) || items is null
+                            || groups?.Contains(item) == true ? -1
                         : items.IndexOf(item) is var at and >= 0 ? at : -2,
                 })
                 .ToList();
-            return HttpResponse.Json(new { declared = true, delivered = true, rows });
+            return HttpResponse.Json(new { declared = true, delivered = true, count = items?.Count, rows });
         });
+    }
+
+    /// <summary>
+    /// Scrolls a list so its item at <paramref name="request"/>'s index, counted across the groups of
+    /// a grouped list, is at the top: an index scroll reaches only the first group of a grouped list.
+    /// </summary>
+    private static async Task<HttpResponse> ScrollRow(RowRequest? request)
+    {
+        if (!BruinetBridgeGate.IsOpen)
+            return Answer(declared: false, delivered: false, HResults.UIA_E_NOTSUPPORTED, string.Empty, 0, "the bridge is off");
+        if (string.IsNullOrEmpty(request?.AutomationId))
+            return HttpResponse.Error("automationId is required.");
+
+        return await Microsoft.Maui.ApplicationModel.MainThread.InvokeOnMainThreadAsync(() =>
+        {
+            if (FindList(request.AutomationId) is not { } list)
+                return Answer(declared: false, delivered: false, HResults.UIA_E_ELEMENTNOTAVAILABLE, string.Empty, 0, $"no list '{request.AutomationId}' is on screen");
+
+            var items = ItemsOf(list);
+            if (items is null || request.Index < 0 || request.Index >= items.Count)
+                return Answer(declared: true, delivered: false, HResults.UIA_E_ELEMENTNOTAVAILABLE, string.Empty, 0, $"the list has no item {request.Index}");
+
+            var item = items[request.Index]!;
+            var group = list is Microsoft.Maui.Controls.GroupableItemsView { IsGrouped: true }
+                ? list.ItemsSource!.Cast<object>().FirstOrDefault(candidate => candidate is System.Collections.IEnumerable members and not string
+                    && members.Cast<object>().Contains(item))
+                : null;
+            list.ScrollTo(item, group, Microsoft.Maui.Controls.ScrollToPosition.Start, animate: false);
+            return Answer(declared: true, delivered: true, HResults.S_OK, string.Empty, 0, string.Empty);
+        });
+    }
+
+    /// <summary>
+    /// Scrolls a list's native scroller by <paramref name="request"/>'s distance in device-independent
+    /// units, positive down, and answers how far it moved: the agent scrolls only a ScrollView by an
+    /// amount, and an index scroll cannot reach a group header whose group is collapsed and empty.
+    /// </summary>
+    private static async Task<HttpResponse> ScrollBy(ScrollByRequest? request)
+    {
+        if (!BruinetBridgeGate.IsOpen)
+            return Answer(declared: false, delivered: false, HResults.UIA_E_NOTSUPPORTED, string.Empty, 0, "the bridge is off");
+        if (string.IsNullOrEmpty(request?.AutomationId))
+            return HttpResponse.Error("automationId is required.");
+
+        return await Microsoft.Maui.ApplicationModel.MainThread.InvokeOnMainThreadAsync(() =>
+        {
+            if (FindList(request.AutomationId) is not { } list)
+                return Answer(declared: false, delivered: false, HResults.UIA_E_ELEMENTNOTAVAILABLE, string.Empty, 0, $"no list '{request.AutomationId}' is on screen");
+
+            if (ScrollNativeBy(list, request.Distance) is not { } moved)
+                return Answer(declared: false, delivered: false, HResults.UIA_E_NOTSUPPORTED, string.Empty, 0, "no native scroller on this platform");
+
+            return Answer(declared: true, delivered: true, HResults.S_OK, moved.ToString(CultureInfo.InvariantCulture), 0, string.Empty);
+        });
+    }
+
+    private static double? ScrollNativeBy(Microsoft.Maui.Controls.ItemsView list, double distance)
+    {
+#if IOS
+        if (list.Handler?.PlatformView is not UIKit.UIView view)
+            return null;
+
+        var pending = new Queue<UIKit.UIView>([view]);
+        while (pending.Count > 0)
+        {
+            var next = pending.Dequeue();
+            if (next is UIKit.UIScrollView scroller)
+            {
+                var offset = scroller.ContentOffset;
+                var top = -scroller.AdjustedContentInset.Top;
+                var bottom = Math.Max(top, scroller.ContentSize.Height + scroller.AdjustedContentInset.Bottom - scroller.Bounds.Height);
+                var y = Math.Clamp(offset.Y + distance, top, bottom);
+                scroller.SetContentOffset(new CoreGraphics.CGPoint(offset.X, y), animated: false);
+                scroller.LayoutIfNeeded();
+                return Math.Round((double)(scroller.ContentOffset.Y - offset.Y), 2);
+            }
+
+            foreach (var child in next.Subviews)
+                pending.Enqueue(child);
+        }
+
+        return null;
+#elif ANDROID
+        if (list.Handler?.PlatformView is not AndroidX.RecyclerView.Widget.RecyclerView recycler)
+            return null;
+
+        var density = recycler.Resources?.DisplayMetrics?.Density ?? 1;
+        var before = recycler.ComputeVerticalScrollOffset();
+        recycler.ScrollBy(0, (int)Math.Round(distance * density));
+        return (recycler.ComputeVerticalScrollOffset() - before) / density;
+#else
+        _ = list;
+        _ = distance;
+        return null;
+#endif
     }
 
     /// <summary>
@@ -351,6 +503,43 @@ public static class BruinetDevFlowBridge
     }
 
     /// <summary>
+    /// The semantic description and hint of each element in the windows with the AutomationId, by its
+    /// <c>Element.Id</c>: what a platform reads as the accessible name and help text, and the agent
+    /// cannot read, as they are attached properties.
+    /// </summary>
+    private static async Task<HttpResponse> Semantics(string? automationId)
+    {
+        if (!BruinetBridgeGate.IsOpen)
+            return Answer(declared: false, delivered: false, HResults.UIA_E_NOTSUPPORTED, string.Empty, 0, "the bridge is off");
+        if (string.IsNullOrEmpty(automationId))
+            return HttpResponse.Error("automationId is required.");
+
+        return await Microsoft.Maui.ApplicationModel.MainThread.InvokeOnMainThreadAsync(() =>
+        {
+            var semantics = new List<object>();
+            var pending = new Stack<Microsoft.Maui.IVisualTreeElement>();
+            foreach (var window in Microsoft.Maui.Controls.Application.Current?.Windows ?? [])
+                pending.Push(window);
+            while (pending.Count > 0)
+            {
+                var next = pending.Pop();
+                if (next is Microsoft.Maui.Controls.VisualElement element && element.AutomationId == automationId)
+                {
+                    semantics.Add(new
+                    {
+                        id = element.Id.ToString("N"),
+                        description = Microsoft.Maui.Controls.SemanticProperties.GetDescription(element),
+                        hint = Microsoft.Maui.Controls.SemanticProperties.GetHint(element),
+                    });
+                }
+                foreach (var child in next.GetVisualChildren())
+                    pending.Push(child);
+            }
+            return HttpResponse.Json(new { declared = true, delivered = true, semantics });
+        });
+    }
+
+    /// <summary>
     /// Selects a list's item as a tap on its row does: in a single selection it becomes the
     /// <c>SelectedItem</c>, in a multiple one it is added or taken out. For iOS, where the agent's tap
     /// reaches no row's selection (the collection view's delegate selects, not the cell).
@@ -364,10 +553,10 @@ public static class BruinetDevFlowBridge
 
         return await Microsoft.Maui.ApplicationModel.MainThread.InvokeOnMainThreadAsync(() =>
         {
-            if (FindElement(request.AutomationId) is not Microsoft.Maui.Controls.SelectableItemsView list)
+            if (FindList(request.AutomationId) is not Microsoft.Maui.Controls.SelectableItemsView list)
                 return Answer(declared: false, delivered: false, HResults.UIA_E_ELEMENTNOTAVAILABLE, string.Empty, 0, $"no selectable list '{request.AutomationId}' is on screen");
 
-            var items = list.ItemsSource as System.Collections.IList ?? list.ItemsSource?.Cast<object>().ToList();
+            var items = ItemsOf(list);
             if (items is null || request.Index < 0 || request.Index >= items.Count)
                 return Answer(declared: true, delivered: false, HResults.UIA_E_ELEMENTNOTAVAILABLE, string.Empty, 0, $"the list has no item {request.Index}");
 
@@ -386,6 +575,60 @@ public static class BruinetDevFlowBridge
             }
 
             return Answer(declared: true, delivered: true, HResults.S_OK, string.Empty, 0, string.Empty);
+        });
+    }
+
+    /// <summary>
+    /// Goes back as a phone's back does: the top popup, or else the window's page, hears
+    /// <c>SendBackButtonPressed</c>, so a page that asks before it is left (unsaved input) asks, and a
+    /// popup that does not handle it closes, as the popup library does for Android's back key. The
+    /// agent's back pops the page stack without asking and passes a popup. Not declared while a modal
+    /// page, or a popup the app gave no close for, is open.
+    /// </summary>
+    /// <summary>
+    /// The <c>Element.Id</c> of each popup page <see cref="PopupOpened(Page)"/> showed in the tree, the
+    /// top one last: the tree shows a popup as it shows a modal page, and a popup is the dialog on screen.
+    /// </summary>
+    private static async Task<HttpResponse> Popups()
+    {
+        if (!BruinetBridgeGate.IsOpen)
+            return Answer(declared: false, delivered: false, HResults.UIA_E_NOTSUPPORTED, string.Empty, 0, "the bridge is off");
+
+        return await Microsoft.Maui.ApplicationModel.MainThread.InvokeOnMainThreadAsync(() =>
+        {
+            var root = Application.Current?.Windows.FirstOrDefault()?.Page;
+            var ids = root is null ? [] : VisualChildren(root)?.OfType<Page>()
+                .Where(page => !ReferenceEquals(page, root) && !root.Navigation.ModalStack.Contains(page))
+                .Select(page => page.Id.ToString("N"))
+                .ToList() ?? [];
+            return HttpResponse.Json(new { ids });
+        });
+    }
+
+    private static async Task<HttpResponse> Back()
+    {
+        if (!BruinetBridgeGate.IsOpen)
+            return Answer(declared: false, delivered: false, HResults.UIA_E_NOTSUPPORTED, string.Empty, 0, "the bridge is off");
+
+        return await Microsoft.Maui.ApplicationModel.MainThread.InvokeOnMainThreadAsync(async () =>
+        {
+            if (Application.Current?.Windows.FirstOrDefault()?.Page is not { } root)
+                return Answer(declared: false, delivered: false, HResults.UIA_E_ELEMENTNOTAVAILABLE, string.Empty, 0, "no window shows a page");
+            if (root.Navigation.ModalStack.Count > 0)
+                return Answer(declared: false, delivered: false, HResults.UIA_E_NOTSUPPORTED, string.Empty, 0, "a modal page is open");
+
+            if (VisualChildren(root)?.OfType<Page>().LastOrDefault(page => !ReferenceEquals(page, root)) is { } popup)
+            {
+                if (!PopupCloses.TryGetValue(popup, out var close))
+                    return Answer(declared: false, delivered: false, HResults.UIA_E_NOTSUPPORTED, string.Empty, 0, "a popup the bridge cannot close is open");
+                if (!popup.SendBackButtonPressed())
+                    await close(popup);
+                return Answer(declared: true, delivered: true, HResults.S_OK, string.Empty, 0, string.Empty);
+            }
+
+            return root.SendBackButtonPressed()
+                ? Answer(declared: true, delivered: true, HResults.S_OK, string.Empty, 0, string.Empty)
+                : Answer(declared: true, delivered: false, HResults.BRUINET_E_DECLINED, string.Empty, 0, "the app had nothing to go back to");
         });
     }
 
@@ -455,6 +698,10 @@ public static class BruinetDevFlowBridge
                         : id.StartsWith(request.Id, StringComparison.Ordinal);
                 })
                 .ToList();
+            // The agent's tree holds only shown views; a list's spare cells and a page left in the
+            // tree also carry the AutomationId, and the agent's bare id means the shown one.
+            if (targets.Count > 1 && targets.Where(IsShown).ToList() is { Count: > 0 } shown)
+                targets = shown;
             var name = request.AutomationId is { Length: > 0 } automationId ? $"'{automationId}'" : $"element {request.Id}";
             if (targets.Count != 1 || BehaviorCommand(targets[0]) is not { } command)
                 return Answer(declared: false, delivered: false, HResults.UIA_E_NOTSUPPORTED, string.Empty, 0,
@@ -467,7 +714,21 @@ public static class BruinetDevFlowBridge
         });
     }
 
+    // A view's own behavior, or else the one behavior among its descendants: a wrapper such as MauiCore's
+    // ExactButton (a ContentView) takes its tap through a ClickableContainer inside it. A view with
+    // several such descendants is a container whose parts are tapped one by one.
     private static (System.Windows.Input.ICommand Command, object? Parameter)? BehaviorCommand(Microsoft.Maui.Controls.VisualElement element)
+    {
+        if (OwnBehaviorCommand(element) is { } own)
+            return own;
+        if (element is Microsoft.Maui.Controls.View { GestureRecognizers.Count: > 0 })
+            return null;
+
+        var found = Descendants(element).Select(OwnBehaviorCommand).OfType<(System.Windows.Input.ICommand, object?)>().Take(2).ToList();
+        return found.Count == 1 ? found[0] : null;
+    }
+
+    private static (System.Windows.Input.ICommand Command, object? Parameter)? OwnBehaviorCommand(Microsoft.Maui.Controls.VisualElement element)
     {
         foreach (var behavior in element.Behaviors.Where(IsPlatformBehavior))
         {
@@ -477,6 +738,30 @@ public static class BruinetDevFlowBridge
         }
 
         return null;
+    }
+
+    private static bool IsShown(Microsoft.Maui.Controls.VisualElement element)
+    {
+        if (element.Handler is null || element.Width <= 0 || element.Height <= 0)
+            return false;
+        for (Microsoft.Maui.Controls.Element? at = element; at is not null; at = at.Parent)
+        {
+            if (at is Microsoft.Maui.Controls.VisualElement { IsVisible: false })
+                return false;
+        }
+
+        return true;
+    }
+
+    private static IEnumerable<Microsoft.Maui.Controls.VisualElement> Descendants(Microsoft.Maui.IVisualTreeElement root)
+    {
+        foreach (var child in root.GetVisualChildren())
+        {
+            if (child is Microsoft.Maui.Controls.VisualElement element)
+                yield return element;
+            foreach (var below in Descendants(child))
+                yield return below;
+        }
     }
 
     private static bool IsPlatformBehavior(Microsoft.Maui.Controls.Behavior behavior)
@@ -526,6 +811,49 @@ public static class BruinetDevFlowBridge
         }
 
         return null;
+    }
+
+    // The list with that AutomationId, or the one list inside a control that has it and wraps a list
+    // without one (MauiCore's PageableCollectionView); null when that control holds none or several.
+    private static Microsoft.Maui.Controls.ItemsView? FindList(string automationId)
+    {
+        var found = FindElement(automationId);
+        if (found is null or Microsoft.Maui.Controls.ItemsView)
+            return found as Microsoft.Maui.Controls.ItemsView;
+
+        Microsoft.Maui.Controls.ItemsView? only = null;
+        var pending = new Stack<Microsoft.Maui.IVisualTreeElement>(((Microsoft.Maui.IVisualTreeElement)found).GetVisualChildren());
+        while (pending.Count > 0)
+        {
+            var next = pending.Pop();
+            if (next is Microsoft.Maui.Controls.ItemsView list)
+            {
+                if (only is not null)
+                    return null;
+                only = list;
+                continue;
+            }
+
+            foreach (var child in next.GetVisualChildren())
+                pending.Push(child);
+        }
+
+        return only;
+    }
+
+    // A list's items in row order: a grouped list's across its groups, which its ItemsSource holds.
+    private static System.Collections.IList? ItemsOf(Microsoft.Maui.Controls.ItemsView list)
+    {
+        if (list.ItemsSource is null)
+            return null;
+        if (list is Microsoft.Maui.Controls.GroupableItemsView { IsGrouped: true })
+        {
+            return list.ItemsSource.Cast<object>()
+                .SelectMany(group => group is System.Collections.IEnumerable members and not string ? members.Cast<object>() : [])
+                .ToList();
+        }
+
+        return list.ItemsSource as System.Collections.IList ?? list.ItemsSource.Cast<object>().ToList();
     }
 
     // Both routes carry a verb by the transport the verb itself names (BruinetVerbs.TransportFor), as
@@ -592,6 +920,13 @@ public static class BruinetDevFlowBridge
         public string? AutomationId { get; set; }
 
         public int Index { get; set; }
+    }
+
+    private sealed class ScrollByRequest
+    {
+        public string? AutomationId { get; set; }
+
+        public double Distance { get; set; }
     }
 
     private sealed class SwipeOpenRequest

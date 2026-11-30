@@ -3,6 +3,7 @@ using Bruinet.Core;
 using Bruinet.Core.Exceptions;
 using Bruinet.Core.Locators;
 using Bruinet.Core.Recording;
+using Bruinet.Maui.Controls.DateTimes;
 using Bruinet.Maui.Enums;
 using Bruinet.Maui.Interfaces;
 using Microsoft.Maui.DevFlow.Driver;
@@ -141,8 +142,12 @@ internal sealed class DevFlowMauiElement : IMauiElement
     {
         StepperPart.Minus => "-",
         StepperPart.Plus => "+",
-        _ => Info.Text ?? ShownTime(),
+        _ => Info.Text ?? ShownTime() ?? SpannedText(),
     };
+
+    // A Label built from spans has no Text for the agent; its FormattedString reads as its spans' text.
+    private string? SpannedText()
+        => Info.Type == "Label" && Property("FormattedText") is { Length: > 0 } text ? text : null;
 
     // A TimePicker shows its time, which the agent does not give as text: read from its Time, as 24-hour hours and minutes.
     private string? ShownTime()
@@ -153,9 +158,21 @@ internal sealed class DevFlowMauiElement : IMauiElement
     public string? TagName => IsApp ? "App" : _part == StepperPart.None ? Info.Type : "RepeatButton";
 
     public Rectangle Rect
-        => Info.WindowBounds is { } bounds
-            ? new Rectangle((int)Math.Round(bounds.X), (int)Math.Round(bounds.Y), (int)Math.Round(bounds.Width), (int)Math.Round(bounds.Height))
+        => IsApp ? WindowRect()
+            : Info.WindowBounds is { } bounds ? Round(bounds)
             : Rectangle.Empty;
+
+    // The agent gives a Window node no bounds; its pages fill it.
+    private Rectangle WindowRect()
+        => _driver.Snapshot().Windows
+            .SelectMany(window => window.Children)
+            .Select(page => page.Info.WindowBounds)
+            .Where(bounds => bounds is { Width: > 0, Height: > 0 })
+            .Select(bounds => Round(bounds!))
+            .Aggregate(Rectangle.Empty, (all, page) => all.IsEmpty ? page : Rectangle.Union(all, page));
+
+    private static Rectangle Round(BoundsInfo bounds)
+        => new((int)Math.Round(bounds.X), (int)Math.Round(bounds.Y), (int)Math.Round(bounds.Width), (int)Math.Round(bounds.Height));
 
     public Point Location => Rect.Location;
 
@@ -168,15 +185,43 @@ internal sealed class DevFlowMauiElement : IMauiElement
         return name.ToLowerInvariant() switch
         {
             "classname" or "class" or "controltype" => TagName,
-            "name" => Name,
+            // A semantic description is the accessible name on every platform, in place of the text.
+            "name" => IsApp ? null : Semantic(hint: false) is { Length: > 0 } description ? description : Name,
             "automationid" => AutomationId,
             "enabled" => Enabled.ToString(),
             "visible" => Visible.ToString(),
-            "helptext" => Property("SemanticProperties.Hint"),
+            "helptext" => IsApp ? null : Semantic(hint: true),
             "scroll.verticalscrollpercent" or "scroll.horizontalscrollpercent"
                 or "scroll.verticallyscrollable" or "scroll.horizontallyscrollable" => null,
             _ => Property(name),
         };
+    }
+
+    // The agent reads no attached property, so the bridge gives each element's semantics by its
+    // Element.Id. A node's id carries that id's first 8 hex digits where its AutomationId repeats;
+    // the one bare id is the element no other node with the AutomationId claims.
+    private string? Semantic(bool hint)
+    {
+        if (TryNode is not { AutomationId: { Length: > 0 } automationId } node
+            || _driver.Agent.Semantics(automationId) is not { Count: > 0 } all)
+            return null;
+
+        var candidates = IdTail(node, automationId) is { } tail
+            ? all.Where(element => element.ElementId.StartsWith(tail, StringComparison.Ordinal)).ToList()
+            : all.Where(element => !_driver.Snapshot().Windows
+                .SelectMany(window => window.DescendantsAndSelf())
+                .Where(other => other.AutomationId == automationId)
+                .Select(other => IdTail(other, automationId))
+                .Any(claimed => claimed is not null && element.ElementId.StartsWith(claimed, StringComparison.Ordinal))).ToList();
+        var values = candidates.Select(element => hint ? element.Hint : element.Description).Distinct().ToList();
+        return values.Count == 1 ? values[0] : null;
+    }
+
+    private static string? IdTail(DevFlowNode node, string automationId)
+    {
+        var id = node.Id.Split(':')[0];
+        var tail = id.Length == automationId.Length + 9 && id.StartsWith(automationId + "_", StringComparison.Ordinal) ? id[^8..] : null;
+        return tail is not null && tail.All(char.IsAsciiHexDigitLower) ? tail : null;
     }
 
     /// <summary>
@@ -209,7 +254,7 @@ internal sealed class DevFlowMauiElement : IMauiElement
                 // MAUI's "nothing chosen" is index -1; the bridge's is an empty text.
                 return Property("SelectedIndex") == "-1" ? string.Empty : Property("SelectedItem") ?? string.Empty;
             case "Date" when type == "DatePicker":
-                return ParseMoment(Property("Date"))?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? string.Empty;
+                return PickedDate()?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? string.Empty;
             case "Time" when type == "TimePicker":
                 return TimeSpan.TryParse(Property("Time"), CultureInfo.InvariantCulture, out var time)
                     ? time.ToString(@"hh\:mm\:ss", CultureInfo.InvariantCulture)
@@ -249,11 +294,17 @@ internal sealed class DevFlowMauiElement : IMauiElement
         _ => null,
     };
 
-    // A date or time as the agent formats it on the device: Android's culture data puts a narrow
-    // no-break space before AM and PM, which no .NET parse on this side reads, so it is a space here, as Windows writes it.
-    public string? Value => Info.Type is "DatePicker" or "TimePicker"
-        ? Info.Value?.Replace(' ', ' ').Replace(' ', ' ')
-        : Info.Value;
+    // A date as the picker shows it, in its Format and the suite's culture, as Windows reads it: the agent's own
+    // text uses the device's culture, which on a US simulator puts the month first. A time as the agent formats
+    // it: Android's culture data puts a narrow no-break space before AM and PM, which no .NET parse on this side
+    // reads, so it is a space here, as Windows writes it.
+    public string? Value => Info.Type switch
+    {
+        "DatePicker" when PickedDate() is { } date => date.ToString(
+            Property("Format") is { Length: > 0 } format ? format : "d", DateTimeFormats.Culture),
+        "DatePicker" or "TimePicker" => Info.Value?.Replace(' ', ' ').Replace(' ', ' '),
+        _ => Info.Value,
+    };
 
     public bool? IsReadOnly => Info.Type is "Entry" or "Editor" or "SearchBar" ? Bool(Property("IsReadOnly")) : null;
 
@@ -364,9 +415,26 @@ internal sealed class DevFlowMauiElement : IMauiElement
                     continue;
             }
 
+            if (DevFlowLocators.IsItemsView(scroller) && dy != 0 && DevFlowMauiDriver.ListAutomationId(scroller) is { } listId
+                && Moved(_driver.Agent.ScrollBy(listId, dy)) != 0)
+            {
+                _driver.Changed();
+                continue;
+            }
+
             _driver.Agent.Scroll(scroller.Info, dx, dy);
             _driver.Changed();
         }
+    }
+
+    /// <summary>
+    /// A row resting at a list's bottom edge shows a sliver; it is scrolled clear, as
+    /// <see cref="ScrollIntoView"/> does, and an element already whole is left where it is.
+    /// </summary>
+    public void RevealClearOfEdges()
+    {
+        if (TryNode is { } node && Clipping(node) is { Scroller: var scroller } && DevFlowLocators.IsItemsView(scroller))
+            ScrollIntoView(0);
     }
 
     // The innermost scroller that cuts the element off, and how far it must scroll to show it whole
@@ -413,6 +481,14 @@ internal sealed class DevFlowMauiElement : IMauiElement
         if (_driver.Platform == MauiPlatform.iOS
             && BridgeVerb("Swipe" + char.ToUpperInvariant(direction[0]) + direction[1..], 0, 0))
             return;
+
+        // A drag down over a RefreshView pulls it, as PerformGesture's SwipeDown does: the agent's
+        // swipe looks for a SwipeGestureRecognizer only.
+        if (direction == "down" && RefreshViewAt(Node) is not null)
+        {
+            PerformSemanticGesture(MauiGesture.SwipeDown);
+            return;
+        }
 
         _driver.Act(
             _driver.Agent.Gesture(Ready("swipe"), "swipe", direction, Math.Max(Math.Abs(dx), Math.Abs(dy)), durationMs),
@@ -502,9 +578,9 @@ internal sealed class DevFlowMauiElement : IMauiElement
             // A list's row without a tap of its own is chosen by the list's selection. The agent cannot
             // set it (SelectedItem is an object, and it has no select action), so the app's bridge
             // selects the row's item where it can: on iOS the agent's tap never reaches a row.
-            if (Node.Parent is { } parent && DevFlowLocators.IsItemsView(parent))
+            if (RowOf(Node) is { Parent: { } parent } row)
             {
-                if (parent.AutomationId is { Length: > 0 } listId && _driver.RowIndex(Node) is >= 0 and var index
+                if (DevFlowMauiDriver.ListAutomationId(parent) is { } listId && _driver.RowIndex(row) is >= 0 and var index
                     && _driver.Agent.SelectRow(listId, index) is { Delivered: true })
                 {
                     _driver.Changed();
@@ -659,19 +735,27 @@ internal sealed class DevFlowMauiElement : IMauiElement
     /// <summary>
     /// Sets the picker's date and reads back what it holds: a picker with a <c>MinimumDate</c> or
     /// <c>MaximumDate</c> clamps, and a clamped write is raised here, as the Windows head raises it.
+    /// A date the app moved itself (a two-way binding that snaps a day to its week's Monday) is the
+    /// app's answer; the read here comes after that binding ran, which the Windows bridge's does not.
     /// </summary>
     public void SetDate(DateTime date)
     {
         var wanted = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         Set("Date", wanted);
-        var landed = ParseMoment(Property("Date"))?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        if (landed != wanted)
+        var held = PickedDate()?.Date;
+        var landed = held?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        if (landed != wanted && (held is null || held == BoundDate("MinimumDate") || held == BoundDate("MaximumDate")))
         {
             throw new BruinetException(
                 $"'{AutomationId}' was set to {wanted} and now holds '{landed}'. A DatePicker "
                 + "clamps to its MinimumDate and MaximumDate, which is the usual cause.");
         }
     }
+
+    private DateTime? BoundDate(string name)
+        => (long.TryParse(Property(name + ".Ticks"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var ticks)
+            ? new DateTime(ticks)
+            : ParseMoment(Property(name)))?.Date;
 
     /// <summary>Sets the picker's time and reads back what it holds. See <see cref="SetDate"/>.</summary>
     public void SetTime(TimeSpan time)
@@ -686,7 +770,13 @@ internal sealed class DevFlowMauiElement : IMauiElement
             throw new BruinetException($"'{AutomationId}' was set to {wanted} and now holds '{landed}'.");
     }
 
-    // The agent formats a DateTime in the app's culture; the invariant and ISO forms are tried as well.
+    // The ticks carry no culture; the text is the fallback for an agent that cannot read a property path.
+    private DateTime? PickedDate()
+        => long.TryParse(Property("Date.Ticks"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var ticks)
+            ? new DateTime(ticks)
+            : ParseMoment(Property("Date"));
+
+    // The agent formats a DateTime in the device's culture; the invariant and ISO forms are tried as well.
     private static DateTime? ParseMoment(string? text)
         => DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.None, out var invariant) ? invariant
             : DateTime.TryParse(text, CultureInfo.CurrentCulture, DateTimeStyles.None, out var local) ? local
@@ -845,7 +935,11 @@ internal sealed class DevFlowMauiElement : IMauiElement
                 : ScrollStep.NotMoved;
         }
 
-        _driver.Act(_driver.Agent.Scroll(list.Info, 0, 0, index, "Start"), $"scroll {Describe()} to item {index}");
+        if (IsGrouped(list) && DevFlowMauiDriver.ListAutomationId(list) is { } listId
+            && _driver.Agent.ScrollRow(listId, index) is { Delivered: true })
+            _driver.Changed();
+        else
+            _driver.Act(_driver.Agent.Scroll(list.Info, 0, 0, index, "Start"), $"scroll {Describe()} to item {index}");
         return _driver.Snapshot().Find(list.Id) is { } listAfter && !RowIds(listAfter).SequenceEqual(rowsBefore) ? ScrollStep.Moved : ScrollStep.NotMoved;
     }
 
@@ -857,7 +951,8 @@ internal sealed class DevFlowMauiElement : IMauiElement
     /// <returns>The row's element, or null when this is no list or the list ends without it.</returns>
     public IMauiElement? TryFindByScrolling(Locator locator)
     {
-        if (TryNode is not { } list || !DevFlowLocators.IsItemsView(list))
+        // The list itself, or the one a wrapper (a paging list around a RefreshView) holds.
+        if (ItemsViewNode() is not { } list)
             return null;
 
         var count = Math.Min(ItemCountOf(list), MaxSweptItems);
@@ -874,8 +969,44 @@ internal sealed class DevFlowMauiElement : IMauiElement
             index += Math.Max(1, rows - 1);
         }
 
+        return FindShown(locator) ?? TryFindByPaging(list, locator);
+    }
+
+    // An index scroll reaches items only: the header of a collapsed group, whose group is empty, is
+    // reached by paging the list's own scroller from the top, as a finger would.
+    private IMauiElement? TryFindByPaging(DevFlowNode list, Locator locator)
+    {
+        if (!IsGrouped(list) || DevFlowMauiDriver.ListAutomationId(list) is not { } listId
+            || list.Info.WindowBounds is not { Height: > 0 } port
+            || !_driver.Agent.ScrollBy(listId, -MaxPagedDistance).Delivered)
+        {
+            return null;
+        }
+
+        _driver.Changed();
+        var page = port.Height * 0.8;
+        for (var moved = 0.0; moved < MaxPagedDistance;)
+        {
+            if (FindShown(locator) is { } found)
+                return found;
+
+            var step = Moved(_driver.Agent.ScrollBy(listId, page));
+            _driver.Changed();
+            if (step < MinPagedStep)
+                break;
+            moved += step;
+        }
+
         return FindShown(locator);
     }
+
+    private const double MaxPagedDistance = 100_000;
+
+    // A scroller at its end may answer a rounding residue instead of zero.
+    private const double MinPagedStep = 0.5;
+
+    private static double Moved(BridgeAnswer answer)
+        => answer.Delivered && double.TryParse(answer.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var moved) ? moved : 0;
 
     private const int MaxSweptItems = 1000;
 
@@ -888,8 +1019,14 @@ internal sealed class DevFlowMauiElement : IMauiElement
             ? node.DescendantsAndSelf().FirstOrDefault(n => DevFlowLocators.IsItemsView(n) && n.Shown)
             : null;
 
+    // A grouped list's ItemsSource holds its groups; its items are counted across them by the bridge.
     private int ItemCountOf(DevFlowNode list)
-        => (int)(Number(_driver.Agent.GetProperty(list.Id, "ItemsSource.Count")) ?? int.MaxValue);
+        => IsGrouped(list) && DevFlowMauiDriver.ListAutomationId(list) is { } listId && _driver.Agent.ItemCount(listId) is { } count
+            ? count
+            : (int)(Number(_driver.Agent.GetProperty(list.Id, "ItemsSource.Count")) ?? int.MaxValue);
+
+    private bool IsGrouped(DevFlowNode list)
+        => Bool(_driver.Agent.GetProperty(list.Id, "IsGrouped")) == true;
 
     /// <summary>A ScrollView's offset, viewport and content, from its own properties.</summary>
     public ScrollPosition ReadScrollPosition()
@@ -1039,11 +1176,15 @@ internal sealed class DevFlowMauiElement : IMauiElement
             .FirstOrDefault();
     }
 
-    /// <summary>The dialog on screen (see <see cref="DevFlowTree.ActiveDialog"/>), or null when none is open.</summary>
+    /// <summary>
+    /// The dialog on screen (see <see cref="DevFlowTree.ActiveDialog"/>), else the popup on top (a
+    /// Mopups sheet), as the other heads find a popup window; null when neither is open.
+    /// </summary>
     public IMauiElement? TryFindActiveDialog()
     {
         RequireApp();
-        return _driver.Snapshot(dialogs: true).ActiveDialog() is { } dialog ? new DevFlowMauiElement(_driver, dialog.Id) : null;
+        var dialog = _driver.Snapshot(dialogs: true).ActiveDialog() ?? _driver.TopPopup();
+        return dialog is null ? null : new DevFlowMauiElement(_driver, dialog.Id);
     }
 
     /// <summary>
@@ -1087,7 +1228,9 @@ internal sealed class DevFlowMauiElement : IMauiElement
     /// <summary>This element, checked as a device checks it before acting: on screen and enabled.</summary>
     private ElementInfo Ready(string action)
     {
-        var node = Node;
+        // Gone before the action was sent, so nothing was done: the call finds the element again.
+        var node = IsApp ? Node : TryNode ?? throw new ElementNotReadyException(
+            Locator.ById(_id!), NotReadyReason.Other, $"cannot {action} it: it left the app's tree, or its list row now shows another item");
         var locator = string.IsNullOrEmpty(node.AutomationId) ? Locator.ByClassName(node.Type) : Locator.ByAutomationId(node.AutomationId);
         if (!node.Shown)
             throw new ElementNotReadyException(locator, NotReadyReason.NotVisible, $"cannot {action} it");
@@ -1143,6 +1286,20 @@ internal sealed class DevFlowMauiElement : IMauiElement
     }
 
     private string? Property(string name) => IsApp ? null : _driver.Agent.GetProperty(Node.Id, name);
+
+    // The row a view belongs to: itself or the ancestor the list holds, as a view inside a row's template is tapped for the row.
+    private static DevFlowNode? RowOf(DevFlowNode node)
+    {
+        for (var walker = node; walker.Parent is { } parent; walker = parent)
+        {
+            if (DevFlowLocators.IsItemsView(parent))
+                return walker;
+            if (DevFlowLocators.IsItemsView(walker))
+                return null;
+        }
+
+        return null;
+    }
 
     private static IEnumerable<DevFlowNode> Ancestors(DevFlowNode node)
     {

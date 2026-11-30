@@ -83,7 +83,7 @@ public partial class ScriptContext
         }
     }
 
-    // AD-047's limits on Step: one line, a Given or a When, every placeholder given.
+    // AD-048's limits on Step: one line, a Given or a When, every placeholder given.
     private static string Phrase(string text, object?[] values)
     {
         ArgumentNullException.ThrowIfNull(text);

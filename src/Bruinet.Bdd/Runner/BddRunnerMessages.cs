@@ -206,7 +206,7 @@ public sealed record BddRunnerPageState(string? Page, IReadOnlyList<BddRunnerCon
 public sealed record BddRunnerControlState(string Name, string Kind, bool? Shown, string? Value, string? Unreadable);
 
 /// <summary>
-/// Runs a C# script in the open scenario's app, between two steps (AD-047). Answered by
+/// Runs a C# script in the open scenario's app, between two steps (AD-048). Answered by
 /// <see cref="BddRunnerScriptResult"/>, or <see cref="BddRunnerFailed"/> when the runner has no script compiler (the
 /// folder <c>BRUINET_SCRIPTS</c> names). A <see cref="BddRunnerCancel"/> ends it as it ends a step.
 /// </summary>

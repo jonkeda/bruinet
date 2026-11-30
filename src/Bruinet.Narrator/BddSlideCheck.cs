@@ -1,0 +1,68 @@
+namespace Bruinet.Narrator;
+
+/// <summary>Checks a slide against its layout: the parts it needs, its picture, and how much fits on it.</summary>
+public static class BddSlideCheck
+{
+    /// <summary>A slide's layout is missing or unknown.</summary>
+    public const string LayoutCode = BddSlideSection.LayoutCode;
+
+    /// <summary>A slide lacks a part its layout needs.</summary>
+    public const string MissingPartCode = "VID041";
+
+    /// <summary>A slide's picture is not there.</summary>
+    public const string NoImageCode = "VID042";
+
+    /// <summary>A slide holds more than fits on it.</summary>
+    public const string TooMuchCode = "VID043";
+
+    /// <summary>Reports what is wrong with <paramref name="slide"/>.</summary>
+    /// <param name="slide">The slide.</param>
+    /// <param name="line">The slide heading's line.</param>
+    /// <param name="baseFolder">The folder of the script or reel, which the picture is relative to.</param>
+    /// <param name="report">Takes a problem: its severity, code, message and line.</param>
+    public static void Check(BddVideoSlide slide, int line, string baseFolder, Action<BddDiagnosticSeverity, string, string, int> report)
+    {
+        ArgumentNullException.ThrowIfNull(slide);
+        ArgumentNullException.ThrowIfNull(report);
+        void Missing(string what) => report(BddDiagnosticSeverity.Error, MissingPartCode, $"A {slide.Layout} slide needs {what}: '{slide.Title}' has none.", slide.LayoutLine);
+
+        var hasTable = slide.Rows.Count > 0;
+        switch (slide.Layout)
+        {
+            case BddSlideLayout.Text when slide.Lines.Count == 0:
+                Missing("bullet lines (- …)");
+                break;
+            case BddSlideLayout.Image when slide.Image is null:
+                Missing("an Image");
+                break;
+            case BddSlideLayout.Table when !hasTable && slide.Data is null:
+                Missing("a table or a Data file");
+                break;
+            case BddSlideLayout.Numbers when !hasTable && slide.Data is null:
+                Missing("a Label | Value table or a Data file");
+                break;
+            case BddSlideLayout.Split when slide.Lines.Count == 0 || slide.Image is null:
+                Missing("bullet lines and an Image");
+                break;
+        }
+
+        if (slide.Image is { } image && !File.Exists(Path.GetFullPath(Path.Combine(baseFolder, image))))
+        {
+            report(BddDiagnosticSeverity.Error, NoImageCode, $"No picture '{image}' beside the file ({baseFolder}).", slide.ImageLine);
+        }
+
+        if (slide.Lines.Count > BddVideoSlide.MaxLines)
+        {
+            report(BddDiagnosticSeverity.Error, TooMuchCode, $"A slide shows at most {BddVideoSlide.MaxLines} lines: '{slide.Title}' has {slide.Lines.Count}. Split it.", line);
+        }
+
+        if (slide.Layout == BddSlideLayout.Numbers && slide.Rows.Count > BddVideoSlide.MaxNumbers)
+        {
+            report(BddDiagnosticSeverity.Error, TooMuchCode, $"A Numbers slide shows at most {BddVideoSlide.MaxNumbers} numbers: '{slide.Title}' has {slide.Rows.Count}.", slide.TableLine);
+        }
+        else if (slide.Rows.Count > BddVideoSlide.MaxRows || slide.Columns.Count > BddVideoSlide.MaxColumns)
+        {
+            report(BddDiagnosticSeverity.Error, TooMuchCode, $"A slide's table shows at most {BddVideoSlide.MaxRows} rows and {BddVideoSlide.MaxColumns} columns: '{slide.Title}' has {slide.Rows.Count} and {slide.Columns.Count}.", slide.TableLine);
+        }
+    }
+}
