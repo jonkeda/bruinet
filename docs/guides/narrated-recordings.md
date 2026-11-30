@@ -552,23 +552,31 @@ public sealed class MyAppFixture : WpfTestFixtureBase, IRecordable
     public MyAppFixture()
     {
         Stage = DesktopStage.ForWindow(() => Context.Driver.CurrentWindowHandle);
-        Stage.Maximize();
+        Stage.Place(new Size(1920, 1080));
     }
 
     public DesktopStage Stage { get; }
 
-    // The monitor without its taskbar: menus, dialogs and other apps' windows are in the picture.
-    public RecordingTarget? RecordingTarget => Stage.WorkArea();
+    // The part of the monitor the app covers: its menus and dialogs are in the picture.
+    public RecordingTarget? RecordingTarget => Stage.Frame();
 }
 ```
 
 | Member | Does |
 | --- | --- |
 | `Maximize()`, `IsInFront` | the app as large as its monitor, and whether it is the window in front. The stage does not bring it there: Bruinet's Windows layer takes no foreground and sends no input (AD-005). An app started shown (`BRUINET_AUT_WINDOW=shown`) usually is in front; a suite that must make sure does so in its own fixture |
-| `WorkArea()` | what to record: the app's monitor without the taskbar, in screen pixels |
+| `Place(size)`, `Frame()` | a fixed size for the app's window, as it is seen, at the corner of its monitor's work area, and that part of the monitor as what to record: the same picture on every machine, 1920 by 1080 for a full HD video. A size the monitor cannot hold, or the app will not take, fails saying so |
+| `WorkArea()` | what to record when the size does not matter: the app's monitor without the taskbar, in screen pixels |
+| `Scale` | the monitor's display scaling: 1 at 100%, 1.25 at 125% |
+| `DesktopStage.MoveTo(window, bounds)` | puts a window of another app inside the picture, without bringing it forward |
 | `WindowsOfOtherApps()`, `DesktopStage.Windows()` | the visible windows of other processes, front first, with title and process: how a step finds the console the app opened. One read about now; the step waits with its own poll |
 | `DesktopStage.Close(window)` | asks such a window to close when the scene is over |
 
 An app the suite did not build is started with `CleanEnvironment = true` on its context options
 ([WPF](../platform-guides/wpf.md), [WinForms](../platform-guides/winforms.md)). Whatever is on that monitor is
 recorded, so nothing else should be: notifications off, and no other window in front of the app.
+
+A video is the screen's pixels. On a monitor at 125% a 1920 by 1080 picture holds what a 1536 by 864 screen
+holds, and its text is a quarter larger than a viewer expects of full HD. A recording of a monitor says so in
+its timeline's `warnings`; the size itself is right. For the usual look, record on a monitor (or a virtual
+machine) at 100%.

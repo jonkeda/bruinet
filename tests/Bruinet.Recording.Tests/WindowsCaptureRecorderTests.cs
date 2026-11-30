@@ -121,6 +121,15 @@ public sealed class WindowsCaptureRecorderTests
         await Assert.ThrowsAsync<ArgumentException>(() => recorder.StartAsync(target, new RecordingOptions("video.mp4")));
     }
 
+    [Fact]
+    public void A_scaled_monitor_is_said_with_the_recording_and_one_at_100_percent_is_not()
+    {
+        Assert.Null(WindowsCaptureRecorder.ScalingWarning(96));
+        Assert.Null(WindowsCaptureRecorder.ScalingWarning(0));
+        Assert.Contains("125% scaling", WindowsCaptureRecorder.ScalingWarning(120), StringComparison.Ordinal);
+        Assert.Contains("150% scaling", WindowsCaptureRecorder.ScalingWarning(144), StringComparison.Ordinal);
+    }
+
     // MONITOR_DEFAULTTONEAREST.
     private const uint NearestMonitor = 2;
 

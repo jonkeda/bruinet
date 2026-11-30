@@ -61,7 +61,8 @@ public sealed class WindowsCaptureRecorder : IScreenRecorder
             RecordingTarget.Monitor whole => (TryMonitorArea(whole.Handle), null),
             _ => (null, null),
         };
-        var recording = new Recording(item, options, _sink, source, cut);
+        var scaled = target is RecordingTarget.Monitor screen ? ScalingWarning(DpiOf(screen.Handle)) : null;
+        var recording = new Recording(item, options, _sink, source, cut, scaled);
         try
         {
             await recording.FirstFrame.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken).ConfigureAwait(false);
@@ -126,6 +127,35 @@ public sealed class WindowsCaptureRecorder : IScreenRecorder
         }
     }
 
+    // A recording of the screen is the screen's pixels: on a scaled monitor everything in it is larger
+    // than a viewer expects of a video its size. Said once, with the recording; null at 100%.
+    internal static string? ScalingWarning(uint dpi)
+        => dpi is 0 or UnscaledDpi
+            ? null
+            : $"The monitor is at {Math.Round(dpi * 100d / UnscaledDpi)}% scaling: text and controls are that much larger in the video than at 100%. Record on a monitor at 100% for the size a viewer expects.";
+
+    private const uint UnscaledDpi = 96;
+
+    // Asked as a process that sees real pixels: one that does not is told 96 whatever the monitor. 0 when it cannot be read.
+    private static uint DpiOf(nint monitor)
+    {
+        var previous = SetThreadDpiAwarenessContext(PerMonitorAwareV2);
+        try
+        {
+            return GetDpiForMonitor(monitor, 0, out var dpi, out _) == 0 ? dpi : 0;
+        }
+        finally
+        {
+            if (previous != 0)
+            {
+                SetThreadDpiAwarenessContext(previous);
+            }
+        }
+    }
+
+    [DllImport("shcore.dll")]
+    private static extern int GetDpiForMonitor(nint monitor, int type, out uint dpiX, out uint dpiY);
+
     // DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2.
     private const nint PerMonitorAwareV2 = -4;
 
@@ -170,6 +200,7 @@ public sealed class WindowsCaptureRecorder : IScreenRecorder
         private readonly string _path;
         private readonly Rectangle? _source;
         private readonly Rectangle? _cut;
+        private readonly string? _warning;
         private SizeInt32 _poolSize;
         private byte[] _pixels = [];
         private bool _stopped;
@@ -179,8 +210,10 @@ public sealed class WindowsCaptureRecorder : IScreenRecorder
         /// <param name="sink">Makes the video's sink.</param>
         /// <param name="source">The area of the screen the video shows, when known.</param>
         /// <param name="cut">The part of each captured frame that is the video, in the frame's own pixels; the whole frame when null.</param>
-        public Recording(GraphicsCaptureItem item, RecordingOptions options, Func<string, Size, int, IFrameSink> sink, Rectangle? source, Rectangle? cut)
+        /// <param name="warning">What to say with the recording's result; null for nothing.</param>
+        public Recording(GraphicsCaptureItem item, RecordingOptions options, Func<string, Size, int, IFrameSink> sink, Rectangle? source, Rectangle? cut, string? warning = null)
         {
+            _warning = warning;
             _path = options.OutputPath;
             _source = source;
             _cut = cut;
@@ -206,7 +239,8 @@ public sealed class WindowsCaptureRecorder : IScreenRecorder
         public async Task<RecordingResult> StopAsync(CancellationToken cancellationToken = default)
         {
             StopCapture();
-            return await _video.StopAsync(_path, cancellationToken).ConfigureAwait(false) with { Source = _source };
+            var result = await _video.StopAsync(_path, cancellationToken).ConfigureAwait(false) with { Source = _source };
+            return _warning is null ? result : result with { Warnings = [.. result.Warnings, _warning] };
         }
 
         public async ValueTask DisposeAsync()

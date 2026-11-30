@@ -5,8 +5,8 @@ namespace VisualStudio.Videos.Stage;
 
 /// <summary>
 /// Starts the stage and attaches a Bruinet.Wpf context to its process: the suite's one fixture. What
-/// a recording records is the fixture's to say: the monitor without its taskbar, so menus, dialogs and
-/// the console of another process are in the picture.
+/// a recording records is the fixture's to say: the part of the monitor Visual Studio covers at its fixed
+/// size, so its menus and dialogs, and the console moved inside it, are in the picture.
 /// </summary>
 [TestModuleScan(typeof(VisualStudioPage), NamespacePrefix = "VisualStudio.Videos.Pages")]
 public sealed class VisualStudioFixture : WpfTestFixtureBase, IRecordable
@@ -21,7 +21,7 @@ public sealed class VisualStudioFixture : WpfTestFixtureBase, IRecordable
     /// <summary>The app on the desktop: in front, maximized, and what of its monitor is recorded.</summary>
     public DesktopStage Stage { get; }
 
-    public RecordingTarget? RecordingTarget => Context.Driver.HasExited ? null : Stage.WorkArea();
+    public RecordingTarget? RecordingTarget => Context.Driver.HasExited ? null : Stage.Frame();
 
     public TestComposition Composition { get; }
 

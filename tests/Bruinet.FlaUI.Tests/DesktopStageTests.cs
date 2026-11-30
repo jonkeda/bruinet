@@ -66,6 +66,58 @@ public class DesktopStageTests
     }
 
     [Fact]
+    public void Place_GivesTheWindowAFixedSizeAsItIsSeen_AtTheWorkAreasCorner_AndThatIsWhatIsRecorded()
+    {
+        using var window = new TestWindow();
+        var stage = new DesktopStage(() => window.Handle);
+        var work = Assert.NotNull(stage.WorkArea().Crop);
+        var size = new Size(800, 500);
+
+        var placed = stage.Place(size);
+
+        Assert.Equal(new Rectangle(work.Location, size), placed);
+        var frame = stage.Frame();
+        Assert.Equal(placed, frame.Crop);
+        Assert.Equal(stage.WorkArea().Handle, frame.Handle);
+    }
+
+    [Fact]
+    public void Place_RestoresAMaximizedWindow_AndRefusesASizeTheMonitorCannotHold()
+    {
+        using var window = new TestWindow();
+        var stage = new DesktopStage(() => window.Handle);
+        stage.Maximize();
+        Assert.True(SpinWait.SpinUntil(() => window.State == FormWindowState.Maximized, Wait), "The window was not maximized.");
+
+        Assert.Equal(new Size(640, 400), stage.Place(new Size(640, 400)).Size);
+        Assert.Equal(FormWindowState.Normal, window.State);
+
+        var refused = Assert.Throws<InvalidOperationException>(() => stage.Place(new Size(30000, 400)));
+        Assert.Contains("does not fit the monitor", refused.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void MoveTo_PutsAWindowWhereItIsAsked_AndScaleIsTheMonitors()
+    {
+        using var window = new TestWindow();
+        var stage = new DesktopStage(() => window.Handle);
+        var listed = Assert.Single(DesktopStage.Windows(), found => found.Handle == window.Handle);
+        var work = Assert.NotNull(stage.WorkArea().Crop);
+        var wanted = new Rectangle(work.X + 40, work.Y + 30, 500, 300);
+
+        DesktopStage.MoveTo(listed, wanted);
+
+        // The whole window is asked for; what is seen of it is at most its resize edge smaller.
+        var seen = Assert.NotNull(stage.Frame().Crop);
+        Assert.True(wanted.Contains(seen), $"The window is at {seen}, not inside {wanted}.");
+        Assert.InRange(wanted.Width - seen.Width, 0, 40);
+        // The monitor's own scaling, not the 100% a process that is not DPI aware is told: what is seen of the
+        // screen in real pixels is that much more than what this process is told.
+        var told = Screen.FromHandle(window.Handle).Bounds.Width;
+        Assert.Equal(Math.Round((double)stage.WorkArea().Crop!.Value.Width / told, 2), Math.Round(stage.Scale, 2));
+    }
+
+    [Fact]
     public void Maximize_MaximizesTheWindow()
     {
         using var window = new TestWindow();

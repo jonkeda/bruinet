@@ -66,8 +66,8 @@ recorder list, which keeps its order.
 | The account's initials are in the title bar, and an `INSIDERS / BRUINETVIDEO` badge beside them. Visual Studio signed the new profile in by itself on first start | A stage with a signed-out profile, or blur (recorder 8) |
 | Full project paths show in the dialog, the status bar and the console | A short neutral stage folder (`C:\Videos\…`) |
 | 17 seconds of the 65 are the build and the console starting, with one line said over them | Speed and cuts (recorder 6) |
-| The video is 1920×1140 at 125% scaling: not a standard size, and the text is larger than a viewer expects | A fixed stage size at 100% (recorder 5) |
-| The console window lands wherever Windows puts it | Window placement for windows of other processes |
+| The video is 1920×1140 at 125% scaling: not a standard size, and the text is larger than a viewer expects | A fixed stage size at 100% (recorder 5). The size since built, the scaling warned of: [a fixed stage size](#a-fixed-stage-size) |
+| The console window lands wherever Windows puts it | Window placement for windows of other processes. Since `DesktopStage.MoveTo` |
 
 ## Smaller findings
 
@@ -252,9 +252,33 @@ WPF or WinForms; a key chip existed only for Enter, Back and Menu.
 The shortcut has no generic phrase of its own: the spike's page object declares `I press {keys}`. What
 a generic one should be bound to (a page, the app) belongs with the generic steps of the plan.
 
+## A fixed stage size
+
+Recorder item 5 asked for three things. One is built, one is answered, one is left.
+
+| Asked | Now |
+| --- | --- |
+| A fixed size | `DesktopStage.Place(size)` gives the app's window that size as it is seen, at the corner of the work area, and `Frame()` records exactly that part of the monitor. The spike's video is 1920 by 1080 where it was 1920 by 1140. `MoveTo` puts the console, which Windows opens where it likes, inside the picture |
+| A check for 100% scaling | A recording of a monitor at another scaling says so in its timeline's warnings, and `DesktopStage.Scale` gives the number. It warns and does not refuse: the size is right, the text is larger |
+| No capture border, 60 frames a second | Not done. No border shows in any frame looked at; 60 frames a second has no script field yet |
+
+| Check | Result |
+| --- | --- |
+| Placing at a size, restoring a maximized window first, refusing a size the monitor cannot hold, moving a window, the monitor's scaling (`tests/Bruinet.FlaUI.Tests/DesktopStageTests.cs`) | 3 new tests pass, with the other 51 |
+| The scaling warning's text (`WindowsCaptureRecorderTests`) | 1 new test passes, with the other 34 |
+| The spike on `Place(1920, 1080)` | 1920 by 1080, the window whole, the console inside, ten marks in place, and the warning "The monitor is at 125% scaling" in the timeline |
+
+Found on the way: the scaling was first read as 100% on this 125% display. A process that is not DPI
+aware is told 96 dpi whatever the monitor, and a test host is such a process; the first test only checked
+a range and passed. Both readings now ask as a process that sees real pixels, and the test compares the
+scaling with what the screen's size says.
+
+What this does not change is the look: at 125% the picture holds less and its text is larger. That needs
+a monitor, or a virtual machine, at 100%, which is the plan's stage and not code.
+
 ## Next
 
-The framework gaps are closed, and the pointer, typing and shortcuts are drawn. What the video lacks is the rest of the plan's recorder list, in its order:
-a fixed stage size (item 5), speed and cuts for the build (item 6). And the stage
+The framework gaps are closed, and the pointer, typing, shortcuts and a fixed size are in. What the video lacks is the rest of the plan's recorder list, in its order:
+speed and cuts for the build (item 6), zoom and focus (item 7), blur (item 8). And the stage
 of a second app, Outlook or VS Code, to see what of `VisualStudioStage` repeats. Then the pointer and typing (recorder items 2 and
 3), which are what the video still lacks most.

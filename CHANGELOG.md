@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **A fixed stage size** (`DesktopStage.Place`, `Frame`, `Scale`, `MoveTo`, `Bruinet.FlaUI.Windowing`): the app's
+  window at a given size as it is seen (its unseen resize edge allowed for), and that part of the monitor as the
+  recording target, so a screen recording is 1920 by 1080 on any monitor that holds it. `MoveTo` puts another
+  app's window inside the picture. A recording of a monitor at other than 100% scaling says so in its warnings
+  (`Bruinet.Narrator.Windows`).
 - **Keyboard shortcuts** on WPF and WinForms: `PressShortcut("Ctrl+Shift+N")` on every control (`ViewBase`),
   `IWpfElement`/`IWinFormsElement` (with a default body) and `UiaElementBase`; `KeyChord` (`Bruinet.FlaUI`) reads
   `Ctrl+F5`, `Alt+F4`, `Ctrl+K, Ctrl+C`. Real keys through `PhysicalInput`, refused unless the app's window is in

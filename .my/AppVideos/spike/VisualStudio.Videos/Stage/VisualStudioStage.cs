@@ -16,6 +16,9 @@ public static class VisualStudioStage
 {
     public const string RootSuffix = "BruinetVideo";
 
+    /// <summary>The picture: full HD, whatever the monitor.</summary>
+    public static readonly System.Drawing.Size StageSize = new(1920, 1080);
+
     private static readonly TimeSpan StartTimeout = TimeSpan.FromMinutes(3);
     private static readonly TimeSpan Poll = TimeSpan.FromMilliseconds(250);
     private static readonly List<DesktopWindow> Consoles = [];
@@ -72,7 +75,8 @@ public static class VisualStudioStage
         }
 
         Note($"main window after {clock.Elapsed.TotalSeconds:N1} s; the start window was {first}, the main window is {stage.Window}");
-        stage.Maximize();
+        var frame = stage.Place(StageSize);
+        Note($"stage {frame.Width}x{frame.Height} at {frame.X},{frame.Y}; the monitor is at {stage.Scale:P0} scaling");
         Note(BringToFront(stage) ? "in front: yes" : "in front: NO - Windows refused; the monitor recording shows whatever is in front");
         Tidy(stage.ProcessId);
     }
@@ -140,6 +144,12 @@ public static class VisualStudioStage
             timeout);
         var console = found!;
         Consoles.Add(console);
+
+        // Inside the picture, over the lower part of the editor: Windows opens it wherever it likes.
+        if (stage.Frame().Crop is { } picture)
+        {
+            DesktopStage.MoveTo(console, new System.Drawing.Rectangle(picture.X + 260, picture.Y + 330, 1100, 520));
+        }
         foreach (var other in stage.WindowsOfOtherApps().Where(window => IsTerminal(window.ProcessId)))
         {
             Note($"terminal window on screen: '{other.Title}' ({Process.GetProcessById(other.ProcessId).ProcessName})");

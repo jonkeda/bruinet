@@ -125,3 +125,7 @@ Bruinet.FlaUI.KeyChord.Modifiers.init -> void
 Bruinet.FlaUI.UiaElementBase.PressShortcut(string! keys) -> void
 static Bruinet.FlaUI.KeyChord.LabelOf(System.Collections.Generic.IEnumerable<Bruinet.FlaUI.KeyChord!>! chords) -> string!
 static Bruinet.FlaUI.KeyChord.Parse(string! keys) -> System.Collections.Generic.IReadOnlyList<Bruinet.FlaUI.KeyChord!>!
+Bruinet.FlaUI.Windowing.DesktopStage.Frame() -> Bruinet.Core.Recording.RecordingTarget.Monitor!
+Bruinet.FlaUI.Windowing.DesktopStage.Place(System.Drawing.Size size) -> System.Drawing.Rectangle
+Bruinet.FlaUI.Windowing.DesktopStage.Scale.get -> double
+static Bruinet.FlaUI.Windowing.DesktopStage.MoveTo(Bruinet.FlaUI.Windowing.DesktopWindow! window, System.Drawing.Rectangle bounds) -> void
