@@ -45,8 +45,8 @@ For a create or update, `RoundTripCheck` compares what the app sent with what th
 `DtoRoundTrip` does the same on the app's own DTO classes, read with the app's own serializer options, so a date or
 number the app's converters read wrongly fails too. Each property the request type sends is `Same` in the read type,
 `Map` (another type or form, with the reason) or `NotReadBack`; a sent property no rule covers fails the check.
-`Compare(name, entered, read)` checks one read, and `CompareSent` warns where the request already differed from what
-was entered. Instants compare as instants, and a read `DateTime` without a zone fails.
+`Compare(name, entered, read)` checks one read, and `CompareSent` fails where the request already differed from what
+was entered: the reads compare against what was sent, so only this check finds a value the form lost or changed. Instants compare as instants, and a read `DateTime` without a zone fails.
 
 ## A hermetic run
 

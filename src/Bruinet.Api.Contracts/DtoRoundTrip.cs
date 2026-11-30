@@ -138,8 +138,9 @@ public sealed class DtoRoundTrip<TSent, TRead>
     }
 
     /// <summary>
-    /// Compares what the scenario entered with the request the app sent. A difference is a warning: it places the
-    /// fault on the write side (the form or the request mapper), and the reads fail on it as well. A property the
+    /// Compares what the scenario entered with the request the app sent. A difference is a failure on the write side
+    /// (the form or the request mapper): the reads compare against what was sent, so a value lost or changed before the
+    /// request passes them, and only this check finds it. A property the
     /// scenario left null or at its default (0, false) in <paramref name="input"/> was not entered and is not compared.
     /// </summary>
     /// <param name="name">The check's name in the report.</param>
@@ -165,7 +166,7 @@ public sealed class DtoRoundTrip<TSent, TRead>
             result.ItemCount++;
             if (ValueRules.Difference(entered, rule.Sent(sent)) is { } difference)
             {
-                result.Add(ContractSeverity.Warning, rule.SentPath, $"Entered and sent differ: {difference.Replace("sent ", "entered ", StringComparison.Ordinal).Replace("read back ", "sent ", StringComparison.Ordinal)}.");
+                result.Add(ContractSeverity.Failure, rule.SentPath, $"Entered and sent differ: {difference.Replace("sent ", "entered ", StringComparison.Ordinal).Replace("read back ", "sent ", StringComparison.Ordinal)}.");
             }
         }
 

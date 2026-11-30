@@ -106,14 +106,17 @@ public sealed class DtoRoundTripTests
     }
 
     [Fact]
-    public void CompareSent_WarnsWhereTheFormChangedTheValue()
+    public void CompareSent_FailsWhereTheFormChangedTheValue()
     {
         var round = Complete();
         var sent = round.ReadSent("""{"name":"A ","rate":1,"type_id":2}""");
 
-        var warning = Assert.Single(round.CompareSent("sent", new Sent { Name = "A", Rate = 1, TypeId = 2 }, sent).Issues);
-        Assert.Equal(ContractSeverity.Warning, warning.Severity);
-        Assert.Equal("Name", warning.Path);
+        var result = round.CompareSent("sent", new Sent { Name = "A", Rate = 1, TypeId = 2 }, sent);
+
+        var failure = Assert.Single(result.Issues);
+        Assert.Equal(ContractSeverity.Failure, failure.Severity);
+        Assert.Equal("Name", failure.Path);
+        Assert.False(result.Passed);
     }
 
     [Fact]
