@@ -112,6 +112,17 @@ public sealed class DevFlowMauiDriver : IMauiDriver
             if (status is { Running: true } && (status.App?.PackageId == package || status.App?.ProcessId == app.ProcessId))
                 return (agent, app);
             agent.Dispose();
+
+            // Android stops an app that does not finish starting in time, silently while error dialogs
+            // are hidden: its agent will not come, so the launch fails now rather than at the timeout.
+            if (app.HasExited)
+            {
+                app.Dispose();
+                throw new BruinetException(
+                    $"{app.ExitDescription} {deadline.Elapsed.TotalSeconds:0} s after it started, before its DevFlow agent answered. "
+                    + "A start that takes too long is stopped as not responding: see adb logcat for 'ANR in'.");
+            }
+
             Thread.Sleep(500);
         }
 

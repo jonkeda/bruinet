@@ -1074,6 +1074,8 @@ public abstract class CollectionObjectBase<TParent, TSelf, TItem>
         public bool UsedLastIntoView;
         public bool TriedLastIntoView;
         public long? AtEndSinceMs;
+        public long? EmptySinceMs;
+        public bool Stepped;
     }
 
     /// <summary>
@@ -1183,6 +1185,20 @@ public abstract class CollectionObjectBase<TParent, TSelf, TItem>
 
         state.RealizedBefore = RealizedLogicalIndexes();
         state.CountBefore = GetItemCount();
+
+        // A list that has shown no row yet may still be loading or animating in, as a sheet's list
+        // does while it opens: its rows come without a step. A step on it costs reads the call may
+        // not have (several seconds on Android) and finds nothing, so the rows get a moment first.
+        if (!state.Stepped && state.CountBefore == 0)
+        {
+            state.EmptySinceMs ??= context.Deadline.ElapsedMs;
+            if (context.Deadline.ElapsedMs - state.EmptySinceMs.Value < ProgressWindowMs)
+            {
+                return Observation.Pending("no rows yet");
+            }
+        }
+
+        state.Stepped = true;
         if (!ScrollOnce(root, nextIndex(), state))
         {
             // At its end a paging list asks for its next page (RemainingItemsThresholdReached), whose

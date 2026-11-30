@@ -25,6 +25,9 @@ internal sealed class AndroidLaunch : ILaunchedApp
         AgentPort = agentPort;
     }
 
+    /// <summary>The APKs this process installed, so a relaunch does not install one again.</summary>
+    internal static ApkInstalls Installs { get; } = new();
+
     /// <summary>The port here that reaches the app's agent on the device.</summary>
     public int AgentPort { get; }
 
@@ -42,7 +45,14 @@ internal sealed class AndroidLaunch : ILaunchedApp
 
         // -g grants the runtime permissions, as Appium's autoGrantPermissions does: a permission prompt
         // is the system's, outside the agent's tree, and would cover the app.
-        Run(adb, [.. device, "install", "-r", "-g", apk], TimeSpan.FromMinutes(3));
+        // Once per device and APK in a run: a reinstall drops the app's compiled code, which makes each
+        // launch a cold start slow enough for Android to stop the app as not responding.
+        if (Installs.ShouldInstall(serial, apk))
+        {
+            Run(adb, [.. device, "install", "-r", "-g", apk], TimeSpan.FromMinutes(3));
+            Installs.Installed(serial, apk);
+        }
+
         Run(adb, [.. device, "shell", "am", "force-stop", package]);
 
         // Bruinet's bridge, asked for as Android allows (an app is given no environment variables):
@@ -204,5 +214,35 @@ internal sealed class AndroidLaunch : ILaunchedApp
         if (process.ExitCode != 0)
             throw new BruinetException($"adb {string.Join(' ', arguments)} failed: {error.Result.Trim()} {output.Result.Trim()}".Trim());
         return output.Result;
+    }
+}
+
+/// <summary>
+/// Which APK each device was given by this process, by the file's path, size and write time: an APK
+/// built again is installed again.
+/// </summary>
+internal sealed class ApkInstalls
+{
+    private readonly Dictionary<string, string> _installed = new(StringComparer.Ordinal);
+    private readonly Lock _gate = new();
+
+    /// <summary>Whether <paramref name="apk"/> must be installed on the device <paramref name="serial"/> names.</summary>
+    public bool ShouldInstall(string? serial, string apk)
+    {
+        lock (_gate)
+            return !_installed.TryGetValue(serial ?? string.Empty, out var given) || given != Identity(apk);
+    }
+
+    /// <summary>Records that the device <paramref name="serial"/> names now has <paramref name="apk"/>.</summary>
+    public void Installed(string? serial, string apk)
+    {
+        lock (_gate)
+            _installed[serial ?? string.Empty] = Identity(apk);
+    }
+
+    private static string Identity(string apk)
+    {
+        var file = new FileInfo(apk);
+        return FormattableString.Invariant($"{file.FullName}|{file.Length}|{file.LastWriteTimeUtc.Ticks}");
     }
 }

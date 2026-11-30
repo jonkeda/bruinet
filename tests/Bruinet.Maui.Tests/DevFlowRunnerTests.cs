@@ -31,6 +31,33 @@ public class DevFlowRunnerTests
         Assert.Throws<InvalidOperationException>(() => options.ApplyEnvironment(name => name == "BRUINET_MAUI_RUNNER" ? "selenium" : null));
     }
 
+    /// <summary>
+    /// A relaunch on Android installs the APK only when the device does not have that build yet: a
+    /// reinstall on each launch made every start cold, slow enough to be stopped as not responding.
+    /// </summary>
+    [Fact]
+    public void ApkInstalls_InstallsABuildOncePerDevice_AndAgainWhenItChanges()
+    {
+        var apk = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllText(apk, "build 1");
+            var installs = new ApkInstalls();
+
+            Assert.True(installs.ShouldInstall("emulator-5554", apk));
+            installs.Installed("emulator-5554", apk);
+            Assert.False(installs.ShouldInstall("emulator-5554", apk));
+            Assert.True(installs.ShouldInstall("emulator-5556", apk));
+
+            File.WriteAllText(apk, "build 2, longer");
+            Assert.True(installs.ShouldInstall("emulator-5554", apk));
+        }
+        finally
+        {
+            File.Delete(apk);
+        }
+    }
+
     [Fact]
     public void FindElements_OnACoveredPage_FindsNothing()
     {
