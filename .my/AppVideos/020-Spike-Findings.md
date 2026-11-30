@@ -300,9 +300,105 @@ value travels in the scene's timeline. Reading it from the script when the video
 that, and is the next thing to do here. The sound is only the voice, so nothing is pitched up. A cut is a
 hard jump, with no fade.
 
+## The rest of the steps, and the avatar
+
+Asked for in one go: every remaining step of the plan, then the avatar, then a demo. What was built,
+what was not, and why.
+
+| Plan | Built | Not built |
+| --- | --- | --- |
+| Recorder 7, zoom and focus | `Focus \| on`: the picture dims round the control an action is on | Zoom: the picture moving in on a control |
+| Recorder 8, blur | `Blur`: areas of every recorded scene, in the video's pixels | Blur by a control's name, following it when it moves |
+| Recorder 9, joins | `Fade` in and out of each scene; `Music` under the voice, pressed down while a line is said | A cross-fade of one scene into the next; intro and outro cards other than slides |
+| Recorder 10, outputs | `Outputs`: captions as `.vtt`, a thumbnail, a WebM, a GIF | A square or upright crop, burned-in captions, a chapter list as text |
+| Recorder 11, a failed scene | `Failures \| stop`: no video, naming the scene and the step | |
+| Step 5, languages | A script in another language beside its original, checked against it scene by scene and line by line | One recording with several voices; captions-only languages; pronunciations per language |
+| Step 6, HTML that moves | `Motion \| on` for every slide layout; `Layout \| Html` for a page of the suite's own; both drawn frame by frame on the renderer's clock | An overlay pinned to a control of a scene (the avatar is the one overlay) |
+| Step 7, production | The `app-video` skill | The scheduled run that records every script again |
+| Step 3, VS Code | | Not started. The route (Playwright over the debugging port, as the Visual Studio extension's tests already do for a WebView2) needs no framework change to try |
+| Step 4, Outlook | | Not started: the Outlook on this machine holds a real mailbox, and a demo profile comes first |
+| The avatar | Option 1 of [the avatar's document](010-Avatar.md): Bruin, a 2D bear, in a corner of the video, on slides and scenes | Options 2 and 3 (mouth shapes from the voice's own sounds, a 3D character); `beside` a slide; choosing the corner no action touches |
+
+How the look travels: a script's fields are read into `BddVideoLook`, which rides on the touch marks every
+place that makes a video already passes along. So the session, the Presenter and a re-stitch all get it
+with no signature changed.
+
+| Check | Result |
+| --- | --- |
+| The look's fields, the composer's fades, blur, music, avatar input, stopping on a failure, WebVTT, the focus shades (`BddVideoLookTests`) | 11 tests pass |
+| The avatar's loudness from a WAV, its mouth and eye tracks, its data, its page (`BddAvatarTests`) | 6 tests pass |
+| Moving slides: the fields, the stylesheet, a page of the suite's own, its check (`BddMovingSlideTests`) | 6 tests pass |
+| A translation against its original (`BddVideoTranslationTests`) | 11 cases pass |
+| The frame renderer: an animation is where its clock puts it, the page's own drawing gets the time and its data, a transparent page has no background (`PlaywrightFrameRendererTests`) | 4 tests pass |
+| The whole of `Bruinet.Narrator.Tests` | 323 pass |
+
+## The demo
+
+`spike/VisualStudio.Videos/VideoScripts/demo.video.md`: two moving slides, the Visual Studio scene, two
+more slides; pointer, typing, a shortcut, two sped waits, focus, a blurred account badge, fades, music,
+the avatar, and a `.vtt`, a thumbnail and a GIF beside it.
+
+It was not recorded in one pass. The screen locked itself while it recorded, and two things followed,
+both as designed: the scenario got as far as the shortcut (controls answer through UI Automation on a
+locked desktop; real keys are refused when the app is not in front), and `Failures | stop` then made no
+video and said which step. What was made instead:
+
+- the four slides, drawn by that run (they need no desktop);
+- the Visual Studio scene from the last whole recording of the same day, with its marks already in it;
+- the look composed over all of it by `StitchAgain`, the spike's way to make a video again from recorded
+  scenes with no app and no desktop, in under a minute.
+
+So the demo is real footage and real composition, assembled; the narration of its middle scene is the
+earlier wording. One recording with the screen unlocked replaces it.
+
+Found on the way:
+
+- **A blur's radius has a limit the picture's colour planes halve.** A 48 by 36 area failed in ffmpeg
+  until the colour planes got half the radius.
+- **A recording of the screen needs the screen.** A locked session records the lock screen and refuses
+  to bring anything forward. A recording machine must not lock.
+- **Composition is fast enough to iterate on.** 1,400 avatar frames, the marks, the blur, the music and
+  three outputs for an 84-second video take about 40 seconds.
+
+## VS Code and Teams
+
+Two more apps, each a suite beside Visual Studio's (`spike/VsCode.Videos`, `spike/Teams.Videos`; what they
+share is `spike/Shared/SpikeDesktop.cs`). Both are Chromium in a window, and both went through the WPF head
+and UI Automation as Visual Studio does: no Playwright, no debugging port, and no framework change. The
+plan expected a new head for them; it is not needed for what a tutorial does.
+
+| | VS Code | Teams |
+| --- | --- | --- |
+| Started | by the suite, with its own `--user-data-dir` and `--extensions-dir` on a made-up folder, and `--force-renderer-accessibility` | not started: the suite attaches to the window of the Teams that runs. Teams has no second profile to start beside a person's |
+| Closed | by the suite | never. Attached by window, not by process: a context that knows no process closes none |
+| Found by | control type and name, as VS Code names its controls (`Search (Ctrl+Shift+F)`) | the ids Teams gives its own apps on the app bar (the same in every organisation), and a toolbar of each view |
+| Scenarios | `VSC.01.1` search a folder (patterns only); `VSC.01.2` open a file with a double click, the command palette with Ctrl+Shift+P | `TEAMS.01.1` Calendar, Activity, Chat: it only looks around |
+| Result | both pass; a 55 s video recorded in one pass | passes in 3 s with Teams left where it is; a 33 s video recorded in one pass, the window given its place back |
+
+What was found:
+
+- **Chromium answers to patterns for most of a workbench, not for its rows.** Buttons have Invoke or
+  Toggle, view tabs SelectionItem, a text box Value (and VS Code searches as the value is set). A row of a
+  list or tree has SelectionItem only: selecting a file does not open it. So a row is double-clicked with
+  the pointer, which needs the app in front.
+- **A scene starts where the rehearsal ended.** A recording runs each scenario before it records it, and the
+  app is not started again in between: the first take opened on a command palette. The fixture's
+  `BeforeScenario` now puts VS Code back as it started, through its own controls.
+- **A step's value keeps nothing of its quotes being optional.** `I search for "Hello"` searched for the
+  quotes too in a page object's own phrase; the feature writes the value bare.
+- **`Blur` did not hide.** A box blur over a large area left a ghost that came back, readable, by raising
+  the contrast of a frame: found on Teams' chat. `BddVideoComposer` now shrinks an area to one pixel for
+  every cell of up to 40 pixels and stretches it back, so only each cell's average is left. Checked the
+  same way: nothing comes back. Any video made with the earlier `Blur` should be made again.
+- **A video of a person's Teams is mostly blur.** Everything but the app bar and the search box is theirs.
+  A video worth showing needs a demo tenant; the suite as built proves the route and the rules (look
+  around only, give the window back, blur what is not the app's).
+- **A wrong recorders folder makes a silent video, without a word.** The run passed, the picture was
+  right, and no line had a voice. A warning belongs there.
+
 ## Next
 
-The framework gaps are closed, and the pointer, typing, shortcuts, a fixed size and speed are in. What the video lacks is the rest of the plan's recorder list, in its order:
-zoom and focus (item 7), blur (item 8), joins and music (item 9). And the stage
-of a second app, Outlook or VS Code, to see what of `VisualStudioStage` repeats. Then the pointer and typing (recorder items 2 and
-3), which are what the video still lacks most.
+All six framework gaps and recorder items 1 to 11 have something built. Open, in the order they matter:
+the demo recorded in one pass; a `Speed` read when the video is stitched, not when it is recorded; zoom;
+Outlook, by the route Teams took (attach, look around, blur) or on a demo profile; a demo tenant for Teams;
+a warning when no voice provider is found; one recording with several voices.

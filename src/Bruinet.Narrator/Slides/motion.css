@@ -1,0 +1,38 @@
+/* Motion | on: a slide's parts come in one after the other. Drawn frame by frame on the renderer's
+   clock, so the same slide moves the same on any machine. */
+@keyframes bruinet-rise {
+  from { opacity: 0; transform: translateY(48px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes bruinet-wipe {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+
+.slide h1,
+.slide header,
+.slide .subtitle,
+.slide .lines li,
+.slide .number,
+.slide figure,
+.slide tbody tr,
+.slide thead,
+.slide .caption {
+  animation: bruinet-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.slide.layout-title h1 { animation: bruinet-wipe 0.9s cubic-bezier(0.3, 0.7, 0.2, 1) both; }
+
+.slide .subtitle { animation-delay: 0.45s; }
+.slide figure { animation-delay: 0.3s; }
+.slide thead { animation-delay: 0.3s; }
+
+.slide .lines li:nth-child(1), .slide tbody tr:nth-child(1), .slide .number:nth-child(1) { animation-delay: 0.5s; }
+.slide .lines li:nth-child(2), .slide tbody tr:nth-child(2), .slide .number:nth-child(2) { animation-delay: 0.8s; }
+.slide .lines li:nth-child(3), .slide tbody tr:nth-child(3), .slide .number:nth-child(3) { animation-delay: 1.1s; }
+.slide .lines li:nth-child(4), .slide tbody tr:nth-child(4), .slide .number:nth-child(4) { animation-delay: 1.4s; }
+.slide .lines li:nth-child(5), .slide tbody tr:nth-child(5) { animation-delay: 1.7s; }
+.slide tbody tr:nth-child(n+6) { animation-delay: 2s; }
+
+.slide .caption { animation-delay: 1.9s; }

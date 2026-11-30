@@ -8,6 +8,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **The look of a video** (`BddVideoLook`, read from a video script's fields and carried with the touch marks):
+  `Focus` dims the picture round the control an action is on; `Blur` blurs areas of every recorded scene; `Fade`
+  fades each scene in and out; `Music` and `MusicVolume` play a file under the voice, pressed down while a line is
+  said; `Outputs` makes captions as `.vtt`, a thumbnail, a WebM and a GIF beside the video; `Failures | stop`
+  stops the video on a failed scene. All composition: no scene is recorded again for any of it.
+- **An avatar** (`Avatar`, `AvatarPlace`, `AvatarSize`; `BddAvatarFrames`): a presenter drawn in a corner of the
+  video who says its lines. The one Bruinet brings is Bruin, a bear; a suite brings its own as
+  `avatars/<name>/avatar.html`. Its mouth follows the loudness of each line's WAV and its eyes go to what is acted
+  on. A page drawn frame by frame with no background and laid over the video: no service, key or GPU.
+- **Slides that move** (`Motion | on`, `Layout | Html` with `Page`): a slide's parts come in one after the other,
+  or a page of the suite's own is the slide. Drawn frame by frame on the renderer's clock (`IFrameRenderer`,
+  `FrameRequest`, `FrameRenderers` in `Bruinet.Recording`; `PlaywrightFrameRenderer`), so a slide moves the same
+  on any machine.
+- **A video script in another language** (`how.nl.video.md` beside `how.video.md`, `BddVideoTranslation`): checked
+  against the script it follows, scene by scene and line by line (`VID060`-`VID062`).
 - **`Speed`** in a video script's scene table (a third column, `BddSceneSpeed`): a step's wait played faster
   (`8x`, 1.5 to 64) or left out (`cut`) in the made video. Only what comes after the step's spoken line is
   touched; the scene is recorded as it ran and the video's time is shortened when it is made, with every later

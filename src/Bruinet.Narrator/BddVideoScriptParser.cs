@@ -50,6 +50,9 @@ public static class BddVideoScriptParser
         void Report(BddDiagnosticSeverity severity, string code, string message, int line)
             => diagnostics.Add(new BddDiagnostic(severity, code, message, new BddSourceLocation(filePath, line)));
 
+        // A file a field names is found beside the script.
+        string Beside(string name) => Path.GetFullPath(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(filePath)) ?? ".", name));
+
         string? title = null;
         string? voice = null;
         string? instructions = null;
@@ -60,6 +63,11 @@ public static class BddVideoScriptParser
         TimeSpan? pause = null;
         TimeSpan? typing = null;
         BddSayMode? say = null;
+        var look = BddVideoLook.None;
+        string? avatarPage = null;
+        var avatar = false;
+        var avatarPlace = BddAvatarPlace.BottomRight;
+        var avatarSize = BddAvatar.DefaultSize;
         var scenes = new List<BddVideoScene>();
         SceneBuilder? scene = null;
         BddSlideSection? slide = null;
@@ -155,7 +163,7 @@ public static class BddVideoScriptParser
             return new BddVideoScriptParse(null, diagnostics);
         }
 
-        return new BddVideoScriptParse(new BddVideoScript(filePath, title, voice, beat, scenes) { Instructions = instructions, InstructionsLine = instructionsLine, Touches = touches, TouchColor = touchColor, Pause = pause, Typing = typing, Say = say }, diagnostics);
+        return new BddVideoScriptParse(new BddVideoScript(filePath, title, voice, beat, scenes) { Instructions = instructions, InstructionsLine = instructionsLine, Touches = touches, TouchColor = touchColor, Pause = pause, Typing = typing, Say = say, Look = avatar ? look with { Avatar = new BddAvatar(avatarPage, avatarPlace, avatarSize) } : look }, diagnostics);
 
         void Finish()
         {
@@ -231,8 +239,76 @@ public static class BddVideoScriptParser
                 case "say":
                     Report(BddDiagnosticSeverity.Error, BadValueCode, $"Say is while (a step's line plays while it runs) or before (the step waits for its line): not '{cells[1]}'.", number);
                     break;
+                case "blur" when BddVideoLook.ParseBlur(cells[1]) is { } areas:
+                    look = look with { Blur = areas };
+                    break;
+                case "blur":
+                    Report(BddDiagnosticSeverity.Error, BadValueCode, $"Blur is one or more areas of the picture as x,y,width,height in the video's pixels, separated by ';': not '{cells[1]}'.", number);
+                    break;
+                case "fade" when int.TryParse(cells[1], NumberStyles.None, CultureInfo.InvariantCulture, out var fadeMs) && fadeMs <= BddVideoLook.MaxFadeMs:
+                    look = look with { Fade = TimeSpan.FromMilliseconds(fadeMs) };
+                    break;
+                case "fade":
+                    Report(BddDiagnosticSeverity.Error, BadValueCode, $"Fade is the milliseconds a scene fades in and out, a whole number up to {BddVideoLook.MaxFadeMs}: not '{cells[1]}'.", number);
+                    break;
+                case "music" when cells[1].Length > 0 && File.Exists(Beside(cells[1])):
+                    look = look with { Music = Beside(cells[1]) };
+                    break;
+                case "music":
+                    Report(BddDiagnosticSeverity.Error, BadValueCode, $"Music is a sound file beside the script: '{cells[1]}' is not there.", number);
+                    break;
+                case "musicvolume" when int.TryParse(cells[1], NumberStyles.None, CultureInfo.InvariantCulture, out var percent) && percent <= 100:
+                    look = look with { MusicVolume = percent / 100d };
+                    break;
+                case "musicvolume":
+                    Report(BddDiagnosticSeverity.Error, BadValueCode, $"MusicVolume is the music's loudness as a percentage, 0 to 100: not '{cells[1]}'.", number);
+                    break;
+                case "focus" when cells[1].Equals("on", StringComparison.OrdinalIgnoreCase) || cells[1].Equals("off", StringComparison.OrdinalIgnoreCase):
+                    look = look with { Focus = cells[1].Equals("on", StringComparison.OrdinalIgnoreCase) };
+                    break;
+                case "focus":
+                    Report(BddDiagnosticSeverity.Error, BadValueCode, $"Focus is on (the picture dims round what an action is on) or off: not '{cells[1]}'.", number);
+                    break;
+                case "failures" when cells[1].Equals("stop", StringComparison.OrdinalIgnoreCase) || cells[1].Equals("show", StringComparison.OrdinalIgnoreCase):
+                    look = look with { StopOnFailure = cells[1].Equals("stop", StringComparison.OrdinalIgnoreCase) };
+                    break;
+                case "failures":
+                    Report(BddDiagnosticSeverity.Error, BadValueCode, $"Failures is stop (a failed scene stops the video) or show (it is in the video, as recorded): not '{cells[1]}'.", number);
+                    break;
+                case "outputs" when BddVideoLook.ParseOutputs(cells[1]) is { } outputs:
+                    look = look with { Outputs = outputs };
+                    break;
+                case "outputs":
+                    Report(BddDiagnosticSeverity.Error, BadValueCode, $"Outputs is one or more of {string.Join(", ", BddVideoLook.KnownOutputs)}, separated by commas: not '{cells[1]}'.", number);
+                    break;
+                case "avatar" when cells[1].Equals("off", StringComparison.OrdinalIgnoreCase):
+                    avatar = false;
+                    break;
+                case "avatar" when cells[1].Equals("on", StringComparison.OrdinalIgnoreCase) || cells[1].Equals(BddAvatar.BuiltIn, StringComparison.OrdinalIgnoreCase):
+                    avatar = true;
+                    avatarPage = null;
+                    break;
+                case "avatar" when cells[1].Length > 0 && File.Exists(Beside(Path.Combine("avatars", cells[1], "avatar.html"))):
+                    avatar = true;
+                    avatarPage = Beside(Path.Combine("avatars", cells[1], "avatar.html"));
+                    break;
+                case "avatar":
+                    Report(BddDiagnosticSeverity.Error, BadValueCode, $"Avatar is on (or {BddAvatar.BuiltIn}, the one Bruinet brings), off, or the name of a folder beside the script with avatars/<name>/avatar.html in it: not '{cells[1]}'.", number);
+                    break;
+                case "avatarplace" when BddVideoLook.ParsePlace(cells[1]) is { } place:
+                    avatarPlace = place;
+                    break;
+                case "avatarplace":
+                    Report(BddDiagnosticSeverity.Error, BadValueCode, $"AvatarPlace is bottom-right, bottom-left, top-right or top-left: not '{cells[1]}'.", number);
+                    break;
+                case "avatarsize" when int.TryParse(cells[1], NumberStyles.None, CultureInfo.InvariantCulture, out var size) && size is >= BddAvatar.MinSize and <= BddAvatar.MaxSize:
+                    avatarSize = size;
+                    break;
+                case "avatarsize":
+                    Report(BddDiagnosticSeverity.Error, BadValueCode, $"AvatarSize is the avatar's height as a percentage of the video's, {BddAvatar.MinSize} to {BddAvatar.MaxSize}: not '{cells[1]}'.", number);
+                    break;
                 default:
-                    Report(BddDiagnosticSeverity.Warning, UnknownFieldCode, $"'{cells[0]}' is not a video field: Voice, Instructions, Beat, Pause, Typing, Say, Touches and TouchColor are.", number);
+                    Report(BddDiagnosticSeverity.Warning, UnknownFieldCode, $"'{cells[0]}' is not a video field: Voice, Instructions, Beat, Pause, Typing, Say, Touches, TouchColor, Focus, Blur, Fade, Music, MusicVolume, Avatar, AvatarPlace, AvatarSize, Outputs and Failures are.", number);
                     break;
             }
         }

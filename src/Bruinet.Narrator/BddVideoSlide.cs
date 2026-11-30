@@ -22,6 +22,9 @@ public enum BddSlideLayout
 
     /// <summary>A title, bullet lines on the left and a picture on the right.</summary>
     Split,
+
+    /// <summary>A page of the suite's own (<c>Page</c>), drawn frame by frame: it may move.</summary>
+    Html,
 }
 
 /// <summary>A slide in a video script or a reel (<c>## Slide: title</c>): a still page, drawn from a standard layout, with a spoken line.</summary>
@@ -58,6 +61,15 @@ public sealed record BddVideoSlide(string Title, BddSlideLayout Layout)
 
     /// <summary>How long the slide shows at least; null for its line and the beat.</summary>
     public TimeSpan? Hold { get; init; }
+
+    /// <summary>Whether the slide's parts come in one after the other (<c>Motion | on</c>); drawn frame by frame.</summary>
+    public bool Motion { get; init; }
+
+    /// <summary>The suite's own page for an <see cref="BddSlideLayout.Html"/> slide, relative to the script (<c>Page</c>).</summary>
+    public string? Page { get; init; }
+
+    /// <summary>Whether the slide is drawn as frames, not as one picture: it moves, or is a page of the suite's own.</summary>
+    public bool Moves => Motion || Layout == BddSlideLayout.Html;
 
     /// <summary>The bullet lines.</summary>
     public IReadOnlyList<string> Lines { get; init; } = [];
@@ -101,6 +113,8 @@ internal sealed class BddSlideSection(string title, int line)
     private string? _caption;
     private string? _data;
     private TimeSpan? _hold;
+    private bool _motion;
+    private string? _page;
     private int _tableLine;
     private TableKind _current;
     private bool _fieldsRead;
@@ -178,6 +192,8 @@ internal sealed class BddSlideSection(string title, int line)
             Caption = _caption,
             Data = _data,
             Hold = _hold,
+            Motion = _motion,
+            Page = _page,
             Lines = _lines,
             Columns = _table.Count > 0 ? _table[0] : [],
             Rows = [.. _table.Skip(1)],
@@ -222,6 +238,15 @@ internal sealed class BddSlideSection(string title, int line)
             case "data":
                 _data = value;
                 break;
+            case "page":
+                _page = value;
+                break;
+            case "motion" when cells[1].Equals("on", StringComparison.OrdinalIgnoreCase) || cells[1].Equals("off", StringComparison.OrdinalIgnoreCase):
+                _motion = cells[1].Equals("on", StringComparison.OrdinalIgnoreCase);
+                break;
+            case "motion":
+                report(BddDiagnosticSeverity.Error, BddVideoScriptParser.BadValueCode, $"Motion is on (the slide's parts come in one after the other) or off: not '{cells[1]}'.", number);
+                break;
             case "hold" when double.TryParse(cells[1], NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var seconds) && seconds > 0 && seconds <= 600:
                 _hold = TimeSpan.FromSeconds(seconds);
                 break;
@@ -235,7 +260,7 @@ internal sealed class BddSlideSection(string title, int line)
                     break;
                 }
 
-                report(BddDiagnosticSeverity.Warning, BddVideoScriptParser.UnknownFieldCode, $"'{cells[0]}' is not a slide field: Layout, Subtitle, Image, Caption, Data and Hold are.", number);
+                report(BddDiagnosticSeverity.Warning, BddVideoScriptParser.UnknownFieldCode, $"'{cells[0]}' is not a slide field: Layout, Subtitle, Image, Caption, Data, Hold, Motion and Page are.", number);
                 break;
         }
     }

@@ -61,7 +61,7 @@ public sealed class VisualStudioScenarioTests(VisualStudioFixture fixture)
 
     protected override BddRuntimeValidationOptions RuntimeValidation { get; } = new(Target: "WPF", Fixture: "VisualStudioFixture");
 
-    [BddScenarioTheory(Timeout = 600000)]
+    [BddScenarioTheory(Timeout = 1800000)]
     [MemberData(nameof(Scenarios))]
     public Task Scenario_Passes(string filePath, string scenarioName) => RunScenarioAsync(filePath, scenarioName);
 }

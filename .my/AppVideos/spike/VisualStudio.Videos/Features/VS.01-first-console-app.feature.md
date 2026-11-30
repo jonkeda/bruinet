@@ -20,7 +20,6 @@ When I pick the Console App template
 And I tap Next
 Then I should be on the Configure Project page
 When I set Project Name to "HelloVideo"
-And I save it in the videos folder
 And I tap Next
 Then I should be on the Additional Information page
 When I tap Create

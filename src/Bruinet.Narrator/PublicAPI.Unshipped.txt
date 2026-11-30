@@ -862,3 +862,76 @@ static Bruinet.Narrator.BddSceneSpeed.Filter(int input, System.Collections.Gener
 static Bruinet.Narrator.BddSceneSpeed.Map(System.Collections.Generic.IReadOnlyList<Bruinet.Narrator.BddSpedSpan!>! spans, double time) -> double
 static Bruinet.Narrator.BddSceneSpeed.Spans(Bruinet.Narrator.BddSceneTimeline! scene) -> System.Collections.Generic.IReadOnlyList<Bruinet.Narrator.BddSpedSpan!>!
 static Bruinet.Narrator.BddSceneSpeed.TryParse(string? cell, out double? speed) -> bool
+Bruinet.Narrator.BddAvatar
+Bruinet.Narrator.BddAvatar.BddAvatar(string? Page, Bruinet.Narrator.BddAvatarPlace Place, int Size) -> void
+Bruinet.Narrator.BddAvatar.Page.get -> string?
+Bruinet.Narrator.BddAvatar.Page.init -> void
+Bruinet.Narrator.BddAvatar.Place.get -> Bruinet.Narrator.BddAvatarPlace
+Bruinet.Narrator.BddAvatar.Place.init -> void
+Bruinet.Narrator.BddAvatar.Size.get -> int
+Bruinet.Narrator.BddAvatar.Size.init -> void
+Bruinet.Narrator.BddAvatarFrames
+Bruinet.Narrator.BddAvatarPlace
+Bruinet.Narrator.BddAvatarPlace.BottomLeft = 1 -> Bruinet.Narrator.BddAvatarPlace
+Bruinet.Narrator.BddAvatarPlace.BottomRight = 0 -> Bruinet.Narrator.BddAvatarPlace
+Bruinet.Narrator.BddAvatarPlace.TopLeft = 3 -> Bruinet.Narrator.BddAvatarPlace
+Bruinet.Narrator.BddAvatarPlace.TopRight = 2 -> Bruinet.Narrator.BddAvatarPlace
+Bruinet.Narrator.BddComposedVideo.Outputs.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Bruinet.Narrator.BddComposedVideo.Outputs.init -> void
+Bruinet.Narrator.BddSlideLayout.Html = 6 -> Bruinet.Narrator.BddSlideLayout
+Bruinet.Narrator.BddTouchMarks.Look.get -> Bruinet.Narrator.BddVideoLook!
+Bruinet.Narrator.BddTouchMarks.Look.init -> void
+Bruinet.Narrator.BddVideoComposition.Avatar.get -> Bruinet.Narrator.BddAvatar?
+Bruinet.Narrator.BddVideoComposition.Avatar.init -> void
+Bruinet.Narrator.BddVideoLook
+Bruinet.Narrator.BddVideoLook.Avatar.get -> Bruinet.Narrator.BddAvatar?
+Bruinet.Narrator.BddVideoLook.Avatar.init -> void
+Bruinet.Narrator.BddVideoLook.Blur.get -> System.Collections.Generic.IReadOnlyList<Bruinet.Narrator.BddBox!>!
+Bruinet.Narrator.BddVideoLook.Blur.init -> void
+Bruinet.Narrator.BddVideoLook.Fade.get -> System.TimeSpan
+Bruinet.Narrator.BddVideoLook.Fade.init -> void
+Bruinet.Narrator.BddVideoLook.Focus.get -> bool
+Bruinet.Narrator.BddVideoLook.Focus.init -> void
+Bruinet.Narrator.BddVideoLook.Music.get -> string?
+Bruinet.Narrator.BddVideoLook.Music.init -> void
+Bruinet.Narrator.BddVideoLook.MusicVolume.get -> double
+Bruinet.Narrator.BddVideoLook.MusicVolume.init -> void
+Bruinet.Narrator.BddVideoLook.Outputs.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Bruinet.Narrator.BddVideoLook.Outputs.init -> void
+Bruinet.Narrator.BddVideoLook.StopOnFailure.get -> bool
+Bruinet.Narrator.BddVideoLook.StopOnFailure.init -> void
+Bruinet.Narrator.BddVideoScript.Look.get -> Bruinet.Narrator.BddVideoLook!
+Bruinet.Narrator.BddVideoScript.Look.init -> void
+Bruinet.Narrator.BddVideoSlide.Motion.get -> bool
+Bruinet.Narrator.BddVideoSlide.Motion.init -> void
+Bruinet.Narrator.BddVideoSlide.Moves.get -> bool
+Bruinet.Narrator.BddVideoSlide.Page.get -> string?
+Bruinet.Narrator.BddVideoSlide.Page.init -> void
+const Bruinet.Narrator.BddAvatar.BuiltIn = "bruin" -> string!
+const Bruinet.Narrator.BddAvatar.DefaultSize = 22 -> int
+const Bruinet.Narrator.BddAvatar.MaxSize = 60 -> int
+const Bruinet.Narrator.BddAvatar.MinSize = 8 -> int
+const Bruinet.Narrator.BddSlideScenes.FramesPerSecond = 30 -> int
+const Bruinet.Narrator.BddVideoComposer.AvatarFramesPerSecond = 15 -> int
+const Bruinet.Narrator.BddVideoLook.DefaultMusicVolume = 0.12 -> double
+const Bruinet.Narrator.BddVideoLook.MaxFadeMs = 2000 -> int
+static Bruinet.Narrator.BddAvatarFrames.BuiltInPage() -> string!
+static Bruinet.Narrator.BddAvatarFrames.Data(System.Collections.Generic.IReadOnlyList<double>! mouth, System.Collections.Generic.IReadOnlyList<(double X, double Y)>! look, int framesPerSecond) -> string!
+static Bruinet.Narrator.BddAvatarFrames.Loudness(string! wavPath, int framesPerSecond) -> System.Collections.Generic.IReadOnlyList<double>!
+static Bruinet.Narrator.BddAvatarFrames.RenderAsync(Bruinet.Narrator.BddVideoTimeline! timeline, System.Collections.Generic.IReadOnlyList<(string! Folder, Bruinet.Narrator.BddSceneTimeline! Scene)>! scenes, Bruinet.Narrator.BddAvatar! avatar, Bruinet.Narrator.BddBox! box, string! folder, Bruinet.Recording.IFrameRenderer! renderer, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static Bruinet.Narrator.BddAvatarFrames.Tracks(Bruinet.Narrator.BddVideoTimeline! timeline, System.Collections.Generic.IReadOnlyList<(double Start, double End, string? Wav)>! clips, Bruinet.Narrator.BddBox! box, int framesPerSecond) -> (System.Collections.Generic.IReadOnlyList<double>! Mouth, System.Collections.Generic.IReadOnlyList<(double X, double Y)>! Look)
+static Bruinet.Narrator.BddSlideScenes.FrameArguments(string! frames, string! video) -> System.Collections.Generic.IReadOnlyList<string!>!
+static Bruinet.Narrator.BddVideoComposer.AvatarBox(Bruinet.Narrator.BddAvatar! avatar, int width, int height) -> Bruinet.Narrator.BddBox!
+static Bruinet.Narrator.BddVideoComposer.Vtt(string! srt) -> string!
+static Bruinet.Narrator.BddVideoLook.KnownOutputs.get -> System.Collections.Generic.IReadOnlyList<string!>!
+static Bruinet.Narrator.BddVideoLook.None.get -> Bruinet.Narrator.BddVideoLook!
+static Bruinet.Narrator.BddVideoLook.ParseBlur(string? value) -> System.Collections.Generic.IReadOnlyList<Bruinet.Narrator.BddBox!>?
+static Bruinet.Narrator.BddVideoLook.ParseOutputs(string? value) -> System.Collections.Generic.IReadOnlyList<string!>?
+static Bruinet.Narrator.BddVideoLook.ParsePlace(string? value) -> Bruinet.Narrator.BddAvatarPlace?
+Bruinet.Narrator.BddVideoTranslation
+const Bruinet.Narrator.BddVideoTranslation.LineCode = "VID061" -> string!
+const Bruinet.Narrator.BddVideoTranslation.SameCode = "VID062" -> string!
+const Bruinet.Narrator.BddVideoTranslation.SceneCode = "VID060" -> string!
+static Bruinet.Narrator.BddVideoTranslation.Check(Bruinet.Narrator.BddVideoScript! translation, Bruinet.Narrator.BddVideoScript! original, System.Action<Bruinet.Bdd.BddDiagnosticSeverity, string!, string!, int>! report) -> void
+static Bruinet.Narrator.BddVideoTranslation.LanguageOf(string! path) -> string?
+static Bruinet.Narrator.BddVideoTranslation.OriginalOf(string! path) -> string?

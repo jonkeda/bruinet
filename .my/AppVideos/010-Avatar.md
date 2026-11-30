@@ -1,7 +1,9 @@
 # A cheap avatar for app videos
 
 Status: proposed, 2026-11-30; revised the same day with the owner's choices (options 1 to 3, no Rhubarb, three
-character sources). Nothing is built. Part of [the app videos plan](000-Plan.md).
+character sources). Option 1 is built the same day (a 2D character whose mouth follows the loudness, in a
+corner, with eyes that go to the action): see [the findings](020-Spike-Findings.md#the-rest-of-the-steps-and-the-avatar).
+Options 2 and 3 are not. Part of [the app videos plan](000-Plan.md).
 Licences, prices and service states below are from memory and marked *(check)*: confirm each on its own
 page before it is relied on.
 

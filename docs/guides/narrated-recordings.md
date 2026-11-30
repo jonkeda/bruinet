@@ -49,6 +49,13 @@ That was the list.
 | `# Video:` | the video's title |
 | `Voice`, `Beat` | the voice by (part of) its name (`azure:coral` for Azure OpenAI, `azure-speech-service:en-GB-Emily:MAI-Voice-2.1` for Azure Speech), and the wait after each step in ms; the settings when left out |
 | `Pause`, `Say` | the least time an action takes in ms (0 to 5000), and `while` (the default) or `before`: when a step's line is said ([Pacing](#pacing)) |
+| `Focus` | `on`: the picture dims round the control each action is on ([The Look](#the-look)) |
+| `Blur` | areas that are blurred in every recorded scene, as `x,y,width,height` in the video's pixels, several separated by `;` |
+| `Fade` | the milliseconds each scene fades in from and out to black (0 to 2000) |
+| `Music`, `MusicVolume` | a sound file beside the script, played under the voice, and its loudness as a percentage (12 when left out) |
+| `Avatar`, `AvatarPlace`, `AvatarSize` | a presenter who says the lines: `on`, a name, or `off`; its corner; its height as a percentage of the video's ([The Avatar](#the-avatar)) |
+| `Outputs` | files made beside the video: `vtt`, `thumbnail`, `webm`, `gif` |
+| `Failures` | `stop`: a failed scene stops the video from being made; `show` (the default): it is in the video as recorded |
 | `Typing` | the milliseconds a typed character takes (0 to 500); left out or 0, a field's text is set at once ([Pacing](#pacing)) |
 | `Instructions` | how a cloud voice says the lines: its tone, or for Azure Speech a style name (`narrator`); the settings when left out |
 | `Touches`, `TouchColor` | the touch marks: `on` (the default), `off`, `outline-only` or `pointer` (a mouse pointer, for a desktop app), and their colour as `#RRGGBB`; the settings, then Exact red `#E8111E`, when left out ([Touch Marks](#touch-marks)) |
@@ -88,12 +95,14 @@ A todo moves through three statuses.
 
 | Field | Means |
 | --- | --- |
-| `Layout` | `Title`, `Text`, `Image`, `Table`, `Numbers` or `Split`; required (`VID040`) |
+| `Layout` | `Title`, `Text`, `Image`, `Table`, `Numbers`, `Split` or `Html`; required (`VID040`) |
 | `Subtitle` | a line under the title |
 | `Image` | a picture (PNG, JPEG, SVG), relative to the script; it must be there (`VID042`) |
 | `Caption` | a line under the picture or the table |
 | `Data` | a JSON file a test writes during the run; read when the video is made ([below](#data-slides)) |
 | `Hold` | the seconds the slide shows; never shorter than its line |
+| `Motion` | `on`: the slide's parts come in one after the other ([Slides That Move](#slides-that-move)) |
+| `Page` | for `Layout \| Html`: a page of the suite's own, relative to the script |
 
 The body: `- ` lines are the slide's lines; the first table after the fields is its table (for
 `Numbers`, a `Label | Value` table, a row per number); any other paragraph is said.
@@ -120,6 +129,21 @@ so it overrides what it names. Its variables are the quick way: `--slide-backgro
 Drawing needs `Bruinet.Html.Playwright` loaded in the run and Playwright's Chromium installed
 (`pwsh bin/Debug/net10.0/playwright.ps1 install chromium`). A suite references the project or
 package; a recording of a script with slides and no drawer stops with how to get one.
+
+### Slides That Move
+
+`Motion | on` brings a slide's parts in one after the other: the title, then each line, row or number. Any
+layout takes it; nothing else about the slide changes.
+
+`Layout | Html` with `Page | intro.html` takes a page of the suite's own, with whatever it animates. The page
+finds what the slide says as `window.bruinetSlide` (`title`, `subtitle`, `caption`, `lines`), and what it
+links to is found beside it.
+
+A slide that moves is not filmed while it plays. It is drawn frame by frame, 30 a second, and before each
+picture every animation of the page is set to that picture's time (and the page's `window.bruinetFrame(seconds)`
+is called when it has one). So a slide moves the same on any machine, however long a picture takes to draw, and
+its video is a fraction of a minute of drawing. It needs `Bruinet.Html.Playwright` and its Chromium, as slides
+do; without them a moving slide is drawn still, with a warning.
 
 ### Data Slides
 
@@ -201,6 +225,64 @@ The scene is recorded as it ran, and its kept `video.mp4` stays whole. The video
 made: every later step, line, caption, chapter and mark is where the shorter video has it, and the made
 `.timeline.json` lists the stretches (`sped`). The badge is drawn with the touch marks, so `Touches | off` has
 none. A scene's kept recording is out of date when a step's `Speed` is set or changes.
+
+## The Look
+
+What a script says about putting the video together is composition, like the touch marks: none of it is part of
+a scene's hash, and changing it needs no new recording, only the video made again.
+
+| Field | The made video |
+| --- | --- |
+| `Focus \| on` | while an action is looked at, the picture round its control goes dark, leaving the control and a little room round it as they are. Keys and swipes are left alone |
+| `Blur \| 1700,2,48,36` | that area is blurred in every recorded scene, not on a slide: for a name, an account picture, a path. The numbers are the video's pixels. The area is shrunk to one colour for every cell of up to 40 pixels and stretched back, so nothing of it comes back by raising the contrast |
+| `Fade \| 350` | each scene fades in from black and out to black; the video's length does not change |
+| `Music \| bed.mp3` | the file plays under the voice for the whole video, again from its start when it ends, and fades out at the end. While a line is said it is pressed down by the line itself |
+| `Outputs \| vtt, thumbnail, gif` | beside the `.mp4`: captions as WebVTT for a web page's player, a picture from a quarter of the way in, a silent GIF at a third of the size, a WebM |
+| `Failures \| stop` | a scene that failed stops the video, naming the scene and the step. For a video that shows off an app: a tutorial must not show a failure |
+
+## The Avatar
+
+`Avatar | on` puts a presenter in a corner of the video who says its lines: Bruin, a bear drawn for Bruinet.
+His mouth follows how loud each spoken line is, his eyes go to the control an action is on, and he blinks.
+
+```markdown
+| Field | Value |
+| --- | --- |
+| Avatar | on |
+| AvatarPlace | bottom-right |
+| AvatarSize | 21 |
+```
+
+The avatar costs nothing to run: no service, no key, no GPU. It is a page (`avatar.html`) drawn frame by frame
+with no background, 15 pictures a second, and laid over the video by ffmpeg, on slides and scenes alike. It is
+made from the timeline when the video is made, so adding, moving or removing it needs no new recording.
+
+A suite brings its own with `Avatar | <name>`: `avatars/<name>/avatar.html` beside the script. The page draws
+one moment at a time, in `window.bruinetFrame(seconds)`, from `window.bruinetData`: `fps`, `mouth` (a value
+from 0 to 1 for each frame) and `look` (a pair from -1 to 1 for each frame: left to right, up to down). The
+page Bruinet brings (`Slides/avatar.html` in `Bruinet.Narrator`) is the example to start from. A drawn
+character, not a person's face or voice.
+
+It needs `Bruinet.Html.Playwright` and its Chromium; without them the video is made without the avatar, with a
+warning.
+
+## Languages
+
+A script in another language is a file beside the original with the language in its name:
+`how.nl.video.md` beside `how.video.md`. It is a script like any other, with its own `Voice` and its lines
+translated, and it is recorded like any other: the app runs again and the video is made in that language. The
+steps of its tables are written as the scenario writes them and are not translated.
+
+The check holds a translation to its original:
+
+| Code | Says |
+| --- | --- |
+| `VID060` | a scene or slide is not the one the original has in that place, or there are more or fewer |
+| `VID061` | a line the original says has no translation; or the translation has a row, a line or a `Speed` the original has not |
+| `VID062` | warning: a line reads exactly as the original's, so it may not be translated yet |
+
+A cloud voice's clips are kept by voice and words, so each language's lines are paid for once. One recording
+with several voices laid over it is not built: each language is a recording of its own.
 
 ## Markup In A Line
 

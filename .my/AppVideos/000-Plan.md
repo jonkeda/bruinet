@@ -3,7 +3,10 @@
 Status: proposed, 2026-11-30. Step 0 is done for Visual Studio: [the spike's findings](020-Spike-Findings.md)
 made a narrated video with no change under `src`, and correct this plan in four places
 ([what it changes](020-Spike-Findings.md#what-this-changes-in-the-plan)). Claims marked *(spike)* about
-Outlook, VS Code and moving HTML are still not measured.
+VS Code and Teams are measured since ([the findings](020-Spike-Findings.md#vs-code-and-teams)): both go
+through UI Automation with no new head. Outlook is still not measured. Most of the recorder list, moving HTML, a first avatar and a
+translated script's check are built since; [the findings](020-Spike-Findings.md#the-rest-of-the-steps-and-the-avatar)
+say what is and what is not.
 
 ## The goal
 

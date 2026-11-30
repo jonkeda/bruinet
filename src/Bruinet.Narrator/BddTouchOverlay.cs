@@ -32,6 +32,12 @@ public enum BddTouchMode
 /// <param name="Color">The accent, <c>#RRGGBB</c>.</param>
 public sealed record BddTouchMarks(BddTouchMode Mode, string Color)
 {
+    /// <summary>
+    /// The rest of what the script says about putting the video together (<see cref="BddVideoLook"/>): it
+    /// travels with the marks, to every place that makes a video from a script.
+    /// </summary>
+    public BddVideoLook Look { get; init; } = BddVideoLook.None;
+
     /// <summary>The accent when nothing names one: Exact red.</summary>
     public const string DefaultColor = "#E8111E";
 
@@ -52,7 +58,7 @@ public sealed record BddTouchMarks(BddTouchMode Mode, string Color)
     {
         read ??= Environment.GetEnvironmentVariable;
         var color = new[] { script?.TouchColor, setting, read(ColorVariable) }.FirstOrDefault(IsColor)?.Trim().ToUpperInvariant() ?? DefaultColor;
-        return new BddTouchMarks(script?.Touches ?? BddTouchMode.On, color);
+        return new BddTouchMarks(script?.Touches ?? BddTouchMode.On, color) { Look = script?.Look ?? BddVideoLook.None };
     }
 
     /// <summary>Whether a value is a colour a script may give: <c>#RRGGBB</c>.</summary>
@@ -132,6 +138,14 @@ public static class BddTouchOverlay
                     }
 
                     shown.Add(interactions[index]);
+                }
+
+                if (marks.Look.Focus)
+                {
+                    foreach (var interaction in shown)
+                    {
+                        draw.Dim(interaction, frame, sceneStart, sceneEnd);
+                    }
                 }
 
                 if (pointer)
@@ -570,6 +584,42 @@ public static class BddTouchOverlay
             }
 
             Chip(start, Math.Min(sceneEnd, start + ChipTime), KeyText(key));
+        }
+
+        // Focus: the picture round the target goes dark for as long as the action is looked at, as four
+        // shades that leave the target and a little room round it as they are.
+        public void Dim(BddTimedInteraction interaction, Frame frame, double sceneStart, double sceneEnd)
+        {
+            if (interaction.Kind is InteractionKind.Key or InteractionKind.Swipe or InteractionKind.Hover || interaction.Bounds.IsEmpty)
+            {
+                return;
+            }
+
+            var box = frame.Box(interaction.Bounds);
+            if (!frame.Shows(box.X + (box.Width / 2), box.Y + (box.Height / 2)))
+            {
+                return;
+            }
+
+            var room = _r * 0.6;
+            var (left, top) = (Math.Max(0, box.X - room), Math.Max(0, box.Y - room));
+            var (right, bottom) = (Math.Min(_width, box.X + box.Width + room), Math.Min(_height, box.Y + box.Height + room));
+            var start = Clamp(interaction.At - 0.35, sceneStart, sceneEnd);
+            var end = Clamp(interaction.At + Math.Max(0.9, interaction.Duration + 0.5), sceneStart, sceneEnd);
+            Shade(0, 0, _width, top, start, end);
+            Shade(0, bottom, _width, _height - bottom, start, end);
+            Shade(0, top, left, bottom - top, start, end);
+            Shade(right, top, _width - right, bottom - top, start, end);
+        }
+
+        private void Shade(double x, double y, double width, double height, double start, double end)
+        {
+            if (width < 1 || height < 1 || end <= start)
+            {
+                return;
+            }
+
+            Event(0, start, end, $"{{\\an7\\p1\\pos({F(x)},{F(y)})\\1c&H000000&\\1a&H78&\\bord0\\shad0\\fad(220,320)}}m 0 0 l {F(width)} 0 l {F(width)} {F(height)} l 0 {F(height)}");
         }
 
         // In the top-right corner while a stretch plays faster: how many times.

@@ -84,6 +84,15 @@ public static class VisualStudioStage
     // Puts Visual Studio in front: asked plainly, then once more after an Alt tap, the one way Windows
     // lets a process that is not in front change which window is. The suite's own doing: Bruinet's
     // Windows layer takes no foreground and sends no input (AD-005).
+    /// <summary>Puts Visual Studio in front again when another window took its place: before real keys are sent.</summary>
+    public static void EnsureInFront()
+    {
+        if (_stage is { IsInFront: false } stage)
+        {
+            Note(BringToFront(stage) ? "brought to the front again before a shortcut" : "NOT in front before a shortcut: Windows refused");
+        }
+    }
+
     private static bool BringToFront(DesktopStage stage)
     {
         const byte alt = 0x12;

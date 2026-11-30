@@ -24,7 +24,12 @@ public sealed class VisualStudioPage(IWpfTestContext context) : PageObjectBase<V
 
     /// <summary>A keyboard shortcut, as Visual Studio's menus write it: <c>Ctrl+F5</c>, <c>Ctrl+K, Ctrl+C</c>.</summary>
     [BddWhen("I press {keys}")]
-    public void Press(string keys) => StartWithoutDebuggingButton.PressKeys(keys);
+    public void Press(string keys)
+    {
+        // Real keys go to the window in front: a recording of the screen has the desktop to itself, but make sure.
+        VisualStudioStage.EnsureInFront();
+        StartWithoutDebuggingButton.PressKeys(keys);
+    }
 
     [BddThen("the editor should show {file}")]
     public void EditorShows(string file)

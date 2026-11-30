@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Spike (.my/AppVideos/000-Plan.md, step 0): a narrated video of VsCode, made as Visual Studio's is: the
+       narrator as it is. Not in Bruinet.sln; built and run by hand. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RootNamespace>VsCode.Videos</RootNamespace>
+    <NoWarn>$(NoWarn);BRUINET010</NoWarn>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <EnforceCodeStyleInBuild>false</EnforceCodeStyleInBuild>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../Shared/*.cs" LinkBase="Shared" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\src\Bruinet.Core\Bruinet.Core.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Bruinet.Wpf\Bruinet.Wpf.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Bruinet.Uat\Bruinet.Uat.csproj" />
+    <!-- Draws the video's slides and its avatar, frame by frame (found at run time). -->
+    <ProjectReference Include="..\..\..\..\src\Bruinet.Html.Playwright\Bruinet.Html.Playwright.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="bdd.config.md" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Features\**\*.feature.md" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="VideoScripts\**\*.video.md" CopyToOutputDirectory="PreserveNewest" />
+    <!-- What a script names beside it: its music, a stylesheet for its slides. -->
+    <None Update="VideoScripts\**\*.mp3;VideoScripts\**\*.css;VideoScripts\**\*.html;VideoScripts\**\*.png" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="TestSettings\**\*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Bruinet.Bdd" />
+  </ItemGroup>
+
+</Project>

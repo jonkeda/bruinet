@@ -55,3 +55,6 @@ static Bruinet.Html.Playwright.PlaywrightTestContext.ForFrame(Microsoft.Playwrig
 static Bruinet.Html.Playwright.PlaywrightTestContext.ForPage(Microsoft.Playwright.IPage! page, Bruinet.Html.Context.HtmlTestContextOptions? options = null) -> Bruinet.Html.Playwright.PlaywrightTestContext!
 static Bruinet.Html.Playwright.SavedSignIn.Cookies(string! statePath, string! host) -> System.Net.CookieContainer!
 static Bruinet.Html.Playwright.SavedSignIn.Token(string! statePath, System.Uri! tokenAddress, string! who) -> Bruinet.Core.Api.BearerSignIn!
+Bruinet.Html.Playwright.PlaywrightFrameRenderer
+Bruinet.Html.Playwright.PlaywrightFrameRenderer.PlaywrightFrameRenderer() -> void
+Bruinet.Html.Playwright.PlaywrightFrameRenderer.RenderAsync(Bruinet.Recording.FrameRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!

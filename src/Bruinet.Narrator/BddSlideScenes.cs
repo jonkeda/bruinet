@@ -76,6 +76,34 @@ public static class BddSlideScenes
         => ["-loop", "1", "-framerate", "30", "-i", picture, "-t", duration.TotalSeconds.ToString("0.###", CultureInfo.InvariantCulture),
             "-vf", $"scale={Width}:{Height}:force_original_aspect_ratio=decrease,pad={Width}:{Height}:(ow-iw)/2:(oh-ih)/2,format=yuv420p", "-r", "30", .. FfmpegProcess.Mp4Output(video)];
 
+    /// <summary>How many frames a second a moving slide is drawn at: the video's own.</summary>
+    public const int FramesPerSecond = 30;
+
+    /// <summary>ffmpeg's arguments for a moving slide's video: its frames, in order, at the slide's size.</summary>
+    /// <param name="frames">The frames, as ffmpeg reads a numbered sequence.</param>
+    /// <param name="video">The video to write.</param>
+    public static IReadOnlyList<string> FrameArguments(string frames, string video)
+        => ["-framerate", FramesPerSecond.ToString(CultureInfo.InvariantCulture), "-i", frames,
+            "-vf", $"scale={Width}:{Height}:force_original_aspect_ratio=decrease,pad={Width}:{Height}:(ow-iw)/2:(oh-ih)/2,format=yuv420p", "-r", "30", .. FfmpegProcess.Mp4Output(video)];
+
+    // The suite's own page: as it is, with its folder as the base of what it links to, and what the
+    // slide says as window.bruinetSlide before any of its script runs.
+    private static string OwnPage(BddVideoSlide slide, string baseFolder, BddSlideData? data)
+    {
+        var path = Path.GetFullPath(Path.Combine(baseFolder, slide.Page ?? throw new InvalidOperationException($"The slide '{slide.Title}' has no Page.")));
+        var html = File.ReadAllText(path);
+        var said = System.Text.Json.JsonSerializer.Serialize(new
+        {
+            title = data?.Title ?? slide.Title,
+            subtitle = data?.Subtitle ?? slide.Subtitle,
+            caption = data?.Note ?? slide.Caption,
+            lines = slide.Lines,
+        });
+        var head = $"<base href=\"{Encode(new Uri(Path.GetDirectoryName(path)! + Path.DirectorySeparatorChar).AbsoluteUri)}\"><script>window.bruinetSlide = {said.Replace("</", "<\\/", StringComparison.Ordinal)};</script>";
+        var at = html.IndexOf("<head>", StringComparison.OrdinalIgnoreCase);
+        return at < 0 ? head + html : html.Insert(at + "<head>".Length, head);
+    }
+
     /// <summary>The page of a slide: its layout's template filled with its parts, HTML-encoded, and the stylesheets.</summary>
     /// <param name="slide">The slide.</param>
     /// <param name="baseFolder">The folder of the script or reel: the picture and <c>slides.css</c> are found there.</param>
@@ -83,11 +111,21 @@ public static class BddSlideScenes
     public static string Page(BddVideoSlide slide, string baseFolder, BddSlideData? data = null)
     {
         ArgumentNullException.ThrowIfNull(slide);
+        if (slide.Layout == BddSlideLayout.Html)
+        {
+            return OwnPage(slide, baseFolder, data);
+        }
+
         var css = Resource("slides.css");
         var custom = Path.Combine(baseFolder, StylesheetName);
         if (File.Exists(custom))
         {
             css += "\n" + File.ReadAllText(custom);
+        }
+
+        if (slide.Motion)
+        {
+            css += "\n" + Resource("motion.css");
         }
 
         var columns = data?.Columns ?? (data?.Rows is null ? slide.Columns : []);
@@ -191,9 +229,12 @@ public static class BddSlideScenes
         var picture = Path.Combine(request.Folder, "slide.png");
         var video = Path.Combine(request.Folder, "video.mp4");
         await File.WriteAllTextAsync(page, Page(slide, request.BaseFolder, data), cancellationToken).ConfigureAwait(false);
-        await request.Renderer.RenderAsync(page, picture, Width, Height, cancellationToken).ConfigureAwait(false);
-        await Ffmpeg.RunAsync(VideoArguments(picture, video, duration), cancellationToken).ConfigureAwait(false);
         var warnings = new List<string>();
+        if (await DrawAsync(request, slide, page, picture, video, duration, cancellationToken).ConfigureAwait(false) is { } drawnStill)
+        {
+            warnings.Add(drawnStill);
+        }
+
         if (data?.Rows is { } rows && (rows.Count > BddVideoSlide.MaxRows || (data.Columns?.Count ?? 0) > BddVideoSlide.MaxColumns))
         {
             warnings.Add($"The slide '{slide.Title}' has {rows.Count} rows of data; the table shows the first {BddVideoSlide.MaxRows} and {BddVideoSlide.MaxColumns} columns.");
@@ -217,6 +258,30 @@ public static class BddSlideScenes
             failed.Save(timelinePath);
             return failed;
         }
+    }
+
+    // The slide's video: its frames one by one when it moves, else one picture held. Answers what to
+    // say when a slide that moves had to be drawn still.
+    private static async Task<string?> DrawAsync(BddSlideRequest request, BddVideoSlide slide, string page, string picture, string video, TimeSpan duration, CancellationToken cancellationToken)
+    {
+        if (slide.Moves && FrameRenderers.Discover() is { } frames)
+        {
+            // Every frame drawn on the renderer's clock, then the frames as the scene's video.
+            var folder = Path.Combine(request.Folder, "frames");
+            if (Directory.Exists(folder))
+            {
+                Directory.Delete(folder, recursive: true);
+            }
+
+            await frames.RenderAsync(new FrameRequest(page, folder, Width, Height, FramesPerSecond, duration), cancellationToken).ConfigureAwait(false);
+            await Ffmpeg.RunAsync(FrameArguments(Path.Combine(folder, FrameRequest.FilePattern), video), cancellationToken).ConfigureAwait(false);
+            Directory.Delete(folder, recursive: true);
+            return null;
+        }
+
+        await request.Renderer.RenderAsync(page, picture, Width, Height, cancellationToken).ConfigureAwait(false);
+        await Ffmpeg.RunAsync(VideoArguments(picture, video, duration), cancellationToken).ConfigureAwait(false);
+        return slide.Moves ? $"The slide '{slide.Title}' is drawn still: {FrameRenderers.HowToGet}" : null;
     }
 
     private static string Table(IReadOnlyList<string> columns, IReadOnlyList<IReadOnlyList<string>> rows)

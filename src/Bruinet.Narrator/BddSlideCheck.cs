@@ -44,6 +44,14 @@ public static class BddSlideCheck
             case BddSlideLayout.Split when slide.Lines.Count == 0 || slide.Image is null:
                 Missing("bullet lines and an Image");
                 break;
+            case BddSlideLayout.Html when slide.Page is null:
+                Missing("a Page");
+                break;
+        }
+
+        if (slide.Page is { } page && !File.Exists(Path.GetFullPath(Path.Combine(baseFolder, page))))
+        {
+            report(BddDiagnosticSeverity.Error, NoImageCode, $"No page '{page}' beside the file ({baseFolder}).", slide.LayoutLine);
         }
 
         if (slide.Image is { } image && !File.Exists(Path.GetFullPath(Path.Combine(baseFolder, image))))

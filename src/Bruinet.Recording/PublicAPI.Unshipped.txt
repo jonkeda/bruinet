@@ -103,3 +103,34 @@ static Bruinet.Recording.RecordingPackages.Load(System.Collections.Generic.IEnum
 static Bruinet.Recording.ScreenRecorders.Discover() -> Bruinet.Recording.ScreenRecorders!
 static Bruinet.Recording.SlideRenderers.Discover() -> Bruinet.Recording.ISlideRenderer?
 virtual Bruinet.Recording.PacedVideo.NoFrame.get -> string!
+Bruinet.Recording.FrameRendererAttribute
+Bruinet.Recording.FrameRendererAttribute.FrameRendererAttribute(System.Type! rendererType) -> void
+Bruinet.Recording.FrameRendererAttribute.Order.get -> int
+Bruinet.Recording.FrameRendererAttribute.Order.init -> void
+Bruinet.Recording.FrameRendererAttribute.RendererType.get -> System.Type!
+Bruinet.Recording.FrameRenderers
+Bruinet.Recording.FrameRequest
+Bruinet.Recording.FrameRequest.Data.get -> string?
+Bruinet.Recording.FrameRequest.Data.init -> void
+Bruinet.Recording.FrameRequest.Duration.get -> System.TimeSpan
+Bruinet.Recording.FrameRequest.Duration.init -> void
+Bruinet.Recording.FrameRequest.Folder.get -> string!
+Bruinet.Recording.FrameRequest.Folder.init -> void
+Bruinet.Recording.FrameRequest.FramePath(int number) -> string!
+Bruinet.Recording.FrameRequest.FrameRequest(string! HtmlPath, string! Folder, int Width, int Height, int FramesPerSecond, System.TimeSpan Duration) -> void
+Bruinet.Recording.FrameRequest.Frames.get -> int
+Bruinet.Recording.FrameRequest.FramesPerSecond.get -> int
+Bruinet.Recording.FrameRequest.FramesPerSecond.init -> void
+Bruinet.Recording.FrameRequest.Height.get -> int
+Bruinet.Recording.FrameRequest.Height.init -> void
+Bruinet.Recording.FrameRequest.HtmlPath.get -> string!
+Bruinet.Recording.FrameRequest.HtmlPath.init -> void
+Bruinet.Recording.FrameRequest.Transparent.get -> bool
+Bruinet.Recording.FrameRequest.Transparent.init -> void
+Bruinet.Recording.FrameRequest.Width.get -> int
+Bruinet.Recording.FrameRequest.Width.init -> void
+Bruinet.Recording.IFrameRenderer
+Bruinet.Recording.IFrameRenderer.RenderAsync(Bruinet.Recording.FrameRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+const Bruinet.Recording.FrameRenderers.HowToGet = "no frame renderer is loaded: reference Bruinet.Html.Playwright from the suite (or put it in BRUINET_RECORDERS) and install its Chromium." -> string!
+const Bruinet.Recording.FrameRequest.FilePattern = "frame-%05d.png" -> string!
+static Bruinet.Recording.FrameRenderers.Discover() -> Bruinet.Recording.IFrameRenderer?

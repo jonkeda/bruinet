@@ -12,6 +12,9 @@ namespace Bruinet.Narrator;
 /// <param name="Warnings">Scenes left out, and why.</param>
 public sealed record BddVideoComposition(BddVideoTimeline Timeline, string Captions, string Chapters, IReadOnlyList<string> Arguments, IReadOnlyList<string> Warnings)
 {
+    /// <summary>The avatar the arguments draw, its frames as <c>{avatar}</c> in them; null for none.</summary>
+    public BddAvatar? Avatar { get; init; }
+
     /// <summary>The touch marks' ASS file (<see cref="BddTouchOverlay"/>), <c>{touches}</c> in the arguments; null for none.</summary>
     public string? Touches { get; init; }
 }
@@ -21,7 +24,11 @@ public sealed record BddVideoComposition(BddVideoTimeline Timeline, string Capti
 /// <param name="Captions">The captions (<c>.srt</c>) beside it.</param>
 /// <param name="Timeline">The timeline (<c>.timeline.json</c>) beside it.</param>
 /// <param name="Warnings">Scenes left out, and why.</param>
-public sealed record BddComposedVideo(string Video, string Captions, string Timeline, IReadOnlyList<string> Warnings);
+public sealed record BddComposedVideo(string Video, string Captions, string Timeline, IReadOnlyList<string> Warnings)
+{
+    /// <summary>The other files the script asked for beside the video (<c>Outputs</c>): captions as <c>.vtt</c>, a thumbnail, a WebM, a GIF.</summary>
+    public IReadOnlyList<string> Outputs { get; init; } = [];
+}
 
 /// <summary>
 /// Makes the video from a run's scenes: the scene videos joined in order, each spoken line laid in
@@ -96,8 +103,9 @@ public static class BddVideoComposer
         }
 
         var combined = new BddVideoTimeline(title, timeline);
+        var look = (touches ?? BddTouchMarks.Default).Look;
         var marks = BddTouchOverlay.Ass(combined, recorded[0].Scene.Width, recorded[0].Scene.Height, touches ?? BddTouchMarks.Default);
-        return new BddVideoComposition(combined, Captions(combined), Chapters(combined, offsets: Offsets(recorded)), Arguments(recorded, outputVideo, marks is not null, spans), warnings) { Touches = marks };
+        return new BddVideoComposition(combined, Captions(combined), Chapters(combined, offsets: Offsets(recorded)), Arguments(recorded, outputVideo, marks is not null, spans, look), warnings) { Touches = marks, Avatar = look.Avatar };
     }
 
     /// <summary>The extension of a run's scenes folder, removed once its video is made.</summary>
@@ -152,31 +160,109 @@ public static class BddVideoComposer
         var folder = Path.GetFullPath(workFolder).TrimEnd(Path.DirectorySeparatorChar);
         Directory.CreateDirectory(folder);
         var basePath = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(video))!, Path.GetFileNameWithoutExtension(video));
-        var plan = Plan(title, chosen, video, touches);
+        var marks = touches ?? BddTouchMarks.Default;
+        if (marks.Look.StopOnFailure && chosen.Select(scene => scene.Scene).FirstOrDefault(scene => scene.Status == BddStepResultStatus.Failed) is { } failed)
+        {
+            var step = failed.Steps.FirstOrDefault(step => step.Status == BddStepResultStatus.Failed);
+            throw new InvalidOperationException(
+                $"Scene {failed.Number} ({failed.Name}) failed, and the script says 'Failures | stop': no video is made."
+                + (step is null ? string.Empty : $" It failed at '{step.Text}'{(step.Message is { } message ? $": {message}" : ".")}"));
+        }
+
+        var said = new List<string>();
+        var plan = Plan(title, chosen, video, marks);
         if (plan.Touches is not null && !Ffmpeg.HasFilter("subtitles"))
         {
             // The video still comes; without its marks, and saying why.
-            plan = Plan(title, chosen, video, BddTouchMarks.Default with { Mode = BddTouchMode.Off });
-            plan = plan with { Warnings = [.. plan.Warnings, "This ffmpeg has no subtitles filter (libass), so the video has no touch marks. A full build has it (Windows: winget install Gyan.FFmpeg)."] };
+            marks = marks with { Mode = BddTouchMode.Off };
+            plan = Plan(title, chosen, video, marks);
+            said.Add("This ffmpeg has no subtitles filter (libass), so the video has no touch marks. A full build has it (Windows: winget install Gyan.FFmpeg).");
+        }
+
+        var avatarFrames = Path.Combine(folder, "avatar");
+        if (plan.Avatar is { } avatar)
+        {
+            if (FrameRenderers.Discover() is { } renderer && plan.Timeline.Scenes[0] is { Width: > 0, Height: > 0 } first)
+            {
+                await BddAvatarFrames.RenderAsync(plan.Timeline, chosen, avatar, BddVideoComposer.AvatarBox(avatar, first.Width, first.Height), avatarFrames, renderer, cancellationToken).ConfigureAwait(false);
+            }
+            else
+            {
+                // The video still comes; without its avatar, and saying why.
+                marks = marks with { Look = marks.Look with { Avatar = null } };
+                plan = Plan(title, chosen, video, marks);
+                said.Add("The avatar is left out: " + FrameRenderers.HowToGet);
+            }
         }
 
         var chapters = Path.Combine(folder, "chapters.txt");
         await File.WriteAllTextAsync(chapters, plan.Chapters, cancellationToken).ConfigureAwait(false);
-        var marks = Path.Combine(folder, "touches.ass");
+        var touchFile = Path.Combine(folder, "touches.ass");
         if (plan.Touches is { } ass)
         {
-            await File.WriteAllTextAsync(marks, ass, cancellationToken).ConfigureAwait(false);
+            await File.WriteAllTextAsync(touchFile, ass, cancellationToken).ConfigureAwait(false);
         }
 
         await Ffmpeg.RunAsync(
-            plan.Arguments.Select(argument => argument == "{chapters}" ? chapters : argument.Replace("{touches}", FilterPath(marks), StringComparison.Ordinal)),
+            plan.Arguments.Select(argument => argument switch
+            {
+                "{chapters}" => chapters,
+                "{avatar}" => Path.Combine(avatarFrames, FrameRequest.FilePattern),
+                _ => argument.Replace("{touches}", FilterPath(touchFile), StringComparison.Ordinal),
+            }),
             cancellationToken).ConfigureAwait(false);
 
         var captions = basePath + ".srt";
         var timeline = basePath + ".timeline.json";
         await File.WriteAllTextAsync(captions, plan.Captions, cancellationToken).ConfigureAwait(false);
         plan.Timeline.Save(timeline);
-        return new BddComposedVideo(video, captions, timeline, plan.Warnings);
+        var outputs = await OutputsAsync(marks.Look.Outputs, video, basePath, plan, cancellationToken).ConfigureAwait(false);
+        return new BddComposedVideo(video, captions, timeline, [.. plan.Warnings, .. said]) { Outputs = outputs };
+    }
+
+    /// <summary>Captions as WebVTT, which a web page's video player reads: the <c>.srt</c>'s cues with a header and dots in their times.</summary>
+    /// <param name="srt">The captions as <see cref="Captions"/> writes them.</param>
+    public static string Vtt(string srt)
+    {
+        ArgumentNullException.ThrowIfNull(srt);
+        var lines = srt.Split('\n').Select(line => line.Contains(" --> ", StringComparison.Ordinal) ? line.Replace(',', '.') : line);
+        return "WEBVTT\n\n" + string.Join('\n', lines);
+    }
+
+    // The files a script asks for beside the video, each made from the video that was just made.
+    private static async Task<IReadOnlyList<string>> OutputsAsync(IReadOnlyList<string> outputs, string video, string basePath, BddVideoComposition plan, CancellationToken cancellationToken)
+    {
+        var made = new List<string>();
+        var length = plan.Timeline.Scenes.Sum(scene => scene.Duration);
+        foreach (var output in outputs)
+        {
+            switch (output)
+            {
+                case "vtt":
+                    await File.WriteAllTextAsync(basePath + ".vtt", Vtt(plan.Captions), cancellationToken).ConfigureAwait(false);
+                    made.Add(basePath + ".vtt");
+                    break;
+
+                case "thumbnail":
+                    // A quarter of the way in: past the opening, before the end.
+                    await Ffmpeg.RunAsync(["-y", "-ss", Seconds(length / 4), "-i", video, "-frames:v", "1", basePath + ".png"], cancellationToken).ConfigureAwait(false);
+                    made.Add(basePath + ".png");
+                    break;
+
+                case "webm":
+                    await Ffmpeg.RunAsync(["-y", "-i", video, "-c:v", "libvpx-vp9", "-crf", "34", "-b:v", "0", "-row-mt", "1", "-c:a", "libopus", basePath + ".webm"], cancellationToken).ConfigureAwait(false);
+                    made.Add(basePath + ".webm");
+                    break;
+
+                case "gif":
+                    // A third of the size at eight frames a second, with a palette of its own: silent, and small enough to post.
+                    await Ffmpeg.RunAsync(["-y", "-i", video, "-vf", "fps=8,scale=iw/3:-2:flags=lanczos,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=bayer:diff_mode=rectangle", "-an", basePath + ".gif"], cancellationToken).ConfigureAwait(false);
+                    made.Add(basePath + ".gif");
+                    break;
+            }
+        }
+
+        return made;
     }
 
     // A path as a filter's option in a filter graph: forward slashes, and the drive's colon and any
@@ -190,7 +276,7 @@ public static class BddVideoComposer
     {
         ArgumentNullException.ThrowIfNull(timeline);
         var cues = timeline.Scenes
-            .SelectMany(scene => scene.Clips.Select(clip => (clip.Start, clip.End, clip.Text))
+            .SelectMany(scene => scene.Clips.Where(clip => clip.Text.Length > 0).Select(clip => (clip.Start, clip.End, clip.Text))
                 .Concat(scene.Steps
                     .Where(step => step.Status == BddStepResultStatus.Failed)
                     .Select(step => (Start: step.End, End: step.End + FailureCaption.TotalSeconds, Text: $"Failed: {step.Text}{(step.Message is { } message ? $" ({message})" : string.Empty)}"))))
@@ -231,9 +317,27 @@ public static class BddVideoComposer
         return text.ToString();
     }
 
-    // The scenes' videos, scaled and padded to the first one's size, joined; each line's WAV
-    // delayed to its time and mixed; the chapters file last.
-    private static List<string> Arguments(List<(string Folder, BddSceneTimeline Scene)> scenes, string outputVideo, bool touches, List<IReadOnlyList<BddSpedSpan>> spans)
+    /// <summary>How many of the avatar's frames are drawn a second: a talking head needs fewer than the video.</summary>
+    public const int AvatarFramesPerSecond = 15;
+
+    /// <summary>Where an avatar stands in a video, and how large: a square in its corner, in the video's pixels.</summary>
+    /// <param name="avatar">The avatar.</param>
+    /// <param name="width">The video's width.</param>
+    /// <param name="height">The video's height.</param>
+    public static BddBox AvatarBox(BddAvatar avatar, int width, int height)
+    {
+        ArgumentNullException.ThrowIfNull(avatar);
+        var side = Math.Max(2, (int)Math.Round(height * avatar.Size / 100d) / 2 * 2);
+        var margin = (int)Math.Round(height * 0.025);
+        var left = avatar.Place is BddAvatarPlace.BottomLeft or BddAvatarPlace.TopLeft;
+        var top = avatar.Place is BddAvatarPlace.TopLeft or BddAvatarPlace.TopRight;
+        return new BddBox(left ? margin : width - side - margin, top ? margin : height - side - margin, side, side);
+    }
+
+    // The scenes' videos, scaled and padded to the first one's size, joined; then what the script's
+    // look asks for, in the order a viewer reads it: blurred areas, the marks, the avatar on top. Each
+    // line's WAV delayed to its time and mixed, over music when there is any; the chapters file last.
+    private static List<string> Arguments(List<(string Folder, BddSceneTimeline Scene)> scenes, string outputVideo, bool touches, List<IReadOnlyList<BddSpedSpan>> spans, BddVideoLook look)
     {
         var arguments = new List<string> { "-y" };
         foreach (var (folder, scene) in scenes)
@@ -242,13 +346,14 @@ public static class BddVideoComposer
         }
 
         var clips = new List<(string Wav, double Start)>();
-        var offset = 0d;
+        var total = 0d;
         foreach (var (folder, scene) in scenes)
         {
+            var offset = total;
             clips.AddRange(scene.Clips
                 .Where(clip => clip.Wav is not null)
                 .Select(clip => (Path.IsPathRooted(clip.Wav) ? clip.Wav! : Path.Combine(folder, clip.Wav!), clip.Start + offset)));
-            offset += scene.Duration;
+            total += scene.Duration;
         }
 
         foreach (var clip in clips)
@@ -258,49 +363,28 @@ public static class BddVideoComposer
 
         var chaptersInput = scenes.Count + clips.Count;
         arguments.AddRange(["-f", "ffmetadata", "-i", "{chapters}"]);
-
-        // Every scene at the first one's size: a window that was resized is scaled and padded, not stretched.
-        var (width, height) = (scenes[0].Scene.Width, scenes[0].Scene.Height);
-        var graph = new StringBuilder();
-        for (var index = 0; index < scenes.Count; index++)
+        var next = chaptersInput + 1;
+        var avatarInput = look.Avatar is null ? -1 : next++;
+        if (avatarInput >= 0)
         {
-            // A scene with a sped or cut step is shortened first; the rest is as for any scene.
-            var shortened = BddSceneSpeed.Filter(index, spans[index], $"c{index}");
-            graph.Append(shortened);
-            var source = shortened is null ? $"[{index}:v]" : $"[c{index}]";
-            graph.Append(width > 0 && height > 0
-                ? $"{source}scale={width}:{height}:force_original_aspect_ratio=decrease,pad={width}:{height}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30[v{index}];"
-                : $"{source}setsar=1,fps=30[v{index}];");
+            arguments.AddRange(["-framerate", AvatarFramesPerSecond.ToString(CultureInfo.InvariantCulture), "-i", "{avatar}"]);
         }
 
-        for (var index = 0; index < scenes.Count; index++)
+        var musicInput = look.Music is null ? -1 : next;
+        if (look.Music is { } music)
         {
-            graph.Append(CultureInfo.InvariantCulture, $"[v{index}]");
+            arguments.AddRange(["-stream_loop", "-1", "-i", music]);
         }
 
-        // The touch marks are drawn on the joined video: the scenes' own videos stay clean.
-        graph.Append(CultureInfo.InvariantCulture, $"concat=n={scenes.Count}:v=1:a=0{(touches ? "[joined];[joined]subtitles=filename={touches}" : string.Empty)}[video]");
-        arguments.Add("-filter_complex");
-        if (clips.Count > 0)
+        var graph = new StringBuilder(Picture(scenes, spans, touches, look, avatarInput));
+        var sound = Sound(scenes.Count, clips, musicInput, look, total);
+        if (sound.Length > 0)
         {
-            graph.Append(';');
-            for (var index = 0; index < clips.Count; index++)
-            {
-                var delay = (long)Math.Round(clips[index].Start * 1000);
-                graph.Append(CultureInfo.InvariantCulture, $"[{scenes.Count + index}:a]adelay={delay}:all=1[a{index}];");
-            }
-
-            for (var index = 0; index < clips.Count; index++)
-            {
-                graph.Append(CultureInfo.InvariantCulture, $"[a{index}]");
-            }
-
-            graph.Append(CultureInfo.InvariantCulture, $"amix=inputs={clips.Count}:normalize=0:dropout_transition=0[audio]");
+            graph.Append(';').Append(sound);
         }
 
-        arguments.Add(graph.ToString());
-        arguments.AddRange(["-map", "[video]"]);
-        if (clips.Count > 0)
+        arguments.AddRange(["-filter_complex", graph.ToString(), "-map", "[video]"]);
+        if (sound.Length > 0)
         {
             arguments.AddRange(["-map", "[audio]", "-c:a", "aac", "-b:a", "128k"]);
         }
@@ -309,6 +393,145 @@ public static class BddVideoComposer
         arguments.AddRange(FfmpegProcess.Mp4Output(outputVideo));
         return arguments;
     }
+
+    // The picture: every scene at the first one's size (a window that was resized is scaled and padded,
+    // not stretched), shortened and faded where asked, joined, then drawn on.
+    private static string Picture(List<(string Folder, BddSceneTimeline Scene)> scenes, List<IReadOnlyList<BddSpedSpan>> spans, bool touches, BddVideoLook look, int avatarInput)
+    {
+        var (width, height) = (scenes[0].Scene.Width, scenes[0].Scene.Height);
+        var sized = width > 0 && height > 0;
+        var fade = look.Fade.TotalSeconds;
+        var graph = new StringBuilder();
+        for (var index = 0; index < scenes.Count; index++)
+        {
+            // A scene with a sped or cut step is shortened first; the rest is as for any scene.
+            var shortened = BddSceneSpeed.Filter(index, spans[index], $"c{index}");
+            var source = shortened is null ? $"[{index}:v]" : $"[c{index}]";
+            var length = scenes[index].Scene.Duration;
+            var fades = fade > 0 && length > fade * 2
+                ? $",fade=t=in:st=0:d={Seconds(fade)},fade=t=out:st={Seconds(length - fade)}:d={Seconds(fade)}"
+                : string.Empty;
+            var fit = sized ? $"scale={width}:{height}:force_original_aspect_ratio=decrease,pad={width}:{height}:(ow-iw)/2:(oh-ih)/2," : string.Empty;
+            graph.Append(shortened).Append(CultureInfo.InvariantCulture, $"{source}{fit}setsar=1,fps=30{fades}[v{index}];");
+        }
+
+        for (var index = 0; index < scenes.Count; index++)
+        {
+            graph.Append(CultureInfo.InvariantCulture, $"[v{index}]");
+        }
+
+        // What is drawn on the joined video, one after the other: the scenes' own videos stay clean.
+        var drawn = sized ? Blurred(scenes, look, width, height) : [];
+        if (touches)
+        {
+            drawn.Add("subtitles=filename={touches}");
+        }
+
+        if (avatarInput >= 0 && sized)
+        {
+            // An overlay takes the video first and what is laid over it second.
+            var box = AvatarBox(look.Avatar!, width, height);
+            drawn.Add(string.Create(CultureInfo.InvariantCulture, $"[{avatarInput}:v]overlay={box.X}:{box.Y}:eof_action=repeat:format=auto"));
+        }
+
+        graph.Append(CultureInfo.InvariantCulture, $"concat=n={scenes.Count}:v=1:a=0[{(drawn.Count == 0 ? "video" : "joined")}]");
+        for (var index = 0; index < drawn.Count; index++)
+        {
+            var from = index == 0 ? "joined" : $"d{index}";
+            var to = index == drawn.Count - 1 ? "video" : $"d{index + 1}";
+            graph.Append(CultureInfo.InvariantCulture, $";[{from}]{drawn[index]}[{to}]");
+        }
+
+        return graph.ToString();
+    }
+
+    private const int BlurSmallestCell = 8;
+    private const int BlurLargestCell = 40;
+
+    private static int Even(int value) => value - (value % 2);
+
+    // Each blurred area: the picture split, the area cut out, made unreadable and laid back where it was.
+    private static List<string> Blurred(List<(string Folder, BddSceneTimeline Scene)> scenes, BddVideoLook look, int width, int height)
+    {
+        var drawn = new List<string>();
+        var shown = Recorded(scenes);
+        foreach (var area in look.Blur)
+        {
+            // On even pixels: the colour planes are half the size of the picture.
+            var (x, y) = (Even(Math.Clamp(area.X, 0, width - 2)), Even(Math.Clamp(area.Y, 0, height - 2)));
+            var (w, h) = (Math.Max(2, Even(Math.Min(area.Width, width - x))), Math.Max(2, Even(Math.Min(area.Height, height - y))));
+            var number = drawn.Count;
+
+            // Shrunk to one pixel a cell and stretched back: what was in a cell is its average and nothing
+            // else, so no text comes back by raising the contrast. A box blur left a readable ghost.
+            var cell = Math.Clamp(Math.Min(w, h) / 4, BlurSmallestCell, BlurLargestCell);
+            drawn.Add(string.Create(CultureInfo.InvariantCulture,
+                $"split[bk{number}][bs{number}];[bs{number}]crop={w}:{h}:{x}:{y},scale={Math.Max(1, w / cell)}:{Math.Max(1, h / cell)}:flags=area,scale={w}:{h}:flags=bicubic[bl{number}];[bk{number}][bl{number}]overlay={x}:{y}{shown}"));
+        }
+
+        return drawn;
+    }
+
+    // The sound: each line at its time, mixed; over music when there is any, which runs as long as the
+    // video, ends with a fade, and is pressed down under a line by the line itself. Empty for a silent video.
+    private static string Sound(int firstClipInput, List<(string Wav, double Start)> clips, int musicInput, BddVideoLook look, double total)
+    {
+        var graph = new StringBuilder();
+        var music = musicInput >= 0;
+        for (var index = 0; index < clips.Count; index++)
+        {
+            var delay = (long)Math.Round(clips[index].Start * 1000);
+            graph.Append(CultureInfo.InvariantCulture, $"[{firstClipInput + index}:a]adelay={delay}:all=1[a{index}];");
+        }
+
+        for (var index = 0; index < clips.Count; index++)
+        {
+            graph.Append(CultureInfo.InvariantCulture, $"[a{index}]");
+        }
+
+        if (clips.Count > 0)
+        {
+            graph.Append(CultureInfo.InvariantCulture, $"amix=inputs={clips.Count}:normalize=0:dropout_transition=0[{(music ? "voice" : "audio")}]");
+        }
+
+        if (!music)
+        {
+            return graph.ToString();
+        }
+
+        var volume = look.MusicVolume.ToString("0.###", CultureInfo.InvariantCulture);
+        var ending = $"atrim=0:{Seconds(total)},afade=t=out:st={Seconds(Math.Max(0, total - 1.5))}:d=1.5";
+        graph.Append(clips.Count > 0
+            ? $";[voice]asplit[said][key];[{musicInput}:a]volume={volume}[bed];[bed][key]sidechaincompress=threshold=0.02:ratio=8:attack=150:release=900[under];[said][under]amix=inputs=2:normalize=0:dropout_transition=0,{ending}[audio]"
+            : $"[{musicInput}:a]volume={volume},{ending}[audio]");
+        return graph.ToString();
+    }
+
+    // When a blurred area shows: over the recorded scenes, not over a slide between them. Empty when
+    // every scene is a recording.
+    private static string Recorded(List<(string Folder, BddSceneTimeline Scene)> scenes)
+    {
+        if (scenes.All(scene => scene.Scene.Scenario is not null))
+        {
+            return string.Empty;
+        }
+
+        var times = new List<string>();
+        var offset = 0d;
+        foreach (var (_, scene) in scenes)
+        {
+            if (scene.Scenario is not null)
+            {
+                times.Add(string.Create(CultureInfo.InvariantCulture, $"between(t,{Seconds(offset)},{Seconds(offset + scene.Duration)})"));
+            }
+
+            offset += scene.Duration;
+        }
+
+        return times.Count == 0 ? ":enable='0'" : $":enable='{string.Join('+', times)}'";
+    }
+
+    private static string Seconds(double value) => Math.Round(value, 3).ToString("0.###", CultureInfo.InvariantCulture);
 
     private static string Time(double seconds)
     {
