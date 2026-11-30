@@ -116,6 +116,87 @@ public sealed class BddTouchOverlayTests
         Assert.Null(BddTouchMarks.ParseMode("sometimes"));
     }
 
+    [Fact]
+    public void A_pointer_glides_to_its_target_arrives_as_the_action_runs_clicks_and_rests_there()
+    {
+        var ass = Pointer(Scene(1000, 500, Tap(2.0, new BddBox(100, 100, 40, 20))));
+
+        // From the middle of the frame, fast then slow, to a little under the target's middle.
+        Assert.Contains(@"Dialogue: 5,0:00:01.45,0:00:01.69,Mark,", ass, StringComparison.Ordinal);
+        Assert.Contains(@"\move(500,250,226.4,152.1,0,", ass, StringComparison.Ordinal);
+        Assert.Contains(@"\move(226.4,152.1,120,114,0,", ass, StringComparison.Ordinal);
+        Assert.Contains(@"\fad(150,0)", ass, StringComparison.Ordinal);
+
+        // The click: a ring from the tip, in the accent, when the action runs.
+        Assert.Contains(@"Dialogue: 2,0:00:02.00,0:00:02.40,Mark,", ass, StringComparison.Ordinal);
+        Assert.Contains(@"\pos(120,114)\t(0,400,\fscx260\fscy260\alpha&HFF&)", ass, StringComparison.Ordinal);
+
+        // It stays until the scene ends, placed by its tip.
+        Assert.Contains(@"Dialogue: 5,0:00:02.00,0:00:10.00,Mark,,0,0,0,,{\an7\p1\1c&HFFFFFF&", ass, StringComparison.Ordinal);
+        Assert.Contains(@"\pos(120,114)\fad(0,150)", ass, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_pointer_draws_no_outline_ring_or_dot_over_its_target()
+    {
+        var ass = Pointer(Scene(1000, 500, Tap(2.0, new BddBox(100, 100, 40, 20))));
+
+        Assert.DoesNotContain(@"\fad(80,150)", ass, StringComparison.Ordinal);
+        Assert.DoesNotContain(@"\fscx220", ass, StringComparison.Ordinal);
+        Assert.DoesNotContain(@"\fscx250", ass, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_pointer_waits_a_moment_on_one_target_before_it_leaves_for_the_next()
+    {
+        var ass = Pointer(Scene(1000, 500, Tap(2.0, new BddBox(100, 100, 40, 20)), Tap(2.3, new BddBox(600, 300, 40, 20)), Tap(6.0, new BddBox(100, 100, 40, 20))));
+
+        // Too little time for the whole way: it rests 0.2 s, then covers it in what is left.
+        Assert.Contains(@"Dialogue: 5,0:00:02.00,0:00:02.20,Mark,,0,0,0,,{", ass, StringComparison.Ordinal);
+        Assert.Contains(@"\move(120,114,", ass, StringComparison.Ordinal);
+
+        // Time enough: it rests on the second target until 0.55 s before the third action.
+        Assert.Contains(@"Dialogue: 5,0:00:02.30,0:00:05.45,Mark,,0,0,0,,{", ass, StringComparison.Ordinal);
+        Assert.Contains(@"\pos(620,314)", ass, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_pointer_clicks_into_a_field_that_is_typed_in_and_keys_stay_chips()
+    {
+        var ass = Pointer(Scene(
+            1000,
+            500,
+            new BddTimedInteraction(InteractionKind.Type, 1, new BddBox(100, 100, 300, 40)),
+            new BddTimedInteraction(InteractionKind.Key, 3, new BddBox(0, 0, 0, 0)) { Key = "Enter" }));
+
+        Assert.Contains(@"\pos(250,124.5)\t(0,400,", ass, StringComparison.Ordinal);
+        Assert.Contains("⌨", ass, StringComparison.Ordinal);
+        Assert.Contains("⏎ Enter", ass, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_pointer_drags_a_swipe_from_its_start_to_its_end()
+    {
+        var swipe = new BddTimedInteraction(InteractionKind.Swipe, 3, new BddBox(0, 0, 400, 400)) { From = new BddSpot(200, 100), To = new BddSpot(200, 300), Duration = 0.5 };
+
+        var ass = Pointer(Scene(400, 400, swipe));
+
+        Assert.Contains(@"\move(200,100,200,244,0,", ass, StringComparison.Ordinal);
+        Assert.Contains(@"Dialogue: 5,0:00:03.50,0:00:10.00,Mark,", ass, StringComparison.Ordinal);
+        Assert.Contains(@"\pos(200,300)", ass, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Pointer_is_a_value_of_Touches()
+    {
+        Assert.Equal(BddTouchMode.Pointer, BddTouchMarks.ParseMode("Pointer"));
+        var script = new BddVideoScript("a.video.md", "A", null, null, []) { Touches = BddTouchMode.Pointer };
+        Assert.Equal(BddTouchMode.Pointer, BddTouchMarks.For(script, _ => null).Mode);
+    }
+
+    private static string Pointer(BddSceneTimeline scene)
+        => BddTouchOverlay.Ass(new BddVideoTimeline("T", [scene]), scene.Width, scene.Height, BddTouchMarks.Default with { Mode = BddTouchMode.Pointer })!;
+
     private static string Ass(BddSceneTimeline scene)
         => BddTouchOverlay.Ass(new BddVideoTimeline("T", [scene]), scene.Width, scene.Height, BddTouchMarks.Default)!;
 

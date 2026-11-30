@@ -15,6 +15,12 @@ public enum BddTouchMode
 
     /// <summary>Only the target's outline and the key chips: no rings, ripples or swipe dots.</summary>
     OutlineOnly,
+
+    /// <summary>
+    /// A mouse pointer, for a desktop app: it glides to each target, arrives as the action runs and
+    /// rests there; a click is a small ring at its tip. No outlines, and nothing over the target's text.
+    /// </summary>
+    Pointer,
 }
 
 /// <summary>
@@ -55,12 +61,13 @@ public sealed record BddTouchMarks(BddTouchMode Mode, string Color)
         => value?.Trim() is { Length: 7 } text && text[0] == '#' && text[1..].All(char.IsAsciiHexDigit);
 
     /// <summary>A script's <c>Touches</c> value, or null when it is not one.</summary>
-    /// <param name="value">The value: on, off or outline-only.</param>
+    /// <param name="value">The value: on, off, outline-only or pointer.</param>
     public static BddTouchMode? ParseMode(string? value) => value?.Trim().ToLowerInvariant() switch
     {
         "on" => BddTouchMode.On,
         "off" => BddTouchMode.Off,
         "outline-only" => BddTouchMode.OutlineOnly,
+        "pointer" => BddTouchMode.Pointer,
         _ => null,
     };
 }
@@ -71,7 +78,9 @@ public sealed record BddTouchMarks(BddTouchMode Mode, string Color)
 /// before the tap, while the screen still shows what is pressed; then a dot and a ripple. A swipe is
 /// a dot travelling with a trail and an arrow; typing is the field's outline and a keyboard chip; a
 /// key is a chip in the corner. Every mark is the accent with a white stroke and a dark halo, so it
-/// reads on light and dark screens, sized from the video's short side.
+/// reads on light and dark screens, sized from the video's short side. With
+/// <see cref="BddTouchMode.Pointer"/> the same log draws a mouse pointer instead: it travels to each
+/// target in the half second before the action and stays there until the next.
 /// </summary>
 public static class BddTouchOverlay
 {
@@ -83,6 +92,8 @@ public static class BddTouchOverlay
     private const double DoubleTapGap = 0.12;
     private const double ChipTime = 0.6;
     private const double TypeTime = 0.4;
+    private const double PointerTravel = 0.55;
+    private const double PointerDwell = 0.2;
 
     /// <summary>The ASS file for a composed video; null when there is nothing to draw.</summary>
     /// <param name="timeline">The video's timeline, every scene on one clock.</param>
@@ -99,12 +110,14 @@ public static class BddTouchOverlay
         }
 
         var draw = new Drawing(width, height, AssColor(marks.Color), marks.Mode == BddTouchMode.OutlineOnly);
+        var pointer = marks.Mode == BddTouchMode.Pointer;
         var sceneStart = 0d;
         foreach (var scene in timeline.Scenes)
         {
             var sceneEnd = sceneStart + scene.Duration;
             if (scene.Interactions is { Count: > 0 } interactions && Frame.Of(scene, width, height) is { } frame)
             {
+                var shown = new List<BddTimedInteraction>();
                 for (var index = 0; index < interactions.Count; index++)
                 {
                     // Setting a field's text clears it first: one mark, the typing.
@@ -117,7 +130,19 @@ public static class BddTouchOverlay
                         continue;
                     }
 
-                    draw.Mark(interactions[index], frame, sceneStart, sceneEnd);
+                    shown.Add(interactions[index]);
+                }
+
+                if (pointer)
+                {
+                    draw.Pointer(shown, frame, sceneStart, sceneEnd);
+                }
+                else
+                {
+                    foreach (var interaction in shown)
+                    {
+                        draw.Mark(interaction, frame, sceneStart, sceneEnd);
+                    }
                 }
             }
 
@@ -266,6 +291,99 @@ public static class BddTouchOverlay
             }
         }
 
+        // A scene's interactions as one pointer: where it is at every moment of the scene, from its
+        // first move on. It leaves for a target so as to arrive when the action runs, and stays.
+        public void Pointer(IReadOnlyList<BddTimedInteraction> interactions, Frame frame, double sceneStart, double sceneEnd)
+        {
+            (double X, double Y)? rest = null;
+            var restFrom = sceneStart;
+            var free = sceneStart;
+            double Start(double time) => Clamp(time, sceneStart, sceneEnd);
+
+            foreach (var interaction in interactions)
+            {
+                var at = Start(interaction.At);
+                if (interaction.Kind == InteractionKind.Key)
+                {
+                    Chip(at, Start(at + ChipTime), KeyText(interaction.Key));
+                    continue;
+                }
+
+                if (interaction.Bounds.IsEmpty)
+                {
+                    continue;
+                }
+
+                var box = frame.Box(interaction.Bounds);
+                var target = Aim(box);
+                if (!frame.Shows(target.X, target.Y))
+                {
+                    continue;
+                }
+
+                var dragged = interaction is { Kind: InteractionKind.Swipe, From: not null, To: not null };
+                var arrive = dragged && interaction.Duration <= 0 ? Start(at - SwipeTravel) : at;
+                var first = dragged ? frame.Point(interaction.From!.X, interaction.From.Y) : target;
+                var depart = Math.Min(arrive, Math.Max(rest is null ? sceneStart : free, arrive - PointerTravel));
+                if (rest is { } here)
+                {
+                    Arrow(restFrom, depart, $"\\pos({F(here.X)},{F(here.Y)})");
+                }
+
+                Glide(rest ?? Entrance(first), first, depart, arrive, appears: rest is null);
+                rest = first;
+                restFrom = arrive;
+                free = arrive + PointerDwell;
+
+                switch (interaction.Kind)
+                {
+                    case InteractionKind.Tap:
+                        Click(target, at, sceneEnd);
+                        break;
+
+                    case InteractionKind.RightClick:
+                        Click(target, at, sceneEnd);
+                        Label(at, Start(at + ChipTime), box, "Right click");
+                        break;
+
+                    case InteractionKind.DoubleTap:
+                        Click(target, at, sceneEnd);
+                        Click(target, Start(at + DoubleTapGap), sceneEnd);
+                        free = at + DoubleTapGap + PointerDwell;
+                        break;
+
+                    case InteractionKind.LongPress:
+                        var hold = Math.Max(0.5, interaction.Duration);
+                        Ring(at, Start(at + hold), target.X, target.Y, _r * 0.45, $"\\fscx60\\fscy60\\t(0,{Ms(Start(at + hold) - at)},\\fscx200\\fscy200)");
+                        Click(target, Start(at + hold), sceneEnd);
+                        free = at + hold + PointerDwell;
+                        break;
+
+                    case InteractionKind.Swipe when dragged:
+                        var last = frame.Point(interaction.To!.X, interaction.To.Y);
+                        var release = interaction.Duration > 0 ? Start(at + interaction.Duration) : at;
+                        Glide(first, last, arrive, release, appears: false);
+                        rest = last;
+                        restFrom = release;
+                        free = release + PointerDwell;
+                        break;
+
+                    case InteractionKind.Type:
+                    case InteractionKind.Clear:
+                        var end = Start(at + Math.Max(TypeTime, interaction.Duration));
+                        Click(target, at, sceneEnd);
+                        Label(at, end, box, interaction.Kind == InteractionKind.Type ? "⌨" : "⌨ ⌫");
+                        free = Math.Max(free, end);
+                        break;
+                }
+            }
+
+            if (rest is { } resting)
+            {
+                Arrow(restFrom, sceneEnd, $"\\pos({F(resting.X)},{F(resting.Y)})\\fad(0,150)");
+            }
+        }
+
         public override string ToString()
         {
             var size = Math.Max(16, Math.Round(Math.Min(_width, _height) * 0.035));
@@ -348,6 +466,55 @@ public static class BddTouchOverlay
 
             var angle = Math.Atan2(-(y2 - y1), x2 - x1) * 180 / Math.PI;
             Shape(Start(finish), Start(finish + 0.35), $"\\pos({F(x2)},{F(y2)})\\org({F(x2)},{F(y2)})\\frz{F(angle)}\\fad(0,150)", Arrow(_r * 1.4), fill: true);
+        }
+
+        // Where the pointer's tip goes on a target: its middle, a little low, so the arrow's body
+        // falls below the text and not across it.
+        private (double X, double Y) Aim((double X, double Y, double Width, double Height) box)
+            => (box.X + (box.Width / 2), box.Y + (box.Height / 2) + Math.Min(box.Height * 0.2, _r * 0.3));
+
+        // Where the pointer comes from when a scene has not shown it yet: the middle of the frame, or
+        // from below right of a target that is in the middle.
+        private (double X, double Y) Entrance((double X, double Y) target)
+        {
+            var (x, y) = (_width / 2d, _height / 2d);
+            var near = Math.Min(_width, _height) * 0.15;
+            return Math.Abs(target.X - x) < near && Math.Abs(target.Y - y) < near
+                ? (Math.Min(_width - _r, target.X + (_width * 0.2)), Math.Min(_height - _r, target.Y + (_height * 0.2)))
+                : (x, y);
+        }
+
+        // Fast, then slow: two straight moves, the first covering most of the way in less than half the time.
+        private void Glide((double X, double Y) from, (double X, double Y) to, double start, double end, bool appears)
+        {
+            if (end <= start)
+            {
+                return;
+            }
+
+            var middle = start + ((end - start) * 0.45);
+            var (mx, my) = (from.X + ((to.X - from.X) * 0.72), from.Y + ((to.Y - from.Y) * 0.72));
+            Arrow(start, middle, $"\\move({F(from.X)},{F(from.Y)},{F(mx)},{F(my)},0,{Ms(middle - start)}){(appears ? "\\fad(150,0)" : string.Empty)}");
+            Arrow(middle, end, $"\\move({F(mx)},{F(my)},{F(to.X)},{F(to.Y)},0,{Ms(end - middle)})");
+        }
+
+        // A click: a small ring opens from the pointer's tip, in the accent.
+        private void Click((double X, double Y) at, double time, double sceneEnd)
+            => Ring(time, Math.Min(sceneEnd, time + Ripple), at.X, at.Y, _r * 0.45, $"\\t(0,{Ms(Ripple)},\\fscx260\\fscy260\\alpha&HFF&)");
+
+        // The pointer: a white arrow with a dark edge and a soft shadow, its tip on the point. Drawn
+        // from its tip down and right, and placed by its top-left corner (\an7), which is the tip.
+        private void Arrow(double start, double end, string placement)
+        {
+            if (end <= start)
+            {
+                return;
+            }
+
+            var h = _r * 1.25;
+            var drawing = string.Create(CultureInfo.InvariantCulture,
+                $"m 0 0 l 0 {F(h * 0.85)} l {F(h * 0.22)} {F(h * 0.66)} l {F(h * 0.37)} {F(h)} l {F(h * 0.5)} {F(h * 0.94)} l {F(h * 0.36)} {F(h * 0.61)} l {F(h * 0.62)} {F(h * 0.61)}");
+            Event(5, start, end, $"{{\\an7\\p1\\1c&HFFFFFF&\\1a&H00&\\3c&H000000&\\3a&H00&\\4c&H000000&\\4a&H90&\\bord{F(_stroke * 0.6)}\\shad{F(_stroke * 0.8)}{placement}}}{drawing}");
         }
 
         private void Outline((double X, double Y, double Width, double Height) box, double start, double end)

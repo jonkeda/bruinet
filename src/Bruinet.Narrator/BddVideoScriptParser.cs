@@ -204,7 +204,7 @@ public static class BddVideoScriptParser
                     touches = mode;
                     break;
                 case "touches":
-                    Report(BddDiagnosticSeverity.Error, BadValueCode, $"Touches is on, off or outline-only: not '{cells[1]}'.", number);
+                    Report(BddDiagnosticSeverity.Error, BadValueCode, $"Touches is on, off, outline-only or pointer: not '{cells[1]}'.", number);
                     break;
                 case "touchcolor" when BddTouchMarks.IsColor(cells[1]):
                     touchColor = cells[1].Trim().ToUpperInvariant();

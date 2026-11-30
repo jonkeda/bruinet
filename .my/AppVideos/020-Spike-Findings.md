@@ -60,7 +60,7 @@ recorder list, which keeps its order.
 
 | Seen in the video | Plan item |
 | --- | --- |
-| The touch mark is a red dot and ring over the control's own label: on a menu item it hides the word being clicked. A phone idiom on a desktop | A pointer drawn at composition (recorder 2) |
+| The touch mark is a red dot and ring over the control's own label: on a menu item it hides the word being clicked. A phone idiom on a desktop | A pointer drawn at composition (recorder 2). Since built: [the pointer](#the-pointer) |
 | The project name appears in one frame; nothing is typed | Paced typing (recorder 3) |
 | "Choose where it is kept" changes nothing on screen: the location was already that folder, remembered from the run before | A stage that resets what the app remembers |
 | The account's initials are in the title bar, and an `INSIDERS / BRUINETVIDEO` badge beside them. Visual Studio signed the new profile in by itself on first start | A stage with a signed-out profile, or blur (recorder 8) |
@@ -194,9 +194,24 @@ Also put right in this pass, from the repository's rules for agents (`AGENTS.md`
 had missed: the new WPF UI tests no longer look elements up themselves (the sample app's page objects
 do), and the launch signature change has its row in the consumers' change list.
 
+## The pointer
+
+Recorder item 2 is built as a value of the script's `Touches` field: `pointer`. It is composition, as the
+plan wanted: the narrator draws it from the interaction log when the video is made, in the same ASS track
+as the rings, so nothing moves the real mouse and a kept scene gets it by stitching again.
+
+| Check | Result |
+| --- | --- |
+| Six new tests of the drawing (`tests/Bruinet.Narrator.Tests/BddTouchOverlayTests.cs`): the glide and its timing, the click, resting, no outline or ring over the target, typing, a drag | pass, with the narrator's other tests |
+| The spike's script with `Touches \| pointer`, recorded | the arrow's tip is on each of the ten targets as its action runs (looked at in eight frames); between actions it stays where it was |
+
+What it does not do yet: it shows only from a scene's first action on, it moves in a straight line, and it
+has one shape (no text cursor over a field, no hand over a link). The click ring is still wide enough to
+touch a short menu word for the 0.4 seconds it shows.
+
 ## Next
 
-The framework gaps are closed. What the video lacks is the plan's recorder list, in its order: a pointer
-instead of the touch ring (item 2), typing that is seen (item 3), shortcut chips (item 4). And the stage
+The framework gaps are closed, and the pointer is drawn. What the video lacks is the rest of the plan's recorder list, in its order:
+typing that is seen (item 3), shortcut chips (item 4). And the stage
 of a second app, Outlook or VS Code, to see what of `VisualStudioStage` repeats. Then the pointer and typing (recorder items 2 and
 3), which are what the video still lacks most.

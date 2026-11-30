@@ -50,7 +50,7 @@ That was the list.
 | `Voice`, `Beat` | the voice by (part of) its name (`azure:coral` for Azure OpenAI, `azure-speech-service:en-GB-Emily:MAI-Voice-2.1` for Azure Speech), and the wait after each step in ms; the settings when left out |
 | `Pause`, `Say` | the least time an action takes in ms (0 to 5000), and `while` (the default) or `before`: when a step's line is said ([Pacing](#pacing)) |
 | `Instructions` | how a cloud voice says the lines: its tone, or for Azure Speech a style name (`narrator`); the settings when left out |
-| `Touches`, `TouchColor` | the touch marks: `on` (the default), `off` or `outline-only`, and their colour as `#RRGGBB`; the settings, then Exact red `#E8111E`, when left out ([Touch Marks](#touch-marks)) |
+| `Touches`, `TouchColor` | the touch marks: `on` (the default), `off`, `outline-only` or `pointer` (a mouse pointer, for a desktop app), and their colour as `#RRGGBB`; the settings, then Exact red `#E8111E`, when left out ([Touch Marks](#touch-marks)) |
 | `## Scene:` | a chapter; one scenario, run and recorded |
 | `Scenario:` | the scenario's address: its file relative to the suite's config, `#`, its name with every run of other characters as one `-` (the `BddScenario` trait) |
 | paragraph before the table | said before the first step |
@@ -426,6 +426,22 @@ what is about to be pressed.
 Each mark is the colour (`TouchColor`, the settings, `BRUINET_TOUCH_COLOR`, else Exact red
 `#E8111E`) over a white stroke and a dark halo, so it reads on light and dark pages, and is sized
 from the video's height. `Touches | outline-only` draws only the outlines and chips; `off` none.
+
+`Touches | pointer` is for a desktop app, where a ring over a control is a phone's idiom and hides the word
+being clicked. The same log draws a mouse pointer:
+
+| The test | The video |
+| --- | --- |
+| any action on a control | the pointer glides to it in the half second before, fast then slow, and its tip arrives as the action runs. It stays there until it leaves for the next, at least a fifth of a second |
+| a click, a toggle, a choice | a small ring opens from the pointer's tip, in the colour; twice for a double click, growing while a press is held |
+| text set or cleared | the pointer clicks into the field; the keyboard chip shows as before |
+| a swipe | the pointer drags from the swipe's start to its end |
+| Enter, Back, the flyout menu | the chip in the corner, as before |
+
+No outline is drawn, and the tip lands a little under the control's middle so the arrow falls below its text.
+The pointer first shows when a scene's first action is near, coming from the middle of the picture. Nothing
+moves the real mouse (AD-005): like every mark, the pointer is drawn when the video is made, so a recording
+made with rings gets a pointer by changing the field and stitching again.
 
 The marks are drawn into the made video only: a kept scene's `video.mp4` stays clean, and
 `Touches` and `TouchColor` are not part of a scene's hash, so changing them needs no new

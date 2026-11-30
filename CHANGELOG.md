@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **`Touches | pointer`** (`BddTouchMode.Pointer`, `Bruinet.Narrator`): a video script's marks as a mouse pointer,
+  for a desktop app. Drawn from the same interaction log when the video is made: the pointer glides to each target,
+  arrives as the action runs, clicks with a small ring at its tip and rests there; a swipe is a drag, typing a click
+  into the field with the keyboard chip. No outline, and nothing moves the real mouse.
 - **`DesktopStage`** (`Bruinet.FlaUI.Windowing`): the stage of a recording that shows the screen and not one
   window. `Maximize()`, `BringToFront()` (an Alt tap through `PhysicalInput` when Windows refuses), `WorkArea()`
   as the `RecordingTarget` (the app's monitor without its taskbar), and `WindowsOfOtherApps()` with `Close` for

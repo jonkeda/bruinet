@@ -830,3 +830,4 @@ static readonly Bruinet.Narrator.SsmlSupport.AzureSpeech -> System.Collections.G
 static readonly Bruinet.Narrator.SsmlSupport.AzureSpeechMai -> System.Collections.Generic.IReadOnlySet<string!>!
 static readonly Bruinet.Narrator.SsmlSupport.None -> System.Collections.Generic.IReadOnlySet<string!>!
 static readonly Bruinet.Narrator.SsmlSupport.Windows -> System.Collections.Generic.IReadOnlySet<string!>!
+Bruinet.Narrator.BddTouchMode.Pointer = 3 -> Bruinet.Narrator.BddTouchMode
