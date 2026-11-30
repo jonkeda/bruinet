@@ -66,11 +66,85 @@ public static class VsCodeStage
               "security.workspace.trust.enabled": false,
               "window.restoreWindows": "none",
               "editor.accessibilitySupport": "off",
-              "git.enabled": false
+              "git.enabled": false,
+              "search.exclude": { "find-your-way.*": true, "VsCodePage.cs": true, "record.ps1": true }
             }
             """);
         File.WriteAllText(Path.Combine(Workspace, "hello.py"), "print('Hello, video!')\n");
         File.WriteAllText(Path.Combine(Workspace, "notes.md"), "# Notes\n\nA second file, so the search has something to pass over.\n");
+        WriteVideoSuite();
+    }
+
+    // The three files that make a video, and the command that records it: what the video about making
+    // videos opens. Cut down from this suite's own, and kept out of the search scenario's way by the settings.
+    private static void WriteVideoSuite()
+    {
+        File.WriteAllText(Path.Combine(Workspace, "find-your-way.feature.md"), """
+            # Feature: Find your way in VS Code
+
+            ## Scenario: VSC.01.1 Search a folder for text
+
+            ```gherkin
+            Given I am on the VS Code page
+            When I open the Search view
+            And I search for Hello
+            Then the search should say 1 result in 1 file
+            When I toggle the panel
+            Then the panel should show the Terminal tab
+            ```
+            """);
+        File.WriteAllText(Path.Combine(Workspace, "find-your-way.video.md"), """
+            # Video: Find your way in VS Code
+
+            | Field | Value |
+            | --- | --- |
+            | Voice | azure-speech-service:en-US-Harper |
+            | Touches | pointer |
+            | Typing | 90 |
+            | Focus | on |
+            | Avatar | on |
+
+            ## Scene: Search a folder
+
+            Scenario: find-your-way.feature.md#VSC.01.1-Search-a-folder-for-text
+
+            This folder has two files. Let us find which one says hello.
+
+            | Step | Say |
+            | --- | --- |
+            | When I open the Search view | Open Search, in the bar on the left. |
+            | And I search for Hello | Type what you are looking for. |
+            | When I toggle the panel | This button opens the panel, |
+            | Then the panel should show the Terminal tab | with a terminal in your folder. |
+            """);
+        File.WriteAllText(Path.Combine(Workspace, "VsCodePage.cs"), """
+            namespace VsCode.Videos.Pages;
+
+            /// <summary>The workbench: its views, Search and the panel.</summary>
+            public sealed class VsCodePage(IWpfTestContext context) : PageObjectBase<VsCodePage>(context)
+            {
+                public TabItem<VsCodePage> SearchView
+                    => TabItem(Locator.ByControlTypeAndName("TabItem", "Search (Ctrl+Shift+F)"));
+
+                public TextBox<VsCodePage> SearchTextBox
+                    => TextBox(Locator.ByControlTypeAndName("Edit", "Search: Type Search Term and press Enter to search"));
+
+                [BddWhen("I open the Search view")]
+                public void OpenSearch() => SearchView.Click();
+
+                [BddWhen("I search for {text}")]
+                public void SearchFor(string text) => SearchTextBox.SetText(text);
+
+                [BddThen("the search should say {summary}")]
+                public void SearchSays(string summary)
+                    => Label(Locator.ByControlTypeAndName("Text", summary)).AssertVisible();
+            }
+            """);
+        File.WriteAllText(Path.Combine(Workspace, "record.ps1"), """
+            # Records the video: the app runs, the screen is recorded, the voice is laid in.
+            $env:BRUINET_RECORD = 'find-your-way.video.md'
+            dotnet test
+            """);
     }
 
     private static bool TryDelete(string folder)

@@ -396,6 +396,20 @@ What was found:
 - **A wrong recorders folder makes a silent video, without a word.** The run passed, the picture was
   right, and no line had a voice. A warning belongs there.
 
+## The video about making videos
+
+`spike/VsCode.Videos/VideoScripts/make-a-video.video.md`: VS Code opens the three files a video is made from
+(a scenario, a video script, a page object, cut down from this suite's own and written into the stage's
+folder) and the command that records it, then a slide shows a frame of the video they make. 93 seconds,
+recorded in one pass; the four scenarios (`VSC.02`) pass twice beside the first two.
+
+- **A terminal takes no text through UI Automation.** Its text box has a Value pattern, and setting it types
+  nothing. So the command is shown as a file in the editor, not typed.
+- **A folder of the Explorer does not open through its ExpandCollapse pattern.** The files lie flat in the
+  folder the video opens.
+- **A slide shows a picture, not a video.** The result is a still. A slide that plays a clip is not built.
+- **Making it again cost no voice.** The second take reused all 19 clips.
+
 ## Next
 
 All six framework gaps and recorder items 1 to 11 have something built. Open, in the order they matter:

@@ -84,6 +84,10 @@ public sealed class VsCodePage(IWpfTestContext context) : PageObjectBase<VsCodeP
         TreeViewItem(Locator.ByControlTypeAndName("TreeItem", file)).DoubleClick();
     }
 
+    /// <summary>The editor's tab in front is closed, by its own button: the next file has the editor to itself.</summary>
+    [BddWhen("I close the editor")]
+    public void CloseEditor() => Button(Locator.ByControlTypeAndName("Button", "Close (Ctrl+F4)")).Click();
+
     [BddThen("the editor should show {file}")]
     public void EditorShows(string file) => TabItem(Locator.ByControlTypeAndName("TabItem", file)).AssertVisible();
 
