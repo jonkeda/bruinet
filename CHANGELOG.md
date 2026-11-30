@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Described multipart bodies** (`Bruinet.Api.Mocking`, `Bruinet.Api.Replay`): `MockApiServer.ProxiedExchanges`
+  describes a multipart request as `DescribeMultipart` does for mock writes (content type without boundary), and a
+  recording of such a body is matched and marked volatile field by field, like a URL-encoded form.
 - **Form bodies field by field** (`Bruinet.Api.Replay`): a URL-encoded form body is matched and marked volatile per
   field (`$.<key>`), like a JSON body, so one changing form field no longer makes the whole body volatile.
 - **Slides in video scripts** (`## Slide:`, AD-047): six layouts (`Title`, `Text`, `Image`, `Table`, `Numbers`,

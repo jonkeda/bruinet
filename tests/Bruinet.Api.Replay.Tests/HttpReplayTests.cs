@@ -88,6 +88,21 @@ public sealed class HttpReplayTests : IDisposable
     }
 
     [Fact]
+    public void A_described_multipart_field_that_differs_between_two_recordings_is_volatile_alone()
+    {
+        foreach (var number in new[] { "T-a1", "T-b2" })
+        {
+            var session = new HttpReplaySession(HttpReplayMode.Record, Recording);
+            var exchange = new HttpExchange { Method = "POST", Url = "http://x.test/tickets", Status = 200, RequestBody = $"ticket_number={number}&cost=0", ResponseBody = "ok" };
+            exchange.RequestHeaders["Content-Type"] = "multipart/form-data";
+            session.Add(exchange);
+            session.Finish();
+        }
+
+        Assert.Equal(["$.ticket_number"], Assert.Single(HttpRecording.Load(Recording)!.Exchanges).Volatile);
+    }
+
+    [Fact]
     public async Task The_model_preset_matches_a_model_call_on_its_messages_from_one_recording()
     {
         _service.Given(Request.Create().WithPath("/openai/deployments/gpt/chat/completions").UsingPost())

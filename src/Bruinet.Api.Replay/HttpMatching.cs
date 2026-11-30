@@ -63,7 +63,7 @@ internal static class HttpMatching
                 Flatten(document.RootElement, "$", values);
             }
         }
-        else if (exchange.RequestBodyEncoding is null && IsForm(exchange.RequestHeaders))
+        else if (exchange.RequestBodyEncoding is null && IsForm(exchange.RequestHeaders, exchange.RequestBody))
         {
             // Field by field, so a stamped value is volatile alone and the rest of the form is still matched.
             foreach (var group in exchange.RequestBody.Split('&', StringSplitOptions.RemoveEmptyEntries)
@@ -152,10 +152,13 @@ internal static class HttpMatching
         return false;
     }
 
-    // A recording read back from JSON has a case-sensitive header dictionary, so the name is compared here.
-    private static bool IsForm(IReadOnlyDictionary<string, string> headers)
+    // A recording read back from JSON has a case-sensitive header dictionary, so the name is compared here. A multipart
+    // body recorded as its description (ExpectedRequestCheck.DescribeMultipart) has no boundary lines and reads as a form.
+    private static bool IsForm(IReadOnlyDictionary<string, string> headers, string body)
         => headers.Any(header => header.Key.Equals("Content-Type", StringComparison.OrdinalIgnoreCase)
-            && header.Value.Contains("x-www-form-urlencoded", StringComparison.OrdinalIgnoreCase));
+            && (header.Value.Contains("x-www-form-urlencoded", StringComparison.OrdinalIgnoreCase)
+                || (header.Value.Contains("multipart/form-data", StringComparison.OrdinalIgnoreCase)
+                    && !body.StartsWith("--", StringComparison.Ordinal))));
 
     private static string FormDecode(string text) => Uri.UnescapeDataString(text.Replace('+', ' '));
 
