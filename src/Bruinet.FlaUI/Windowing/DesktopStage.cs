@@ -1,6 +1,5 @@
 using System.Drawing;
 using System.Runtime.InteropServices;
-using Bruinet.Core.Diagnostics;
 using Bruinet.Core.Recording;
 
 namespace Bruinet.FlaUI.Windowing;
@@ -12,9 +11,9 @@ namespace Bruinet.FlaUI.Windowing;
 public sealed record DesktopWindow(nint Handle, int ProcessId, string Title);
 
 /// <summary>
-/// The stage of a recording that shows the screen and not one window: the app in front and maximized,
-/// the part of its monitor to record, and the windows of other apps that open on it (a console, a
-/// browser). For an app the suite did not build, shown as a person sees it.
+/// The stage of a recording that shows the screen and not one window: the app maximized, whether it
+/// is in front, the part of its monitor to record, and the windows of other apps that open on it (a
+/// console, a browser). For an app the suite did not build, shown as a person sees it.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -23,9 +22,9 @@ public sealed record DesktopWindow(nint Handle, int ProcessId, string Title);
 /// </para>
 /// <para>
 /// Every member is one attempt about now (R2): a window that has not opened yet is not there, and the
-/// suite waits with its own poll. Bringing the app to the front may tap the Alt key once, the only way
-/// Windows lets a process that is not in front change which window is; that tap goes through
-/// <see cref="PhysicalInput"/> (AD-005) and is refused when physical input is.
+/// suite waits with its own poll. The stage says whether the app is in front; it does not put it
+/// there. This layer takes no foreground and sends no input (AD-005): an app is in front because it
+/// was started shown, or because the suite's own stage brought it there.
 /// </para>
 /// </remarks>
 public sealed class DesktopStage
@@ -33,8 +32,6 @@ public sealed class DesktopStage
     private const int ShowMaximized = 3;
     private const uint MonitorDefaultToNearest = 2;
     private const uint WmClose = 0x0010;
-    private const byte VkMenu = 0x12;
-    private const uint KeyUp = 0x0002;
     private const int TitleLength = 512;
 
     private readonly Func<nint> _window;
@@ -66,28 +63,6 @@ public sealed class DesktopStage
 
     /// <summary>Maximizes the app's main window on the monitor it is on.</summary>
     public void Maximize() => ShowWindow(Window, ShowMaximized);
-
-    /// <summary>
-    /// Puts the app's main window in front. Asked plainly first; when Windows refuses (it does, for a
-    /// process that is not in front itself), once more after a tap of the Alt key.
-    /// </summary>
-    /// <returns>Whether the window is in front now.</returns>
-    /// <exception cref="PhysicalInputRefusedException">The Alt tap was needed and physical input is refused.</exception>
-    public bool BringToFront()
-    {
-        var window = Window;
-        NativeMethods.SetForegroundWindow(window);
-        if (NativeMethods.GetForegroundWindow() == window)
-        {
-            return true;
-        }
-
-        PhysicalInput.Used($"{nameof(DesktopStage)}.{nameof(BringToFront)}(Alt)", "an app that is in front already when the recording starts");
-        keybd_event(VkMenu, 0, 0, 0);
-        keybd_event(VkMenu, 0, KeyUp, 0);
-        NativeMethods.SetForegroundWindow(window);
-        return NativeMethods.GetForegroundWindow() == window;
-    }
 
     /// <summary>
     /// What to record: the monitor the app is on, without its taskbar, in screen pixels whatever this
@@ -168,7 +143,4 @@ public sealed class DesktopStage
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool PostMessage(nint window, uint message, nint w, nint l);
-
-    [DllImport("user32.dll")]
-    private static extern void keybd_event(byte key, byte scan, uint flags, nuint extra);
 }

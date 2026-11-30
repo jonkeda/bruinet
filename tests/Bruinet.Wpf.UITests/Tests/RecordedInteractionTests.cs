@@ -44,6 +44,30 @@ public class RecordedInteractionTests
         Assert.False(typed.Bounds.IsEmpty);
     }
 
+    [Fact]
+    public void WhileASceneRecordsWithTyping_TextIsTyped_AndItsMarkLastsAsLong()
+    {
+        var shell = new ShellPage(_fixture.Context);
+        shell.WaitLoaded(true);
+        var login = shell.NavigateToLogin();
+        var log = new Log();
+        var target = ((IRecordable)_fixture.Context).RecordingTarget;
+        Assert.NotNull(target);
+
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        using (ActionPacing.Begin(TimeSpan.Zero, TimeSpan.FromMilliseconds(50)))
+        using (Interactions.Begin(target, log))
+        {
+            login.UsernameTextBox.SetText("typed");
+        }
+
+        // Five characters, 50 ms after each but the last: the text is whole, and it took its time.
+        login.UsernameTextBox.AssertText("typed");
+        Assert.True(clock.Elapsed >= TimeSpan.FromMilliseconds(190), $"Typing took {clock.ElapsedMilliseconds} ms.");
+        var typed = Assert.Single(log.Taken, interaction => interaction.Kind == InteractionKind.Type);
+        Assert.Equal(TimeSpan.FromMilliseconds(200), typed.Duration);
+    }
+
     private sealed class Log : IInteractionLog
     {
         public List<Interaction> Taken { get; } = [];

@@ -61,7 +61,7 @@ recorder list, which keeps its order.
 | Seen in the video | Plan item |
 | --- | --- |
 | The touch mark is a red dot and ring over the control's own label: on a menu item it hides the word being clicked. A phone idiom on a desktop | A pointer drawn at composition (recorder 2). Since built: [the pointer](#the-pointer) |
-| The project name appears in one frame; nothing is typed | Paced typing (recorder 3) |
+| The project name appears in one frame; nothing is typed | Paced typing (recorder 3). Since built: [typing](#typing) |
 | "Choose where it is kept" changes nothing on screen: the location was already that folder, remembered from the run before | A stage that resets what the app remembers |
 | The account's initials are in the title bar, and an `INSIDERS / BRUINETVIDEO` badge beside them. Visual Studio signed the new profile in by itself on first start | A stage with a signed-out profile, or blur (recorder 8) |
 | Full project paths show in the dialog, the status bar and the console | A short neutral stage folder (`C:\Videos\…`) |
@@ -177,8 +177,13 @@ and says which area of the screen the video shows, so marks are placed from it.
 The suite still has to say that it wants the monitor: its fixture is `IRecordable`. And the app still has
 to be in front, which is the stage's work.
 
-Gap 6 is closed as `DesktopStage` in `Bruinet.FlaUI.Windowing`: front, maximized, the work area as the
-recording target, and the windows of other apps with their title and process. It is the general half of
+Gap 6 is closed as `DesktopStage` in `Bruinet.FlaUI.Windowing`: maximized, whether it is in front, the
+work area as the recording target, and the windows of other apps with their title and process. Bringing
+the app to the front was in it for one commit and came out again: it takes the foreground and taps a key,
+which the layer MAUI shares never does (AD-005; `ArchitectureTests.MauiFlaUI_UsesNoPhysicalInput` failed,
+and the whole of `Bruinet.Core.Tests` had not been run). It is the spike's own again, 20 lines. Whether a
+recording stage may take the foreground inside the framework is the owner's decision, as an amendment of
+AD-005. It is the general half of
 the spike's stage; `Win32.cs` (160 lines of window calls) is deleted. It waits for nothing: a step that
 needs the console polls for it, as every Bruinet wait is a poll on a condition.
 
@@ -209,9 +214,27 @@ What it does not do yet: it shows only from a scene's first action on, it moves 
 has one shape (no text cursor over a field, no hand over a link). The click ring is still wide enough to
 touch a short menu word for the 0.4 seconds it shows.
 
+## Typing
+
+Recorder item 3 is built as the script's `Typing` field: the milliseconds a typed character takes. While a
+scene records with it, a field's text is written a character more each time, through the Value pattern
+that sets it at once. No keyboard is used, so AD-005 holds and the app need not be in front; the app sees
+each character, so what it shows while one types (here the "Project will be created in" line) follows.
+
+| Check | Result |
+| --- | --- |
+| Core: a text is written once without typing, a character at a time with it, never longer than 4 seconds, a character of two code units stays whole (`tests/Bruinet.Core.Tests/ActionPacingTests.cs`) | 4 new tests pass |
+| Narrator: the field is read and checked; a kept scene is out of date when typing is turned on or changes, not while it is off | 2 new tests pass, with the other 261 |
+| WPF sample app: with typing, the text is whole, it took its time, and its mark lasts as long (`RecordedInteractionTests`) | passes, with the other 19 |
+| The spike's script with `Typing \| 70`, recorded | "HelloVideo" appears over 0.63 seconds; frames in the middle show "H", "Hell", "HelloVid" in the line under it |
+
+What it does not do: there is no caret, the other heads (MAUI, the browser, Android) still set a text at
+once, and it is off unless a script asks. In this video the folder is typed too, 62 characters over four
+seconds, which is the scenario's doing: a step that sets what is already there should go.
+
 ## Next
 
-The framework gaps are closed, and the pointer is drawn. What the video lacks is the rest of the plan's recorder list, in its order:
-typing that is seen (item 3), shortcut chips (item 4). And the stage
+The framework gaps are closed, and the pointer and typing are drawn. What the video lacks is the rest of the plan's recorder list, in its order:
+shortcut chips (item 4), a fixed stage size (item 5), speed and cuts for the build (item 6). And the stage
 of a second app, Outlook or VS Code, to see what of `VisualStudioStage` repeats. Then the pointer and typing (recorder items 2 and
 3), which are what the video still lacks most.

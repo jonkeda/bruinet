@@ -1382,3 +1382,8 @@ virtual Bruinet.Core.Scopes.ContainerObjectBase<TContext, TElement, TParentScope
 virtual Bruinet.Core.Scopes.ContainerObjectBase<TContext, TElement, TParentScope, TScope>.ProbeContentReadiness(TElement! root) -> Bruinet.Core.Scopes.ScopeReadiness
 virtual Bruinet.Core.Scopes.ContainerObjectBase<TContext, TElement, TParentScope, TScope>.TryFindRootElement() -> TElement?
 virtual Bruinet.Core.Scopes.ObjectBase<TContext>.ScopeName.get -> string!
+static Bruinet.Core.Recording.ActionPacing.Begin(System.TimeSpan pause, System.TimeSpan typing) -> System.IDisposable!
+static Bruinet.Core.Recording.ActionPacing.Type(string? text, System.Action<string!>! write) -> void
+static Bruinet.Core.Recording.ActionPacing.Typing.get -> System.TimeSpan?
+static Bruinet.Core.Recording.ActionPacing.TypingTime(string? text) -> System.TimeSpan
+static readonly Bruinet.Core.Recording.ActionPacing.LongestTyping -> System.TimeSpan

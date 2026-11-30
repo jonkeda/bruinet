@@ -75,6 +75,12 @@ public static class BddKeptScenes
         pacing ??= BddScenePacing.Default;
         Add(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"pacing: {(long)pacing.Pause.TotalMilliseconds} {pacing.Say}"));
 
+        // Only when text is typed, so a scene kept before typing existed is not out of date.
+        if (pacing.Typing > TimeSpan.Zero)
+        {
+            Add(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"typing: {(long)pacing.Typing.TotalMilliseconds}"));
+        }
+
         // Only when there are any, so a scene kept before instructions existed is not out of date.
         if (instructions is not null)
         {

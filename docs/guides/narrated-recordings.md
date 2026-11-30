@@ -49,6 +49,7 @@ That was the list.
 | `# Video:` | the video's title |
 | `Voice`, `Beat` | the voice by (part of) its name (`azure:coral` for Azure OpenAI, `azure-speech-service:en-GB-Emily:MAI-Voice-2.1` for Azure Speech), and the wait after each step in ms; the settings when left out |
 | `Pause`, `Say` | the least time an action takes in ms (0 to 5000), and `while` (the default) or `before`: when a step's line is said ([Pacing](#pacing)) |
+| `Typing` | the milliseconds a typed character takes (0 to 500); left out or 0, a field's text is set at once ([Pacing](#pacing)) |
 | `Instructions` | how a cloud voice says the lines: its tone, or for Azure Speech a style name (`narrator`); the settings when left out |
 | `Touches`, `TouchColor` | the touch marks: `on` (the default), `off`, `outline-only` or `pointer` (a mouse pointer, for a desktop app), and their colour as `#RRGGBB`; the settings, then Exact red `#E8111E`, when left out ([Touch Marks](#touch-marks)) |
 | `## Scene:` | a chapter; one scenario, run and recorded |
@@ -155,6 +156,13 @@ Three waits keep a recording watchable; none of them is in a test run that does 
 | The line | a step's line starts as the step starts; the next line, or the outro, waits for it | the line's length |
 | The pause | after each control action: a click, a choice, text set or cleared, a key | until the action has taken `Pause` (700 ms by default); a slower action waits nothing more |
 | The beat | after a step and its line | `Beat` (600 ms by default) |
+| Typing | while a field's text is set, when the script says `Typing` | a character every `Typing` milliseconds, 4 seconds at most for one text: a long text is typed faster |
+
+With `Typing | 70` a field fills as a person fills it: the text is written a character more each time, through
+the same route that sets it at once, so no keyboard is used (AD-005) and the app need not be in front. The app sees
+each character as it would see typing, its validation and suggestions included. The mark on the field (the keyboard
+chip, the pointer resting on it) lasts as long as the typing. On WPF and WinForms; the other heads still set a
+text at once. A scene's kept recording is out of date when `Typing` is turned on or changes.
 
 The pause is per action, not per step, so a page-object method that opens a list and picks from it
 shows both. An action that runs another (an Invoke as a Click) pauses once, reads and asserts never
@@ -249,7 +257,7 @@ dotnet test --filter "BddScenario~Features/TOD.01-see-my-todos.feature.md#TOD.01
 | `BRUINET_RECORD_DIR` | the Recordings folder; `TestResults\<run>` when not set (the IDEs and Presenter: `TestResults\recordings`) |
 | `BRUINET_RECORD_OUT` | the scenes folder, for a host that names the video |
 | `BRUINET_RECORD_KEEP` | with a script: its scenes are kept in `<Recordings>\<script>.scenes` when the video is made, so a scene can be recorded again on its own, here or in Presenter's Narrator mode, and the video stitched again |
-| `BRUINET_VOICE`, `BRUINET_BEAT`, `BRUINET_PAUSE` | the voice, the beat (ms) and the action pause (ms), when the script does not say |
+| `BRUINET_VOICE`, `BRUINET_BEAT`, `BRUINET_PAUSE`, `BRUINET_TYPING` | the voice, the beat (ms), the action pause (ms) and the time a typed character takes (ms), when the script does not say |
 | `BRUINET_VOICE_INSTRUCTIONS` | a cloud voice's tone, when the script does not say |
 | `BRUINET_VOICE_LIBRARY` | the folder of a suite's [voice clips](#voice-clips), when it is not `speech` beside its project |
 | `BRUINET_VOICE_REUSE` | `1`: a line with no clip fails the recording instead of being paid for |
@@ -544,7 +552,6 @@ public sealed class MyAppFixture : WpfTestFixtureBase, IRecordable
     {
         Stage = DesktopStage.ForWindow(() => Context.Driver.CurrentWindowHandle);
         Stage.Maximize();
-        Stage.BringToFront();
     }
 
     public DesktopStage Stage { get; }
@@ -556,7 +563,7 @@ public sealed class MyAppFixture : WpfTestFixtureBase, IRecordable
 
 | Member | Does |
 | --- | --- |
-| `Maximize()`, `BringToFront()`, `IsInFront` | the app where a monitor recording needs it. Coming to the front may tap the Alt key once, through `PhysicalInput` (AD-005): it is refused when physical input is |
+| `Maximize()`, `IsInFront` | the app as large as its monitor, and whether it is the window in front. The stage does not bring it there: Bruinet's Windows layer takes no foreground and sends no input (AD-005). An app started shown (`BRUINET_AUT_WINDOW=shown`) usually is in front; a suite that must make sure does so in its own fixture |
 | `WorkArea()` | what to record: the app's monitor without the taskbar, in screen pixels |
 | `WindowsOfOtherApps()`, `DesktopStage.Windows()` | the visible windows of other processes, front first, with title and process: how a step finds the console the app opened. One read about now; the step waits with its own poll |
 | `DesktopStage.Close(window)` | asks such a window to close when the scene is over |

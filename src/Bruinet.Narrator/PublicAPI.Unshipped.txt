@@ -831,3 +831,9 @@ static readonly Bruinet.Narrator.SsmlSupport.AzureSpeechMai -> System.Collection
 static readonly Bruinet.Narrator.SsmlSupport.None -> System.Collections.Generic.IReadOnlySet<string!>!
 static readonly Bruinet.Narrator.SsmlSupport.Windows -> System.Collections.Generic.IReadOnlySet<string!>!
 Bruinet.Narrator.BddTouchMode.Pointer = 3 -> Bruinet.Narrator.BddTouchMode
+Bruinet.Narrator.BddVideoScript.Typing.get -> System.TimeSpan?
+Bruinet.Narrator.BddVideoScript.Typing.init -> void
+Bruinet.Narrator.BddScenePacing.Typing.get -> System.TimeSpan
+Bruinet.Narrator.BddScenePacing.Typing.init -> void
+const Bruinet.Narrator.BddScenePacing.MaxTypingMs = 500 -> int
+const Bruinet.Narrator.BddRecordingSession.TypingVariable = "BRUINET_TYPING" -> string!

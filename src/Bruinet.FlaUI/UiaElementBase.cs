@@ -167,11 +167,16 @@ public abstract class UiaElementBase
     // records. The label is the automation id, or the name of an element that has none (a menu item).
     private void Marked(InteractionKind kind, Action touch) => Marked(kind, null, touch);
 
-    private void Marked(InteractionKind kind, string? key, Action touch)
+    private void Marked(InteractionKind kind, string? key, Action touch, TimeSpan duration = default)
     {
-        using var mark = Interactions.Report(kind, () => PhysicalPixels.Read(() => Rect), Label, key: key);
+        using var mark = Interactions.Report(kind, () => PhysicalPixels.Read(() => Rect), Label, duration: duration, key: key);
         Live(touch);
     }
+
+    // Text written through the Value pattern: at once, or a character at a time while a scene records
+    // with typing (ActionPacing.Type), and marked for as long as that takes.
+    private void Typed(string text, Action<string> write)
+        => Marked(InteractionKind.Type, null, () => ActionPacing.Type(text, write), ActionPacing.TypingTime(text));
 
     private string? Label() => AutomationId is { Length: > 0 } id ? id : Name;
 
@@ -228,7 +233,7 @@ public abstract class UiaElementBase
 
     /// <summary>Writes <paramref name="value"/> through the Value pattern.</summary>
     /// <exception cref="NotSupportedException">The element has no Value pattern.</exception>
-    public void SetValue(string value) => Marked(InteractionKind.Type, () => Pattern(Element.Patterns.Value.PatternOrDefault, "Value").SetValue(value));
+    public void SetValue(string value) => Typed(value, text => Pattern(Element.Patterns.Value.PatternOrDefault, "Value").SetValue(text));
 
     /// <summary>
     /// Enters <paramref name="text"/>: <see cref="TextInputMethod.SetValue"/> (the default here)
@@ -236,14 +241,20 @@ public abstract class UiaElementBase
     /// <see cref="TextInputMethod.Paste"/> type with the keyboard, through
     /// <see cref="PhysicalInput"/>. An element with no Value pattern is typed into.
     /// </summary>
-    public void SendKeys(string text, TextInputMethod method = TextInputMethod.SetValue) => Marked(InteractionKind.Type, () =>
+    public void SendKeys(string text, TextInputMethod method = TextInputMethod.SetValue)
     {
         ArgumentNullException.ThrowIfNull(text);
-        if (method == TextInputMethod.SetValue && Element.Patterns.Value.PatternOrDefault is { } value)
+        if (method == TextInputMethod.SetValue && Live(() => Element.Patterns.Value.PatternOrDefault) is { } value)
         {
-            value.SetValue(text);
+            Typed(text, value.SetValue);
             return;
         }
+
+        TypeWithKeys(text, method);
+    }
+
+    private void TypeWithKeys(string text, TextInputMethod method) => Marked(InteractionKind.Type, () =>
+    {
 
         PhysicalInput.Used($"{GetType().Name}.SendKeys({method})", "a Value pattern on the element");
         Element.Focus();

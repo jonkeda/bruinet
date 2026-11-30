@@ -67,4 +67,62 @@ public sealed class ActionPacingTests
             Assert.Null(ActionPacing.Pause);
         }
     }
+
+    [Fact]
+    public void WithNothingRecording_OrNoTyping_ATextIsWrittenOnce()
+    {
+        var written = new List<string>();
+        ActionPacing.Type("demo", written.Add);
+        using (ActionPacing.Begin(Short))
+        {
+            Assert.Null(ActionPacing.Typing);
+            ActionPacing.Type("demo", written.Add);
+        }
+
+        Assert.Equal(["demo", "demo"], written);
+        Assert.Equal(TimeSpan.Zero, ActionPacing.TypingTime("demo"));
+    }
+
+    [Fact]
+    public void WithTyping_ATextIsWrittenACharacterAtATime_AndTakesItsTime()
+    {
+        var rate = TimeSpan.FromMilliseconds(40);
+        var written = new List<string>();
+        using (ActionPacing.Begin(TimeSpan.Zero, rate))
+        {
+            Assert.Equal(rate, ActionPacing.Typing);
+            Assert.Equal(TimeSpan.FromMilliseconds(120), ActionPacing.TypingTime("demo"));
+
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            ActionPacing.Type("demo", written.Add);
+
+            Assert.True(clock.Elapsed >= TimeSpan.FromMilliseconds(110), $"Typing took {clock.ElapsedMilliseconds} ms.");
+        }
+
+        Assert.Equal(["d", "de", "dem", "demo"], written);
+        Assert.Null(ActionPacing.Typing);
+    }
+
+    [Fact]
+    public void WithTyping_AnEmptyTextAndOneCharacter_AreWrittenOnce_AndACharacterOfTwoCodeUnitsStaysWhole()
+    {
+        var written = new List<string>();
+        using (ActionPacing.Begin(TimeSpan.Zero, TimeSpan.FromMilliseconds(5)))
+        {
+            ActionPacing.Type(null, written.Add);
+            ActionPacing.Type("a", written.Add);
+            ActionPacing.Type("a\U0001F600b", written.Add);
+        }
+
+        Assert.Equal([string.Empty, "a", "a", "a\U0001F600", "a\U0001F600b"], written);
+    }
+
+    [Fact]
+    public void WithTyping_ALongTextIsTypedFaster_SoItNeverTakesLongerThanTheLongest()
+    {
+        using (ActionPacing.Begin(TimeSpan.Zero, TimeSpan.FromMilliseconds(100)))
+        {
+            Assert.Equal(ActionPacing.LongestTyping, ActionPacing.TypingTime(new string('x', 500)));
+        }
+    }
 }

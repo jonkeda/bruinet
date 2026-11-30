@@ -26,6 +26,9 @@ public sealed record BddVideoScript(string FilePath, string Title, string? Voice
     /// <summary>The least time an action takes in the video (<c>Pause</c>); null for the settings'.</summary>
     public TimeSpan? Pause { get; init; }
 
+    /// <summary>The time a typed character takes in the video (<c>Typing</c>); zero sets text at once; null for the settings'.</summary>
+    public TimeSpan? Typing { get; init; }
+
     /// <summary>When a step's line is said (<c>Say</c>: <c>while</c> or <c>before</c>); null for while.</summary>
     public BddSayMode? Say { get; init; }
 

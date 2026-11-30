@@ -90,6 +90,18 @@ public sealed class BddKeptScenesTests : IDisposable
         Assert.Equal(BddSceneState.OutOfDate, BddKeptScenes.State(scenes, 1, "A"));
     }
 
+    [Fact]
+    public void A_scene_is_out_of_date_when_typing_is_turned_on_or_changes_and_not_while_it_is_off()
+    {
+        var plan = Plans("First.")[0];
+        var beat = TimeSpan.FromMilliseconds(600);
+        BddScenePacing Typing(int milliseconds) => BddScenePacing.Default with { Typing = TimeSpan.FromMilliseconds(milliseconds) };
+
+        Assert.Equal(BddKeptScenes.Hash(plan, null, beat), BddKeptScenes.Hash(plan, null, beat, pacing: Typing(0)));
+        Assert.NotEqual(BddKeptScenes.Hash(plan, null, beat), BddKeptScenes.Hash(plan, null, beat, pacing: Typing(60)));
+        Assert.NotEqual(BddKeptScenes.Hash(plan, null, beat, pacing: Typing(60)), BddKeptScenes.Hash(plan, null, beat, pacing: Typing(90)));
+    }
+
     private static string Hash(BddVideoScenePlan plan) => BddKeptScenes.Hash(plan, null, TimeSpan.FromMilliseconds(600));
 
     private IReadOnlyList<BddVideoScenePlan> Plans(string firstLine)

@@ -73,9 +73,33 @@ public static class VisualStudioStage
 
         Note($"main window after {clock.Elapsed.TotalSeconds:N1} s; the start window was {first}, the main window is {stage.Window}");
         stage.Maximize();
-        Note(stage.BringToFront() ? "in front: yes" : "in front: NO - Windows refused; the monitor recording shows whatever is in front");
+        Note(BringToFront(stage) ? "in front: yes" : "in front: NO - Windows refused; the monitor recording shows whatever is in front");
         Tidy(stage.ProcessId);
     }
+
+    // Puts Visual Studio in front: asked plainly, then once more after an Alt tap, the one way Windows
+    // lets a process that is not in front change which window is. The suite's own doing: Bruinet's
+    // Windows layer takes no foreground and sends no input (AD-005).
+    private static bool BringToFront(DesktopStage stage)
+    {
+        const byte alt = 0x12;
+        const uint keyUp = 0x0002;
+        SetForegroundWindow(stage.Window);
+        if (!stage.IsInFront)
+        {
+            keybd_event(alt, 0, 0, 0);
+            keybd_event(alt, 0, keyUp, 0);
+            SetForegroundWindow(stage.Window);
+        }
+
+        return stage.IsInFront;
+    }
+
+    [DllImport("user32.dll")]
+    private static extern bool SetForegroundWindow(nint window);
+
+    [DllImport("user32.dll")]
+    private static extern void keybd_event(byte key, byte scan, uint flags, nuint extra);
 
     // While the app goes from one window to the next, a read may find neither.
     private static bool TryFind(IWpfTestContext context, Locator locator)

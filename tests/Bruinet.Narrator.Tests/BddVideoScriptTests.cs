@@ -84,6 +84,32 @@ public sealed class BddVideoScriptParserTests
     }
 
     [Fact]
+    public void Typing_is_read_and_a_value_out_of_range_is_an_error()
+    {
+        var parse = BddVideoScriptParser.Parse("""
+            # Video: V
+            | Field | Value |
+            | --- | --- |
+            | Typing | 60 |
+            """, "x.video.md");
+        var wrong = BddVideoScriptParser.Parse("""
+            # Video: V
+            | Field | Value |
+            | --- | --- |
+            | Typing | 501 |
+            | Typing | fast |
+            """, "x.video.md");
+
+        Assert.Empty(parse.Diagnostics);
+        Assert.Equal(TimeSpan.FromMilliseconds(60), parse.Script!.Typing);
+        Assert.Equal(TimeSpan.FromMilliseconds(60), BddScenePacing.Of(parse.Script).Typing);
+        Assert.Equal(BddScenePacing.DefaultPause, BddScenePacing.Of(parse.Script).Pause);
+        Assert.Equal([4, 5], wrong.Diagnostics.Where(diagnostic => diagnostic.Code == BddVideoScriptParser.BadValueCode).Select(diagnostic => diagnostic.Location.LineNumber));
+        Assert.Null(wrong.Script!.Typing);
+        Assert.Equal(TimeSpan.Zero, BddScenePacing.Default.Typing);
+    }
+
+    [Fact]
     public void Pause_and_Say_are_read_and_a_value_out_of_range_is_an_error()
     {
         var parse = BddVideoScriptParser.Parse("""

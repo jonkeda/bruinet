@@ -8,12 +8,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **`Typing`** in a video script (`BRUINET_TYPING`, `BddScenePacing.Typing`, `ActionPacing.Type`): the milliseconds
+  a typed character takes. A field's text is then written a character more each time while the scene records, 4
+  seconds at most for one text, through the route that sets it at once: no keyboard is used. Its mark lasts as
+  long. On WPF and WinForms (`UiaElementBase`); off unless set, and a kept scene is out of date only when it is
+  turned on or changes.
 - **`Touches | pointer`** (`BddTouchMode.Pointer`, `Bruinet.Narrator`): a video script's marks as a mouse pointer,
   for a desktop app. Drawn from the same interaction log when the video is made: the pointer glides to each target,
   arrives as the action runs, clicks with a small ring at its tip and rests there; a swipe is a drag, typing a click
   into the field with the keyboard chip. No outline, and nothing moves the real mouse.
 - **`DesktopStage`** (`Bruinet.FlaUI.Windowing`): the stage of a recording that shows the screen and not one
-  window. `Maximize()`, `BringToFront()` (an Alt tap through `PhysicalInput` when Windows refuses), `WorkArea()`
+  window. `Maximize()`, `IsInFront`, `WorkArea()`
   as the `RecordingTarget` (the app's monitor without its taskbar), and `WindowsOfOtherApps()` with `Close` for
   the console or browser an app opens. For a suite whose fixture is `IRecordable`
   ([Recording The Screen](docs/guides/narrated-recordings.md#recording-the-screen)).

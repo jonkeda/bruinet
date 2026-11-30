@@ -38,6 +38,12 @@ public sealed record BddScenePacing(TimeSpan Pause, BddSayMode Say)
     /// <summary>The longest pause a script may ask for, in milliseconds.</summary>
     public const int MaxPauseMs = 5000;
 
+    /// <summary>The slowest typing a script may ask for, in milliseconds a character.</summary>
+    public const int MaxTypingMs = 500;
+
+    /// <summary>The time a typed character takes; zero (the default) sets a field's text at once.</summary>
+    public TimeSpan Typing { get; init; }
+
     /// <summary>The pause when nothing says: long enough to see a list open or a field filled.</summary>
     public static readonly TimeSpan DefaultPause = TimeSpan.FromMilliseconds(700);
 
@@ -47,7 +53,9 @@ public sealed record BddScenePacing(TimeSpan Pause, BddSayMode Say)
     /// <summary>A script's pacing: its <c>Pause</c> and <c>Say</c>, else the defaults.</summary>
     /// <param name="script">The video script; null for the defaults.</param>
     public static BddScenePacing Of(BddVideoScript? script)
-        => script is { Pause: null, Say: null } or null ? Default : new(script.Pause ?? DefaultPause, script.Say ?? BddSayMode.While);
+        => script is { Pause: null, Say: null, Typing: null } or null
+            ? Default
+            : new(script.Pause ?? DefaultPause, script.Say ?? BddSayMode.While) { Typing = script.Typing ?? TimeSpan.Zero };
 }
 
 /// <summary>
@@ -178,7 +186,7 @@ public sealed class BddSceneRecording : IBddStepPacer, IAsyncDisposable
         _logging = Interactions.Begin(target, _interactions);
 
         // Each action held long enough to be seen on the video.
-        _pacing = ActionPacing.Begin(_request.Pacing.Pause);
+        _pacing = ActionPacing.Begin(_request.Pacing.Pause, _request.Pacing.Typing);
     }
 
     private void StopLogging()

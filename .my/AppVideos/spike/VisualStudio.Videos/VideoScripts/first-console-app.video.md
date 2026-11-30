@@ -5,6 +5,7 @@
 | Voice | Microsoft Zira |
 | Beat | 500 |
 | Pause | 900 |
+| Typing | 70 |
 | Touches | pointer |
 
 ## Scene: Create it and run it

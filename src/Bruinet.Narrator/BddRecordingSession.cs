@@ -39,6 +39,9 @@ public sealed class BddRecordingSession
     /// <summary>The least milliseconds an action takes in the video, when the script does not say.</summary>
     public const string PauseVariable = "BRUINET_PAUSE";
 
+    /// <summary>The milliseconds a typed character takes, when the script does not say; not set or 0 sets text at once.</summary>
+    public const string TypingVariable = "BRUINET_TYPING";
+
     /// <summary>
     /// When set with a video script: its scenes are kept in <c>&lt;folder&gt;\&lt;script&gt;.scenes</c> and
     /// not deleted when the video is made, so scenes can be recorded again one at a time, here or
@@ -157,7 +160,9 @@ public sealed class BddRecordingSession
             : DefaultBeat;
         var pause = script?.Script?.Pause
             ?? (int.TryParse(read(PauseVariable), NumberStyles.None, CultureInfo.InvariantCulture, out var pauseMs) ? TimeSpan.FromMilliseconds(Math.Min(pauseMs, BddScenePacing.MaxPauseMs)) : BddScenePacing.DefaultPause);
-        var pacing = new BddScenePacing(pause, script?.Script?.Say ?? BddSayMode.While);
+        var typing = script?.Script?.Typing
+            ?? (int.TryParse(read(TypingVariable), NumberStyles.None, CultureInfo.InvariantCulture, out var typingMs) ? TimeSpan.FromMilliseconds(Math.Min(typingMs, BddScenePacing.MaxTypingMs)) : TimeSpan.Zero);
+        var pacing = new BddScenePacing(pause, script?.Script?.Say ?? BddSayMode.While) { Typing = typing };
         var voice = script?.Script?.Voice ?? read(VoiceVariable);
         var instructions = script?.Script?.Instructions ?? read(InstructionsVariable);
         var library = script is null ? null : ClipLibrary.Find(configDirectory, read);

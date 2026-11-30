@@ -96,7 +96,6 @@ static Bruinet.FlaUI.LaunchEnvironment.IsTestHost(string! name) -> bool
 static Bruinet.FlaUI.LaunchEnvironment.RemoveTestHost(System.Collections.Generic.IDictionary<string!, string?>! environment, System.Func<string!, string?>? persisted = null) -> System.Collections.Generic.IReadOnlyList<string!>!
 static Bruinet.FlaUI.LaunchEnvironment.TestHostPrefixes.get -> System.Collections.Generic.IReadOnlyList<string!>!
 Bruinet.FlaUI.Windowing.DesktopStage
-Bruinet.FlaUI.Windowing.DesktopStage.BringToFront() -> bool
 Bruinet.FlaUI.Windowing.DesktopStage.DesktopStage(System.Func<nint>! window) -> void
 Bruinet.FlaUI.Windowing.DesktopStage.IsInFront.get -> bool
 Bruinet.FlaUI.Windowing.DesktopStage.Maximize() -> void
