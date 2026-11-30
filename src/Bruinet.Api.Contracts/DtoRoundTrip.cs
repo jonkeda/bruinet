@@ -164,7 +164,7 @@ public sealed class DtoRoundTrip<TSent, TRead>
             }
 
             result.ItemCount++;
-            if (ValueRules.Difference(entered, rule.Sent(sent)) is { } difference)
+            if (ValueRules.EnteredDifference(entered, rule.Sent(sent)) is { } difference)
             {
                 result.Add(ContractSeverity.Failure, rule.SentPath, $"Entered and sent differ: {difference.Replace("sent ", "entered ", StringComparison.Ordinal).Replace("read back ", "sent ", StringComparison.Ordinal)}.");
             }
@@ -246,6 +246,16 @@ public static class ValueRules
                 return Equals(sent, read) ? null : $"sent {Describe(sent)}, read back {Describe(read)}";
         }
     }
+
+    /// <summary>
+    /// How an entered value and the request the app sent differ, as <see cref="Difference"/>, except that two
+    /// <see cref="DateTime"/> values both of kind Unspecified are wall-clock values (a picked day or time without a
+    /// zone): no zone was crossed between the form and the request, so they must be the same clock value exactly.
+    /// </summary>
+    public static string? EnteredDifference(object? entered, object? sent)
+        => (entered, sent) is (DateTime { Kind: DateTimeKind.Unspecified } a, DateTime { Kind: DateTimeKind.Unspecified } b)
+            ? a == b ? null : $"sent {Describe(a)}, read back {Describe(b)}"
+            : Difference(entered, sent);
 
     /// <summary>A value as the report shows it: text quoted, instants in ISO 8601 with their kind.</summary>
     public static string Describe(object? value) => value switch

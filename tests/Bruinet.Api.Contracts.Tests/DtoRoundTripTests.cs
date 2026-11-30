@@ -78,6 +78,16 @@ public sealed class DtoRoundTripTests
     }
 
     [Fact]
+    public void EnteredWallClockDay_MustBeTheSameClockValue()
+    {
+        var day = new DateTime(2025, 3, 1, 0, 0, 0, DateTimeKind.Unspecified);
+
+        Assert.Null(ValueRules.EnteredDifference(day, day));
+        Assert.NotNull(ValueRules.EnteredDifference(day, day.AddDays(1)));
+        Assert.Contains("without a zone", ValueRules.EnteredDifference(DateTime.SpecifyKind(day, DateTimeKind.Utc), day), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void EmptyIsNotNull_AndListsCompareByItem()
     {
         Assert.NotNull(ValueRules.Difference(string.Empty, null));

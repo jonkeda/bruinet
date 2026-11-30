@@ -47,7 +47,11 @@ public enum ExpectedValue
 /// <param name="Value">What the field must hold.</param>
 /// <param name="Optional">The field may be left out, for example when the user leaves it empty; when sent it must match.</param>
 /// <param name="Note">Why: the decision behind an approved difference, or the Android rule.</param>
-public sealed record ExpectedField(string Path, ExpectedValue Value, bool Optional = false, string? Note = null);
+public sealed record ExpectedField(string Path, ExpectedValue Value, bool Optional = false, string? Note = null)
+{
+    /// <summary>The field may also be a JSON <c>null</c>, for example a date the user emptied; otherwise it must match <see cref="Value"/>.</summary>
+    public bool OrNull { get; init; }
+}
 
 /// <summary>
 /// The request Android sends for one write. The live run and the hermetic mock run both compare the
@@ -111,7 +115,7 @@ public static partial class ExpectedRequestCheck
                 continue;
             }
 
-            foreach (var value in values.Where(value => !Matches(field.Value, value)))
+            foreach (var value in values.Where(value => !Matches(field.Value, value) && !(field.OrNull && value.Kind == JsonValueKind.Null)))
                 result.Add(ContractSeverity.Failure, location, $"Sent {value.Text}, but Android sends {field.Value}.");
         }
 
