@@ -72,6 +72,22 @@ public sealed class HttpReplayTests : IDisposable
     }
 
     [Fact]
+    public async Task A_form_field_that_differs_between_two_recordings_is_volatile_alone()
+    {
+        _service.Given(Request.Create().WithPath("/hours").UsingPost()).RespondWith(Response.Create().WithBody("ok"));
+        await RecordAsync(client => client.PostAsync(_service.Url + "/hours", Form(("hours", "2.25"), ("comments", "run a1"))));
+        await RecordAsync(client => client.PostAsync(_service.Url + "/hours", Form(("hours", "2.25"), ("comments", "run b2"))));
+
+        var exchange = Assert.Single(HttpRecording.Load(Recording)!.Exchanges);
+        Assert.Equal(["$.comments"], exchange.Volatile);
+
+        var (_, client) = Replaying();
+        Assert.Equal("ok", await (await client.PostAsync("http://x.test/hours", Form(("hours", "2.25"), ("comments", "run c3")))).Content.ReadAsStringAsync());
+        var miss = await Assert.ThrowsAsync<HttpReplayMissException>(() => client.PostAsync("http://x.test/hours", Form(("hours", "3.5"), ("comments", "run c3"))));
+        Assert.Contains("$.hours is '3.5' where '2.25' was recorded", miss.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task The_model_preset_matches_a_model_call_on_its_messages_from_one_recording()
     {
         _service.Given(Request.Create().WithPath("/openai/deployments/gpt/chat/completions").UsingPost())
@@ -416,6 +432,9 @@ public sealed class HttpReplayTests : IDisposable
     }
 
     private static StringContent Json(string body) => new(body, Encoding.UTF8, "application/json");
+
+    private static FormUrlEncodedContent Form(params (string Name, string Value)[] fields)
+        => new(fields.Select(field => KeyValuePair.Create(field.Name, field.Value)));
 
     private async Task RecordAsync(Func<HttpClient, Task> calls)
     {

@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Form bodies field by field** (`Bruinet.Api.Replay`): a URL-encoded form body is matched and marked volatile per
+  field (`$.<key>`), like a JSON body, so one changing form field no longer makes the whole body volatile.
 - **Slides in video scripts** (`## Slide:`, AD-047): six layouts (`Title`, `Text`, `Image`, `Table`, `Numbers`,
   `Split`) drawn from HTML at 1920×1080 by `Bruinet.Html.Playwright`'s `ISlideRenderer`, found at run time
   (`SlideRenderers`); a `Data` JSON file a test writes fills a table or numbers when the video is made; `slides.css`

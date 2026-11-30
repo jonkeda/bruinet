@@ -65,7 +65,7 @@ public sealed class HttpExchange
 
     /// <summary>
     /// The request's values that differ between two recordings of the test (a request id, a time), matched as anything
-    /// and bound to the live value in later answers: <c>$.path</c> for a JSON body field, <c>?name</c> for a query
+    /// and bound to the live value in later answers: <c>$.path</c> for a JSON body field or a URL-encoded form field, <c>?name</c> for a query
     /// parameter, <c>/n</c> for the path's n-th segment (an id in the path).
     /// </summary>
     public List<string> Volatile { get; set; } = [];

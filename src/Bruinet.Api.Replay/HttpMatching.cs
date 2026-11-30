@@ -27,7 +27,8 @@ internal static class HttpMatching
 
     /// <summary>
     /// A request's compared values by name: <c>/n</c> for the path's n-th segment, <c>?name</c> for each query parameter
-    /// (repeated ones joined), <c>$.path</c> for each JSON body leaf, <c>$</c> for a body that is not JSON.
+    /// (repeated ones joined), <c>$.path</c> for each JSON body leaf, <c>$.name</c> for each field of a URL-encoded form
+    /// body, <c>$</c> for any other body.
     /// </summary>
     public static Dictionary<string, string> RequestValues(HttpExchange exchange)
     {
@@ -60,6 +61,16 @@ internal static class HttpMatching
             using (document)
             {
                 Flatten(document.RootElement, "$", values);
+            }
+        }
+        else if (exchange.RequestBodyEncoding is null && IsForm(exchange.RequestHeaders))
+        {
+            // Field by field, so a stamped value is volatile alone and the rest of the form is still matched.
+            foreach (var group in exchange.RequestBody.Split('&', StringSplitOptions.RemoveEmptyEntries)
+                .Select(pair => pair.Split('=', 2))
+                .GroupBy(pair => FormDecode(pair[0]), StringComparer.Ordinal))
+            {
+                values["$." + group.Key] = string.Join(",", group.Select(pair => pair.Length > 1 ? FormDecode(pair[1]) : string.Empty));
             }
         }
         else
@@ -140,6 +151,13 @@ internal static class HttpMatching
         document = null!;
         return false;
     }
+
+    // A recording read back from JSON has a case-sensitive header dictionary, so the name is compared here.
+    private static bool IsForm(IReadOnlyDictionary<string, string> headers)
+        => headers.Any(header => header.Key.Equals("Content-Type", StringComparison.OrdinalIgnoreCase)
+            && header.Value.Contains("x-www-form-urlencoded", StringComparison.OrdinalIgnoreCase));
+
+    private static string FormDecode(string text) => Uri.UnescapeDataString(text.Replace('+', ' '));
 
     private static void Flatten(JsonElement element, string path, Dictionary<string, string> values)
     {
