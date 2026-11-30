@@ -15,6 +15,12 @@ namespace Bruinet.Recording.Windows;
 /// window behind others still records as it looks. Not input (AD-005): no focus, no foreground. A
 /// minimized window gives no frames.
 /// </summary>
+/// <remarks>
+/// A monitor may be cropped (<see cref="RecordingTarget.Monitor.Crop"/>, in screen pixels): the monitor
+/// without its taskbar, or the part of it an app is on. The whole monitor is captured and each frame cut
+/// to the area, so menus, dialogs and windows of other processes inside it are in the picture. An area
+/// with no monitor named (handle 0, the whole virtual screen) is the screen-region recorder's.
+/// </remarks>
 public sealed class WindowsCaptureRecorder : IScreenRecorder
 {
     private readonly Func<string, Size, int, IFrameSink> _sink;
@@ -29,7 +35,7 @@ public sealed class WindowsCaptureRecorder : IScreenRecorder
 
     /// <inheritdoc />
     public bool CanRecord(RecordingTarget target)
-        => target is RecordingTarget.Window or RecordingTarget.Monitor { Crop: null }
+        => target is RecordingTarget.Window or RecordingTarget.Monitor { Crop: null } or RecordingTarget.Monitor { Handle: not 0 }
            && OperatingSystem.IsWindowsVersionAtLeast(10, 0, 18362)
            && GraphicsCaptureSession.IsSupported();
 
@@ -48,7 +54,14 @@ public sealed class WindowsCaptureRecorder : IScreenRecorder
             RecordingTarget.Monitor monitor => Direct3D.ForMonitor(monitor.Handle),
             _ => throw new NotSupportedException(target.ToString()),
         };
-        var recording = new Recording(item, options, _sink, target is RecordingTarget.Window shown ? TryWindowArea(shown.Handle) : null);
+        var (source, cut) = target switch
+        {
+            RecordingTarget.Window shown => (TryWindowArea(shown.Handle), (Rectangle?)null),
+            RecordingTarget.Monitor { Crop: { } crop } cropped => Cut(cropped.Handle, crop),
+            RecordingTarget.Monitor whole => (TryMonitorArea(whole.Handle), null),
+            _ => (null, null),
+        };
+        var recording = new Recording(item, options, _sink, source, cut);
         try
         {
             await recording.FirstFrame.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken).ConfigureAwait(false);
@@ -73,7 +86,66 @@ public sealed class WindowsCaptureRecorder : IScreenRecorder
             ? Rectangle.FromLTRB(frame.Left, frame.Top, frame.Right, frame.Bottom)
             : null;
 
+    // A cropped monitor: the area of the screen the frames show, and where that is in the monitor's
+    // own frame. The area is kept inside the monitor; one that misses it altogether is a mistake.
+    private static (Rectangle? Source, Rectangle? Cut) Cut(nint monitor, Rectangle crop)
+    {
+        var area = TryMonitorArea(monitor)
+            ?? throw new InvalidOperationException($"The monitor 0x{monitor:X} could not be read, so its area {crop} cannot be cut out.");
+        var shown = Rectangle.Intersect(area, crop);
+        if (shown.Width < 2 || shown.Height < 2)
+        {
+            throw new ArgumentException($"The area {crop} is not on the monitor, which is {area}.", nameof(crop));
+        }
+
+        return (shown, new Rectangle(shown.X - area.X, shown.Y - area.Y, shown.Width, shown.Height));
+    }
+
+    // A monitor's place on the screen, in physical pixels whatever this process's DPI awareness: what its frames show.
+    private static Rectangle? TryMonitorArea(nint monitor)
+    {
+        if (monitor == 0)
+        {
+            return null;
+        }
+
+        var previous = SetThreadDpiAwarenessContext(PerMonitorAwareV2);
+        try
+        {
+            var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
+            return GetMonitorInfo(monitor, ref info)
+                ? Rectangle.FromLTRB(info.Monitor.Left, info.Monitor.Top, info.Monitor.Right, info.Monitor.Bottom)
+                : null;
+        }
+        finally
+        {
+            if (previous != 0)
+            {
+                SetThreadDpiAwarenessContext(previous);
+            }
+        }
+    }
+
+    // DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2.
+    private const nint PerMonitorAwareV2 = -4;
+
     private const int ExtendedFrameBounds = 9;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MonitorInfo
+    {
+        public int Size;
+        public Rect Monitor;
+        public Rect Work;
+        public uint Flags;
+    }
+
+    [DllImport("user32.dll")]
+    private static extern nint SetThreadDpiAwarenessContext(nint context);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetMonitorInfo(nint monitor, ref MonitorInfo info);
 
     [StructLayout(LayoutKind.Sequential)]
     private struct Rect
@@ -97,17 +169,24 @@ public sealed class WindowsCaptureRecorder : IScreenRecorder
         private readonly FrameVideo _video;
         private readonly string _path;
         private readonly Rectangle? _source;
+        private readonly Rectangle? _cut;
         private SizeInt32 _poolSize;
         private byte[] _pixels = [];
         private bool _stopped;
 
-        public Recording(GraphicsCaptureItem item, RecordingOptions options, Func<string, Size, int, IFrameSink> sink, Rectangle? source)
+        /// <param name="item">What is captured.</param>
+        /// <param name="options">Where the video goes, and how.</param>
+        /// <param name="sink">Makes the video's sink.</param>
+        /// <param name="source">The area of the screen the video shows, when known.</param>
+        /// <param name="cut">The part of each captured frame that is the video, in the frame's own pixels; the whole frame when null.</param>
+        public Recording(GraphicsCaptureItem item, RecordingOptions options, Func<string, Size, int, IFrameSink> sink, Rectangle? source, Rectangle? cut)
         {
             _path = options.OutputPath;
             _source = source;
+            _cut = cut;
             _device = Direct3D.CreateDevice();
             _poolSize = item.Size;
-            var size = FfmpegProcess.Even(new Size(item.Size.Width, item.Size.Height));
+            var size = FfmpegProcess.Even(cut?.Size ?? new Size(item.Size.Width, item.Size.Height));
             _video = new FrameVideo(size, options.FramesPerSecond, sink(options.OutputPath, size, options.FramesPerSecond));
             _pool = Direct3D11CaptureFramePool.CreateFreeThreaded(_device, Format, 2, _poolSize);
             _pool.FrameArrived += OnFrameArrived;
@@ -182,7 +261,20 @@ public sealed class WindowsCaptureRecorder : IScreenRecorder
                     var content = new Size(
                         Math.Min(frame.ContentSize.Width, bitmap.PixelWidth),
                         Math.Min(frame.ContentSize.Height, bitmap.PixelHeight));
-                    _video.Offer(time, _pixels, content, bitmap.PixelWidth * 4);
+                    var stride = bitmap.PixelWidth * 4;
+                    if (_cut is { } cut)
+                    {
+                        // The same rows, read from the cut's corner on: no second copy of the frame.
+                        var shown = Rectangle.Intersect(cut, new Rectangle(Point.Empty, content));
+                        if (!shown.IsEmpty)
+                        {
+                            _video.Offer(time, _pixels.AsSpan((shown.Y * stride) + (shown.X * 4)), shown.Size, stride);
+                        }
+                    }
+                    else
+                    {
+                        _video.Offer(time, _pixels, content, stride);
+                    }
                 }
 
                 if (frame.ContentSize.Width != _poolSize.Width || frame.ContentSize.Height != _poolSize.Height)

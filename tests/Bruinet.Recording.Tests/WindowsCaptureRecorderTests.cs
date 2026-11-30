@@ -73,6 +73,60 @@ public sealed class WindowsCaptureRecorderTests
         }
     }
 
+    [Fact]
+    public async Task A_cropped_monitor_records_only_its_area()
+    {
+        using var windows = new TestWindows();
+        var sink = new CountingSink();
+        var recorder = new WindowsCaptureRecorder((_, _, _) => sink);
+
+        // Inside the blue window that is on top, whichever way this process counts pixels.
+        var area = new Rectangle(150, 150, 200, 150);
+        var target = new RecordingTarget.Monitor(MonitorFromWindow(windows.RecordedHandle, NearestMonitor), area);
+
+        Assert.True(recorder.CanRecord(target));
+        await using var recording = await recorder.StartAsync(target, new RecordingOptions("video.mp4", FramesPerSecond: 10));
+        await Task.Delay(500);
+        var result = await recording.StopAsync();
+
+        Assert.Equal(area.Size, result.Size);
+        Assert.Equal(area, result.Source);
+        Assert.Equal(area.Width * area.Height * 4, sink.Last.Length);
+        var (blue, green, red) = Middle(sink.Last, result.Size);
+        Assert.True(blue > 200 && green < 60 && red < 60, $"The middle is B{blue} G{green} R{red}, not the blue of the window on top.");
+    }
+
+    [Fact]
+    public async Task A_whole_monitor_says_which_area_of_the_screen_it_shows()
+    {
+        using var windows = new TestWindows();
+        var recorder = new WindowsCaptureRecorder((_, _, _) => new CountingSink());
+        var target = new RecordingTarget.Monitor(MonitorFromWindow(windows.RecordedHandle, NearestMonitor), null);
+
+        await using var recording = await recorder.StartAsync(target, new RecordingOptions("video.mp4", FramesPerSecond: 10));
+        await Task.Delay(300);
+        var result = await recording.StopAsync();
+
+        Assert.NotNull(result.Source);
+        Assert.Equal(FfmpegProcess.Even(result.Source.Value.Size), result.Size);
+    }
+
+    [Fact]
+    public async Task An_area_that_is_not_on_the_monitor_is_refused()
+    {
+        using var windows = new TestWindows();
+        var recorder = new WindowsCaptureRecorder((_, _, _) => new CountingSink());
+        var target = new RecordingTarget.Monitor(MonitorFromWindow(windows.RecordedHandle, NearestMonitor), new Rectangle(-90000, -90000, 100, 100));
+
+        await Assert.ThrowsAsync<ArgumentException>(() => recorder.StartAsync(target, new RecordingOptions("video.mp4")));
+    }
+
+    // MONITOR_DEFAULTTONEAREST.
+    private const uint NearestMonitor = 2;
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern nint MonitorFromWindow(nint window, uint flags);
+
     private static (byte Blue, byte Green, byte Red) Middle(byte[] bgra, Size size)
     {
         var offset = ((size.Height / 2 * size.Width) + (size.Width / 2)) * 4;

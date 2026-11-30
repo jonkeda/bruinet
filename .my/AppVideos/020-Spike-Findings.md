@@ -1,8 +1,8 @@
 # Spike: a narrated video of Visual Studio
 
 Status: done, 2026-11-30. Step 0 of [the plan](000-Plan.md). Visual Studio only; Outlook and VS Code
-were not touched ([what is still open](#not-measured)). Gaps 1 to 4 below were closed the same day, in
-`Bruinet.FlaUI` ([after the spike](#after-the-spike)).
+were not touched ([what is still open](#not-measured)). Gaps 1 to 5 below were closed the same day, in
+`Bruinet.FlaUI` and the Windows recorder ([after the spike](#after-the-spike)).
 
 ## The result
 
@@ -50,7 +50,7 @@ Ordered by how much the next video needs it.
 | 2 | **Bruinet.Wpf elements log no interactions**, so a WPF or WinForms recording has no touch marks at all. Only the MAUI, Appium and Playwright elements report. | `Marks.Tap` reported from the suite's own phrases; a generic verb (`I tap Next`) stayed unmarked. Since deleted | `UiaElementBase`'s action methods, as `FlaUIMauiElement` does |
 | 3 | **An element's bounds are in the test process's pixels, not the screen's.** The test host is not DPI aware, so at 125% scaling every rectangle is a fifth too small and marks land in the wrong place. | Multiplied by the monitor's scale; the marks then sit exactly on the controls | The same place as 2: read bounds per-monitor aware, as the MAUI element does |
 | 4 | **The app inherits the test host's environment.** `dotnet test` sets MSBuild and .NET host variables; a Visual Studio started with them opened two empty terminal windows (MSBuild worker nodes) on every build, in front of the editor. | The stage removed `MSBUILD*`, `DOTNET*`, `VSTEST*`, `NUGET*`, `COREHOST*` and `BRUINET*` before starting it; the windows were gone. Since the framework's | A launch option in `DesktopApp.Launch`: a clean environment for an app the suite did not build |
-| 5 | **The taskbar is in a monitor recording**, with the titles of everything else open on the machine. | Recorded the monitor cropped to its work area. A cropped monitor is only taken by the ffmpeg screen-region recorder, the last resort | Let the Windows.Graphics.Capture recorder crop, or record on a monitor or virtual desktop with nothing else on it |
+| 5 | **The taskbar is in a monitor recording**, with the titles of everything else open on the machine. | Recorded the monitor cropped to its work area. A cropped monitor was only taken by the ffmpeg screen-region recorder, the last resort. Since the Windows recorder's | Let the Windows.Graphics.Capture recorder crop, or record on a monitor or virtual desktop with nothing else on it |
 | 6 | **Starting and tidying the app is per app.** Its own profile, the start window skipped, maximized, brought to the front, stray tool windows closed. | `VisualStudioStage`, about 250 lines, with Visual Studio's automation (DTE) for tidying | The plan's "stage": a small base that does front, size and clean environment, with the app's part on top |
 
 ## What the video shows is still wrong
@@ -164,8 +164,20 @@ what the user or the machine has set for it, so the app starts as it does from t
 What the spike's stage still does itself is what belongs to Visual Studio: skipping the start window,
 maximizing, coming to the front, and tidying through its automation.
 
+Gap 5 is closed in `Bruinet.Narrator.Windows`: the Windows.Graphics.Capture recorder takes a monitor with
+a `Crop`. It captures the whole monitor and cuts each frame to the area, with no second copy of the frame,
+and says which area of the screen the video shows, so marks are placed from it.
+
+| Check | Result |
+| --- | --- |
+| Three new tests (`tests/Bruinet.Recording.Tests/WindowsCaptureRecorderTests.cs`): a cropped monitor records only its area, a whole monitor says which area it shows, an area that is not on the monitor is refused | pass |
+| `Bruinet.Recording.Tests` (34), `Bruinet.Narrator.Tests` (255) | all pass |
+| The spike re-recorded, its target unchanged (the monitor cropped to its work area) | recorded by Windows.Graphics.Capture: 1920×1140, no taskbar, no yellow border in the frames, all ten marks in place, and the region recorder's warning about its start time is gone |
+
+The suite still has to say that it wants the monitor: its fixture is `IRecordable`. And the app still has
+to be in front, which is the stage's work.
+
 ## Next
 
-Gaps 5 and 6: the taskbar out of a monitor recording without falling back to the ffmpeg recorder, and a
-small stage base (front, size, the app's own profile). Then the pointer and typing (recorder items 2 and
+Gap 6: a small stage base (front, size, the app's own profile), so the next app does not copy 250 lines. Then the pointer and typing (recorder items 2 and
 3), which are what the video still lacks most.

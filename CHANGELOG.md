@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **A cropped monitor is recorded by Windows.Graphics.Capture** (`Bruinet.Narrator.Windows`): a
+  `RecordingTarget.Monitor` with a `Crop` (in screen pixels, kept inside the monitor) is captured whole and cut to
+  the area, where it used to fall to the ffmpeg screen-region recorder. The work area as the crop gives a recording
+  of an app with its menus, dialogs and consoles, without the taskbar. A monitor recording now says which area of
+  the screen its frames show (`RecordingResult.Source`), so touch marks land on a second monitor too. An area with
+  no monitor named stays the region recorder's.
 - **`CleanEnvironment`** (`WpfTestContextOptions`, `WinFormsTestContextOptions`, `DesktopApp.Launch`,
   `LaunchEnvironment` in `Bruinet.FlaUI`): starts the app without what the test host adds to the environment
   (`MSBUILD*`, `DOTNET_*`, `VSTEST_*`, `COREHOST_*`, `NUGET_*`, `BRUINET_*`), each going back to what the user or

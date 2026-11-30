@@ -510,6 +510,7 @@ scaled to the size of the first; start with a slide for 1080p.
 | MAUI (Windows), WPF, WinForms | Windows.Graphics.Capture | records the window while it is covered; a minimized window gives no frames; Windows draws a yellow border around it |
 | A Chromium page (Playwright, Blazor) | Chromium's screencast | headless or not |
 | Android | `adb shell screenrecord` | restarted every 3 minutes and joined; a join may miss a fraction of a second |
-| Anything else on Windows | ffmpeg's screen region | the last resort: it records whatever covers the area |
+| A monitor, or an area of one (a suite whose fixture or driver is `IRecordable` and answers `RecordingTarget.Monitor`, with or without a `Crop`) | Windows.Graphics.Capture | for an app of several windows, or one whose menus, dialogs and consoles belong in the picture: it records whatever is on that part of the screen, so the app has to be in front. A `Crop` of the monitor's work area leaves the taskbar out |
+| An area with no monitor named (`Monitor(0, crop)`) | ffmpeg's screen region | the last resort: it records whatever covers the area |
 
 Recording is not input (AD-005): no recorder focuses, activates or moves the app.
