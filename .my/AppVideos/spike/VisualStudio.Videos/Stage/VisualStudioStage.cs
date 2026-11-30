@@ -6,7 +6,8 @@ namespace VisualStudio.Videos.Stage;
 
 /// <summary>
 /// The stage: a Visual Studio of its own (a root suffix, so a developer's instances and settings are
-/// untouched), in front, maximized, with nothing open; and the folder its projects go in.
+/// untouched), in front, maximized, with nothing open; and the folder its projects go in. Bruinet.Wpf
+/// starts it (with a clean environment) and follows it from its start window to its main window.
 /// </summary>
 public static class VisualStudioStage
 {
@@ -33,8 +34,8 @@ public static class VisualStudioStage
         File.AppendAllText(NotesPath, $"{DateTime.Now:HH:mm:ss.fff} {line}{Environment.NewLine}");
     }
 
-    /// <summary>Starts Visual Studio and answers its process; Bruinet.Wpf attaches to it, and <see cref="Prepare"/> sets the stage.</summary>
-    public static Process Start()
+    /// <summary>Empties the notes and the projects folder: before Visual Studio starts.</summary>
+    public static void Reset()
     {
         Directory.CreateDirectory(Results);
         File.WriteAllText(NotesPath, string.Empty);
@@ -44,23 +45,6 @@ public static class VisualStudioStage
         }
 
         Directory.CreateDirectory(ProjectsFolder);
-
-        // Started with the test host's environment taken out: dotnet test sets MSBuild and .NET host
-        // variables for its own children, and a Visual Studio that inherits them builds differently.
-        var start = new ProcessStartInfo(Devenv(), $"/rootSuffix {RootSuffix}") { UseShellExecute = false };
-        var inherited = start.Environment.Keys
-            .Where(name => name.StartsWith("MSBUILD", StringComparison.OrdinalIgnoreCase) || name.StartsWith("DOTNET", StringComparison.OrdinalIgnoreCase)
-                || name.StartsWith("VSTEST", StringComparison.OrdinalIgnoreCase) || name.StartsWith("NUGET", StringComparison.OrdinalIgnoreCase)
-                || name.StartsWith("COREHOST", StringComparison.OrdinalIgnoreCase) || name.StartsWith("BRUINET", StringComparison.OrdinalIgnoreCase))
-            .ToList();
-        foreach (var name in inherited)
-        {
-            start.Environment.Remove(name);
-        }
-
-        Note($"taken out of Visual Studio's environment: {string.Join(", ", inherited)}");
-        return _devenv = Process.Start(start)
-            ?? throw new InvalidOperationException("Visual Studio did not start.");
     }
 
     /// <summary>
@@ -75,7 +59,6 @@ public static class VisualStudioStage
         var menu = Locator.ByAutomationId("MenuBar");
         Until(() => context.TryFindElement(skip) is not null || context.TryFindElement(menu) is not null, "Visual Studio's first window");
         var first = context.Driver.CurrentWindowHandle;
-        NoteWindows("at the start");
         if (context.TryFindElement(menu) is null)
         {
             // "Continue without code" closes the start window and opens the main one.
@@ -83,23 +66,12 @@ public static class VisualStudioStage
             Until(() => TryFind(context, menu), "Visual Studio's main window");
         }
 
-        NoteWindows("with the menu found");
         var main = context.Driver.CurrentWindowHandle;
+        _devenv = Process.GetProcessById(Win32.ProcessOf(nint.Parse(main)));
         Note($"main window after {clock.Elapsed.TotalSeconds:N1} s; the start window was {first}, the main window is {main}");
         Win32.Maximize(nint.Parse(main));
         Note(Win32.BringToFront(nint.Parse(main)) ? "in front: yes" : "in front: NO - Windows refused; the monitor recording shows whatever is in front");
-        Tidy(_devenv!.Id);
-    }
-
-    private static void NoteWindows(string when)
-    {
-        foreach (var window in Win32.VisibleWindows().Where(window => window.ProcessId == _devenv!.Id))
-        {
-            Note($"window {when}: {window.Handle} '{window.Title}'");
-        }
-
-        using var now = Process.GetProcessById(_devenv!.Id);
-        Note($"main window handle {when}: {now.MainWindowHandle}");
+        Tidy(_devenv.Id);
     }
 
     // While the app goes from one window to the next, a read may find neither.

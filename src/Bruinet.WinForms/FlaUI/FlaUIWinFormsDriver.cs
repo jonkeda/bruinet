@@ -23,8 +23,9 @@ internal sealed class FlaUIWinFormsDriver : IWinFormsDriver, IRecordable
     /// <param name="arguments">Its command line, or null.</param>
     /// <param name="environment">Variables for the app's process only, or null.</param>
     /// <param name="startTimeout">How long the app may take to be ready and show its main window; 30 s when null.</param>
-    public static FlaUIWinFormsDriver Launch(string executablePath, string? arguments = null, IReadOnlyDictionary<string, string>? environment = null, TimeSpan? startTimeout = null)
-        => new(DesktopApp.Launch(executablePath, arguments, environment, startTimeout));
+    /// <param name="cleanEnvironment">Starts the app without what the test host adds to the environment.</param>
+    public static FlaUIWinFormsDriver Launch(string executablePath, string? arguments = null, IReadOnlyDictionary<string, string>? environment = null, TimeSpan? startTimeout = null, bool cleanEnvironment = false)
+        => new(DesktopApp.Launch(executablePath, arguments, environment, startTimeout, cleanEnvironment));
 
     /// <summary>Attaches to the window <paramref name="windowHandle"/>.</summary>
     public static FlaUIWinFormsDriver Attach(IntPtr windowHandle) => new(DesktopApp.Attach(windowHandle));

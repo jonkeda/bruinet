@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **`CleanEnvironment`** (`WpfTestContextOptions`, `WinFormsTestContextOptions`, `DesktopApp.Launch`,
+  `LaunchEnvironment` in `Bruinet.FlaUI`): starts the app without what the test host adds to the environment
+  (`MSBUILD*`, `DOTNET_*`, `VSTEST_*`, `COREHOST_*`, `NUGET_*`, `BRUINET_*`), each going back to what the user or
+  the machine has set for it; the options' `Environment` is still applied. For an app the suite did not build: a
+  Visual Studio started with the test host's variables opened an empty console window for each MSBuild node on
+  every build. Off unless set.
 - **An app with more than one window** (`Bruinet.FlaUI`, and through it `Bruinet.Wpf`, `Bruinet.WinForms` and MAUI on
   Windows): `DesktopApp` follows the app when it closes or hides its main window and shows another (a start window,
   then the real one: Visual Studio), so `RootElement`, `WindowHandle` and what a recording records are the window the

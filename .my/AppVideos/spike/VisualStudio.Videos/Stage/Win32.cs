@@ -97,6 +97,9 @@ internal static class Win32
         }
     }
 
+    public static int ProcessOf(nint window)
+        => GetWindowThreadProcessId(window, out var processId) != 0 ? (int)processId : throw new InvalidOperationException("The window has gone.");
+
     public static nint MonitorOf(nint window) => MonitorFromWindow(window, MonitorDefaultToPrimary);
 
     public static void Maximize(nint window) => ShowWindow(window, ShowMaximized);

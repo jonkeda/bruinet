@@ -77,7 +77,6 @@ const Bruinet.FlaUI.FlaUIErrors.NotSupported = -2147220988 -> int
 override Bruinet.FlaUI.UiaElementBase.ToString() -> string!
 static Bruinet.FlaUI.DesktopApp.Attach(System.Diagnostics.Process! process) -> Bruinet.FlaUI.DesktopApp!
 static Bruinet.FlaUI.DesktopApp.Attach(nint windowHandle) -> Bruinet.FlaUI.DesktopApp!
-static Bruinet.FlaUI.DesktopApp.Launch(string! executablePath, string? arguments = null, System.Collections.Generic.IReadOnlyDictionary<string!, string!>? environment = null, System.TimeSpan? startTimeout = null) -> Bruinet.FlaUI.DesktopApp!
 static Bruinet.FlaUI.FlaUIErrors.IsElementGone(System.Exception! error) -> bool
 static Bruinet.FlaUI.FlaUIErrors.IsNotSupported(System.Exception! error) -> bool
 static Bruinet.FlaUI.LocatorExtensions.ToCondition(this Bruinet.Core.Locators.Locator! locator, FlaUI.Core.Conditions.ConditionFactory! conditionFactory) -> FlaUI.Core.Conditions.ConditionBase!
@@ -91,3 +90,8 @@ static Bruinet.FlaUI.Windowing.PhysicalPixels.Read<T>(System.Func<T>! read) -> T
 static readonly Bruinet.FlaUI.DesktopApp.DefaultStartTimeout -> System.TimeSpan
 Bruinet.FlaUI.DesktopApp.OtherWindows() -> System.Collections.Generic.IReadOnlyList<FlaUI.Core.AutomationElements.AutomationElement!>!
 static Bruinet.FlaUI.UiaElements.FindAllInApp(Bruinet.FlaUI.DesktopApp! app, Bruinet.Core.Locators.Locator! locator) -> System.Collections.Generic.IReadOnlyList<FlaUI.Core.AutomationElements.AutomationElement!>!
+static Bruinet.FlaUI.DesktopApp.Launch(string! executablePath, string? arguments = null, System.Collections.Generic.IReadOnlyDictionary<string!, string!>? environment = null, System.TimeSpan? startTimeout = null, bool cleanEnvironment = false) -> Bruinet.FlaUI.DesktopApp!
+Bruinet.FlaUI.LaunchEnvironment
+static Bruinet.FlaUI.LaunchEnvironment.IsTestHost(string! name) -> bool
+static Bruinet.FlaUI.LaunchEnvironment.RemoveTestHost(System.Collections.Generic.IDictionary<string!, string?>! environment, System.Func<string!, string?>? persisted = null) -> System.Collections.Generic.IReadOnlyList<string!>!
+static Bruinet.FlaUI.LaunchEnvironment.TestHostPrefixes.get -> System.Collections.Generic.IReadOnlyList<string!>!

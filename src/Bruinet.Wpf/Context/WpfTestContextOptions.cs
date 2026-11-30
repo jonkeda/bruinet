@@ -22,6 +22,13 @@ public class WpfTestContextOptions : Bruinet.Core.Configuration.TestContextOptio
     public IReadOnlyDictionary<string, string>? Environment { get; set; }
 
     /// <summary>
+    /// Starts the app without what the test host adds to the environment (MSBuild, .NET host, VSTest and
+    /// Bruinet variables): for an app the suite did not build, which should start as it does from the
+    /// Start menu. <see cref="Environment"/> is still applied. False unless set.
+    /// </summary>
+    public bool CleanEnvironment { get; set; }
+
+    /// <summary>
     /// How long a launched app may take to be ready for input and show its main window, as Stride's
     /// <c>StartupTimeout</c> and <c>WebAppHost</c>'s <c>StartTimeout</c> (review 02, finding 9). Scaled by
     /// <c>BRUINET_TIMEOUT_SCALE</c>.

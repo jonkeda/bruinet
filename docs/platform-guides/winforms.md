@@ -27,6 +27,16 @@ The options launch the app (with `Environment` set on its process only), or atta
 `WindowHandle`. `WinFormsTestFixtureBase` makes the context from `bruinet.winforms.config.json` and the
 suite's `GetDefaultAppPath()`.
 
+An app with more than one window is one app: when it closes or hides its main window and shows another (a
+start window, then the real one), the context follows it, and a control that is not in the main window is
+looked for in the app's other top-level windows (a tool window, a dialog with no owner). Both need the app's
+process, so a context attached by `WindowHandle` keeps that one window.
+
+`CleanEnvironment = true` starts the app without what the test host adds to the environment (the MSBuild,
+.NET host, VSTest and Bruinet variables), as it starts from the Start menu; `Environment` is still applied.
+It is for an app the suite did not build: a Visual Studio started with the test host's variables opened an
+empty console window on every build.
+
 ## Page objects
 
 <!-- sample: tests/Bruinet.Docs.Samples/WinForms/WinFormsGuide.cs#page -->

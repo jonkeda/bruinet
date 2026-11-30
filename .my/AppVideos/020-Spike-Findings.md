@@ -1,7 +1,7 @@
 # Spike: a narrated video of Visual Studio
 
 Status: done, 2026-11-30. Step 0 of [the plan](000-Plan.md). Visual Studio only; Outlook and VS Code
-were not touched ([what is still open](#not-measured)). Gaps 1, 2 and 3 below were closed the same day, in
+were not touched ([what is still open](#not-measured)). Gaps 1 to 4 below were closed the same day, in
 `Bruinet.FlaUI` ([after the spike](#after-the-spike)).
 
 ## The result
@@ -9,12 +9,12 @@ were not touched ([what is still open](#not-measured)). Gaps 1, 2 and 3 below we
 A 65-second narrated video of Visual Studio 2026: File, New, Project; the Console App template; a name;
 Create; the editor with `Program.cs`; Start Without Debugging; the console saying "Hello, World!". It was
 made by `dotnet test` from a feature file and a video script, with no change to anything under `src`
-(the last take, on the framework's own driver and marks after gaps 1 to 3 were closed, is 49 seconds).
+(the last take, on the framework's own launch, driver and marks after gaps 1 to 4 were closed, is about 50 seconds).
 
 | What | Where |
 | --- | --- |
 | The video, its captions and timeline | `TestResults/appvideos/recordings/first-console-app.mp4` (`.srt`, `.timeline.json`); not in git |
-| The suite | [spike/VisualStudio.Videos](spike/VisualStudio.Videos): one feature, one video script, four page objects, a fixture, a (about 550 lines of C# once the driver was deleted) |
+| The suite | [spike/VisualStudio.Videos](spike/VisualStudio.Videos): one feature, one video script, four page objects, a fixture, a (about 530 lines of C# once the driver and the launch were the framework's) |
 | The run's raw notes | `TestResults/appvideos/spike-notes.log` |
 
 The scenario takes about 50 seconds unrecorded and passed on each of its five runs after the one name fix
@@ -49,7 +49,7 @@ Ordered by how much the next video needs it.
 | 1 | **A Bruinet.Wpf driver holds one window for good.** Visual Studio starts on one window (the start window), ends on another (the main window), and shows dialogs as more. | `ProcessWindowsDriver`: an `IWpfDriver` over every visible top-level window of the process, front first, each a Bruinet.Wpf context attached by handle. Since deleted | `Bruinet.FlaUI`'s `DesktopApp`: search all of the process's windows, and follow the main window when it changes |
 | 2 | **Bruinet.Wpf elements log no interactions**, so a WPF or WinForms recording has no touch marks at all. Only the MAUI, Appium and Playwright elements report. | `Marks.Tap` reported from the suite's own phrases; a generic verb (`I tap Next`) stayed unmarked. Since deleted | `UiaElementBase`'s action methods, as `FlaUIMauiElement` does |
 | 3 | **An element's bounds are in the test process's pixels, not the screen's.** The test host is not DPI aware, so at 125% scaling every rectangle is a fifth too small and marks land in the wrong place. | Multiplied by the monitor's scale; the marks then sit exactly on the controls | The same place as 2: read bounds per-monitor aware, as the MAUI element does |
-| 4 | **The app inherits the test host's environment.** `dotnet test` sets MSBuild and .NET host variables; a Visual Studio started with them opened two empty terminal windows (MSBuild worker nodes) on every build, in front of the editor. | The stage removes `MSBUILD*`, `DOTNET*`, `VSTEST*`, `NUGET*`, `COREHOST*` and `BRUINET*` before starting it; the windows are gone | A launch option in `DesktopApp.Launch`: a clean environment for an app the suite did not build |
+| 4 | **The app inherits the test host's environment.** `dotnet test` sets MSBuild and .NET host variables; a Visual Studio started with them opened two empty terminal windows (MSBuild worker nodes) on every build, in front of the editor. | The stage removed `MSBUILD*`, `DOTNET*`, `VSTEST*`, `NUGET*`, `COREHOST*` and `BRUINET*` before starting it; the windows were gone. Since the framework's | A launch option in `DesktopApp.Launch`: a clean environment for an app the suite did not build |
 | 5 | **The taskbar is in a monitor recording**, with the titles of everything else open on the machine. | Recorded the monitor cropped to its work area. A cropped monitor is only taken by the ffmpeg screen-region recorder, the last resort | Let the Windows.Graphics.Capture recorder crop, or record on a monitor or virtual desktop with nothing else on it |
 | 6 | **Starting and tidying the app is per app.** Its own profile, the start window skipped, maximized, brought to the front, stray tool windows closed. | `VisualStudioStage`, about 250 lines, with Visual Studio's automation (DTE) for tidying | The plan's "stage": a small base that does front, size and clean environment, with the app's part on top |
 
@@ -151,8 +151,21 @@ Two things the spike had wrong, found while doing this:
 | MAUI on Windows shares the window code: a slice of `Bruinet.Maui.UITests` (navigation and recorded interactions) | 42 pass, 2 skipped; the whole suite was not run |
 | The spike re-recorded with `ProcessWindowsDriver` deleted | passes: attached to the start window, followed to the main window, in front, all ten actions marked |
 
+Gap 4 is closed as an option, off unless set: `CleanEnvironment` on the WPF and WinForms context options,
+down to `DesktopApp.Launch`. `LaunchEnvironment` takes out what the test host adds and gives each name back
+what the user or the machine has set for it, so the app starts as it does from the Start menu.
+
+| Check | Result |
+| --- | --- |
+| Unit tests of what is taken out, what is set back and what stays (`tests/Bruinet.FlaUI.Tests/LaunchEnvironmentTests.cs`) | 11 pass |
+| The spike started by the framework (`ExecutablePath`, `Arguments`, `CleanEnvironment`, shown) instead of its own process start | passes and records; the notes list one terminal window on screen, the app's own console, where an unclean start listed two more for MSBuild |
+| `Bruinet.Wpf.UITests` (19), `Bruinet.WinForms.UITests` (48), their unit tests | all pass |
+
+What the spike's stage still does itself is what belongs to Visual Studio: skipping the start window,
+maximizing, coming to the front, and tidying through its automation.
+
 ## Next
 
-Gap 4 (a clean environment at launch) and the stage: after those a Visual Studio suite is page objects
-and a few lines of fixture. Then the pointer and typing (recorder items 2 and 3), which are what the
-video still lacks most.
+Gaps 5 and 6: the taskbar out of a monitor recording without falling back to the ffmpeg recorder, and a
+small stage base (front, size, the app's own profile). Then the pointer and typing (recorder items 2 and
+3), which are what the video still lacks most.

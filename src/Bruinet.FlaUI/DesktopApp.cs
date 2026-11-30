@@ -50,9 +50,13 @@ public sealed class DesktopApp : IDisposable
     /// switch, <c>BRUINET_AUT_PLACE</c>).
     /// </param>
     /// <param name="startTimeout">How long the app may take to be ready and show its main window; <see cref="DefaultStartTimeout"/> when null. Scaled by <c>BRUINET_TIMEOUT_SCALE</c>.</param>
+    /// <param name="cleanEnvironment">
+    /// Starts the app without what the test host adds to the environment (<see cref="LaunchEnvironment"/>): for an
+    /// app the suite did not build. <paramref name="environment"/> is still applied.
+    /// </param>
     /// <returns>The app, its main window found.</returns>
     /// <exception cref="InvalidOperationException">The process did not start, was not ready for input, or showed no main window, within the start timeout.</exception>
-    public static DesktopApp Launch(string executablePath, string? arguments = null, IReadOnlyDictionary<string, string>? environment = null, TimeSpan? startTimeout = null)
+    public static DesktopApp Launch(string executablePath, string? arguments = null, IReadOnlyDictionary<string, string>? environment = null, TimeSpan? startTimeout = null, bool cleanEnvironment = false)
     {
         ArgumentException.ThrowIfNullOrEmpty(executablePath);
         var automation = new UIA3Automation();
@@ -69,6 +73,12 @@ public sealed class DesktopApp : IDisposable
             // seventeen seconds at a time, against an app that was running perfectly well.
             UseShellExecute = false,
         };
+
+        // Before the suite's own variables go in: those are meant for the app, whatever their names.
+        if (cleanEnvironment)
+        {
+            LaunchEnvironment.RemoveTestHost(processStartInfo.Environment);
+        }
 
         foreach (var (name, value) in environment ?? new Dictionary<string, string>())
         {

@@ -37,7 +37,14 @@ public sealed class VisualStudioFixture : WpfTestFixtureBase, IRecordable
     protected override WpfTestContextOptions CreateTestContextOptions(WpfTestContextOptions loaded)
     {
         ArgumentNullException.ThrowIfNull(loaded);
-        loaded.ProcessId = VisualStudioStage.Start().Id;
+        VisualStudioStage.Reset();
+
+        // An app the suite did not build: started as from the Start menu, shown, and given the time a first start takes.
+        loaded.ExecutablePath = VisualStudioStage.Devenv();
+        loaded.Arguments = $"/rootSuffix {VisualStudioStage.RootSuffix}";
+        loaded.CleanEnvironment = true;
+        loaded.Environment = new Dictionary<string, string> { ["BRUINET_AUT_WINDOW"] = "shown" };
+        loaded.StartTimeout = TimeSpan.FromMinutes(3);
         return loaded;
     }
 
