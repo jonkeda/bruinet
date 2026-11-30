@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **`DesktopStage`** (`Bruinet.FlaUI.Windowing`): the stage of a recording that shows the screen and not one
+  window. `Maximize()`, `BringToFront()` (an Alt tap through `PhysicalInput` when Windows refuses), `WorkArea()`
+  as the `RecordingTarget` (the app's monitor without its taskbar), and `WindowsOfOtherApps()` with `Close` for
+  the console or browser an app opens. For a suite whose fixture is `IRecordable`
+  ([Recording The Screen](docs/guides/narrated-recordings.md#recording-the-screen)).
 - **A cropped monitor is recorded by Windows.Graphics.Capture** (`Bruinet.Narrator.Windows`): a
   `RecordingTarget.Monitor` with a `Crop` (in screen pixels, kept inside the monitor) is captured whole and cut to
   the area, where it used to fall to the ffmpeg screen-region recorder. The work area as the crop gives a recording

@@ -11,10 +11,6 @@ namespace Bruinet.Wpf.UITests.Tests;
 [Collection("WPF UITests")]
 public class AppWindowsTests : IClassFixture<AppWindowsTests.OwnApp>
 {
-    private const int WaitMs = 10_000;
-
-    private static readonly Locator ToolText = Locator.ByAutomationId("ToolWindowText");
-
     private readonly WpfTestContext _context;
 
     public AppWindowsTests(OwnApp app) => _context = app.Context;
@@ -22,16 +18,14 @@ public class AppWindowsTests : IClassFixture<AppWindowsTests.OwnApp>
     [Fact]
     public void AWindowWithNoOwner_IsSearched_WhenTheMainWindowHasNoMatch()
     {
-        new ShellPage(_context).WaitLoaded(true);
+        var shell = new ShellPage(_context);
+        shell.WaitLoaded(true);
 
-        _context.FindElement(Locator.ByAutomationId("OpenToolWindowButton")).Click();
+        var tool = shell.OpenToolWindow();
 
-        Assert.True(_context.WaitFirst(WaitMs, () => _context.TryFindElement(ToolText) is not null) >= 0, "The tool window's text was not found.");
-        Assert.Equal("A window of its own", _context.FindElement(ToolText).Text);
-        Assert.NotNull(_context.TryFindElement(Locator.ByAutomationId("NavHomeButton")));
-
-        _context.FindElement(Locator.ByAutomationId("ToolWindowCloseButton")).Click();
-        Assert.True(_context.WaitFirst(WaitMs, () => _context.TryFindElement(ToolText) is null) >= 0, "The tool window stayed open.");
+        tool.ToolWindowText.AssertText("A window of its own");
+        shell.NavHomeButton.AssertVisible();
+        tool.Close();
     }
 
     [Fact]
@@ -41,12 +35,9 @@ public class AppWindowsTests : IClassFixture<AppWindowsTests.OwnApp>
         shell.WaitLoaded(true);
         var before = _context.RecordingTarget;
         Assert.NotNull(before);
+        var number = int.Parse(shell.MainWindowNumberText.GetText()!["Main window ".Length..], System.Globalization.CultureInfo.InvariantCulture);
 
-        _context.FindElement(Locator.ByAutomationId("ReplaceMainWindowButton")).Click();
-
-        Assert.True(
-            _context.WaitFirst(WaitMs, () => _context.TryFindElement(Locator.ByAutomationId("NavHomeButton")) is not null && _context.RecordingTarget != before) >= 0,
-            "The new main window was not found.");
+        shell.ReplaceMainWindow(number + 1);
 
         // What a recording would record is the new window, and it is driven as the first one was.
         Assert.IsType<Bruinet.Core.Recording.RecordingTarget.Window>(_context.RecordingTarget);

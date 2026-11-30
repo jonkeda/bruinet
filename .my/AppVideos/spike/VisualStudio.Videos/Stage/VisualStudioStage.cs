@@ -1,13 +1,16 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.ComTypes;
+using Bruinet.FlaUI.Windowing;
 
 namespace VisualStudio.Videos.Stage;
 
 /// <summary>
 /// The stage: a Visual Studio of its own (a root suffix, so a developer's instances and settings are
 /// untouched), in front, maximized, with nothing open; and the folder its projects go in. Bruinet.Wpf
-/// starts it (with a clean environment) and follows it from its start window to its main window.
+/// starts it (with a clean environment) and follows it from its start window to its main window;
+/// Bruinet.FlaUI's DesktopStage puts it in front and finds the console. What is left here is Visual
+/// Studio's own: its start window, its automation, its projects.
 /// </summary>
 public static class VisualStudioStage
 {
@@ -15,8 +18,8 @@ public static class VisualStudioStage
 
     private static readonly TimeSpan StartTimeout = TimeSpan.FromMinutes(3);
     private static readonly TimeSpan Poll = TimeSpan.FromMilliseconds(250);
-    private static readonly List<nint> Consoles = [];
-    private static Process? _devenv;
+    private static readonly List<DesktopWindow> Consoles = [];
+    private static DesktopStage? _stage;
 
     public static string Root { get; } = FindRoot();
 
@@ -51,14 +54,16 @@ public static class VisualStudioStage
     /// From the start window to the main window, maximized, in front and tidy. The context was
     /// attached to the start window; Bruinet.FlaUI follows the app to the window that replaces it.
     /// </summary>
-    public static void Prepare(IWpfTestContext context)
+    public static void Prepare(IWpfTestContext context, DesktopStage stage)
     {
         ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(stage);
+        _stage = stage;
         var clock = Stopwatch.StartNew();
         var skip = Locator.ByAutomationId("button_Skip");
         var menu = Locator.ByAutomationId("MenuBar");
         Until(() => context.TryFindElement(skip) is not null || context.TryFindElement(menu) is not null, "Visual Studio's first window");
-        var first = context.Driver.CurrentWindowHandle;
+        var first = stage.Window;
         if (context.TryFindElement(menu) is null)
         {
             // "Continue without code" closes the start window and opens the main one.
@@ -66,12 +71,10 @@ public static class VisualStudioStage
             Until(() => TryFind(context, menu), "Visual Studio's main window");
         }
 
-        var main = context.Driver.CurrentWindowHandle;
-        _devenv = Process.GetProcessById(Win32.ProcessOf(nint.Parse(main)));
-        Note($"main window after {clock.Elapsed.TotalSeconds:N1} s; the start window was {first}, the main window is {main}");
-        Win32.Maximize(nint.Parse(main));
-        Note(Win32.BringToFront(nint.Parse(main)) ? "in front: yes" : "in front: NO - Windows refused; the monitor recording shows whatever is in front");
-        Tidy(_devenv.Id);
+        Note($"main window after {clock.Elapsed.TotalSeconds:N1} s; the start window was {first}, the main window is {stage.Window}");
+        stage.Maximize();
+        Note(stage.BringToFront() ? "in front: yes" : "in front: NO - Windows refused; the monitor recording shows whatever is in front");
+        Tidy(stage.ProcessId);
     }
 
     // While the app goes from one window to the next, a read may find neither.
@@ -91,13 +94,10 @@ public static class VisualStudioStage
     {
         foreach (var console in Consoles)
         {
-            Win32.Close(console);
+            DesktopStage.Close(console);
         }
 
-        if (_devenv is { HasExited: false })
-        {
-            _devenv.Kill(entireProcessTree: true);
-        }
+        Consoles.Clear();
     }
 
     /// <summary>
@@ -107,19 +107,16 @@ public static class VisualStudioStage
     public static void WaitForConsole(string text, TimeSpan timeout)
     {
         var clock = Stopwatch.StartNew();
-        (nint Handle, int ProcessId, string Title) console = default;
+        var stage = _stage ?? throw new InvalidOperationException("The stage is not prepared.");
+        DesktopWindow? found = null;
         Until(
-            () =>
-            {
-                console = Win32.VisibleWindows().FirstOrDefault(window =>
-                    window.ProcessId != _devenv!.Id
-                    && (window.Title.Contains("Debug Console", StringComparison.OrdinalIgnoreCase) || window.Title.Contains("HelloVideo.exe", StringComparison.OrdinalIgnoreCase)));
-                return console.Handle != 0;
-            },
+            () => (found = stage.WindowsOfOtherApps().FirstOrDefault(window =>
+                window.Title.Contains("Debug Console", StringComparison.OrdinalIgnoreCase) || window.Title.Contains("HelloVideo.exe", StringComparison.OrdinalIgnoreCase))) is not null,
             "the console window",
             timeout);
-        Consoles.Add(console.Handle);
-        foreach (var other in Win32.VisibleWindows().Where(window => window.ProcessId != _devenv!.Id && IsTerminal(window.ProcessId)))
+        var console = found!;
+        Consoles.Add(console);
+        foreach (var other in stage.WindowsOfOtherApps().Where(window => IsTerminal(window.ProcessId)))
         {
             Note($"terminal window on screen: '{other.Title}' ({Process.GetProcessById(other.ProcessId).ProcessName})");
         }

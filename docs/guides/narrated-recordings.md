@@ -514,3 +514,37 @@ scaled to the size of the first; start with a slide for 1080p.
 | An area with no monitor named (`Monitor(0, crop)`) | ffmpeg's screen region | the last resort: it records whatever covers the area |
 
 Recording is not input (AD-005): no recorder focuses, activates or moves the app.
+
+### Recording The Screen
+
+A window recording shows one window. An app of several windows, or one whose point is what it starts (a
+console, a browser), is recorded as a person sees it: the monitor it is on. `DesktopStage` (`Bruinet.FlaUI`)
+is what such a suite's fixture uses:
+
+```csharp
+public sealed class MyAppFixture : WpfTestFixtureBase, IRecordable
+{
+    public MyAppFixture()
+    {
+        Stage = DesktopStage.ForWindow(() => Context.Driver.CurrentWindowHandle);
+        Stage.Maximize();
+        Stage.BringToFront();
+    }
+
+    public DesktopStage Stage { get; }
+
+    // The monitor without its taskbar: menus, dialogs and other apps' windows are in the picture.
+    public RecordingTarget? RecordingTarget => Stage.WorkArea();
+}
+```
+
+| Member | Does |
+| --- | --- |
+| `Maximize()`, `BringToFront()`, `IsInFront` | the app where a monitor recording needs it. Coming to the front may tap the Alt key once, through `PhysicalInput` (AD-005): it is refused when physical input is |
+| `WorkArea()` | what to record: the app's monitor without the taskbar, in screen pixels |
+| `WindowsOfOtherApps()`, `DesktopStage.Windows()` | the visible windows of other processes, front first, with title and process: how a step finds the console the app opened. One read about now; the step waits with its own poll |
+| `DesktopStage.Close(window)` | asks such a window to close when the scene is over |
+
+An app the suite did not build is started with `CleanEnvironment = true` on its context options
+([WPF](../platform-guides/wpf.md), [WinForms](../platform-guides/winforms.md)). Whatever is on that monitor is
+recorded, so nothing else should be: notifications off, and no other window in front of the app.

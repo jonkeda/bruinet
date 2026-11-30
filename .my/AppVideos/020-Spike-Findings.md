@@ -1,7 +1,7 @@
 # Spike: a narrated video of Visual Studio
 
 Status: done, 2026-11-30. Step 0 of [the plan](000-Plan.md). Visual Studio only; Outlook and VS Code
-were not touched ([what is still open](#not-measured)). Gaps 1 to 5 below were closed the same day, in
+were not touched ([what is still open](#not-measured)). All six gaps below were closed the same day, in
 `Bruinet.FlaUI` and the Windows recorder ([after the spike](#after-the-spike)).
 
 ## The result
@@ -14,7 +14,7 @@ made by `dotnet test` from a feature file and a video script, with no change to 
 | What | Where |
 | --- | --- |
 | The video, its captions and timeline | `TestResults/appvideos/recordings/first-console-app.mp4` (`.srt`, `.timeline.json`); not in git |
-| The suite | [spike/VisualStudio.Videos](spike/VisualStudio.Videos): one feature, one video script, four page objects, a fixture, a (about 530 lines of C# once the driver and the launch were the framework's) |
+| The suite | [spike/VisualStudio.Videos](spike/VisualStudio.Videos): one feature, one video script, four page objects, a fixture, a (385 lines of C#, down from about 680, once the driver, the launch and the stage were the framework's) |
 | The run's raw notes | `TestResults/appvideos/spike-notes.log` |
 
 The scenario takes about 50 seconds unrecorded and passed on each of its five runs after the one name fix
@@ -51,7 +51,7 @@ Ordered by how much the next video needs it.
 | 3 | **An element's bounds are in the test process's pixels, not the screen's.** The test host is not DPI aware, so at 125% scaling every rectangle is a fifth too small and marks land in the wrong place. | Multiplied by the monitor's scale; the marks then sit exactly on the controls | The same place as 2: read bounds per-monitor aware, as the MAUI element does |
 | 4 | **The app inherits the test host's environment.** `dotnet test` sets MSBuild and .NET host variables; a Visual Studio started with them opened two empty terminal windows (MSBuild worker nodes) on every build, in front of the editor. | The stage removed `MSBUILD*`, `DOTNET*`, `VSTEST*`, `NUGET*`, `COREHOST*` and `BRUINET*` before starting it; the windows were gone. Since the framework's | A launch option in `DesktopApp.Launch`: a clean environment for an app the suite did not build |
 | 5 | **The taskbar is in a monitor recording**, with the titles of everything else open on the machine. | Recorded the monitor cropped to its work area. A cropped monitor was only taken by the ffmpeg screen-region recorder, the last resort. Since the Windows recorder's | Let the Windows.Graphics.Capture recorder crop, or record on a monitor or virtual desktop with nothing else on it |
-| 6 | **Starting and tidying the app is per app.** Its own profile, the start window skipped, maximized, brought to the front, stray tool windows closed. | `VisualStudioStage`, about 250 lines, with Visual Studio's automation (DTE) for tidying | The plan's "stage": a small base that does front, size and clean environment, with the app's part on top |
+| 6 | **Starting and tidying the app is per app.** Its own profile, the start window skipped, maximized, brought to the front, stray tool windows closed. | `VisualStudioStage`, about 250 lines, with Visual Studio's automation (DTE) for tidying. Its general half is since `DesktopStage` | The plan's "stage": a small base that does front, size and clean environment, with the app's part on top |
 
 ## What the video shows is still wrong
 
@@ -177,7 +177,26 @@ and says which area of the screen the video shows, so marks are placed from it.
 The suite still has to say that it wants the monitor: its fixture is `IRecordable`. And the app still has
 to be in front, which is the stage's work.
 
+Gap 6 is closed as `DesktopStage` in `Bruinet.FlaUI.Windowing`: front, maximized, the work area as the
+recording target, and the windows of other apps with their title and process. It is the general half of
+the spike's stage; `Win32.cs` (160 lines of window calls) is deleted. It waits for nothing: a step that
+needs the console polls for it, as every Bruinet wait is a poll on a condition.
+
+| Check | Result |
+| --- | --- |
+| Seven unit tests on a window of the test process (`tests/Bruinet.FlaUI.Tests/DesktopStageTests.cs`) | pass, three runs. Bringing a window to the front is not among them: it would tap a key on the machine the tests run on |
+| The spike on `DesktopStage` | passes and records as before: in front, 1920×1140, ten marks, the console found and closed, Visual Studio closed by the framework |
+
+What stays in the spike is Visual Studio's own (about 250 lines of stage: its start window, its automation for
+tidying, where its projects go, finding `devenv`) and four page objects. That is the size of a new app.
+
+Also put right in this pass, from the repository's rules for agents (`AGENTS.md`), which the earlier gaps
+had missed: the new WPF UI tests no longer look elements up themselves (the sample app's page objects
+do), and the launch signature change has its row in the consumers' change list.
+
 ## Next
 
-Gap 6: a small stage base (front, size, the app's own profile), so the next app does not copy 250 lines. Then the pointer and typing (recorder items 2 and
+The framework gaps are closed. What the video lacks is the plan's recorder list, in its order: a pointer
+instead of the touch ring (item 2), typing that is seen (item 3), shortcut chips (item 4). And the stage
+of a second app, Outlook or VS Code, to see what of `VisualStudioStage` repeats. Then the pointer and typing (recorder items 2 and
 3), which are what the video still lacks most.

@@ -14,6 +14,7 @@ public partial class ShellWindow : Window
     {
         InitializeComponent();
         DataContext = new ShellViewModel(App.NavigationService);
+        MainWindowNumber.Text = $"Main window {_generation}";
     }
 
     private static int _generation = 1;
@@ -39,12 +40,13 @@ public partial class ShellWindow : Window
 
     /// <summary>
     /// Replaces the main window by a new one and closes this one, as an app does that goes from a
-    /// start window to its real window. The new window's automation id says which it is (ShellWindow2, ...).
+    /// start window to its real window. The new window says which it is ("Main window 2").
     /// </summary>
     private void ReplaceMainWindow(object sender, RoutedEventArgs e)
     {
+        _generation++;
         var next = new ShellWindow { ShowActivated = false };
-        AutomationProperties.SetAutomationId(next, $"ShellWindow{++_generation}");
+        AutomationProperties.SetAutomationId(next, $"ShellWindow{_generation}");
         Application.Current.MainWindow = next;
         next.Show();
         Close();

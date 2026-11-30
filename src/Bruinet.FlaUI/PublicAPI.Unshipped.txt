@@ -95,3 +95,23 @@ Bruinet.FlaUI.LaunchEnvironment
 static Bruinet.FlaUI.LaunchEnvironment.IsTestHost(string! name) -> bool
 static Bruinet.FlaUI.LaunchEnvironment.RemoveTestHost(System.Collections.Generic.IDictionary<string!, string?>! environment, System.Func<string!, string?>? persisted = null) -> System.Collections.Generic.IReadOnlyList<string!>!
 static Bruinet.FlaUI.LaunchEnvironment.TestHostPrefixes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Bruinet.FlaUI.Windowing.DesktopStage
+Bruinet.FlaUI.Windowing.DesktopStage.BringToFront() -> bool
+Bruinet.FlaUI.Windowing.DesktopStage.DesktopStage(System.Func<nint>! window) -> void
+Bruinet.FlaUI.Windowing.DesktopStage.IsInFront.get -> bool
+Bruinet.FlaUI.Windowing.DesktopStage.Maximize() -> void
+Bruinet.FlaUI.Windowing.DesktopStage.ProcessId.get -> int
+Bruinet.FlaUI.Windowing.DesktopStage.Window.get -> nint
+Bruinet.FlaUI.Windowing.DesktopStage.WindowsOfOtherApps() -> System.Collections.Generic.IReadOnlyList<Bruinet.FlaUI.Windowing.DesktopWindow!>!
+Bruinet.FlaUI.Windowing.DesktopStage.WorkArea() -> Bruinet.Core.Recording.RecordingTarget.Monitor!
+Bruinet.FlaUI.Windowing.DesktopWindow
+Bruinet.FlaUI.Windowing.DesktopWindow.DesktopWindow(nint Handle, int ProcessId, string! Title) -> void
+Bruinet.FlaUI.Windowing.DesktopWindow.Handle.get -> nint
+Bruinet.FlaUI.Windowing.DesktopWindow.Handle.init -> void
+Bruinet.FlaUI.Windowing.DesktopWindow.ProcessId.get -> int
+Bruinet.FlaUI.Windowing.DesktopWindow.ProcessId.init -> void
+Bruinet.FlaUI.Windowing.DesktopWindow.Title.get -> string!
+Bruinet.FlaUI.Windowing.DesktopWindow.Title.init -> void
+static Bruinet.FlaUI.Windowing.DesktopStage.Close(Bruinet.FlaUI.Windowing.DesktopWindow! window) -> void
+static Bruinet.FlaUI.Windowing.DesktopStage.ForWindow(System.Func<string!>! handle) -> Bruinet.FlaUI.Windowing.DesktopStage!
+static Bruinet.FlaUI.Windowing.DesktopStage.Windows() -> System.Collections.Generic.IReadOnlyList<Bruinet.FlaUI.Windowing.DesktopWindow!>!

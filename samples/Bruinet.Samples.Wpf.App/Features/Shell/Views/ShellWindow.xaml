@@ -67,6 +67,10 @@
                             AutomationProperties.AutomationId="NavLoginButton"/>
                     
                     <!-- More than one window: a tool window with no owner, and a main window that is replaced. -->
+                    <TextBlock x:Name="MainWindowNumber"
+                               Foreground="#AAAAAA"
+                               Margin="16,12,16,4"
+                               AutomationProperties.AutomationId="MainWindowNumberText"/>
                     <Button Content="🧰  Tool window"
                             Click="OpenToolWindow"
                             Style="{StaticResource NavButtonStyle}"

@@ -13,7 +13,32 @@ public class ShellPage : PageObjectBase<ShellPage>
     public Button<ShellPage> NavFormsButton => Button("NavFormsButton");
     public Button<ShellPage> NavDataGridButton => Button("NavDataGridButton");
 
+    public Button<ShellPage> OpenToolWindowButton => Button("OpenToolWindowButton");
+    public Button<ShellPage> ReplaceMainWindowButton => Button("ReplaceMainWindowButton");
+    public Label<ShellPage> MainWindowNumberText => Label("MainWindowNumberText");
+
     public ShellPage(IWpfTestContext context) : base(context) { }
+
+    /// <summary>Where the Login button is on the screen, in physical pixels: what a recording's mark is compared with.</summary>
+    public System.Drawing.Rectangle NavLoginButtonOnScreen
+        => Bruinet.FlaUI.Windowing.PhysicalPixels.Read(() => Context.FindElement(Locator.ByAutomationId("NavLoginButton")).Rect);
+
+    /// <summary>Opens the tool window: a top-level window of its own, with no owner.</summary>
+    public ToolWindowPage OpenToolWindow()
+    {
+        OpenToolWindowButton.Click();
+        var page = new ToolWindowPage(Context);
+        page.AssertLoaded(true);
+        return page;
+    }
+
+    /// <summary>Has the app replace its main window by a new one, and waits for that one.</summary>
+    public ShellPage ReplaceMainWindow(int number)
+    {
+        ReplaceMainWindowButton.Click();
+        MainWindowNumberText.AssertText($"Main window {number}");
+        return this;
+    }
 
     /// <inheritdoc />
     protected override Locator ReadyLocator => Locator.ByAutomationId("AppTitleText");

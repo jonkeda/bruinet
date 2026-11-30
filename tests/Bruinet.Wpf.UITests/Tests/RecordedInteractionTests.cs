@@ -1,6 +1,5 @@
 using System.Drawing;
 using Bruinet.Core.Recording;
-using Bruinet.FlaUI.Windowing;
 using Bruinet.Wpf.UITests.Fixtures;
 using Bruinet.Wpf.UITests.PageObjects;
 
@@ -29,7 +28,7 @@ public class RecordedInteractionTests
         Rectangle button;
         using (Interactions.Begin(target, log))
         {
-            button = PhysicalPixels.Read(() => _fixture.Context.FindElement(Locator.ByAutomationId("NavLoginButton")).Rect);
+            button = shell.NavLoginButtonOnScreen;
             var login = shell.NavigateToLogin();
             login.UsernameTextBox.SetText("demo");
         }

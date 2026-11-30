@@ -1,3 +1,4 @@
+using Bruinet.FlaUI.Windowing;
 using VisualStudio.Videos.Pages;
 
 namespace VisualStudio.Videos.Stage;
@@ -12,23 +13,15 @@ public sealed class VisualStudioFixture : WpfTestFixtureBase, IRecordable
 {
     public VisualStudioFixture()
     {
-        VisualStudioStage.Prepare(Context);
+        Stage = DesktopStage.ForWindow(() => Context.Driver.CurrentWindowHandle);
+        VisualStudioStage.Prepare(Context, Stage);
         Composition = TestComposition.ForFixture(this, services => services.AddSingleton<IWpfTestContext>(Context));
     }
 
-    public RecordingTarget? RecordingTarget
-    {
-        get
-        {
-            if (Context.Driver.HasExited)
-            {
-                return null;
-            }
+    /// <summary>The app on the desktop: in front, maximized, and what of its monitor is recorded.</summary>
+    public DesktopStage Stage { get; }
 
-            var monitor = Win32.MonitorOf(nint.Parse(Context.Driver.CurrentWindowHandle));
-            return new RecordingTarget.Monitor(monitor, Win32.WorkArea(monitor));
-        }
-    }
+    public RecordingTarget? RecordingTarget => Context.Driver.HasExited ? null : Stage.WorkArea();
 
     public TestComposition Composition { get; }
 
