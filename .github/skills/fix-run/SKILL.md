@@ -39,6 +39,12 @@ it first and keep it for the next run:
 | Headless command | the suite's MauiHeadless run, with a `<filter>` placeholder |
 | Heads on this machine | which heads of the escape check can be run here |
 
+**Check the batches cover the suite.** Build each batch filter from the trait values the tests carry
+(`dotnet test --list-tests` or the suite's trait listing), never from folder or module names: a folder
+called `Journals` whose tests say `Module=Journal` makes a batch that runs nothing and still reports
+green. Before the first batch, list each batch's tests and the untagged rest, and check that the counts
+add up to the full listing with no batch at zero. A batch that runs zero tests is a failure.
+
 The rebuild matrix covers the most common reason a fix "did not work":
 
 | What changed | What to rebuild |
