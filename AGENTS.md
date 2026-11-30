@@ -50,6 +50,9 @@ Task workflows live in `.github/skills/` (Claude Code reads them through stubs i
 - [improvement-review](.github/skills/improvement-review/SKILL.md) - Develop: every few journeys, a look back on four
   counts (speed, ease of use, trust, reach): at most five proposals, each with a measure and its price on the other
   counts (the site loop says when one is due).
+- [fix-run](.github/skills/fix-run/SKILL.md) - a MAUI suite to green on a device head in batches: fix each failure at
+  its source, ask why headless missed it and which other heads share it, then a quality pass that builds the most
+  important changes.
 - [site-setup](.github/skills/site-setup/SKILL.md) - a suite for a new site in a container repository.
 - [scrape-app](.github/skills/scrape-app/SKILL.md) - an app to page objects and tests with the Scraper's factory:
   run loops, read why a batch stopped, fix the reason at its source, measure the fix with replay.

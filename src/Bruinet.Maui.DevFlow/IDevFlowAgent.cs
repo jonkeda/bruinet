@@ -81,6 +81,28 @@ internal interface IDevFlowAgent : IDisposable
     BridgeAnswer SelectRow(string listAutomationId, int index) => BridgeAnswer.None("the app has no row selection route");
 
     /// <summary>
+    /// Scrolls the list's item at <paramref name="index"/>, counted across the groups of a grouped list,
+    /// to the top, through the app's bridge: the agent's index scroll reaches only a grouped list's first group.
+    /// </summary>
+    BridgeAnswer ScrollRow(string listAutomationId, int index) => BridgeAnswer.None("the app has no row scroll route");
+
+    /// <summary>The list's item count across its groups, through the app's bridge; null when the app carries none.</summary>
+    int? ItemCount(string listAutomationId) => null;
+
+    /// <summary>
+    /// Scrolls the list's native scroller by <paramref name="distance"/> device-independent units, positive
+    /// down, through the app's bridge; the answer's value is how far it moved. The agent scrolls only a
+    /// ScrollView by an amount, and an index scroll cannot reach the header of a collapsed, empty group.
+    /// </summary>
+    BridgeAnswer ScrollBy(string listAutomationId, double distance) => BridgeAnswer.None("the app has no scroll-by route");
+
+    /// <summary>
+    /// The semantic description and hint of each element with the AutomationId, by its <c>Element.Id</c>
+    /// (32 hex digits), through the app's bridge; null when the app carries none.
+    /// </summary>
+    IReadOnlyList<(string ElementId, string? Description, string? Hint)>? Semantics(string automationId) => null;
+
+    /// <summary>
     /// Taps a view whose tap is a platform behavior's command (the toolkit's TouchBehavior), through the
     /// app's bridge: the agent's tap makes no platform touch, so such a behavior never hears it. The view
     /// has the AutomationId and an <c>Element.Id</c> starting with <paramref name="idPrefix"/>, or, with
@@ -94,6 +116,21 @@ internal interface IDevFlowAgent : IDisposable
     /// agent's swipe reaches SwipeGestureRecognizers only. Not declared when it has no items there.
     /// </summary>
     BridgeAnswer OpenSwipe(string idPrefix, string side) => BridgeAnswer.None("the app has no swipe route");
+
+    /// <summary>
+    /// Goes back as a phone's back does, through the app's bridge: the window's page hears the back
+    /// press, so a page that asks before it is left asks. Not declared while a popup or modal is open.
+    /// </summary>
+    BridgeAnswer BackPressed() => BridgeAnswer.None("the app has no back route");
+
+    /// <summary>The <c>Element.Id</c> (32 hex digits) of each open popup page, the top one last, through the app's bridge; null when the app carries none.</summary>
+    IReadOnlyList<string>? Popups() => null;
+
+    /// <summary>Whether the iOS share sheet is over the app, through the app's bridge; false when the app has no such route.</summary>
+    bool SheetOpen() => false;
+
+    /// <summary>Closes the iOS share sheet over the app, through the app's bridge.</summary>
+    BridgeAnswer CloseSheet() => BridgeAnswer.None("the app has no share sheet route");
 }
 
 /// <summary>
@@ -325,6 +362,77 @@ internal sealed class DevFlowAgent : IDevFlowAgent
         }
     }
 
+    public int? ItemCount(string listAutomationId)
+    {
+        if (_noBridge)
+            return null;
+        try
+        {
+            var body = Run(_client.CallExtensionToolAsync("GET", BridgePath + "/rows", JsonSerializer.SerializeToElement(new { automationId = listAutomationId })));
+            using var answer = JsonDocument.Parse(body);
+            return answer.RootElement.TryGetProperty("count", out var count) && count.ValueKind == JsonValueKind.Number ? count.GetInt32() : null;
+        }
+        catch (HttpRequestException missing) when (missing.StatusCode == HttpStatusCode.NotFound)
+        {
+            _noBridge = true;
+            return null;
+        }
+    }
+
+    public IReadOnlyList<(string ElementId, string? Description, string? Hint)>? Semantics(string automationId)
+    {
+        if (_noBridge)
+            return null;
+        try
+        {
+            var body = Run(_client.CallExtensionToolAsync("GET", BridgePath + "/semantics", JsonSerializer.SerializeToElement(new { automationId })));
+            using var answer = JsonDocument.Parse(body);
+            if (!answer.RootElement.TryGetProperty("semantics", out var semantics))
+                return null;
+            return semantics.EnumerateArray()
+                .Select(element => (
+                    element.GetProperty("id").GetString() ?? string.Empty,
+                    element.TryGetProperty("description", out var description) ? description.GetString() : null,
+                    element.TryGetProperty("hint", out var hint) ? hint.GetString() : null))
+                .ToList();
+        }
+        catch (HttpRequestException missing) when (missing.StatusCode == HttpStatusCode.NotFound)
+        {
+            // An older bridge without the route: no semantics, though the bridge is there.
+            return null;
+        }
+    }
+
+    public BridgeAnswer ScrollRow(string listAutomationId, int index)
+    {
+        if (_noBridge)
+            return BridgeAnswer.None("the app carries no Bruinet bridge (AddBruinetBridge)");
+        try
+        {
+            return Bridge("/scrollrow", new { automationId = listAutomationId, index });
+        }
+        finally
+        {
+            // An older bridge without the route answers 404: that is no route, not no bridge.
+            _noBridge = false;
+        }
+    }
+
+    public BridgeAnswer ScrollBy(string listAutomationId, double distance)
+    {
+        if (_noBridge)
+            return BridgeAnswer.None("the app carries no Bruinet bridge (AddBruinetBridge)");
+        try
+        {
+            return Bridge("/scrollby", new { automationId = listAutomationId, distance });
+        }
+        finally
+        {
+            // An older bridge without the route answers 404: that is no route, not no bridge.
+            _noBridge = false;
+        }
+    }
+
     public string? Alert(object? request = null)
     {
         if (_noBridge)
@@ -354,6 +462,70 @@ internal sealed class DevFlowAgent : IDevFlowAgent
         finally
         {
             // An older bridge without the route answers 404: that is no route, not no bridge.
+            _noBridge = false;
+        }
+    }
+
+    public BridgeAnswer BackPressed()
+    {
+        if (_noBridge)
+            return BridgeAnswer.None("the app carries no Bruinet bridge (AddBruinetBridge)");
+        try
+        {
+            return Bridge("/back", new { });
+        }
+        finally
+        {
+            // An older bridge without the route answers 404: that is no route, not no bridge.
+            _noBridge = false;
+        }
+    }
+
+    public IReadOnlyList<string>? Popups()
+    {
+        if (_noBridge)
+            return null;
+        try
+        {
+            using var answer = JsonDocument.Parse(Run(_client.CallExtensionToolAsync("GET", BridgePath + "/popups", JsonSerializer.SerializeToElement(new { }))));
+            return answer.RootElement.TryGetProperty("ids", out var ids)
+                ? ids.EnumerateArray().Select(id => id.GetString() ?? string.Empty).ToList()
+                : null;
+        }
+        catch (HttpRequestException missing) when (missing.StatusCode == HttpStatusCode.NotFound)
+        {
+            // An older bridge without the route.
+            return null;
+        }
+    }
+
+    public bool SheetOpen()
+    {
+        if (_noBridge)
+            return false;
+        try
+        {
+            using var answer = JsonDocument.Parse(Run(_client.CallExtensionToolAsync("GET", BridgePath + "/sheet", JsonSerializer.SerializeToElement(new { }))));
+            return answer.RootElement.TryGetProperty("open", out var open) && open.ValueKind == JsonValueKind.True;
+        }
+        catch (HttpRequestException missing) when (missing.StatusCode == HttpStatusCode.NotFound)
+        {
+            // An app without the route (not iOS, or an older bridge): no sheet can be read.
+            return false;
+        }
+    }
+
+    public BridgeAnswer CloseSheet()
+    {
+        if (_noBridge)
+            return BridgeAnswer.None("the app carries no Bruinet bridge (AddBruinetBridge)");
+        try
+        {
+            return Bridge("/sheet", new { });
+        }
+        finally
+        {
+            // A bridge without the route answers 404: that is no route, not no bridge.
             _noBridge = false;
         }
     }

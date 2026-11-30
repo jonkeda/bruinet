@@ -95,9 +95,20 @@ internal static class DevFlowLocators
         => string.Equals(controlType, "ListItem", StringComparison.OrdinalIgnoreCase)
             // A list's realized row is what a platform's tree calls a list item; Shell's flyout items too.
             ? node => node.Type == "FlyoutItem" || node.Parent is { } parent && IsItemsView(parent) && !node.IsSynthetic
+            : controlType.Equals("edit", StringComparison.OrdinalIgnoreCase) || controlType.Equals("entry", StringComparison.OrdinalIgnoreCase)
+            // An app's Entry subclass (a borderless entry) goes by its own type name; its platform text box tells it.
+            ? node => ControlTypes["edit"].Any(type => IsOfType(node, type)) || IsPlatformEdit(node.Info.NativeType)
             : ControlTypes.TryGetValue(controlType, out var types)
             ? node => types.Any(type => IsOfType(node, type))
             : node => IsOfType(node, controlType);
+
+    private static bool IsPlatformEdit(string? nativeType)
+        => nativeType is { Length: > 0 }
+           && (nativeType.Contains("TextField", StringComparison.Ordinal)
+               || nativeType.EndsWith("UITextView", StringComparison.Ordinal)
+               || nativeType.Contains("MauiTextView", StringComparison.Ordinal)
+               || nativeType.Contains("EditText", StringComparison.Ordinal)
+               || nativeType.EndsWith("TextBox", StringComparison.Ordinal));
 
     // The control-type words of the platform trees (UI Automation's, Appium's), as the MAUI types a
     // device draws them for: a Label is text there, an Entry an edit.

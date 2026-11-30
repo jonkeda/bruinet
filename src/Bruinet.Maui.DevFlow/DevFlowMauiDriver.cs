@@ -374,7 +374,7 @@ public sealed class DevFlowMauiDriver : IMauiDriver
     /// </summary>
     internal int? RowIndex(DevFlowNode row)
     {
-        if (row.Parent is not { AutomationId: { Length: > 0 } listId } list || !DevFlowLocators.IsItemsView(list))
+        if (row.Parent is not { } list || !DevFlowLocators.IsItemsView(list) || ListAutomationId(list) is not { } listId)
             return null;
 
         var tree = Snapshot();
@@ -396,7 +396,7 @@ public sealed class DevFlowMauiDriver : IMauiDriver
     /// </summary>
     internal bool IsRemovedRow(DevFlowNode row)
     {
-        if (row.Parent is not { AutomationId: { Length: > 0 } } list || !DevFlowLocators.IsItemsView(list))
+        if (row.Parent is not { } list || !DevFlowLocators.IsItemsView(list) || ListAutomationId(list) is null)
             return false;
         _ = RowIndex(row);
         // Also a row the app no longer lists, though it answered for the list: on Android a removed
@@ -404,6 +404,19 @@ public sealed class DevFlowMauiDriver : IMauiDriver
         return _rowIndexes.TryGetValue(Snapshot(), out var byList) && byList.TryGetValue(list.Id, out var indexes)
                && indexes.ContainsKey(Answered)
                && (!indexes.TryGetValue(row.Id, out var index) || index == -2);
+    }
+
+    // The id the app's bridge finds a list by: a list a control wraps without one (MauiCore's
+    // PageableCollectionView) goes by its nearest named ancestor, which the bridge resolves to the list inside.
+    internal static string? ListAutomationId(DevFlowNode list)
+    {
+        for (var node = list; node is not null; node = node.Parent)
+        {
+            if (node.AutomationId is { Length: > 0 } id)
+                return id;
+        }
+
+        return null;
     }
 
     // In a list's matched rows: the app's bridge answered for that list.
@@ -440,11 +453,18 @@ public sealed class DevFlowMauiDriver : IMauiDriver
     // The start of the view's Element.Id (lowercase hex) the agent's id carries: all of a 12-digit id
     // (a view without an AutomationId) or the 8 digits after an AutomationId's '_'; none for the bare
     // AutomationId, the first view the agent met with it.
-    private static string? ElementIdPrefix(DevFlowNode node)
+    private static string? ElementIdPrefix(DevFlowNode node) => ElementIdPrefix(node.Id, node.AutomationId);
+
+    private static string? ElementIdPrefix(string id, string? automationId)
     {
-        var tail = node.Id[(node.Id.LastIndexOf('_') + 1)..];
-        return node.Id.Length == 12 && node.AutomationId is null ? node.Id
-            : tail.Length == 8 && tail.All(char.IsAsciiHexDigitLower) && node.Id.Contains('_', StringComparison.Ordinal) ? tail
+        if (id.Length == 12 && automationId is null)
+            return id;
+        // Only the 8 digits the agent adds after the AutomationId: an AutomationId may itself end in
+        // '_' and 8 hex digits (a date such as _20261123), which is then the bare AutomationId.
+        var tail = id[^Math.Min(id.Length, 8)..];
+        return automationId is { Length: > 0 } && id.Length == automationId.Length + 9
+               && id.StartsWith(automationId + "_", StringComparison.Ordinal) && tail.All(char.IsAsciiHexDigitLower)
+            ? tail
             : null;
     }
 
@@ -456,15 +476,12 @@ public sealed class DevFlowMauiDriver : IMauiDriver
         matched[Answered] = 0;
 
         var left = rows.ToList();
-        var plain = new List<DevFlowNode>();
-        foreach (var row in list.Children)
+        // Every child the agent lists claims its row by id, also one the tree leaves out (a container
+        // iOS keeps without bounds), so that a bare AutomationId is not left two rows to choose from.
+        foreach (var row in list.Info.Children ?? [])
         {
-            var prefix = ElementIdPrefix(row);
-            if (prefix is null)
-            {
-                plain.Add(row);
+            if (ElementIdPrefix(row.Id, row.AutomationId) is not { } prefix)
                 continue;
-            }
 
             var found = left.FindIndex(candidate => candidate.ElementId.StartsWith(prefix, StringComparison.Ordinal));
             if (found >= 0)
@@ -474,6 +491,8 @@ public sealed class DevFlowMauiDriver : IMauiDriver
             }
         }
 
+        var plain = list.Children.Where(row => ElementIdPrefix(row) is null).ToList();
+
         // A row whose id is its bare AutomationId (the first the agent met with it) takes the one row
         // left with that AutomationId; where several are left (iOS keeps realized cells off screen), the
         // one whose index follows the row before it or precedes the row after it.
@@ -481,6 +500,10 @@ public sealed class DevFlowMauiDriver : IMauiDriver
         foreach (var row in plain)
         {
             var same = left.Where(candidate => candidate.AutomationId == row.AutomationId).ToList();
+            // Candidates with one index are alike: group headers (-1), of which iOS also keeps one it
+            // made only to measure, outside the agent's tree, and which no neighbour's index tells apart.
+            if (same.Count > 1 && same.All(candidate => candidate.Index == same[0].Index))
+                same = [same[0]];
             if (same.Count > 1)
             {
                 var at = children.IndexOf(row);
@@ -497,6 +520,16 @@ public sealed class DevFlowMauiDriver : IMauiDriver
         }
 
         return matched;
+    }
+
+    /// <summary>The popup page on top, a child of the main window the app's bridge names a popup, or null.</summary>
+    internal DevFlowNode? TopPopup()
+    {
+        if (Snapshot().MainWindow is not { } window || _agent.Popups() is not { Count: > 0 } popups)
+            return null;
+
+        return window.Children.LastOrDefault(page => page.Shown
+            && ElementIdPrefix(page) is { } prefix && popups.Any(id => id.StartsWith(prefix, StringComparison.Ordinal)));
     }
 
     /// <summary>Drops the kept tree: the app changes after an action.</summary>
@@ -605,6 +638,23 @@ public sealed class DevFlowMauiDriver : IMauiDriver
 
     public string GetPageSource() => Snapshot().Format();
 
+    /// <inheritdoc />
+    /// <remarks>On iOS the system's share sheet over the app, which the agent's tree does not show, read through the app's bridge.</remarks>
+    public bool IsAnotherAppInFront() => Platform == MauiPlatform.iOS && _agent.SheetOpen();
+
+    /// <inheritdoc />
+    /// <remarks>Closes the iOS share sheet through the app's bridge.</remarks>
+    public void ReturnToApp()
+    {
+        if (Platform != MauiPlatform.iOS || !_agent.SheetOpen())
+            return;
+
+        var answer = _agent.CloseSheet();
+        if (!answer.Delivered)
+            throw new InvalidOperationException($"Could not close the share sheet: {answer.Reason}");
+        Changed();
+    }
+
     public string GetAutomationTree() => GetPageSource();
 
     public object? ExecuteScript(string script, params object[] args)
@@ -642,6 +692,14 @@ public sealed class DevFlowMauiDriver : IMauiDriver
         if (_app is AndroidLaunch android)
         {
             android.Back();
+            Changed();
+            return;
+        }
+
+        // Elsewhere the app's own back press, so a page that asks before it is left (unsaved input)
+        // asks; the agent's back pops without asking and stays for popups, modals and older bridges.
+        if (_agent.BackPressed() is { Delivered: true })
+        {
             Changed();
             return;
         }
