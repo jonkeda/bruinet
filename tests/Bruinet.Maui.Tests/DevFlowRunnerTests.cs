@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Bruinet.Maui.Configuration;
 using Bruinet.Maui.DevFlow;
 using Bruinet.Maui.Enums;
@@ -56,6 +57,45 @@ public class DevFlowRunnerTests
         {
             File.Delete(apk);
         }
+    }
+
+    /// <summary>
+    /// A read that cannot reach the agent of an app that has exited ends as an unavailable app, so the
+    /// fixture relaunches it: on Android an app stopped as not responding failed every later test.
+    /// </summary>
+    [Fact]
+    public void Tree_WhenTheLaunchedAppHasExited_ReportsTheAppUnavailable()
+    {
+        using var agent = new DevFlowAgent(LaunchedApp.FreePort()) { AppGone = () => "'com.example' stopped on the device" };
+
+        var error = Assert.Throws<Bruinet.Core.Exceptions.AppUnavailableException>(() => agent.Tree(includeNative: false));
+
+        Assert.Contains("stopped on the device", error.Message, StringComparison.Ordinal);
+        Assert.True(Bruinet.Maui.Testing.MauiTestFixtureBase.IsSessionLost(error));
+    }
+
+    [Fact]
+    public void Tree_WhileTheAppRuns_AndItsAgentDoesNotAnswerYet_IsEmpty()
+    {
+        using var agent = new DevFlowAgent(LaunchedApp.FreePort()) { AppGone = () => null };
+
+        Assert.Empty(agent.Tree(includeNative: false));
+    }
+
+    [Fact]
+    public void FindElements_AfterASlowTreeRead_LeavesTheAppAsLongBeforeReadingAgain()
+    {
+        var agent = new FakeAgent(Stack()) { TreeTakes = TimeSpan.FromMilliseconds(400) };
+        var driver = Driver(agent);
+
+        driver.FindElements(Locator.ByAutomationId("PrimaryButton"));
+        var firstEnded = Stopwatch.GetTimestamp();
+        Thread.Sleep(150);
+        driver.FindElements(Locator.ByAutomationId("PrimaryButton"));
+
+        Assert.Equal(2, agent.TreeReads);
+        Assert.True(Stopwatch.GetElapsedTime(firstEnded, agent.LastReadStarted) >= TimeSpan.FromMilliseconds(380),
+            "The second read started before the app had the UI thread as long as the first read held it.");
     }
 
     [Fact]
@@ -907,7 +947,21 @@ public class DevFlowRunnerTests
 
         public AgentStatus? Status() => new() { Running = true };
 
-        public IReadOnlyList<ElementInfo> Tree(bool includeNative) => Windows;
+        public int TreeReads { get; private set; }
+
+        /// <summary>How long a tree read takes, as the app's UI thread spends it on the walk.</summary>
+        public TimeSpan TreeTakes { get; set; }
+
+        public long LastReadStarted { get; private set; }
+
+        public IReadOnlyList<ElementInfo> Tree(bool includeNative)
+        {
+            TreeReads++;
+            LastReadStarted = Stopwatch.GetTimestamp();
+            if (TreeTakes > TimeSpan.Zero)
+                Thread.Sleep(TreeTakes);
+            return Windows;
+        }
 
         public IReadOnlyList<string> QueryCss(string selector) => [];
 

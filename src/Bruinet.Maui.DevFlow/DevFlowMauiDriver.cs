@@ -23,7 +23,7 @@ namespace Bruinet.Maui.DevFlow;
 /// <para>
 /// Every lookup reads the whole tree in one call and matches it here, so a page another page covers
 /// is left out, as a platform's tree leaves it out. A read is kept for <see cref="SnapshotAge"/> and
-/// dropped at every action.
+/// dropped at every action; the next read waits as long as the last one took.
 /// </para>
 /// </remarks>
 public sealed class DevFlowMauiDriver : IMauiDriver
@@ -36,6 +36,7 @@ public sealed class DevFlowMauiDriver : IMauiDriver
     // BruinetBridgeGate.EnableVariable: the bridge's run-time switch in the app.
     private const string BridgeVariable = "BRUINET_UIA_BRIDGE";
     private static readonly TimeSpan SnapshotAge = TimeSpan.FromMilliseconds(100);
+    private static readonly TimeSpan MaxReadPause = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan LaunchTimeout = TimeSpan.FromSeconds(90);
 
     private readonly MauiDriverOptions? _options;
@@ -44,6 +45,7 @@ public sealed class DevFlowMauiDriver : IMauiDriver
     private DevFlowTree? _snapshot;
     private bool _snapshotNative;
     private long _snapshotAt;
+    private TimeSpan _lastReadTook;
     private bool _dialogOpen;
     private bool _disposed;
 
@@ -53,6 +55,8 @@ public sealed class DevFlowMauiDriver : IMauiDriver
         Platform = platform;
         _app = app;
         _options = options;
+        if (agent is DevFlowAgent real && app is not null)
+            real.AppGone = () => app.HasExited ? app.ExitDescription : null;
     }
 
     /// <summary>
@@ -250,12 +254,21 @@ public sealed class DevFlowMauiDriver : IMauiDriver
         var native = dialogs || _dialogOpen;
         if (_snapshot is null || (native && !_snapshotNative) || Stopwatch.GetElapsedTime(_snapshotAt) > SnapshotAge)
         {
+            // The agent walks the tree on the app's UI thread: a wait that read again at once would
+            // hold that thread, and the app could not draw, navigate or take input (an ANR on Android).
+            // The next read waits as long as the last one took, so the app keeps at least half the thread.
+            var rest = _lastReadTook - Stopwatch.GetElapsedTime(_snapshotAt);
+            if (_snapshotAt != 0 && rest > TimeSpan.Zero)
+                Thread.Sleep(rest < MaxReadPause ? rest : MaxReadPause);
+
+            var started = Stopwatch.GetTimestamp();
             var windows = _agent.Tree(native);
             if (native && (AndroidAlert() ?? IosAlert()) is { } alert)
                 windows = [.. windows, alert];
             _snapshot = new DevFlowTree(windows, modalsCover: Platform != MauiPlatform.Windows);
             _snapshotNative = native;
             _snapshotAt = Stopwatch.GetTimestamp();
+            _lastReadTook = Stopwatch.GetElapsedTime(started, _snapshotAt);
             if (native)
                 _dialogOpen = _snapshot.ActiveDialog() is not null;
         }
