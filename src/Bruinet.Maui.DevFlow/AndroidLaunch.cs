@@ -131,6 +131,21 @@ internal sealed class AndroidLaunch : ILaunchedApp
         return null;
     }
 
+    /// <summary>
+    /// A drag from one point of the screen to another, in its pixels, that stops before the finger lifts:
+    /// the content moves the distance dragged and does not fling on, so no row passes unseen.
+    /// </summary>
+    /// <remarks>
+    /// The first move is short: where the finger lands on a tappable child, the list takes the touch over
+    /// on that move and does not scroll by it, so a single long move would leave the list where it was.
+    /// </remarks>
+    public void Drag(int fromX, int fromY, int toX, int toY)
+    {
+        var (startX, startY) = (fromX + (toX - fromX) / 10, fromY + (toY - fromY) / 10);
+        Run(_adb, [.. _device, "shell", string.Create(CultureInfo.InvariantCulture,
+            $"input motionevent DOWN {fromX} {fromY}; input motionevent MOVE {startX} {startY}; input motionevent MOVE {toX} {toY}; sleep 0.2; input motionevent UP {toX} {toY}")]);
+    }
+
     /// <summary>A swipe from one point of the screen to another, in its pixels: touch input, as the Appium runner's.</summary>
     public void Swipe(int fromX, int fromY, int toX, int toY, int durationMs = 300)
         => Run(_adb, [.. _device, "shell", "input", "swipe",

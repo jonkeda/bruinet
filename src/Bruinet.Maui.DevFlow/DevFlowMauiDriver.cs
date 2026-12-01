@@ -366,6 +366,24 @@ public sealed class DevFlowMauiDriver : IMauiDriver
         Settle();
     }
 
+    /// <summary>
+    /// A step over a list on Android: a drag over most of the list that stops before the finger lifts, so
+    /// every row it passes is in view before or after it. The
+    /// agent's jump to an index realizes a screen of new rows at once, which held a heavy list's UI thread
+    /// for 12 s where a finger's drag over the same rows takes about 1.
+    /// </summary>
+    internal void DragList(Microsoft.Maui.DevFlow.Driver.ElementInfo list)
+    {
+        if (_app is not AndroidLaunch android || list.WindowBounds is not { Width: > 0, Height: > 0 } bounds)
+            return;
+
+        var scale = ScreenPixelsPerUnit;
+        var x = (int)((bounds.X + bounds.Width / 2) * scale);
+        android.Drag(x, (int)((bounds.Y + bounds.Height * 0.85) * scale), x, (int)((bounds.Y + bounds.Height * 0.15) * scale));
+        Changed();
+        Settle();
+    }
+
     /// <inheritdoc />
     /// <remarks>The agent's bounds are device-independent units; on Android adb works in pixels.</remarks>
     public double ScreenPixelsPerUnit

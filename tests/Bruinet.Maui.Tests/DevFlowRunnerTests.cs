@@ -342,6 +342,30 @@ public class DevFlowRunnerTests
     }
 
     [Fact]
+    public void RecycledRows_ShowingOtherItems_CountAsAMove()
+    {
+        // The platform recycles its row containers: after a scroll the same containers show other items.
+        static List<ElementInfo> Page(int first) =>
+        [
+            Node("w", "Window", visible: false, enabled: false, children:
+            [
+                Node("Timeline", "ContentPage", children:
+                [
+                    Placed(Node("rows", "CollectionView", automationId: "rows", children:
+                        [.. Enumerable.Range(0, 5).Select(slot => Placed(Node($"row_{slot}", "Grid", children:
+                            [Node($"title_{slot}", "Label", text: $"Employee {first + slot}")]), 150 + slot * 70, 70))]),
+                        150, 350),
+                ]),
+            ]),
+        ];
+        var agent = new FakeAgent(Page(0)) { ScrolledTo = index => Page(index) };
+        agent.Properties["rows.ItemsSource.Count"] = "60";
+        var list = (DevFlowMauiElement)Driver(agent).FindElements(Locator.ByAutomationId("rows")).Single();
+
+        Assert.Equal(ScrollStep.Moved, list.ScrollTowards(5));
+    }
+
+    [Fact]
     public void GroupedListInAWrapper_WithItsGroupsCollapsed_IsPagedToAGroupHeader()
     {
         // Every group collapsed: no items to scroll to, and the second header lies below a long list header.

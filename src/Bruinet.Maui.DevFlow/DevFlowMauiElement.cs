@@ -931,7 +931,8 @@ internal sealed class DevFlowMauiElement : IMauiElement
 
     /// <summary>
     /// On a list (or a wrapper around one), a step that puts the item at the top: the agent scrolls a
-    /// CollectionView or ListView to an index, where an amount would go to a ScrollView around it.
+    /// CollectionView or ListView to an index, where an amount would go to a ScrollView around it. On
+    /// Android a drag or swipe takes the step instead.
     /// </summary>
     /// <remarks>
     /// Reported as a step, not a jump: the agent gives no row its index (no <c>PositionInSet</c>), so the
@@ -952,9 +953,13 @@ internal sealed class DevFlowMauiElement : IMauiElement
 
         // On Android near the end a swipe, not a jump: a paging list loads its next page only when the
         // user's scroll reaches its threshold, and a jump to the end leaves nothing left to scroll.
-        if (_driver.SwipesLists && index >= count - 4)
+        // Before that a drag, as a finger moves a list (see DevFlowMauiDriver.DragList).
+        if (_driver.SwipesLists)
         {
-            _driver.SwipeList(list.Info, forward: true);
+            if (index >= count - 4)
+                _driver.SwipeList(list.Info, forward: true);
+            else
+                _driver.DragList(list.Info);
             return _driver.Snapshot().Find(list.Id) is { } swiped && (!RowIds(swiped).SequenceEqual(rowsBefore) || ItemCountOf(swiped) > count)
                 ? ScrollStep.Moved
                 : ScrollStep.NotMoved;
@@ -1287,7 +1292,8 @@ internal sealed class DevFlowMauiElement : IMauiElement
         return node.Info;
     }
 
-    private static List<string> RowIds(DevFlowNode list) => list.Children.Select(row => row.Id).ToList();
+    // A recycled row container keeps its id while it shows another item, so a row is its id and its texts.
+    private static List<string> RowIds(DevFlowNode list) => list.Children.Select(row => row.Id + "\u001e" + RowKey(row)).ToList();
 
     // Left (or up, on a vertical carousel) is the next card.
     private int? CarouselStep(MauiGesture gesture)
