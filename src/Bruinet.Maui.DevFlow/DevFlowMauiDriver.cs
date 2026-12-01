@@ -23,7 +23,7 @@ namespace Bruinet.Maui.DevFlow;
 /// <para>
 /// Every lookup reads the whole tree in one call and matches it here, so a page another page covers
 /// is left out, as a platform's tree leaves it out. A read is kept for <see cref="SnapshotAge"/> and
-/// dropped at every action.
+/// dropped at every action; the next read waits as long as the last one took.
 /// </para>
 /// </remarks>
 public sealed class DevFlowMauiDriver : IMauiDriver
@@ -36,6 +36,7 @@ public sealed class DevFlowMauiDriver : IMauiDriver
     // BruinetBridgeGate.EnableVariable: the bridge's run-time switch in the app.
     private const string BridgeVariable = "BRUINET_UIA_BRIDGE";
     private static readonly TimeSpan SnapshotAge = TimeSpan.FromMilliseconds(100);
+    private static readonly TimeSpan MaxReadPause = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan LaunchTimeout = TimeSpan.FromSeconds(90);
 
     private readonly MauiDriverOptions? _options;
@@ -44,6 +45,7 @@ public sealed class DevFlowMauiDriver : IMauiDriver
     private DevFlowTree? _snapshot;
     private bool _snapshotNative;
     private long _snapshotAt;
+    private TimeSpan _lastReadTook;
     private bool _dialogOpen;
     private bool _disposed;
 
@@ -53,6 +55,8 @@ public sealed class DevFlowMauiDriver : IMauiDriver
         Platform = platform;
         _app = app;
         _options = options;
+        if (agent is DevFlowAgent real && app is not null)
+            real.AppGone = () => app.HasExited ? app.ExitDescription : null;
     }
 
     /// <summary>
@@ -112,6 +116,17 @@ public sealed class DevFlowMauiDriver : IMauiDriver
             if (status is { Running: true } && (status.App?.PackageId == package || status.App?.ProcessId == app.ProcessId))
                 return (agent, app);
             agent.Dispose();
+
+            // Android stops an app that does not finish starting in time, silently while error dialogs
+            // are hidden: its agent will not come, so the launch fails now rather than at the timeout.
+            if (app.HasExited)
+            {
+                app.Dispose();
+                throw new BruinetException(
+                    $"{app.ExitDescription} {deadline.Elapsed.TotalSeconds:0} s after it started, before its DevFlow agent answered. "
+                    + "A start that takes too long is stopped as not responding: see adb logcat for 'ANR in'.");
+            }
+
             Thread.Sleep(500);
         }
 
@@ -239,12 +254,21 @@ public sealed class DevFlowMauiDriver : IMauiDriver
         var native = dialogs || _dialogOpen;
         if (_snapshot is null || (native && !_snapshotNative) || Stopwatch.GetElapsedTime(_snapshotAt) > SnapshotAge)
         {
+            // The agent walks the tree on the app's UI thread: a wait that read again at once would
+            // hold that thread, and the app could not draw, navigate or take input (an ANR on Android).
+            // The next read waits as long as the last one took, so the app keeps at least half the thread.
+            var rest = _lastReadTook - Stopwatch.GetElapsedTime(_snapshotAt);
+            if (_snapshotAt != 0 && rest > TimeSpan.Zero)
+                Thread.Sleep(rest < MaxReadPause ? rest : MaxReadPause);
+
+            var started = Stopwatch.GetTimestamp();
             var windows = _agent.Tree(native);
             if (native && (AndroidAlert() ?? IosAlert()) is { } alert)
                 windows = [.. windows, alert];
             _snapshot = new DevFlowTree(windows, modalsCover: Platform != MauiPlatform.Windows);
             _snapshotNative = native;
             _snapshotAt = Stopwatch.GetTimestamp();
+            _lastReadTook = Stopwatch.GetElapsedTime(started, _snapshotAt);
             if (native)
                 _dialogOpen = _snapshot.ActiveDialog() is not null;
         }
@@ -333,8 +357,7 @@ public sealed class DevFlowMauiDriver : IMauiDriver
             return;
 
         // The agent's bounds are in device-independent units; adb's input is in pixels.
-        _density ??= _agent.Status()?.Device?.DisplayDensity is > 0 and var density ? density : 1;
-        var scale = _density.Value;
+        var scale = ScreenPixelsPerUnit;
         var x = (int)((bounds.X + bounds.Width / 2) * scale);
         var low = (int)((bounds.Y + bounds.Height * 0.8) * scale);
         var high = (int)((bounds.Y + bounds.Height * 0.2) * scale);
@@ -342,6 +365,30 @@ public sealed class DevFlowMauiDriver : IMauiDriver
         Changed();
         Settle();
     }
+
+    /// <summary>
+    /// A step over a list on Android: a drag over most of the list that stops before the finger lifts, so
+    /// every row it passes is in view before or after it. The
+    /// agent's jump to an index realizes a screen of new rows at once, which held a heavy list's UI thread
+    /// for 12 s where a finger's drag over the same rows takes about 1.
+    /// </summary>
+    internal void DragList(Microsoft.Maui.DevFlow.Driver.ElementInfo list)
+    {
+        if (_app is not AndroidLaunch android || list.WindowBounds is not { Width: > 0, Height: > 0 } bounds)
+            return;
+
+        var scale = ScreenPixelsPerUnit;
+        var x = (int)((bounds.X + bounds.Width / 2) * scale);
+        android.Drag(x, (int)((bounds.Y + bounds.Height * 0.85) * scale), x, (int)((bounds.Y + bounds.Height * 0.15) * scale));
+        Changed();
+        Settle();
+    }
+
+    /// <inheritdoc />
+    /// <remarks>The agent's bounds are device-independent units; on Android adb works in pixels.</remarks>
+    public double ScreenPixelsPerUnit
+        => _app is not AndroidLaunch ? 1.0
+            : _density ??= _agent.Status()?.Device?.DisplayDensity is > 0 and var density ? density : 1;
 
     private double? _density;
 

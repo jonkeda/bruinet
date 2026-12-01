@@ -661,6 +661,27 @@ public class StaleReadinessPinTests : SemanticControlTestsBase
     }
 
     /// <summary>
+    /// A list that has shown no row yet, as a sheet's list while it opens, gets a moment for its rows
+    /// before a search steps it: on Android one step cost the whole budget and the rows that came
+    /// meanwhile were never read.
+    /// </summary>
+    [Fact]
+    [Trait("Pin", "review")]
+    public void ItemWhere_OnAListWithNoRowsYet_WaitsForThemBeforeStepping()
+    {
+        var reads = 0;
+        var a = Row("Row_A", "A");
+        _listRoot.Setup(e => e.FindElements(It.Is<Locator>(l => l.Value == "ListItem")))
+            .Returns(() => ++reads < 3 ? [] : [a.Object]);
+        _listRoot.Setup(e => e.ScrollContent(1, 0)).Returns(ScrollStep.Moved);
+
+        var item = NewPage().Rows.ItemWhere(_ => true, timeoutMs: 5000);
+
+        Assert.Equal("A", item.Name.GetText());
+        _listRoot.Verify(e => e.ScrollContent(It.IsAny<int>(), It.IsAny<int>()), Times.Never);
+    }
+
+    /// <summary>
     /// (D6) Item(index) waits like Item(key). Fails today: it answers "no item" at once, while a
     /// row that appears a moment later is exactly what a test is waiting for.
     /// </summary>

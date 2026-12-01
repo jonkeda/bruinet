@@ -98,6 +98,14 @@ public interface IMauiDriver : IDiagnosticDriver, IDisposable
     bool OmitsOffscreenElements => false;
 
     /// <summary>
+    /// Screen pixels per unit of an element's bounds: 1 where the tree reports pixels (UI Automation,
+    /// UiAutomator2), the display density where it reports device-independent units (the DevFlow
+    /// agent on Android). A check that compares bounds with what the device reports in pixels, such as
+    /// the status bar or the keyboard from adb, converts with this.
+    /// </summary>
+    double ScreenPixelsPerUnit => 1.0;
+
+    /// <summary>
     /// Whether <paramref name="element"/> is shown whole: on a platform that leaves out what is off
     /// screen, its edges are clear of every scroller it sits in. Then its own children are in the
     /// tree, and a child that is missing is missing, with nothing to scroll to.

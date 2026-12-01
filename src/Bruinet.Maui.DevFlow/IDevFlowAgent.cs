@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using Bruinet.Core.Exceptions;
 using Microsoft.Maui.DevFlow.Driver;
 
 namespace Bruinet.Maui.DevFlow;
@@ -168,13 +169,20 @@ internal sealed class DevFlowAgent : IDevFlowAgent
 
     public int Port { get; }
 
+    /// <summary>
+    /// What became of the app this agent runs in: a description once it has exited, else null. A request
+    /// that cannot reach a gone app then ends as <see cref="AppUnavailableException"/>, so a test's
+    /// recovery relaunches it instead of failing every test after it.
+    /// </summary>
+    public Func<string?>? AppGone { get; set; }
+
     public AgentStatus? Status()
     {
         try
         {
             return Run(_client.GetStatusAsync());
         }
-        catch (HttpRequestException)
+        catch (Exception error) when (error is HttpRequestException or AppUnavailableException)
         {
             return null;
         }
@@ -608,5 +616,15 @@ internal sealed class DevFlowAgent : IDevFlowAgent
     public void Dispose() => _client.Dispose();
 
     // The client's calls are plain HTTP with no synchronization context to return to.
-    private static T Run<T>(Task<T> call) => call.ConfigureAwait(false).GetAwaiter().GetResult();
+    private T Run<T>(Task<T> call)
+    {
+        try
+        {
+            return call.ConfigureAwait(false).GetAwaiter().GetResult();
+        }
+        catch (HttpRequestException error) when (AppGone?.Invoke() is { } gone)
+        {
+            throw new AppUnavailableException($"{gone}: its DevFlow agent no longer answers.", error);
+        }
+    }
 }

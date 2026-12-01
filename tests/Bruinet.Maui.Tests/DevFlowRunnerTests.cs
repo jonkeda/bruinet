@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Bruinet.Maui.Configuration;
 using Bruinet.Maui.DevFlow;
 using Bruinet.Maui.Enums;
@@ -29,6 +30,72 @@ public class DevFlowRunnerTests
         var options = new MauiDriverOptions();
 
         Assert.Throws<InvalidOperationException>(() => options.ApplyEnvironment(name => name == "BRUINET_MAUI_RUNNER" ? "selenium" : null));
+    }
+
+    /// <summary>
+    /// A relaunch on Android installs the APK only when the device does not have that build yet: a
+    /// reinstall on each launch made every start cold, slow enough to be stopped as not responding.
+    /// </summary>
+    [Fact]
+    public void ApkInstalls_InstallsABuildOncePerDevice_AndAgainWhenItChanges()
+    {
+        var apk = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllText(apk, "build 1");
+            var installs = new ApkInstalls();
+
+            Assert.True(installs.ShouldInstall("emulator-5554", apk));
+            installs.Installed("emulator-5554", apk);
+            Assert.False(installs.ShouldInstall("emulator-5554", apk));
+            Assert.True(installs.ShouldInstall("emulator-5556", apk));
+
+            File.WriteAllText(apk, "build 2, longer");
+            Assert.True(installs.ShouldInstall("emulator-5554", apk));
+        }
+        finally
+        {
+            File.Delete(apk);
+        }
+    }
+
+    /// <summary>
+    /// A read that cannot reach the agent of an app that has exited ends as an unavailable app, so the
+    /// fixture relaunches it: on Android an app stopped as not responding failed every later test.
+    /// </summary>
+    [Fact]
+    public void Tree_WhenTheLaunchedAppHasExited_ReportsTheAppUnavailable()
+    {
+        using var agent = new DevFlowAgent(LaunchedApp.FreePort()) { AppGone = () => "'com.example' stopped on the device" };
+
+        var error = Assert.Throws<Bruinet.Core.Exceptions.AppUnavailableException>(() => agent.Tree(includeNative: false));
+
+        Assert.Contains("stopped on the device", error.Message, StringComparison.Ordinal);
+        Assert.True(Bruinet.Maui.Testing.MauiTestFixtureBase.IsSessionLost(error));
+    }
+
+    [Fact]
+    public void Tree_WhileTheAppRuns_AndItsAgentDoesNotAnswerYet_IsEmpty()
+    {
+        using var agent = new DevFlowAgent(LaunchedApp.FreePort()) { AppGone = () => null };
+
+        Assert.Empty(agent.Tree(includeNative: false));
+    }
+
+    [Fact]
+    public void FindElements_AfterASlowTreeRead_LeavesTheAppAsLongBeforeReadingAgain()
+    {
+        var agent = new FakeAgent(Stack()) { TreeTakes = TimeSpan.FromMilliseconds(400) };
+        var driver = Driver(agent);
+
+        driver.FindElements(Locator.ByAutomationId("PrimaryButton"));
+        var firstEnded = Stopwatch.GetTimestamp();
+        Thread.Sleep(150);
+        driver.FindElements(Locator.ByAutomationId("PrimaryButton"));
+
+        Assert.Equal(2, agent.TreeReads);
+        Assert.True(Stopwatch.GetElapsedTime(firstEnded, agent.LastReadStarted) >= TimeSpan.FromMilliseconds(380),
+            "The second read started before the app had the UI thread as long as the first read held it.");
     }
 
     [Fact]
@@ -272,6 +339,30 @@ public class DevFlowRunnerTests
 
         Assert.Equal("Right 17", row?.Text);
         Assert.Null(list.TryFindByScrolling(Locator.ByAutomationId("right_99")));
+    }
+
+    [Fact]
+    public void RecycledRows_ShowingOtherItems_CountAsAMove()
+    {
+        // The platform recycles its row containers: after a scroll the same containers show other items.
+        static List<ElementInfo> Page(int first) =>
+        [
+            Node("w", "Window", visible: false, enabled: false, children:
+            [
+                Node("Timeline", "ContentPage", children:
+                [
+                    Placed(Node("rows", "CollectionView", automationId: "rows", children:
+                        [.. Enumerable.Range(0, 5).Select(slot => Placed(Node($"row_{slot}", "Grid", children:
+                            [Node($"title_{slot}", "Label", text: $"Employee {first + slot}")]), 150 + slot * 70, 70))]),
+                        150, 350),
+                ]),
+            ]),
+        ];
+        var agent = new FakeAgent(Page(0)) { ScrolledTo = index => Page(index) };
+        agent.Properties["rows.ItemsSource.Count"] = "60";
+        var list = (DevFlowMauiElement)Driver(agent).FindElements(Locator.ByAutomationId("rows")).Single();
+
+        Assert.Equal(ScrollStep.Moved, list.ScrollTowards(5));
     }
 
     [Fact]
@@ -880,7 +971,21 @@ public class DevFlowRunnerTests
 
         public AgentStatus? Status() => new() { Running = true };
 
-        public IReadOnlyList<ElementInfo> Tree(bool includeNative) => Windows;
+        public int TreeReads { get; private set; }
+
+        /// <summary>How long a tree read takes, as the app's UI thread spends it on the walk.</summary>
+        public TimeSpan TreeTakes { get; set; }
+
+        public long LastReadStarted { get; private set; }
+
+        public IReadOnlyList<ElementInfo> Tree(bool includeNative)
+        {
+            TreeReads++;
+            LastReadStarted = Stopwatch.GetTimestamp();
+            if (TreeTakes > TimeSpan.Zero)
+                Thread.Sleep(TreeTakes);
+            return Windows;
+        }
 
         public IReadOnlyList<string> QueryCss(string selector) => [];
 
