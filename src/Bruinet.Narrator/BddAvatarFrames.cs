@@ -7,9 +7,10 @@ namespace Bruinet.Narrator;
 
 /// <summary>
 /// Draws a video's avatar: a page with a character, photographed for every moment of the video, with
-/// its mouth following the loudness of each spoken line and its eyes going to what is acted on. The
-/// pictures have no background, and ffmpeg lays them over the video in the avatar's corner. Made from
-/// the timeline when the video is made: no scene is recorded again for it.
+/// its mouth following each spoken line (the shapes the voice gave for it, <see cref="BddMouth"/>, or how
+/// loud it is) and its eyes going to what is acted on. The pictures have no background, and ffmpeg lays
+/// them over the video where the avatar stands (<see cref="BddAvatarStage"/>). Made from the timeline
+/// when the video is made: no scene is recorded again for it.
 /// </summary>
 public static class BddAvatarFrames
 {
@@ -54,20 +55,22 @@ public static class BddAvatarFrames
     }
 
     /// <summary>
-    /// The avatar's tracks for a video, a value for each frame: how far its mouth is open, and where
-    /// it looks (left to right and up to down, -1 to 1).
+    /// The avatar's tracks for a video, a value for each frame: how far its mouth is open, where it looks
+    /// (left to right and up to down, -1 to 1), and its mouth's shape (a letter of <see cref="BddMouth.Shapes"/>,
+    /// or <c>-</c> where the voice gave none and the loudness is followed).
     /// </summary>
     /// <param name="timeline">The video's timeline, every scene on one clock.</param>
-    /// <param name="clips">Each spoken line: when it starts in the video, and its WAV when there is one.</param>
-    /// <param name="box">Where the avatar stands, in the video's pixels.</param>
+    /// <param name="clips">Each spoken line: when it starts in the video, and its WAV when there is one. Its cues are looked for beside the WAV.</param>
+    /// <param name="spots">Where the avatar stands in each scene.</param>
     /// <param name="framesPerSecond">How many frames a second.</param>
-    public static (IReadOnlyList<double> Mouth, IReadOnlyList<(double X, double Y)> Look) Tracks(BddVideoTimeline timeline, IReadOnlyList<(double Start, double End, string? Wav)> clips, BddBox box, int framesPerSecond)
+    public static (IReadOnlyList<double> Mouth, IReadOnlyList<(double X, double Y)> Look, string Shape) Tracks(BddVideoTimeline timeline, IReadOnlyList<(double Start, double End, string? Wav)> clips, IReadOnlyList<BddAvatarSpot> spots, int framesPerSecond)
     {
         ArgumentNullException.ThrowIfNull(timeline);
         ArgumentNullException.ThrowIfNull(clips);
-        ArgumentNullException.ThrowIfNull(box);
+        ArgumentNullException.ThrowIfNull(spots);
         var frames = Math.Max(1, (int)Math.Ceiling(timeline.Scenes.Sum(scene => scene.Duration) * framesPerSecond));
         var mouth = new double[frames];
+        var shape = new string('-', frames).ToCharArray();
         foreach (var (start, end, wav) in clips)
         {
             var first = (int)Math.Round(start * framesPerSecond);
@@ -78,13 +81,27 @@ public static class BddAvatarFrames
                 // A line with no sound to measure still moves the mouth: open and shut, a few times a second.
                 mouth[first + index] = heard.Count > 0 ? heard[index] : 0.35 + (0.3 * Math.Sin(index * 1.9));
             }
+
+            var cues = wav is null ? [] : BddMouth.Load(wav);
+            if (cues.Count > 0)
+            {
+                var said = BddMouth.Track(cues, (double)count / framesPerSecond, framesPerSecond);
+                for (var index = 0; index < said.Length && first + index < frames; index++)
+                {
+                    shape[first + index] = said[index];
+                }
+            }
         }
 
         var look = new (double X, double Y)[frames];
-        var (centreX, centreY) = (box.X + (box.Width / 2d), box.Y + (box.Height / 2d));
-        var offset = 0d;
         foreach (var scene in timeline.Scenes)
         {
+            if (spots.FirstOrDefault(spot => spot.Scene == scene.Number)?.Box is not { } box)
+            {
+                continue;
+            }
+
+            var (centreX, centreY) = (box.X + (box.Width / 2d), box.Y + (box.Height / 2d));
             foreach (var interaction in scene.Interactions ?? [])
             {
                 if (interaction.Kind == InteractionKind.Key || interaction.Bounds.IsEmpty || scene.Width <= 0)
@@ -92,11 +109,8 @@ public static class BddAvatarFrames
                     continue;
                 }
 
-                // Where the action is in the picture: through the area the scene's video shows.
-                var source = scene.Source ?? new BddBox(0, 0, scene.Width, scene.Height);
-                var x = (interaction.Bounds.X + (interaction.Bounds.Width / 2d) - source.X) * scene.Width / Math.Max(1, source.Width);
-                var y = (interaction.Bounds.Y + (interaction.Bounds.Height / 2d) - source.Y) * scene.Height / Math.Max(1, source.Height);
-                var (dx, dy) = (x - centreX, y - centreY);
+                var control = BddAvatarStage.InPicture(scene, interaction.Bounds);
+                var (dx, dy) = (control.X + (control.Width / 2) - centreX, control.Y + (control.Height / 2) - centreY);
                 var far = Math.Max(1, Math.Sqrt((dx * dx) + (dy * dy)));
                 var reach = Math.Min(1, far / (scene.Width * 0.25));
                 var from = Math.Max(0, (int)((interaction.At - LookBefore) * framesPerSecond));
@@ -106,8 +120,6 @@ public static class BddAvatarFrames
                     look[frame] = (Math.Round(dx / far * reach, 3), Math.Round(dy / far * reach, 3));
                 }
             }
-
-            offset += scene.Duration;
         }
 
         // Eyes do not jump: each frame goes part of the way from where they were.
@@ -116,47 +128,41 @@ public static class BddAvatarFrames
             look[frame] = (Math.Round(look[frame - 1].X + ((look[frame].X - look[frame - 1].X) * 0.35), 3), Math.Round(look[frame - 1].Y + ((look[frame].Y - look[frame - 1].Y) * 0.35), 3));
         }
 
-        return (mouth, look);
+        return (mouth, look, new string(shape));
     }
 
-    /// <summary>The tracks as the page reads them: <c>{ "fps": 15, "mouth": [...], "look": [[x, y], ...] }</c>.</summary>
+    /// <summary>The tracks as the page reads them: <c>{ "fps": 15, "mouth": [...], "look": [[x, y], ...], "shape": "RRAAW--" }</c>.</summary>
     /// <param name="mouth">How far the mouth is open, a value for each frame.</param>
     /// <param name="look">Where the eyes go, a pair for each frame.</param>
+    /// <param name="shape">The mouth's shape, a letter for each frame; <c>-</c> where the loudness is followed.</param>
     /// <param name="framesPerSecond">How many frames a second.</param>
-    public static string Data(IReadOnlyList<double> mouth, IReadOnlyList<(double X, double Y)> look, int framesPerSecond)
+    public static string Data(IReadOnlyList<double> mouth, IReadOnlyList<(double X, double Y)> look, string shape, int framesPerSecond)
     {
         ArgumentNullException.ThrowIfNull(mouth);
         ArgumentNullException.ThrowIfNull(look);
+        ArgumentNullException.ThrowIfNull(shape);
         string Number(double value) => value.ToString("0.###", CultureInfo.InvariantCulture);
         var json = new StringBuilder();
         json.Append(CultureInfo.InvariantCulture, $"{{\"fps\":{framesPerSecond},\"mouth\":[").AppendJoin(',', mouth.Select(Number))
-            .Append("],\"look\":[").AppendJoin(',', look.Select(pair => $"[{Number(pair.X)},{Number(pair.Y)}]")).Append("]}");
+            .Append("],\"look\":[").AppendJoin(',', look.Select(pair => $"[{Number(pair.X)},{Number(pair.Y)}]"))
+            .Append("],\"shape\":\"").Append(shape.Where(letter => letter == '-' || BddMouth.Shapes.Contains(letter, StringComparison.Ordinal)).ToArray()).Append("\"}");
         return json.ToString();
-    }
-
-    /// <summary>The page of the avatar Bruinet brings.</summary>
-    public static string BuiltInPage()
-    {
-        using var stream = typeof(BddAvatarFrames).Assembly.GetManifestResourceStream("Bruinet.Narrator.Slides.avatar.html")
-            ?? throw new InvalidOperationException("Bruinet.Narrator has no avatar page.");
-        using var reader = new StreamReader(stream);
-        return reader.ReadToEnd();
     }
 
     /// <summary>Draws the avatar's pictures for a video into <paramref name="folder"/>, replacing what was there.</summary>
     /// <param name="timeline">The video's timeline, every scene on one clock.</param>
     /// <param name="scenes">The scenes the video is made of, with their folders: where each line's WAV is.</param>
     /// <param name="avatar">The avatar.</param>
-    /// <param name="box">Where it stands, in the video's pixels.</param>
+    /// <param name="spots">Where it stands in each scene; its pictures are as large as the largest.</param>
     /// <param name="folder">Where the pictures go.</param>
     /// <param name="renderer">Draws the page.</param>
     /// <param name="cancellationToken">Stops the drawing.</param>
-    public static async Task RenderAsync(BddVideoTimeline timeline, IReadOnlyList<(string Folder, BddSceneTimeline Scene)> scenes, BddAvatar avatar, BddBox box, string folder, IFrameRenderer renderer, CancellationToken cancellationToken = default)
+    public static async Task RenderAsync(BddVideoTimeline timeline, IReadOnlyList<(string Folder, BddSceneTimeline Scene)> scenes, BddAvatar avatar, IReadOnlyList<BddAvatarSpot> spots, string folder, IFrameRenderer renderer, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(timeline);
         ArgumentNullException.ThrowIfNull(scenes);
         ArgumentNullException.ThrowIfNull(avatar);
-        ArgumentNullException.ThrowIfNull(box);
+        ArgumentNullException.ThrowIfNull(spots);
         ArgumentNullException.ThrowIfNull(renderer);
         if (Directory.Exists(folder))
         {
@@ -167,17 +173,30 @@ public static class BddAvatarFrames
         var page = avatar.Page;
         if (page is null)
         {
-            page = Path.Combine(folder, "avatar.html");
-            await File.WriteAllTextAsync(page, BuiltInPage(), cancellationToken).ConfigureAwait(false);
+            page = Path.Combine(folder, BddAvatars.PageName);
+            await File.WriteAllTextAsync(page, BddAvatars.Page(avatar.Name), cancellationToken).ConfigureAwait(false);
         }
 
         const int fps = BddVideoComposer.AvatarFramesPerSecond;
-        var (mouth, look) = Tracks(timeline, Clips(timeline, scenes), box, fps);
+        var (mouth, look, shape) = Tracks(timeline, Clips(timeline, scenes), spots, fps);
         var length = TimeSpan.FromSeconds(timeline.Scenes.Sum(scene => scene.Duration));
+        var side = BddAvatarStage.FrameSide(spots);
         await renderer.RenderAsync(
-            new FrameRequest(page, folder, box.Width, box.Height, fps, length) { Transparent = true, Data = Data(mouth, look, fps) },
+            new FrameRequest(page, folder, side, side, fps, length) { Transparent = true, Data = Data(mouth, look, shape, fps) },
             cancellationToken).ConfigureAwait(false);
     }
+
+    /// <summary>The lines of a video that have a sound and no mouth cues: their mouth follows the loudness.</summary>
+    /// <param name="timeline">The video's timeline.</param>
+    /// <param name="scenes">The scenes the video is made of, with their folders.</param>
+    public static int LinesWithoutCues(BddVideoTimeline timeline, IReadOnlyList<(string Folder, BddSceneTimeline Scene)> scenes)
+        => Clips(timeline, scenes).Count(clip => clip.Wav is not null && File.Exists(clip.Wav) && BddMouth.Load(clip.Wav).Count == 0);
+
+    /// <summary>The lines of a video that have no sound at all: their mouth only opens and shuts.</summary>
+    /// <param name="timeline">The video's timeline.</param>
+    /// <param name="scenes">The scenes the video is made of, with their folders.</param>
+    public static int LinesWithoutSound(BddVideoTimeline timeline, IReadOnlyList<(string Folder, BddSceneTimeline Scene)> scenes)
+        => Clips(timeline, scenes).Count(clip => clip.Wav is null || !File.Exists(clip.Wav));
 
     // Each line of the video with its WAV: the made timeline has the times, the scene's folder the sound.
     private static List<(double Start, double End, string? Wav)> Clips(BddVideoTimeline timeline, IReadOnlyList<(string Folder, BddSceneTimeline Scene)> scenes)

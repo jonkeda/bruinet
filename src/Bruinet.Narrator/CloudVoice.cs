@@ -35,7 +35,14 @@ internal static class CloudVoice
     /// Puts a line's clip at <paramref name="wavPath"/>: from the library, else from the local cache
     /// (and into the library), else made with <paramref name="make"/>, the only step that costs.
     /// </summary>
-    internal static async Task<TimeSpan> ClipAsync(string cache, ClipNames names, ClipLibrary? library, string wavPath, Func<Task<byte[]>> make, CancellationToken cancellationToken)
+    internal static Task<TimeSpan> ClipAsync(string cache, ClipNames names, ClipLibrary? library, string wavPath, Func<Task<byte[]>> make, CancellationToken cancellationToken)
+        => ClipAsync(cache, names, library, wavPath, async () => (await make().ConfigureAwait(false), null), cancellationToken);
+
+    /// <summary>
+    /// As the other, for a voice that may give a line's mouth cues with its sound (<see cref="BddMouth"/>): they
+    /// are kept beside the clip wherever it is kept, and put beside <paramref name="wavPath"/>.
+    /// </summary>
+    internal static async Task<TimeSpan> ClipAsync(string cache, ClipNames names, ClipLibrary? library, string wavPath, Func<Task<(byte[] Wav, string? Mouth)>> make, CancellationToken cancellationToken)
     {
         library?.Saw(names.Library, names.Said);
         if (library?.Has(names.Library) == true)
@@ -47,6 +54,7 @@ internal static class CloudVoice
             }
 
             await library.CopyToAsync(names.Library, wavPath, cancellationToken).ConfigureAwait(false);
+            CopyMouth(library.PathOf(names.Library), wavPath);
             return Speech.WavDuration(wavPath);
         }
 
@@ -66,8 +74,13 @@ internal static class CloudVoice
                     return TimeSpan.Zero;
             }
 
-            var wav = FixHeader(await make().ConfigureAwait(false));
+            var (made, mouth) = await make().ConfigureAwait(false);
+            var wav = FixHeader(made);
             Directory.CreateDirectory(cache);
+            if (mouth is not null)
+            {
+                await File.WriteAllTextAsync(BddMouth.PathOf(cached), mouth, cancellationToken).ConfigureAwait(false);
+            }
 
             // Written whole, then moved: a cancelled or failed write never leaves a clip behind.
             var partial = cached + "." + Guid.NewGuid().ToString("N") + ".part";
@@ -79,6 +92,7 @@ internal static class CloudVoice
         if (library is not null && library.Mode != ClipLibraryMode.Count)
         {
             await library.AddAsync(names.Library, cached, cancellationToken).ConfigureAwait(false);
+            CopyMouth(cached, library.PathOf(names.Library));
         }
 
         if (library?.MakesWavs == false)
@@ -88,7 +102,22 @@ internal static class CloudVoice
 
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(wavPath))!);
         File.Copy(cached, wavPath, overwrite: true);
+        CopyMouth(cached, wavPath);
         return Speech.WavDuration(wavPath);
+    }
+
+    // A clip's mouth cues follow it; a clip without them leaves none behind from an earlier line.
+    private static void CopyMouth(string fromClip, string toClip)
+    {
+        var (from, to) = (BddMouth.PathOf(fromClip), BddMouth.PathOf(toClip));
+        if (File.Exists(from))
+        {
+            File.Copy(from, to, overwrite: true);
+        }
+        else
+        {
+            File.Delete(to);
+        }
     }
 
     /// <summary>

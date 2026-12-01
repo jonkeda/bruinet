@@ -93,6 +93,7 @@ public sealed partial class PresenterShellViewModel
         OnPropertyChanged(nameof(RecordDescription));
         OnPropertyChanged(nameof(ScriptVoiceNote));
         OnPropertyChanged(nameof(HasScriptVoiceNote));
+        VoiceChangedForAvatar();
     }
 
     private static void ResetSceneRows(IReadOnlyList<NarratorSceneViewModel> scenes)

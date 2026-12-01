@@ -840,6 +840,19 @@
                                IsVisible="{Binding HasScriptVoiceNote}"
                                FontSize="11"
                                Style="{StaticResource PresenterMutedLabel}" />
+                        <Label Text="Avatar, when the video script names none" />
+                        <Picker AutomationId="AvatarPicker"
+                                ItemsSource="{Binding AvatarChoices}"
+                                SelectedItem="{Binding AvatarChoice, Mode=TwoWay}"
+                                SemanticProperties.Description="Avatar" />
+                        <Label Text="{Binding AvatarNote}"
+                               AutomationId="AvatarNoteLabel"
+                               FontSize="11"
+                               Style="{StaticResource PresenterMutedLabel}" />
+                        <Label Text="{Binding AvatarStatus}"
+                               AutomationId="AvatarStatusLabel"
+                               FontSize="11"
+                               Style="{StaticResource PresenterMutedLabel}" />
                         <Label Text="Another voice or beat is another recording: the recorded scenes become out of date."
                                FontSize="11"
                                Style="{StaticResource PresenterMutedLabel}" />

@@ -98,6 +98,7 @@ public sealed partial class PresenterShellViewModel
                 _voice = voice;
                 OnPropertyChanged();
                 SaveRecordingSettings();
+                VoiceChangedForAvatar();
             }
         }
     }

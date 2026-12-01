@@ -11,7 +11,131 @@ internal static class VideoCommands
     {
         Check(io),
         Reel(io),
+        Settings(io),
+        Avatars(io),
+        Slides(io),
     };
+
+    private static Command Slides(CliIo io)
+    {
+        var file = new Argument<string>("file") { Description = "A video script (*.video.md) of slides alone." };
+        var output = new Option<string?>("--out", "-o") { Description = "The folder the video goes in. Default: the Recordings folder of the script's repository (TestResults/recordings)." };
+        var command = new Command("slides", "Make the video of a script that has only slides: drawn, spoken and composed with the script's look (its avatar too), with no app and no test run.") { file, output };
+        command.Action(io, (parsed, cancellationToken) => SlidesAsync(
+            io, Path.GetFullPath(parsed.GetValue(file)!, io.CurrentDirectory), parsed.GetValue(output) is { } given ? Path.GetFullPath(given, io.CurrentDirectory) : null, Environment.GetEnvironmentVariable, cancellationToken));
+        return command;
+    }
+
+    /// <summary>Makes a slides-only script's video. Exit 0 made, 1 the script has errors or a scene with a scenario.</summary>
+    internal static async Task<int> SlidesAsync(CliIo io, string path, string? folder, Func<string, string?> read, CancellationToken cancellationToken)
+    {
+        var config = BddVideoScriptCheck.FindConfigDirectory(Path.GetDirectoryName(path)) ?? Path.GetDirectoryName(path)!;
+        try
+        {
+            // The session a recording run would have, with the script and the folder named here.
+            var session = BddRecordingSession.FromEnvironment(config, name => name switch
+            {
+                BddRecordingSession.Variable => path,
+                BddRecordingSession.FolderVariable when folder is not null => folder,
+                _ => read(name),
+            }) ?? throw new InvalidOperationException("No recording session could be made for the script.");
+            var made = await session.MakeSlidesAsync(cancellationToken).ConfigureAwait(false);
+            foreach (var warning in made.Warnings)
+            {
+                await io.Error.WriteLineAsync($"warning: {warning}").ConfigureAwait(false);
+            }
+
+            await io.Out.WriteLineAsync(made.Video).ConfigureAwait(false);
+            return 0;
+        }
+        catch (InvalidOperationException exception)
+        {
+            await io.Error.WriteLineAsync($"error: {exception.Message}").ConfigureAwait(false);
+            return 1;
+        }
+    }
+
+    private static Command Settings(CliIo io)
+    {
+        var file = new Argument<string>("file") { Description = "A video script (*.video.md)." };
+        var command = new Command("settings", $"Say what a video script ends up with and where each field came from: the script, or a {BddVideoSettings.FileName} beside it or above.") { file };
+        command.Action(io, parsed => SettingsOf(io, Path.GetFullPath(parsed.GetValue(file)!, io.CurrentDirectory)));
+        return command;
+    }
+
+    /// <summary>Prints a script's settings files and their fields, then the voice, the avatar and where its mouth comes from. Exit 1 when the script has errors.</summary>
+    internal static int SettingsOf(CliIo io, string path)
+    {
+        var parse = BddVideoScriptParser.Parse(File.ReadAllText(path), path);
+        var result = Report(io, parse.Diagnostics);
+        if (parse.Script is not { } script)
+        {
+            return 1;
+        }
+
+        var files = BddVideoSettings.Files(path);
+        io.Out.WriteLine(files.Count == 0 ? $"No {BddVideoSettings.FileName} beside the script or above it: every field is the script's own or Bruinet's." : "Settings files, the nearest first:");
+        foreach (var file in files)
+        {
+            io.Out.WriteLine($"  {file}");
+        }
+
+        foreach (var setting in script.Settings)
+        {
+            io.Out.WriteLine($"  {setting.Field} | {setting.Value}    {Path.GetFileName(Path.GetDirectoryName(setting.File))}/{BddVideoSettings.FileName}:{setting.Line}{(setting.Language is null ? string.Empty : $" (language {setting.Language})")}");
+        }
+
+        io.Out.WriteLine($"Voice:  {script.Voice ?? "none named: the environment's, then the machine's"}");
+        if (script.Look.Avatar is not { } avatar)
+        {
+            io.Out.WriteLine("Avatar: none");
+            return result;
+        }
+
+        var info = BddAvatars.Find(avatar.Name, path);
+        io.Out.WriteLine($"Avatar: {avatar.Name}, {(avatar.Page ?? "one Bruinet brings")}, {avatar.Place.ToString().ToLowerInvariant()}, size {avatar.Size}");
+        var visemes = script.Voice is { } voice && AzureSpeech.Owns(voice) && AzureSpeech.GivesVisemes(voice);
+        io.Out.WriteLine(info is { Mouths: > 0 } && visemes
+            ? $"Mouth:  the voice's own visemes, as {info.Mouths} shapes"
+            : $"Mouth:  by how loud each line is{(info is { Mouths: > 0 } ? ": this voice reports no visemes (an Azure Speech neural voice does)" : ": the avatar draws no shapes")}");
+        return result;
+    }
+
+    private static Command Avatars(CliIo io)
+    {
+        var project = new Option<string?>("--project", "-p") { Description = "The test project's folder. Default: this one." };
+        var list = new Command("list", "List the avatars a script here can name: the suite's own folders, then the ones Bruinet brings.") { project };
+        list.Action(io, parsed =>
+        {
+            var folder = Path.GetFullPath(parsed.GetValue(project) ?? ".", io.CurrentDirectory);
+            foreach (var avatar in BddAvatars.All(Path.Combine(folder, "x.video.md")))
+            {
+                io.Out.WriteLine($"{avatar.Name,-12} {(avatar.IsBuiltIn ? "Bruinet's" : avatar.Page)}    mouths {avatar.Mouths}    voices: {(avatar.Voices.Count == 0 ? "any" : string.Join(", ", avatar.Voices))}");
+            }
+
+            return 0;
+        });
+
+        var name = new Argument<string>("name") { Description = "The new avatar's name." };
+        var from = new Option<string>("--from") { Description = $"The avatar to start from: {string.Join(", ", BddAvatars.BuiltIn)}.", DefaultValueFactory = _ => BddAvatar.BuiltIn };
+        var newProject = new Option<string?>("--project", "-p") { Description = "The folder that gets avatars/<name>. Default: this one." };
+        var create = new Command("new", "Start an avatar of your own from one Bruinet brings: avatars/<name>/avatar.html and avatar.md, yours to redraw.") { name, from, newProject };
+        create.Action(io, parsed =>
+        {
+            try
+            {
+                io.Out.WriteLine(BddAvatars.Create(Path.GetFullPath(parsed.GetValue(newProject) ?? ".", io.CurrentDirectory), parsed.GetValue(name)!, parsed.GetValue(from)!));
+                return 0;
+            }
+            catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
+            {
+                io.Error.WriteLine($"error: {exception.Message}");
+                return 1;
+            }
+        });
+
+        return new Command("avatars", "The avatars a video script can name: list them, or start one of your own.") { list, create };
+    }
 
     private static Command Check(CliIo io)
     {

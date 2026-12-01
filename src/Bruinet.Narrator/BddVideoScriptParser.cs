@@ -30,6 +30,11 @@ public static class BddVideoScriptParser
     /// <summary>A scene's table is not <c>Step | Say</c>.</summary>
     public const string BadTableCode = "VID005";
 
+    /// <summary>The script's voice is not one its avatar goes with.</summary>
+    public const string AvatarVoiceCode = "VID006";
+
+    private const string AvatarPrefix = "Avatar:";
+
     private const string TitlePrefix = "# Video:";
     private const string ScenePrefix = "## Scene:";
     private const string ScenarioPrefix = "Scenario:";
@@ -47,11 +52,13 @@ public static class BddVideoScriptParser
         ArgumentNullException.ThrowIfNull(filePath);
         var lines = text.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n');
         var diagnostics = new List<BddDiagnostic>();
+        // The file whose fields are being read: the script, or before it a settings file.
+        var origin = filePath;
         void Report(BddDiagnosticSeverity severity, string code, string message, int line)
-            => diagnostics.Add(new BddDiagnostic(severity, code, message, new BddSourceLocation(filePath, line)));
+            => diagnostics.Add(new BddDiagnostic(severity, code, origin == filePath ? message : $"{BddVideoSettings.FileName}: {message}", new BddSourceLocation(origin, line)));
 
-        // A file a field names is found beside the script.
-        string Beside(string name) => Path.GetFullPath(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(filePath)) ?? ".", name));
+        // A file a field names is found beside the file that names it.
+        string Beside(string name) => Path.GetFullPath(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(origin)) ?? ".", name));
 
         string? title = null;
         string? voice = null;
@@ -65,12 +72,27 @@ public static class BddVideoScriptParser
         BddSayMode? say = null;
         var look = BddVideoLook.None;
         string? avatarPage = null;
+        var avatarName = BddAvatar.BuiltIn;
+        BddAvatarInfo? avatarInfo = null;
+        var avatarLine = 1;
+        var avatarScenes = new List<BddAvatarScene>();
         var avatar = false;
         var avatarPlace = BddAvatarPlace.BottomRight;
         var avatarSize = BddAvatar.DefaultSize;
         var scenes = new List<BddVideoScene>();
         SceneBuilder? scene = null;
         BddSlideSection? slide = null;
+
+        // What the suite's settings say comes first: the script's own fields are read over it.
+        var settings = BddVideoSettings.For(filePath);
+        foreach (var setting in settings)
+        {
+            origin = setting.File;
+            ReadField([setting.Field, setting.Value], setting.Line);
+        }
+
+        origin = filePath;
+        avatarLine = 1;
 
         for (var index = 0; index < lines.Length; index++)
         {
@@ -153,6 +175,21 @@ public static class BddVideoScriptParser
                 continue;
             }
 
+            if (line.StartsWith(AvatarPrefix, StringComparison.OrdinalIgnoreCase) && !scene.TableSeen)
+            {
+                var value = line[AvatarPrefix.Length..].Trim();
+                if (BddVideoLook.ParseStand(value, scenes.Count + 1) is { Stand: not BddAvatarStand.Beside } stand)
+                {
+                    avatarScenes.Add(stand);
+                }
+                else
+                {
+                    Report(BddDiagnosticSeverity.Error, BadValueCode, $"A scene's 'Avatar:' is off or a corner (bottom-right, bottom-left, top-right, top-left): not '{value}'.", number);
+                }
+
+                continue;
+            }
+
             scene.Text(line);
         }
 
@@ -163,13 +200,44 @@ public static class BddVideoScriptParser
             return new BddVideoScriptParse(null, diagnostics);
         }
 
-        return new BddVideoScriptParse(new BddVideoScript(filePath, title, voice, beat, scenes) { Instructions = instructions, InstructionsLine = instructionsLine, Touches = touches, TouchColor = touchColor, Pause = pause, Typing = typing, Say = say, Look = avatar ? look with { Avatar = new BddAvatar(avatarPage, avatarPlace, avatarSize) } : look }, diagnostics);
+        if (avatar && avatarInfo is not null && !avatarInfo.GoesWith(voice))
+        {
+            Report(BddDiagnosticSeverity.Warning, AvatarVoiceCode, $"The avatar '{avatarInfo.Name}' goes with {string.Join(", ", avatarInfo.Voices)}: not with the voice '{voice}'.", avatarLine);
+        }
+
+        return new BddVideoScriptParse(
+            new BddVideoScript(filePath, title, voice, beat, scenes)
+            {
+                Instructions = instructions,
+                InstructionsLine = instructionsLine,
+                Touches = touches,
+                TouchColor = touchColor,
+                Pause = pause,
+                Typing = typing,
+                Say = say,
+                Settings = settings,
+                Look = avatar ? look with { Avatar = Avatar() } : look,
+            },
+            diagnostics);
+
+        // An avatar no scene says anything about has the same empty list as one made by hand: the two are equal.
+        BddAvatar Avatar()
+        {
+            var made = new BddAvatar(avatarPage, avatarPlace, avatarSize) { Name = avatarName };
+            return avatarScenes.Count > 0 ? made with { Scenes = avatarScenes } : made;
+        }
 
         void Finish()
         {
             if (slide is not null)
             {
-                scenes.Add(SlideScene(slide, Report));
+                var made = SlideScene(slide, Report);
+                if (BddVideoLook.ParseStand(made.Slide?.Avatar, scenes.Count + 1) is { } stand)
+                {
+                    avatarScenes.Add(stand);
+                }
+
+                scenes.Add(made);
                 slide = null;
             }
 
@@ -284,22 +352,21 @@ public static class BddVideoScriptParser
                 case "avatar" when cells[1].Equals("off", StringComparison.OrdinalIgnoreCase):
                     avatar = false;
                     break;
-                case "avatar" when cells[1].Equals("on", StringComparison.OrdinalIgnoreCase) || cells[1].Equals(BddAvatar.BuiltIn, StringComparison.OrdinalIgnoreCase):
+                case "avatar" when BddAvatars.Find(cells[1].Equals("on", StringComparison.OrdinalIgnoreCase) ? BddAvatar.BuiltIn : cells[1], origin) is { } found:
                     avatar = true;
-                    avatarPage = null;
-                    break;
-                case "avatar" when cells[1].Length > 0 && File.Exists(Beside(Path.Combine("avatars", cells[1], "avatar.html"))):
-                    avatar = true;
-                    avatarPage = Beside(Path.Combine("avatars", cells[1], "avatar.html"));
+                    avatarInfo = found;
+                    avatarName = found.Name;
+                    avatarPage = found.Page;
+                    avatarLine = number;
                     break;
                 case "avatar":
-                    Report(BddDiagnosticSeverity.Error, BadValueCode, $"Avatar is on (or {BddAvatar.BuiltIn}, the one Bruinet brings), off, or the name of a folder beside the script with avatars/<name>/avatar.html in it: not '{cells[1]}'.", number);
+                    Report(BddDiagnosticSeverity.Error, BadValueCode, $"Avatar is on, off, or an avatar's name: one of {string.Join(", ", BddAvatars.All(origin).Select(known => known.Name))}, or a folder avatars/<name> with an avatar.html in it, here or in a folder above. Not '{cells[1]}'.", number);
                     break;
                 case "avatarplace" when BddVideoLook.ParsePlace(cells[1]) is { } place:
                     avatarPlace = place;
                     break;
                 case "avatarplace":
-                    Report(BddDiagnosticSeverity.Error, BadValueCode, $"AvatarPlace is bottom-right, bottom-left, top-right or top-left: not '{cells[1]}'.", number);
+                    Report(BddDiagnosticSeverity.Error, BadValueCode, $"AvatarPlace is bottom-right, bottom-left, top-right, top-left or auto (for each scene the corner furthest from what it acts on): not '{cells[1]}'.", number);
                     break;
                 case "avatarsize" when int.TryParse(cells[1], NumberStyles.None, CultureInfo.InvariantCulture, out var size) && size is >= BddAvatar.MinSize and <= BddAvatar.MaxSize:
                     avatarSize = size;
@@ -336,6 +403,8 @@ public static class BddVideoScriptParser
         private readonly List<string> _outro = [];
         private bool _tableSeen;
         private bool _header;
+
+        public bool TableSeen => _tableSeen;
 
         public string Name { get; } = name;
 

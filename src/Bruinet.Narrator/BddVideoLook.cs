@@ -16,7 +16,29 @@ public enum BddAvatarPlace
 
     /// <summary>The top-left corner.</summary>
     TopLeft,
+
+    /// <summary>For each scene the corner furthest from what the scene acts on; no avatar in a scene that acts in all four.</summary>
+    Auto,
 }
+
+/// <summary>How the avatar stands in one scene or slide, when not as the video's fields say.</summary>
+public enum BddAvatarStand
+{
+    /// <summary>In a corner.</summary>
+    Corner,
+
+    /// <summary>Not at all.</summary>
+    Off,
+
+    /// <summary>Large, beside a slide's content, which leaves it room.</summary>
+    Beside,
+}
+
+/// <summary>What a scene or slide says about the avatar (<c>Avatar:</c> in a scene, <c>Avatar</c> in a slide's fields).</summary>
+/// <param name="Number">The scene's number in the script, from 1.</param>
+/// <param name="Stand">How it stands there.</param>
+/// <param name="Place">Its corner there; null for the video's.</param>
+public sealed record BddAvatarScene(int Number, BddAvatarStand Stand, BddAvatarPlace? Place = null);
 
 /// <summary>A presenter drawn over the video, who speaks its lines (<c>Avatar</c>, <c>AvatarPlace</c>, <c>AvatarSize</c>).</summary>
 /// <param name="Page">The avatar's page: a full path, or null for the one Bruinet brings.</param>
@@ -24,6 +46,15 @@ public enum BddAvatarPlace
 /// <param name="Size">Its height as a percentage of the video's.</param>
 public sealed record BddAvatar(string? Page, BddAvatarPlace Place, int Size)
 {
+    /// <summary>Its name: a folder of <see cref="BddAvatars"/>, or one Bruinet brings.</summary>
+    public string Name { get; init; } = BuiltIn;
+
+    /// <summary>The scenes and slides where it stands otherwise than the video's fields say.</summary>
+    public IReadOnlyList<BddAvatarScene> Scenes { get; init; } = [];
+
+    /// <summary>Its height beside a slide, as a percentage of the video's.</summary>
+    public const int BesideSize = 56;
+
     /// <summary>The size when a script names none: a fifth of the video's height.</summary>
     public const int DefaultSize = 22;
 
@@ -33,7 +64,7 @@ public sealed record BddAvatar(string? Page, BddAvatarPlace Place, int Size)
     /// <inheritdoc cref="MinSize"/>
     public const int MaxSize = 60;
 
-    /// <summary>The name of the avatar Bruinet brings.</summary>
+    /// <summary>The name of the avatar <c>Avatar | on</c> means: Bruin, the bear Bruinet brings.</summary>
     public const string BuiltIn = "bruin";
 }
 
@@ -114,14 +145,26 @@ public sealed record BddVideoLook
         return names.Count > 0 && names.All(KnownOutputs.Contains) ? names : null;
     }
 
+    /// <summary>A scene's or slide's <c>Avatar</c> value: <c>off</c>, a corner, or (a slide's) <c>beside</c>. Null when it is none of them.</summary>
+    /// <param name="value">The value.</param>
+    /// <param name="number">The scene's number in the script, from 1.</param>
+    public static BddAvatarScene? ParseStand(string? value, int number) => value?.Trim().ToLowerInvariant() switch
+    {
+        "off" => new BddAvatarScene(number, BddAvatarStand.Off),
+        "beside" => new BddAvatarScene(number, BddAvatarStand.Beside),
+        _ when ParsePlace(value) is { } place and not BddAvatarPlace.Auto => new BddAvatarScene(number, BddAvatarStand.Corner, place),
+        _ => null,
+    };
+
     /// <summary>A script's <c>AvatarPlace</c> value, or null when it is not one.</summary>
-    /// <param name="value">bottom-right, bottom-left, top-right or top-left.</param>
+    /// <param name="value">bottom-right, bottom-left, top-right, top-left or auto.</param>
     public static BddAvatarPlace? ParsePlace(string? value) => value?.Trim().ToLowerInvariant() switch
     {
         "bottom-right" => BddAvatarPlace.BottomRight,
         "bottom-left" => BddAvatarPlace.BottomLeft,
         "top-right" => BddAvatarPlace.TopRight,
         "top-left" => BddAvatarPlace.TopLeft,
+        "auto" => BddAvatarPlace.Auto,
         _ => null,
     };
 }

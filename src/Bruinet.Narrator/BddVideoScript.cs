@@ -32,6 +32,9 @@ public sealed record BddVideoScript(string FilePath, string Title, string? Voice
     /// <summary>How the video is put together beyond its marks: blur, fades, music, focus, an avatar, outputs.</summary>
     public BddVideoLook Look { get; init; } = BddVideoLook.None;
 
+    /// <summary>The fields the suite's settings files gave before the script's own were read (<see cref="BddVideoSettings"/>), in the order they were applied.</summary>
+    public IReadOnlyList<BddVideoSetting> Settings { get; init; } = [];
+
     /// <summary>When a step's line is said (<c>Say</c>: <c>while</c> or <c>before</c>); null for while.</summary>
     public BddSayMode? Say { get; init; }
 

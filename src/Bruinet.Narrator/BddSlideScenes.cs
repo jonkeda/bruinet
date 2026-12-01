@@ -133,6 +133,7 @@ public static class BddSlideScenes
         var numbers = data?.Numbers ?? slide.Numbers;
         var image = slide.Image is { } path ? new Uri(Path.GetFullPath(Path.Combine(baseFolder, path))).AbsoluteUri : string.Empty;
         return Resource(slide.Layout.ToString().ToLowerInvariant() + ".html")
+            .Replace("<body class=\"slide ", slide.AvatarBeside ? "<body class=\"slide with-avatar " : "<body class=\"slide ", StringComparison.Ordinal)
             .Replace("{{style}}", css.Replace("</", "<\\/", StringComparison.Ordinal), StringComparison.Ordinal)
             .Replace("{{title}}", Encode(data?.Title ?? slide.Title), StringComparison.Ordinal)
             .Replace("{{subtitle}}", Encode(data?.Subtitle ?? slide.Subtitle), StringComparison.Ordinal)

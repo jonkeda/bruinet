@@ -210,6 +210,9 @@ public sealed class ClipLibrary
         foreach (var clip in left)
         {
             File.Delete(clip);
+
+            // A clip's mouth cues go with it.
+            File.Delete(BddMouth.PathOf(clip));
         }
 
         return left.Count;

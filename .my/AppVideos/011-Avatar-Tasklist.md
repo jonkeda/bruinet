@@ -1,6 +1,6 @@
 # The avatar: what is still to do
 
-Status: open, 2026-12-01. The list of actions left for [the avatar](010-Avatar.md), after
+Status: mostly built, 2026-12-01; what is left is the owner's to look at and decide, and groups 5 and 6. The list of actions left for [the avatar](010-Avatar.md), after
 [what has been built](010-Avatar.md#what-has-been-built). Part of [the app videos plan](000-Plan.md).
 
 Asked for by the owner on 2026-12-01:
@@ -57,14 +57,14 @@ and a video script are. No key and no endpoint: those stay in `voice.secrets.jso
 | Rule | |
 | --- | --- |
 | The fields | every field of a video script's own table, with the same names, values and checks: one parser reads both. The two headings (`Narrator`, `Look`) are for the reader; a field may stand under either |
-| Who wins | the script's field, then the environment variable (`BRUINET_VOICE`), then the nearest settings file, then one further up, then what Bruinet does with nothing set. Field by field, not file by file |
+| Who wins | the script's field, then the nearest settings file, then one further up, then the environment variable (`BRUINET_VOICE`), then what Bruinet does with nothing set. Field by field, not file by file. (Built this way, not as first designed with the variable before the file: a suite's committed choice should not lose to a variable left set on one machine, and every reader of a script stayed as it was) |
 | `## Language: <code>` | the fields for a script in that language (`how.nl.video.md`), over the rest of the file |
 | `Avatar` | a name: an avatar of the suite, of a folder above, or one Bruinet brings. `off` for none |
 | A wrong value | the same error a script gives, with the settings file and its line |
 | A scene's hash | unchanged: a field counts as it does in a script, wherever it was set |
 
-Where an avatar's name is looked for, in this order: `avatars/<name>/` beside the script, beside each
-settings file on the way up, then the ones Bruinet brings. So **adding an avatar is adding a folder**: no
+Where an avatar's name is looked for, in this order: `avatars/<name>/` beside the script, in each folder
+above it up to the repository's root (a settings file need not be there), then the ones Bruinet brings. So **adding an avatar is adding a folder**: no
 list to keep and no code to change. The folder says what goes with it, in `avatar.md`:
 
 ```markdown
@@ -91,22 +91,24 @@ these examples (Emma, Fenna) are made up.
 
 ## 1. The settings file
 
-- [ ] **1.1 Read `video.settings.md`**: its sections, the fields through the script's own parser, the
+- [x] **1.1 Read `video.settings.md`**: its sections, the fields through the script's own parser, the
       files on the way up, who wins field by field. Its errors name the file and the line.
-- [ ] **1.2 Use it** wherever a script's look is read today: the recording session, the Presenter, a
+- [x] **1.2 Use it** wherever a script's look is read today: the recording session, the Presenter, a
       re-stitch, the check.
-- [ ] **1.3 `## Language: <code>`** for a translated script.
-- [ ] **1.4 Find an avatar by name** in the order of the design: the script's folder, each settings
+- [x] **1.3 `## Language: <code>`** for a translated script.
+- [x] **1.4 Find an avatar by name** in the order of the design: the script's folder, each settings
       file's folder, then Bruinet's own. This replaces the one built-in name of today
       (`BddAvatar.BuiltIn`, `BddAvatarFrames.BuiltInPage`).
-- [ ] **1.5 `avatar.md`**: read `Voices`, warn when a `Voice` and an `Avatar` do not go together.
-- [ ] **1.6 The Presenter**: in Settings, Narrator, an avatar list next to the voice list, filled by the
+- [x] **1.5 `avatar.md`**: read `Voices`, warn when a `Voice` and an `Avatar` do not go together.
+- [x] **1.6 The Presenter**: in Settings, Narrator, an avatar list next to the voice list, filled by the
       same search, the avatars that go with the chosen voice first. It writes `video.settings.md`.
-- [ ] **1.7 `bruinet voice`** (or a new `bruinet video settings`) prints what a script ends up with and
+- [x] **1.7 `bruinet voice`** (or a new `bruinet video settings`) prints what a script ends up with and
       where each field came from.
-- [ ] **1.8 Move the spike's suites onto it**: one `video.settings.md` in `spike/`, the repeated rows out
+      *Built as `bruinet video settings <script>`.*
+- [x] **1.8 Move the spike's suites onto it**: one `video.settings.md` in `spike/`, the repeated rows out
       of the six scripts. No scene may be recorded again for it: the hashes must not change.
-- [ ] **1.9 Tests and docs**: the reading order, the language section, a wrong value, the avatar search;
+      *Done: one `spike/video.settings.md`, 41 rows out of the five scripts, their voice and beat unchanged.*
+- [x] **1.9 Tests and docs**: the reading order, the language section, a wrong value, the avatar search;
       the guide, the `app-video` skill, the changelog, the public API list and the api-upgrade list.
 
 ## 2. A male and a female avatar
@@ -118,38 +120,42 @@ someone.
 - [ ] **2.1 Decide the look.** One style for both, so they read as a pair: flat 2D like Bruin, head and
       shoulders, plain clothes, no brand colours on them. Their names (working names: `man`, `woman`; the
       owner picks real ones). Owner, from two or three sketches each.
-- [ ] **2.2 Draw the man** as `avatar.html`: his mouth shapes (4.7), eyes that look, blinking, on the same
+      *Not decided by the owner. Built with working names and a look of my choosing: `emma` and `finn`, flat 2D in Bruin's disc. To rename one: its two files in `src/Bruinet.Narrator/Avatars` and the list in `BddAvatars.BuiltIn`.*
+- [x] **2.2 Draw the man** as `avatar.html`: his mouth shapes (4.7), eyes that look, blinking, on the same
       `window.bruinetFrame(seconds)` and `window.bruinetData` as Bruin.
-- [ ] **2.3 Draw the woman**, the same way.
-- [ ] **2.4 Take the shared part out of Bruin's page.** The clock, the reading of `mouth` and `look`, and the
+- [x] **2.3 Draw the woman**, the same way.
+- [x] **2.4 Take the shared part out of Bruin's page.** The clock, the reading of `mouth` and `look`, and the
       blinking are the same for all three: one script the pages use, so a fix lands in all of them and a
       new avatar is only a drawing.
-- [ ] **2.5 Three that Bruinet brings**: Bruin, the man and the woman, each a folder with its `avatar.html`
+- [x] **2.5 Three that Bruinet brings**: Bruin, the man and the woman, each a folder with its `avatar.html`
       and `avatar.md`, embedded in `Bruinet.Narrator` and found last by 1.4. `Avatar | on` stays Bruin.
-- [ ] **2.6 Tests.** Each name is read from a script and from the settings file; each page draws one moment
+- [x] **2.6 Tests.** Each name is read from a script and from the settings file; each page draws one moment
       from the tracks (as `The_avatar_Bruinet_brings_draws_one_moment_at_a_time_from_the_tracks` does for
       Bruin); an unknown name says which names there are.
 - [ ] **2.7 A voice that fits.** A male avatar with a female voice looks wrong. Choose a male Azure Speech
       voice for the man (owner), and write each avatar's `Voices` in its `avatar.md` (Harper for the woman);
       the warning is 1.5.
+      *Half done: each avatar's `Voices` are written. The male voice used for Finn's video is `en-US-AndrewMultilingualNeural`; the owner has not chosen one.*
 - [ ] **2.8 See them.** One short video three times, once with each avatar, frames looked at side by side;
       then the owner watches.
-- [ ] **2.9 Adding one later is written down**: a page in the guide, "Your own avatar": the folder, the
+      *Made, not watched: `meet-emma.mp4`, `meet-finn.mp4`, `meet-emma-by-loudness.mp4` in `TestResults/appvideos/recordings`, looked at by frames only.*
+- [x] **2.9 Adding one later is written down**: a page in the guide, "Your own avatar": the folder, the
       page's contract, `avatar.md`, how to see it. Tried by adding a fourth from that page alone.
-- [ ] **2.10 Write them down.** [The Avatar](../../docs/guides/narrated-recordings.md#the-avatar) in the
+- [x] **2.10 Write them down.** [The Avatar](../../docs/guides/narrated-recordings.md#the-avatar) in the
       guide, the `app-video` skill, the changelog.
 
 ## 3. Where the avatar stands
 
-- [ ] **3.1 `AvatarPlace | auto`**: per scene, the corner furthest from what the scene acts on, from the
+- [x] **3.1 `AvatarPlace | auto`**: per scene, the corner furthest from what the scene acts on, from the
       interaction log's bounds; never moving within a scene. A scene with no free corner shows no avatar and
       the check says so.
-- [ ] **3.2 An avatar per scene and per slide**: `Avatar` in a scene's or a slide's own fields, `off`
+- [x] **3.2 An avatar per scene and per slide**: `Avatar` in a scene's or a slide's own fields, `off`
       included, so a dense scene can go without.
-- [ ] **3.3 `Avatar | beside` on a slide**: the avatar large beside the slide's content, the layout leaving it
+- [x] **3.3 `Avatar | beside` on a slide**: the avatar large beside the slide's content, the layout leaving it
       room (step B, the talking card).
-- [ ] **3.4 Under the marks.** Check that the pointer and the touch marks are drawn over the avatar, not under
+- [x] **3.4 Under the marks.** Check that the pointer and the touch marks are drawn over the avatar, not under
       it, and fix the order if not.
+      *They were under it. Fixed: the avatar is laid over the video before the marks are drawn.*
 
 ## 4. A mouth that matches the sounds (option 2)
 
@@ -161,25 +167,29 @@ shapes from the audio.
       MAI voice gives none.
 - [ ] **4.2 See it.** Draw Bruin's mouth shapes (part of 4.8) and make one short video two ways: Harper
       (MAI) with the loudness mouth, and a neural voice with its own visemes.
+      *Made: `meet-emma.mp4` (a neural voice, its visemes) and `meet-emma-by-loudness.mp4` (Harper, the loudness), the same avatar and nearly the same words. Slides only: the screen was locked, so no app scene could be recorded.*
 - [ ] **4.3 Decide by 4.2**: keep the MAI voice and the loudness mouth, or move the videos to a neural
       voice for the mouth. Owner, after watching the two.
-- [ ] **4.4 Cues beside the clips**: `speech/<key>.mouth.json` (a time and a mouth shape each), written when
+- [x] **4.4 Cues beside the clips**: `speech/<key>.mouth.json` (a time and a mouth shape each), written when
       the clip is made, committed. A clip made before gets them by being spoken again.
-- [ ] **4.5 The viseme source for a neural voice**: the SDK, or its websocket, beside today's plain HTTP
+- [x] **4.5 The viseme source for a neural voice**: the SDK, or its websocket, beside today's plain HTTP
       call. A package Bruinet does not have yet (`Microsoft.CognitiveServices.Speech`): in the recorders
       only, not in `Bruinet.Narrator`.
-- [ ] **4.6 Try visemes from a Windows voice** (`System.Speech`'s viseme event, also when speaking to a
+      *Built without the SDK and without a new package: the service's websocket, in `Bruinet.Narrator` (`AzureSpeechSocket`).*
+- [x] **4.6 Try visemes from a Windows voice** (`System.Speech`'s viseme event, also when speaking to a
       file).
-- [ ] **4.7 One set of mouth shapes**: 6 to 9 of the avatar's own, and a map onto them from Azure's 22
+      *Tried by reading the API: the Windows voice Bruinet uses is WinRT's (`Windows.Media.SpeechSynthesis`), which reports word and sentence boundaries and no visemes. `System.Speech` does, but it is another synthesizer with other voices. So a Windows voice keeps the loudness mouth.*
+- [x] **4.7 One set of mouth shapes**: 6 to 9 of the avatar's own, and a map onto them from Azure's 22
       viseme numbers and from a Windows voice's.
-- [ ] **4.8 The shapes drawn** for Bruin, the man and the woman; `mouth` in the page's data as a shape, with
+- [x] **4.8 The shapes drawn** for Bruin, the man and the woman; `mouth` in the page's data as a shape, with
       the loudness as the fallback for a page that draws none (`Mouths` in `avatar.md`).
-- [ ] **4.9 `bruinet voice`** lists which clips have cues; the check names the lines that fell back to the
+- [x] **4.9 `bruinet voice`** lists which clips have cues; the check names the lines that fell back to the
       loudness, which with a MAI voice is every line.
+      *Built as: `bruinet video settings <script>` says which source a script gets, and the video's warnings say when only some of its lines have cues. `bruinet voice` does not list cues.*
 
 ## 5. More characters and their papers
 
-- [ ] **5.1 `Source` and `Licence` in every `avatar.md`**, with the date checked (the file itself is 1.5).
+- [x] **5.1 `Source` and `Licence` in every `avatar.md`**, with the date checked (the file itself is 1.5).
 - [ ] **5.2 A downloaded 2D set** with mouths drawn over it (Open Peeps, Kenney: check the licence first).
 - [ ] **5.3 A generated picture** with mouths drawn over it:
       [decision 5](010-Avatar.md#decisions-for-the-owner), which generator and its terms, comes first. Owner.
@@ -196,16 +206,19 @@ One character per product, the old 5.4, is `Avatar` in `video.settings.md` (grou
 
 - [ ] **7.1 Draw only the frames that change.** 15 pictures a second for the whole video today; a still
       avatar between lines need not be drawn again.
-- [ ] **7.2 Say so when the mouth has nothing to follow.** A line with no WAV gets a shut mouth and no
+      *Not done: the head sways and the eyes move, so nearly every frame differs. Three slides with a 600-pixel avatar took about 70 s for a 27 s video, most of it the voice and Chromium starting.*
+- [x] **7.2 Say so when the mouth has nothing to follow.** A line with no WAV gets a shut mouth and no
       warning: check that a cloud voice's kept clip always gives one, and warn when it does not.
 - [ ] **7.3 The scheduled run** that makes every video again should make the avatar too: needs Chromium on
       that machine.
+      *Nothing to build: there is no scheduled run yet.*
 - [ ] **7.4 A paid, photoreal presenter**: [decision 4](010-Avatar.md#decisions-for-the-owner). Nothing to
       build unless the answer is yes. Owner.
 
-## The order
+## What is left
 
-0 alongside everything. Then 4.2 and 4.3: they decide the voice, and the mouth shapes the new characters
-are drawn with. Then 1 (the settings file and the search by name), then 2 (the man and the woman, drawn
-with their mouth shapes from the start), then the rest of 4. After that 3.1 and 3.2. Groups 5 and 6 wait
-for a reason.
+| Who | What |
+| --- | --- |
+| The owner | 0.1, 0.2 and 2.8: watch the videos, the three `meet-*` ones first. 2.1: the names and the look of the man and the woman. 2.7: the male voice. 4.3: Harper with the loudness mouth, or a neural voice with visemes. 5.3 and 7.4 |
+| When the screen is unlocked | record one app video with `AvatarPlace \| auto` and a scene with `Avatar: off`: placement over an app is tested by its numbers and its ffmpeg graph, and seen only on slides |
+| Not started | 5.2, 5.3 (other character sources), 6 (3D), 7.1 (fewer frames) |

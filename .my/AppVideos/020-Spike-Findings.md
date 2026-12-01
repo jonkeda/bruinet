@@ -410,6 +410,35 @@ recorded in one pass; the four scenarios (`VSC.02`) pass twice beside the first 
 - **A slide shows a picture, not a video.** The result is a still. A slide that plays a clip is not built.
 - **Making it again cost no voice.** The second take reused all 19 clips.
 
+## The avatar's task list
+
+[The task list](011-Avatar-Tasklist.md) built in one go: a settings file, a man and a woman beside Bruin,
+avatars as folders, a mouth that makes the shape of each sound, and placement scene by scene. What was built
+is in [the avatar's document](010-Avatar.md#what-has-been-built); what was found:
+
+- **A MAI voice reports no visemes, a neural voice does.** One line, three voices: Harper (MAI) 0 visemes,
+  Ava and Jenny (neural) 48 each. So the mouth that makes shapes needs a neural voice; Harper keeps the
+  loudness mouth.
+- **The visemes come over the service's websocket, with the sound.** The plain HTTP call gives none. The
+  websocket is three text messages out, then binary sound and text metadata back: about 150 lines, no SDK, no
+  new package. The voice and the sound are the same, so a clip's name and every kept clip stay as they are.
+- **Azure and Windows number their visemes alike** (0 to 21), so one map of 22 letters turns either into the
+  avatar's nine shapes. But the Windows voice Bruinet uses (WinRT) reports no visemes at all.
+- **Fifteen frames a second lose short sounds.** An m lasts 40 to 60 ms and a frame 67: taken at the frame's
+  start, pressed lips were often missed. A frame now shows pressed lips, or teeth on the lip, if they fall
+  anywhere in it.
+- **A drawing with ids is enough of a contract.** The three pages share one script that shows `mouth-A`,
+  moves `pupils`, shows `lids`: a new character is a drawing, with no code of its own.
+- **A slides-only script had no way to be made.** A recording finishes when its last scenario does; a script
+  with none never did. `bruinet video slides` makes it, with no app.
+- **The screen was locked, again.** The first take of the comparison recorded the lock screen for 26 seconds
+  (and a patterns-only scenario passed on it, as before). It was deleted, and the comparison was made from
+  slides alone. So the avatar over an app, with `auto`, is tested and not seen.
+- **Rhubarb Lip Sync was tried and then forbidden** by the owner the same day. It is not used, and nothing
+  else guesses shapes from the sound (AD-049).
+- **A script file name is not a safe scratch name.** A leftover helper script of the same name ran in place
+  of a new one and repeated three old document edits; they were taken out again by hand.
+
 ## Next
 
 All six framework gaps and recorder items 1 to 11 have something built. Open, in the order they matter:

@@ -154,6 +154,32 @@ public sealed class NarratorRunTests : IDisposable
     }
 
     [Fact]
+    public void TheAvatar_IsChosenNextToTheVoice_AndWrittenToTheSuitesSettings()
+    {
+        var shell = Shell(new FailingExecutionService());
+        var file = Path.Combine(_root, BddVideoSettings.FileName);
+        Assert.Equal("No avatar", shell.AvatarChoice);
+        Assert.Equal(["No avatar", "bruin", "emma", "finn"], shell.AvatarChoices);
+
+        shell.AvatarChoice = "emma";
+
+        Assert.Contains("| Avatar | emma |", File.ReadAllText(file), StringComparison.Ordinal);
+        Assert.Equal("emma", shell.AvatarChoice);
+        Assert.Equal($"Written to {file}.", shell.AvatarStatus);
+        Assert.Equal("emma", BddVideoScriptParser.Parse("# Video: V", _script).Script!.Look.Avatar!.Name);
+
+        // The avatars that go with the chosen voice come first; one that does not says so.
+        shell.VoiceChoice = "Microsoft David";
+        Assert.Equal(["No avatar", "bruin", "finn", "emma"], shell.AvatarChoices);
+        Assert.Contains("emma goes with", shell.AvatarNote, StringComparison.Ordinal);
+
+        shell.AvatarChoice = "No avatar";
+
+        Assert.Contains("| Avatar | off |", File.ReadAllText(file), StringComparison.Ordinal);
+        Assert.Equal("No avatar", shell.AvatarChoice);
+    }
+
+    [Fact]
     public void CloudVoice_SavedForMe_IsTheUsersFile_AndTheKeyIsNotKept()
     {
         var shell = Shell(new FailingExecutionService());

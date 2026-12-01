@@ -2,11 +2,8 @@
 
 | Field | Value |
 | --- | --- |
-| Voice | azure-speech-service:en-US-Harper:MAI-Voice-2.1 |
 | Beat | 500 |
-| Pause | 900 |
 | Typing | 70 |
-| Touches | pointer |
 
 ## Scene: Create it and run it
 

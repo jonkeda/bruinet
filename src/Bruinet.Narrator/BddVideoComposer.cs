@@ -184,7 +184,20 @@ public static class BddVideoComposer
         {
             if (FrameRenderers.Discover() is { } renderer && plan.Timeline.Scenes[0] is { Width: > 0, Height: > 0 } first)
             {
-                await BddAvatarFrames.RenderAsync(plan.Timeline, chosen, avatar, BddVideoComposer.AvatarBox(avatar, first.Width, first.Height), avatarFrames, renderer, cancellationToken).ConfigureAwait(false);
+                var spots = BddAvatarStage.Spots(avatar, plan.Timeline.Scenes, first.Width, first.Height);
+                await BddAvatarFrames.RenderAsync(plan.Timeline, chosen, avatar, spots, avatarFrames, renderer, cancellationToken).ConfigureAwait(false);
+                said.AddRange(spots.Where(spot => spot.Why is not null).Select(spot => spot.Why!));
+                // A video whose lines all follow the loudness is as its voice makes it; one where only some do has lines made before the voice gave cues.
+                var spoken = plan.Timeline.Scenes.Sum(scene => scene.Clips.Count) - BddAvatarFrames.LinesWithoutSound(plan.Timeline, chosen);
+                if (BddAvatarFrames.LinesWithoutCues(plan.Timeline, chosen) is > 0 and var loud && loud < spoken)
+                {
+                    said.Add($"{loud} of {spoken} spoken lines have no mouth cues, so the avatar's mouth follows their loudness: their clips were made before the voice gave cues, or by a voice that gives none. Delete a clip from the speech folder to have it spoken again.");
+                }
+
+                if (BddAvatarFrames.LinesWithoutSound(plan.Timeline, chosen) is > 0 and var silent)
+                {
+                    said.Add($"{silent} spoken line{(silent == 1 ? " has" : "s have")} no sound, so the avatar's mouth only opens and shuts for {(silent == 1 ? "it" : "them")}: no voice made a clip.");
+                }
             }
             else
             {
@@ -327,15 +340,11 @@ public static class BddVideoComposer
     public static BddBox AvatarBox(BddAvatar avatar, int width, int height)
     {
         ArgumentNullException.ThrowIfNull(avatar);
-        var side = Math.Max(2, (int)Math.Round(height * avatar.Size / 100d) / 2 * 2);
-        var margin = (int)Math.Round(height * 0.025);
-        var left = avatar.Place is BddAvatarPlace.BottomLeft or BddAvatarPlace.TopLeft;
-        var top = avatar.Place is BddAvatarPlace.TopLeft or BddAvatarPlace.TopRight;
-        return new BddBox(left ? margin : width - side - margin, top ? margin : height - side - margin, side, side);
+        return BddAvatarStage.Corner(avatar.Place, avatar.Size, width, height);
     }
 
     // The scenes' videos, scaled and padded to the first one's size, joined; then what the script's
-    // look asks for, in the order a viewer reads it: blurred areas, the marks, the avatar on top. Each
+    // look asks for, one over the other: blurred areas, the avatar, the marks on top (a pointer is never under the avatar). Each
     // line's WAV delayed to its time and mixed, over music when there is any; the chapters file last.
     private static List<string> Arguments(List<(string Folder, BddSceneTimeline Scene)> scenes, string outputVideo, bool touches, List<IReadOnlyList<BddSpedSpan>> spans, BddVideoLook look)
     {
@@ -394,6 +403,46 @@ public static class BddVideoComposer
         return arguments;
     }
 
+    // The avatar over the video: one overlay for each place it stands in, shown during that place's scenes.
+    // Its pictures are as large as its largest place; a smaller place gets them scaled down. An avatar
+    // that stands in one place for the whole video is one overlay with nothing to switch.
+    private static (string Parts, List<string> Overlays) AvatarOverlays(BddAvatar avatar, List<(string Folder, BddSceneTimeline Scene)> scenes, int input, int width, int height)
+    {
+        var spots = BddAvatarStage.Spots(avatar, [.. scenes.Select(scene => scene.Scene)], width, height);
+        var side = BddAvatarStage.FrameSide(spots);
+        var places = spots.Where(spot => spot.Box is not null).GroupBy(spot => spot.Box!).ToList();
+        if (places.Count == 0)
+        {
+            return (string.Empty, []);
+        }
+
+        if (places.Count == 1 && spots.All(spot => spot.Box is not null))
+        {
+            // An overlay takes the video first and what is laid over it second.
+            var box = places[0].Key;
+            return (string.Empty, [string.Create(CultureInfo.InvariantCulture, $"[{input}:v]overlay={box.X}:{box.Y}:eof_action=repeat:format=auto")]);
+        }
+
+        var parts = new StringBuilder();
+        parts.Append(CultureInfo.InvariantCulture, $";[{input}:v]split={places.Count}").AppendJoin(string.Empty, places.Select((_, index) => $"[av{index}]"));
+        var overlays = new List<string>();
+        for (var index = 0; index < places.Count; index++)
+        {
+            var box = places[index].Key;
+            var source = $"av{index}";
+            if (box.Width != side)
+            {
+                parts.Append(CultureInfo.InvariantCulture, $";[av{index}]scale={box.Width}:{box.Height}:flags=bicubic[as{index}]");
+                source = $"as{index}";
+            }
+
+            var during = string.Join('+', places[index].Select(spot => string.Create(CultureInfo.InvariantCulture, $"between(t,{Seconds(spot.Start)},{Seconds(spot.End)})")));
+            overlays.Add(string.Create(CultureInfo.InvariantCulture, $"[{source}]overlay={box.X}:{box.Y}:eof_action=repeat:format=auto:enable='{during}'"));
+        }
+
+        return (parts.ToString(), overlays);
+    }
+
     // The picture: every scene at the first one's size (a window that was resized is scaled and padded,
     // not stretched), shortened and faded where asked, joined, then drawn on.
     private static string Picture(List<(string Folder, BddSceneTimeline Scene)> scenes, List<IReadOnlyList<BddSpedSpan>> spans, bool touches, BddVideoLook look, int avatarInput)
@@ -422,19 +471,19 @@ public static class BddVideoComposer
 
         // What is drawn on the joined video, one after the other: the scenes' own videos stay clean.
         var drawn = sized ? Blurred(scenes, look, width, height) : [];
+        var avatarParts = string.Empty;
+        if (avatarInput >= 0 && sized)
+        {
+            (avatarParts, var overlays) = AvatarOverlays(look.Avatar!, scenes, avatarInput, width, height);
+            drawn.AddRange(overlays);
+        }
+
         if (touches)
         {
             drawn.Add("subtitles=filename={touches}");
         }
 
-        if (avatarInput >= 0 && sized)
-        {
-            // An overlay takes the video first and what is laid over it second.
-            var box = AvatarBox(look.Avatar!, width, height);
-            drawn.Add(string.Create(CultureInfo.InvariantCulture, $"[{avatarInput}:v]overlay={box.X}:{box.Y}:eof_action=repeat:format=auto"));
-        }
-
-        graph.Append(CultureInfo.InvariantCulture, $"concat=n={scenes.Count}:v=1:a=0[{(drawn.Count == 0 ? "video" : "joined")}]");
+        graph.Append(CultureInfo.InvariantCulture, $"concat=n={scenes.Count}:v=1:a=0[{(drawn.Count == 0 ? "video" : "joined")}]").Append(avatarParts);
         for (var index = 0; index < drawn.Count; index++)
         {
             var from = index == 0 ? "joined" : $"d{index}";

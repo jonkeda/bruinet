@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Bruin, the avatar Avatar | on means: a bear who says the video's lines. Drawn for Bruinet; no one's likeness.
+     The parts with an id are moved by the script every avatar of Bruinet shares: see the note at its top. -->
+<style>
+html, body { margin: 0; width: 100%; height: 100%; background: transparent; overflow: hidden; }
+svg { width: 100%; height: 100%; display: block; }
+</style>
+</head>
+<body>
+<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+  <g id="all" transform-origin="100 104">
+    <circle cx="100" cy="104" r="93" fill="#0f1b2d" opacity="0.94"/>
+    <circle cx="100" cy="104" r="93" fill="none" stroke="#ffffff" stroke-width="3" opacity="0.9"/>
+    <clipPath id="disc"><circle cx="100" cy="104" r="91"/></clipPath>
+    <g clip-path="url(#disc)">
+      <g id="head" transform-origin="100 150">
+        <!-- shoulders -->
+        <ellipse cx="100" cy="212" rx="78" ry="46" fill="#7a4d2b"/>
+        <!-- ears -->
+        <circle cx="54" cy="62" r="22" fill="#8a5a33"/>
+        <circle cx="146" cy="62" r="22" fill="#8a5a33"/>
+        <circle cx="54" cy="62" r="11" fill="#d3a273"/>
+        <circle cx="146" cy="62" r="11" fill="#d3a273"/>
+        <!-- face -->
+        <ellipse cx="100" cy="112" rx="62" ry="57" fill="#a06a3c"/>
+        <ellipse cx="100" cy="137" rx="35" ry="28" fill="#ecd2ae"/>
+        <!-- eyes -->
+        <circle cx="76" cy="99" r="11.5" fill="#ffffff"/>
+        <circle cx="124" cy="99" r="11.5" fill="#ffffff"/>
+        <g id="pupils" data-reach-x="4.2" data-reach-y="3.4">
+          <circle cx="76" cy="99" r="6" fill="#26170e"/>
+          <circle cx="124" cy="99" r="6" fill="#26170e"/>
+          <circle cx="78" cy="97" r="1.8" fill="#ffffff"/>
+          <circle cx="126" cy="97" r="1.8" fill="#ffffff"/>
+        </g>
+        <!-- lids: closed for a blink -->
+        <g id="lids" visibility="hidden">
+          <circle cx="76" cy="99" r="12.5" fill="#a06a3c"/>
+          <circle cx="124" cy="99" r="12.5" fill="#a06a3c"/>
+          <path d="M65 100 Q76 106 87 100" fill="none" stroke="#5a3a20" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M113 100 Q124 106 135 100" fill="none" stroke="#5a3a20" stroke-width="2.5" stroke-linecap="round"/>
+        </g>
+        <g id="brows">
+          <path d="M63 82 Q75 76 87 82" fill="none" stroke="#5a3a20" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M113 82 Q125 76 137 82" fill="none" stroke="#5a3a20" stroke-width="3.5" stroke-linecap="round"/>
+        </g>
+        <!-- nose -->
+        <ellipse cx="100" cy="123" rx="11" ry="8" fill="#3a2618"/>
+        <ellipse cx="97" cy="120.5" rx="3.2" ry="1.8" fill="#6b4a37"/>
+        <!-- the mouths: one is shown at a time -->
+        <g id="mouth-R" transform="translate(100 145) scale(1)"><path d="M-14 -2 Q0 8 14 -2" fill="none" stroke="#3a2618" stroke-width="3" stroke-linecap="round"/></g>
+        <g id="mouth-M" transform="translate(100 145) scale(1)" visibility="hidden"><path d="M-12 1 Q0 -1 12 1" fill="none" stroke="#3a2618" stroke-width="3.6" stroke-linecap="round"/></g>
+        <g id="mouth-S" transform="translate(100 145) scale(1)" visibility="hidden"><ellipse cx="0" cy="1" rx="13" ry="4.6" fill="#3a1410"/><rect x="-9" y="-2.6" width="18" height="3.2" rx="1.2" fill="#ffffff"/></g>
+        <g id="mouth-A" transform="translate(100 145) scale(1)" visibility="hidden"><ellipse cx="0" cy="2" rx="12" ry="7.5" fill="#3a1410"/><rect x="-7.5" y="-4.4" width="15" height="2.8" rx="1.2" fill="#ffffff"/><ellipse cx="0" cy="6" rx="6.5" ry="2.8" fill="#d9675f"/></g>
+        <g id="mouth-W" transform="translate(100 145) scale(1)" visibility="hidden"><ellipse cx="0" cy="4" rx="13" ry="11.5" fill="#3a1410"/><rect x="-8.5" y="-6" width="17" height="3.2" rx="1.2" fill="#ffffff"/><ellipse cx="0" cy="10" rx="8" ry="4" fill="#d9675f"/></g>
+        <g id="mouth-O" transform="translate(100 145) scale(1)" visibility="hidden"><ellipse cx="0" cy="3" rx="8.5" ry="9.5" fill="#3a1410"/><ellipse cx="0" cy="8.4" rx="4.6" ry="2.6" fill="#d9675f"/></g>
+        <g id="mouth-U" transform="translate(100 145) scale(1)" visibility="hidden"><ellipse cx="0" cy="2" rx="5.4" ry="6" fill="#3a1410"/></g>
+        <g id="mouth-F" transform="translate(100 145) scale(1)" visibility="hidden"><ellipse cx="0" cy="1.5" rx="11.5" ry="4" fill="#3a1410"/><rect x="-8" y="-1.6" width="16" height="4" rx="1.4" fill="#ffffff"/></g>
+        <g id="mouth-L" transform="translate(100 145) scale(1)" visibility="hidden"><ellipse cx="0" cy="2" rx="11.5" ry="7.5" fill="#3a1410"/><rect x="-7.5" y="-4.4" width="15" height="2.6" rx="1.2" fill="#ffffff"/><ellipse cx="0" cy="-0.2" rx="5.6" ry="3.4" fill="#d9675f"/></g>
+      </g>
+    </g>
+  </g>
+</svg>
+<script>
+/*bruinet-avatar*/
+</script>
+</body>
+</html>

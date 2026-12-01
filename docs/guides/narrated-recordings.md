@@ -53,13 +53,14 @@ That was the list.
 | `Blur` | areas that are blurred in every recorded scene, as `x,y,width,height` in the video's pixels, several separated by `;` |
 | `Fade` | the milliseconds each scene fades in from and out to black (0 to 2000) |
 | `Music`, `MusicVolume` | a sound file beside the script, played under the voice, and its loudness as a percentage (12 when left out) |
-| `Avatar`, `AvatarPlace`, `AvatarSize` | a presenter who says the lines: `on`, a name, or `off`; its corner; its height as a percentage of the video's ([The Avatar](#the-avatar)) |
+| `Avatar`, `AvatarPlace`, `AvatarSize` | a presenter who says the lines: `on`, a name (`bruin`, `emma`, `finn`, or a folder of your own), or `off`; its corner, or `auto`; its height as a percentage of the video's ([The Avatar](#the-avatar)) |
 | `Outputs` | files made beside the video: `vtt`, `thumbnail`, `webm`, `gif` |
 | `Failures` | `stop`: a failed scene stops the video from being made; `show` (the default): it is in the video as recorded |
 | `Typing` | the milliseconds a typed character takes (0 to 500); left out or 0, a field's text is set at once ([Pacing](#pacing)) |
 | `Instructions` | how a cloud voice says the lines: its tone, or for Azure Speech a style name (`narrator`); the settings when left out |
 | `Touches`, `TouchColor` | the touch marks: `on` (the default), `off`, `outline-only` or `pointer` (a mouse pointer, for a desktop app), and their colour as `#RRGGBB`; the settings, then Exact red `#E8111E`, when left out ([Touch Marks](#touch-marks)) |
 | `## Scene:` | a chapter; one scenario, run and recorded |
+| `Avatar:` in a scene | where the avatar stands in that scene: `off`, or a corner ([Where it stands](#where-it-stands)) |
 | `Scenario:` | the scenario's address: its file relative to the suite's config, `#`, its name with every run of other characters as one `-` (the `BddScenario` trait) |
 | paragraph before the table | said before the first step |
 | `Speed` | an optional third column: a step's wait played faster (`8x`, from 1.5 to 64) or left out (`cut`) in the made video ([Speed And Cuts](#speed-and-cuts)) |
@@ -242,29 +243,158 @@ a scene's hash, and changing it needs no new recording, only the video made agai
 
 ## The Avatar
 
-`Avatar | on` puts a presenter in a corner of the video who says its lines: Bruin, a bear drawn for Bruinet.
-His mouth follows how loud each spoken line is, his eyes go to the control an action is on, and he blinks.
+`Avatar` puts a presenter in the video who says its lines. Bruinet brings three, all drawn for Bruinet and no
+one's likeness:
+
+| Name | Who | Goes with |
+| --- | --- | --- |
+| `bruin` (also `on`) | a bear | any voice |
+| `emma` | a woman | Harper, Ava, Jenny, Emily, Fenna, Zira |
+| `finn` | a man | Andrew, Guy, Ryan, Maarten, David |
 
 ```markdown
 | Field | Value |
 | --- | --- |
-| Avatar | on |
-| AvatarPlace | bottom-right |
+| Voice | azure-speech-service:en-US-AvaMultilingualNeural |
+| Avatar | emma |
+| AvatarPlace | auto |
 | AvatarSize | 21 |
 ```
 
-The avatar costs nothing to run: no service, no key, no GPU. It is a page (`avatar.html`) drawn frame by frame
-with no background, 15 pictures a second, and laid over the video by ffmpeg, on slides and scenes alike. It is
-made from the timeline when the video is made, so adding, moving or removing it needs no new recording.
-
-A suite brings its own with `Avatar | <name>`: `avatars/<name>/avatar.html` beside the script. The page draws
-one moment at a time, in `window.bruinetFrame(seconds)`, from `window.bruinetData`: `fps`, `mouth` (a value
-from 0 to 1 for each frame) and `look` (a pair from -1 to 1 for each frame: left to right, up to down). The
-page Bruinet brings (`Slides/avatar.html` in `Bruinet.Narrator`) is the example to start from. A drawn
-character, not a person's face or voice.
+The avatar costs nothing to run: no service of its own, no key, no GPU. It is a page (`avatar.html`) drawn frame
+by frame with no background, 15 pictures a second, and laid over the video by ffmpeg, on slides and scenes alike.
+It is made from the timeline when the video is made, so adding, changing, moving or removing it needs no new
+recording. A voice that is not one of its avatar's own is a warning (`VID006`), not an error.
 
 It needs `Bruinet.Html.Playwright` and its Chromium; without them the video is made without the avatar, with a
 warning.
+
+### Its mouth
+
+The avatar draws nine mouth shapes. Which one it shows comes from the best source the voice has:
+
+| Voice | The mouth follows |
+| --- | --- |
+| Azure Speech, a neural voice (`en-US-AvaMultilingualNeural`) | the visemes the voice reports while it speaks: the shape of each sound, at its time |
+| Azure Speech, a MAI voice (`en-US-Harper:MAI-Voice-2.1`); Azure OpenAI; a Windows voice | how loud the line is: shut, a little open, open, wide |
+
+A neural voice's visemes come with its sound, in the same call, and are kept beside the clip as
+`<clip>.mouth.json` in the cache, in the suite's `speech` folder (committed, like the clip) and beside a scene's
+WAV. A clip made before this has none: delete it from `speech` and the next recording asks the voice again.
+`bruinet video settings <script>` says which of the two a script gets.
+
+Nothing guesses the shapes from the sound: a voice that reports none keeps the loudness mouth.
+
+### Where it stands
+
+| Field | Where |
+| --- | --- |
+| `AvatarPlace \| bottom-right` (the default), `bottom-left`, `top-right`, `top-left` | that corner, for the whole video |
+| `AvatarPlace \| auto` | for each scene the corner furthest from what the scene acts on. It never moves within a scene; a scene that acts in all four corners has no avatar, and the video says so in its warnings |
+| in a scene: `Avatar: off` or `Avatar: top-left` (a line beside `Scenario:`) | no avatar in that scene, or that corner |
+| in a slide's fields: `Avatar \| off`, a corner, or `beside` | `beside`: the avatar stands large at the right of the slide, and the slide's content leaves it room |
+
+The pointer and the touch marks are drawn over the avatar, never under it.
+
+### Your own avatar
+
+An avatar is a folder: `avatars/<name>/avatar.html`, with an `avatar.md` beside it. A script's `Avatar | <name>`
+finds it in the script's folder or any folder above it, up to the repository's root, before the ones Bruinet
+brings. So adding an avatar is adding a folder, and one folder at the root serves every suite.
+
+```powershell
+bruinet video avatars new robin --from emma
+bruinet video avatars list
+```
+
+`new` writes `avatars/robin/avatar.html` (a copy of one of Bruinet's, whole, yours to redraw) and an `avatar.md`:
+
+```markdown
+# Avatar: robin
+
+| Field | Value |
+| --- | --- |
+| Voices | azure-speech-service:en-GB-Ryan, David |
+| Mouths | 9 |
+| Source | drawn by us, 2026-12 |
+| Licence | ours |
+```
+
+`Voices` are the voices it goes with, each a name or part of one; none means any. `Source` and `Licence` say
+where the drawing came from. A drawn character, not a person's face or voice.
+
+The page is a drawing whose parts have ids, each one optional; the script at the bottom of a copied page moves
+them:
+
+| Id | What happens to it |
+| --- | --- |
+| `mouth-R`, `mouth-M`, `mouth-S`, `mouth-A`, `mouth-W`, `mouth-O`, `mouth-U`, `mouth-F`, `mouth-L` | one is shown at a time: at rest, lips pressed (m, b, p), a little open (s, t, ee), open (eh), wide open (ah), round (oh), a small round (oo, w), teeth on the lip (f, v), tongue up (l, th). A shape with no part shows the nearest one that has |
+| `pupils` | moved towards the control an action is on (`data-reach-x`, `data-reach-y`: how far) |
+| `lids` | shown for a blink |
+| `brows` | lifted while talking |
+| `head` | swayed a little |
+| `all` | comes in over the first half second |
+
+A page that wants more draws it in `window.bruinetDraw(state)`, or replaces the script: the contract is
+`window.bruinetFrame(seconds)`, which sets the picture for one moment from `window.bruinetData` (`fps`, `mouth`:
+a loudness from 0 to 1 for each frame, `look`: a pair from -1 to 1 for each frame, `shape`: a letter for each
+frame, `-` where the voice gave none).
+
+See an avatar without an app: a script of slides alone is made by `bruinet video slides <script>`
+([Slides alone](#slides-alone)).
+
+## Settings For Every Script
+
+`video.settings.md` holds what every video script of a suite starts from, so the voice, the avatar and the look
+are written once. It is committed. Bruinet looks for it in the script's folder and every folder above it, up to
+the repository's root: one beside `bdd.config.md` serves a suite, one further up serves several.
+
+```markdown
+# Video settings
+
+## Narrator
+
+| Field | Value |
+| --- | --- |
+| Voice | azure-speech-service:en-US-AvaMultilingualNeural |
+| Avatar | emma |
+| AvatarSize | 21 |
+
+## Look
+
+| Field | Value |
+| --- | --- |
+| Touches | pointer |
+| Fade | 350 |
+| Outputs | vtt, thumbnail |
+
+## Language: nl
+
+| Field | Value |
+| --- | --- |
+| Voice | azure-speech-service:nl-NL-MaartenNeural |
+| Avatar | finn |
+```
+
+| Rule | |
+| --- | --- |
+| The fields | those of a video script's own table, with the same names, values and errors. The headings are for the reader, except `## Language: <code>` |
+| Who wins | the script's own field; then the nearest settings file; then one further up; then the environment variable (`BRUINET_VOICE`) or the IDE's setting; then Bruinet's default. Field by field |
+| `## Language: nl` | its fields are for a script in that language (`how.nl.video.md`), over the rest of its file |
+| A file a field names (`Music`) | is found beside the settings file |
+| A wrong value | is the script's error, at the settings file's line, starting `video.settings.md:` |
+| A key or an endpoint | never here: those are in `voice.secrets.json`, which git ignores |
+
+A field counts as it does in a script wherever it was set: moving `Voice` from five scripts to the settings file
+makes no recorded scene out of date. `bruinet video settings <script>` prints what a script ends up with and
+where each field came from. The Presenter writes the suite's `Avatar` here (Settings, Narrator, next to the
+voice).
+
+### Slides Alone
+
+A script with no `## Scene:` runs nothing, so no test run makes it. `bruinet video slides <script> [--out <folder>]`
+does: it draws and speaks the slides and composes the video with the script's look, its avatar included. No app,
+no desktop, and it works on a locked screen.
 
 ## Languages
 

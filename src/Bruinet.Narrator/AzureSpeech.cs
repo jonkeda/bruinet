@@ -27,6 +27,9 @@ public sealed class AzureSpeech : ISsmlSynthesizer
     private readonly HttpClient _client;
     private readonly string _cache;
 
+    // A voice asked through a test's handler has no websocket to ask for visemes.
+    private readonly bool _visemes;
+
     /// <summary>Creates the voice.</summary>
     /// <param name="secrets">Where the service is, and its key.</param>
     /// <param name="handler">Sends the requests; the network by default (tests pass their own).</param>
@@ -35,6 +38,7 @@ public sealed class AzureSpeech : ISsmlSynthesizer
     {
         _secrets = secrets ?? throw new ArgumentNullException(nameof(secrets));
         _client = handler is null ? SharedClient : new HttpClient(handler, disposeHandler: false);
+        _visemes = handler is null;
         _cache = cacheFolder ?? CloudVoice.DefaultCacheFolder;
     }
 
@@ -130,7 +134,36 @@ public sealed class AzureSpeech : ISsmlSynthesizer
             CloudVoice.Hash("azure-speech-service", _secrets.Host, voice, style ?? string.Empty, rate, said),
             CloudVoice.Hash("azure-speech-service", voice, style ?? string.Empty, rate, said),
             said);
-        return CloudVoice.ClipAsync(_cache, names, Library, wavPath, () => RequestAsync(ssml, cancellationToken), cancellationToken);
+        return CloudVoice.ClipAsync(_cache, names, Library, wavPath, () => SpeakAsync(ssml, voice, cancellationToken), cancellationToken);
+    }
+
+    /// <summary>Whether a voice reports its visemes while it speaks: a neural voice does, a MAI voice (<c>en-US-Harper:MAI-Voice-2.1</c>) sends none.</summary>
+    /// <param name="voice">The voice, with or without <see cref="Prefix"/>.</param>
+    public static bool GivesVisemes(string voice)
+    {
+        ArgumentNullException.ThrowIfNull(voice);
+        return !VoiceOf(voice).Contains(":MAI", StringComparison.OrdinalIgnoreCase);
+    }
+
+    // The line's sound, and its mouth cues from a voice that gives them. The websocket is asked for those;
+    // when it does not answer, the plain call still makes the sound, and the mouth follows its loudness.
+    private async Task<(byte[] Wav, string? Mouth)> SpeakAsync(string ssml, string voice, CancellationToken cancellationToken)
+    {
+        if (_visemes && GivesVisemes(voice))
+        {
+            try
+            {
+                var (wav, cues) = await AzureSpeechSocket.SpeakAsync(_secrets, ssml, cancellationToken).ConfigureAwait(false);
+                return (wav, cues.Count > 0 ? BddMouth.Json("azure-speech-service", cues) : null);
+            }
+            catch (Exception exception) when (exception is System.Net.WebSockets.WebSocketException or VoiceServiceException or IOException or HttpRequestException
+                || (exception is OperationCanceledException && !cancellationToken.IsCancellationRequested))
+            {
+                // Fall through to the plain call: it explains a refused key or voice in its own words.
+            }
+        }
+
+        return (await RequestAsync(ssml, cancellationToken).ConfigureAwait(false), null);
     }
 
     private Task<byte[]> RequestAsync(string ssml, CancellationToken cancellationToken)

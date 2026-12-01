@@ -1,7 +1,8 @@
 # A cheap avatar for app videos
 
-Status: proposed, 2026-11-30; revised the same day with the owner's choices (options 1 to 3, no Rhubarb, three
-character sources). Option 1 is built the same day (a 2D character whose mouth follows the loudness, in a
+Status: options 1 and 2 built, 2026-12-01 ([what has been built](#what-has-been-built)); option 3 is not.
+Proposed 2026-11-30; revised the same day with the owner's choices (options 1 to 3, no Rhubarb, three
+character sources). Option 1 was built the same day (a 2D character whose mouth follows the loudness, in a
 corner, with eyes that go to the action): see [the findings](020-Spike-Findings.md#the-rest-of-the-steps-and-the-avatar).
 Visemes were tried on 2026-12-01 ([the result](#tried-2026-12-01)): the MAI voice the videos use gives
 none, so its mouth stays the loudness one. Rhubarb is not used: forbidden. What is left is [the task list](011-Avatar-Tasklist.md).
@@ -33,45 +34,43 @@ A photoreal talking head is possible but is not part of this plan: see [the opti
 
 ## What has been built
 
-As of 2026-12-01: option 1, in a corner, on slides and scenes alike. The rest of this document is the
-design it was built from; where the two differ, this section is what the code does. The guide for someone
-using it is [The Avatar](../../docs/guides/narrated-recordings.md#the-avatar).
+As of 2026-12-01, after [the task list](011-Avatar-Tasklist.md) was built: options 1 and 2, three characters,
+a settings file, and placement scene by scene. The rest of this document is the design it was built from;
+where the two differ, this section, [the guide](../../docs/guides/narrated-recordings.md#the-avatar) and
+AD-049 are what the code does.
 
 | Part | Built as | Where |
 | --- | --- | --- |
-| The character | Bruin, a 2D bear drawn by Claude as one page: his mouth, his eyes, his blinking | `src/Bruinet.Narrator/Slides/avatar.html` |
-| The mouth | how loud each spoken line's WAV is, a value from 0 to 1 for each frame; shut between lines | `BddAvatarFrames.Loudness`, `Tracks` |
-| The eyes | go to the control an action is on before it runs, and come back after it; from the interaction log's bounds | `BddAvatarFrames.Tracks` |
-| The picture | the page drawn 15 times a second with no background, as numbered pictures | `BddAvatarFrames.RenderAsync`, on `IFrameRenderer` (`PlaywrightFrameRenderer`) |
-| The join | ffmpeg lays the pictures over the video in the avatar's corner | `BddVideoComposer` |
-| The fields | `Avatar` (`on` or `bruin`, a name, `off`), `AvatarPlace` (one of four corners), `AvatarSize` (a percentage of the video's height) | `BddVideoScriptParser`, `BddAvatar` on `BddVideoLook` |
-| A suite's own character | `Avatar \| <name>` reads `avatars/<name>/avatar.html` beside the script; the page draws one moment in `window.bruinetFrame(seconds)` from `window.bruinetData` (`fps`, `mouth`, `look`) | `BddVideoScriptParser` |
-| Without a browser | the video is made without the avatar, and says why | `BddVideoComposer` |
-| Tests | the loudness of a WAV, the mouth and eye tracks, the data, the page | `BddAvatarTests` (6), and the avatar's part of `BddVideoLookTests` |
+| The characters | Bruin the bear, Emma and Finn: each a drawing with nine mouths, eyes, lids and brows, and an `avatar.md` | `src/Bruinet.Narrator/Avatars/` |
+| What they share | the clock, the tracks, the blinking, which part is shown: one script, written into each page | `Avatars/avatar.js`, `BddAvatars.Page` |
+| An avatar by name | a folder `avatars/<name>/` from the script upward, then Bruinet's three; its voices, mouths, source and licence from `avatar.md` | `BddAvatars`, `BddAvatarInfo` |
+| A suite's own | `bruinet video avatars new <name> --from emma` writes the folder; `list` shows what a script can name | `BddAvatars.Create`, `VideoCommands` |
+| The settings file | `video.settings.md`, the script's fields, from the script upward, a `## Language:` section; the script wins | `BddVideoSettings`, `BddVideoScriptParser` |
+| The avatar next to the voice | the settings file; `VID006` when they do not go together; a picker in the Presenter that writes the file | `BddAvatarInfo.GoesWith`, `PresenterShellViewModel.Avatar` |
+| The mouth, by visemes | an Azure Speech neural voice asked over its websocket: the sound and its visemes in one call, as nine shapes, kept beside the clip | `AzureSpeechSocket`, `BddMouth`, `CloudVoice` |
+| The mouth, by loudness | every other voice: shut, a little open, open, wide, from the clip's loudness | `BddAvatarFrames.Loudness`, `avatar.js` |
+| Where it stands | a corner; `auto` per scene; `Avatar: off` or a corner in a scene; `off`, a corner or `beside` on a slide | `BddAvatarStage`, `BddAvatarScene` |
+| The join | one overlay for each place, shown during its scenes, under the marks | `BddVideoComposer` |
+| Without an app | a script of slides alone is made by `bruinet video slides` | `BddRecordingSession.MakeSlidesAsync` |
+| Tests | 59 new in `Bruinet.Narrator.Tests` (383 in all), one in `Bruinet.Presenter.Tests` | `BddVideoSettingsTests`, `BddMouthTests`, `BddAvatarStageTests`, `BddAvatarTests`, `BddAvatarsOfASuiteTests` |
 
-It is composition, as designed: made from the timeline when the video is made, so adding, moving or
-removing the avatar records nothing again. 1,400 frames, with the marks, the blur, the music and three
-outputs, took about 40 seconds for an 84-second video.
-
-Where it is used: all four spike videos (`demo` of Visual Studio, `find-your-way` and `make-a-video` of
-VS Code, `find-your-way` of Teams), bottom-right at size 21.
+Made with it: `meet-emma.mp4` and `meet-finn.mp4` (neural voices, visemes) and `meet-emma-by-loudness.mp4`
+(Harper), slides only, in `TestResults/appvideos/recordings`. The four earlier videos are as they were: their
+scripts now take the voice, the look and Bruin from `spike/video.settings.md`.
 
 Against [the steps](#the-steps):
 
 | Step | State |
 | --- | --- |
-| A. Three characters | one of three: the character drawn by Claude. No downloaded set, no generated picture |
-| B. A talking card | not built as a layout: the avatar stands in its corner on a slide, not large `beside` it |
-| C. Visemes | not built: no cues, no `speech/<key>.mouth.json`, no viseme map |
-| D. In the corner | built, with a fixed corner. `auto`, and an avatar per scene or per slide, are not |
-| E. Alive | built: blinking and looking towards the action |
+| A. Three characters | three, all drawn by Claude. No downloaded set, no generated picture |
+| B. A talking card | built as `Avatar \| beside` on any slide layout |
+| C. Visemes | built for Azure Speech's neural voices. A MAI voice and a Windows voice report none |
+| D. In the corner | built, with `auto` and per scene |
+| E. Alive | built: blinking, a swaying head, brows, looking towards the action |
 | F. 3D | not built |
 
-Not there either: an `avatar.md` with a character's source and licence (Bruin has none, being Bruinet's
-own), and a check that says which lines fell back to the loudness mouth (every line uses it).
-
-Not yet judged: nobody has watched the videos, so [decision 3](#decisions-for-the-owner), whether a bear
-in the corner of an IDE helps or covers, is still open.
+Not seen by a person yet: every video was checked by frames, timeline and sound level. And not seen at all:
+the avatar over an app with `auto`, because the screen was locked when this was built.
 
 ## The options
 

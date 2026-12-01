@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Emma, a woman who says the video's lines. Drawn for Bruinet; a made-up character, no one's likeness.
+     The parts with an id are moved by the script every avatar of Bruinet shares: see the note at its top. -->
+<style>
+html, body { margin: 0; width: 100%; height: 100%; background: transparent; overflow: hidden; }
+svg { width: 100%; height: 100%; display: block; }
+</style>
+</head>
+<body>
+<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+  <g id="all" transform-origin="100 104">
+    <circle cx="100" cy="104" r="93" fill="#0f1b2d" opacity="0.94"/>
+    <circle cx="100" cy="104" r="93" fill="none" stroke="#ffffff" stroke-width="3" opacity="0.9"/>
+    <clipPath id="disc"><circle cx="100" cy="104" r="91"/></clipPath>
+    <g clip-path="url(#disc)">
+      <g id="head" transform-origin="100 150">
+        <!-- hair behind -->
+        <path d="M44 120 Q38 44 100 40 Q162 44 156 120 L158 176 Q150 186 136 182 L132 120 L68 120 L64 182 Q50 186 42 176 Z" fill="#5b3420"/>
+        <!-- shoulders and neck -->
+        <ellipse cx="100" cy="214" rx="76" ry="46" fill="#1f7a78"/>
+        <path d="M86 150 L86 174 Q100 186 114 174 L114 150 Z" fill="#e9bd98"/>
+        <path d="M78 172 Q100 196 122 172 L122 182 Q100 204 78 182 Z" fill="#17605f"/>
+        <!-- face -->
+        <ellipse cx="100" cy="106" rx="43" ry="51" fill="#f3cba8"/>
+        <circle cx="72" cy="124" r="8" fill="#f0a996" opacity="0.45"/>
+        <circle cx="128" cy="124" r="8" fill="#f0a996" opacity="0.45"/>
+        <!-- eyes -->
+        <ellipse cx="82" cy="104" rx="8.6" ry="6.4" fill="#ffffff"/>
+        <ellipse cx="118" cy="104" rx="8.6" ry="6.4" fill="#ffffff"/>
+        <g id="pupils" data-reach-x="3.2" data-reach-y="2">
+          <circle cx="82" cy="104" r="4.6" fill="#4c6b3f"/>
+          <circle cx="118" cy="104" r="4.6" fill="#4c6b3f"/>
+          <circle cx="82" cy="104" r="2.2" fill="#1c1410"/>
+          <circle cx="118" cy="104" r="2.2" fill="#1c1410"/>
+          <circle cx="83.6" cy="102.4" r="1.2" fill="#ffffff"/>
+          <circle cx="119.6" cy="102.4" r="1.2" fill="#ffffff"/>
+        </g>
+        <path d="M72.5 101 Q82 94.5 91.5 101" fill="none" stroke="#2c1a12" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M108.5 101 Q118 94.5 127.5 101" fill="none" stroke="#2c1a12" stroke-width="2.2" stroke-linecap="round"/>
+        <!-- lids: closed for a blink -->
+        <g id="lids" visibility="hidden">
+          <ellipse cx="82" cy="104" rx="10" ry="7.6" fill="#f3cba8"/>
+          <ellipse cx="118" cy="104" rx="10" ry="7.6" fill="#f3cba8"/>
+          <path d="M72.5 105 Q82 110 91.5 105" fill="none" stroke="#2c1a12" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M108.5 105 Q118 110 127.5 105" fill="none" stroke="#2c1a12" stroke-width="2.2" stroke-linecap="round"/>
+        </g>
+        <g id="brows">
+          <path d="M71 91 Q82 85.5 92 90" fill="none" stroke="#4a2a1a" stroke-width="2.6" stroke-linecap="round"/>
+          <path d="M108 90 Q118 85.5 129 91" fill="none" stroke="#4a2a1a" stroke-width="2.6" stroke-linecap="round"/>
+        </g>
+        <!-- nose -->
+        <path d="M100 108 Q96 121 101.5 123.5" fill="none" stroke="#d79f7c" stroke-width="2.4" stroke-linecap="round"/>
+        <!-- hair in front: a fringe swept to one side -->
+        <path d="M55 104 Q52 50 100 47 Q148 50 145 104 Q142 78 122 68 Q96 84 62 80 Q57 90 55 104 Z" fill="#6b3f26"/>
+        <!-- the mouths: one is shown at a time -->
+        <g id="mouth-R" transform="translate(100 136) scale(0.9)"><path d="M-14 -2 Q0 8 14 -2" fill="none" stroke="#b24a4a" stroke-width="3" stroke-linecap="round"/></g>
+        <g id="mouth-M" transform="translate(100 136) scale(0.9)" visibility="hidden"><path d="M-12 1 Q0 -1 12 1" fill="none" stroke="#b24a4a" stroke-width="3.6" stroke-linecap="round"/></g>
+        <g id="mouth-S" transform="translate(100 136) scale(0.9)" visibility="hidden"><ellipse cx="0" cy="1" rx="13" ry="4.6" fill="#5a1c1f" stroke="#c45a58" stroke-width="2.4"/><rect x="-9" y="-2.6" width="18" height="3.2" rx="1.2" fill="#ffffff"/></g>
+        <g id="mouth-A" transform="translate(100 136) scale(0.9)" visibility="hidden"><ellipse cx="0" cy="2" rx="12" ry="7.5" fill="#5a1c1f" stroke="#c45a58" stroke-width="2.4"/><rect x="-7.5" y="-4.4" width="15" height="2.8" rx="1.2" fill="#ffffff"/><ellipse cx="0" cy="6" rx="6.5" ry="2.8" fill="#e0766f"/></g>
+        <g id="mouth-W" transform="translate(100 136) scale(0.9)" visibility="hidden"><ellipse cx="0" cy="4" rx="13" ry="11.5" fill="#5a1c1f" stroke="#c45a58" stroke-width="2.4"/><rect x="-8.5" y="-6" width="17" height="3.2" rx="1.2" fill="#ffffff"/><ellipse cx="0" cy="10" rx="8" ry="4" fill="#e0766f"/></g>
+        <g id="mouth-O" transform="translate(100 136) scale(0.9)" visibility="hidden"><ellipse cx="0" cy="3" rx="8.5" ry="9.5" fill="#5a1c1f" stroke="#c45a58" stroke-width="2.4"/><ellipse cx="0" cy="8.4" rx="4.6" ry="2.6" fill="#e0766f"/></g>
+        <g id="mouth-U" transform="translate(100 136) scale(0.9)" visibility="hidden"><ellipse cx="0" cy="2" rx="5.4" ry="6" fill="#5a1c1f" stroke="#c45a58" stroke-width="2.4"/></g>
+        <g id="mouth-F" transform="translate(100 136) scale(0.9)" visibility="hidden"><ellipse cx="0" cy="1.5" rx="11.5" ry="4" fill="#5a1c1f" stroke="#c45a58" stroke-width="2.4"/><rect x="-8" y="-1.6" width="16" height="4" rx="1.4" fill="#ffffff"/></g>
+        <g id="mouth-L" transform="translate(100 136) scale(0.9)" visibility="hidden"><ellipse cx="0" cy="2" rx="11.5" ry="7.5" fill="#5a1c1f" stroke="#c45a58" stroke-width="2.4"/><rect x="-7.5" y="-4.4" width="15" height="2.6" rx="1.2" fill="#ffffff"/><ellipse cx="0" cy="-0.2" rx="5.6" ry="3.4" fill="#e0766f"/></g>
+      </g>
+    </g>
+  </g>
+</svg>
+<script>
+/*bruinet-avatar*/
+</script>
+</body>
+</html>

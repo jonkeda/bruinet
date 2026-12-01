@@ -8,6 +8,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **`video.settings.md`** (`BddVideoSettings`, `BddVideoScript.Settings`): a suite's settings for its videos,
+  committed, in the script's folder or one above it up to the repository's root. It holds a video script's own
+  fields (the voice, the avatar next to it, the marks, the fades), read by the script's parser before the
+  script's fields; a nearer file wins field by field, a `## Language: nl` section is for a script in that
+  language, and the script's own field wins over all. `bruinet video settings <script>` prints what a script
+  ends up with and where each field came from. The Presenter writes the suite's avatar there (Settings,
+  Narrator, next to the voice).
+- **Three avatars, and avatars as folders** (`BddAvatars`, `BddAvatarInfo`): beside Bruin the bear, Emma and
+  Finn, a woman and a man drawn for Bruinet. `Avatar | <name>` finds `avatars/<name>/avatar.html` in the
+  script's folder or one above it before the ones Bruinet brings, so a suite adds an avatar by adding a folder
+  (`bruinet video avatars new <name> --from emma`, `bruinet video avatars list`). Its `avatar.md` names the
+  voices it goes with; another voice is a warning (`VID006`).
+- **A mouth that makes the shape of each sound** (`BddMouth`, `BddMouthCue`, `AzureSpeech.GivesVisemes`): an
+  Azure Speech neural voice is asked over its websocket, which gives the same sound and the visemes the voice
+  reports; they are kept beside the clip (`<clip>.mouth.json`, in the cache and the suite's `speech` folder) and
+  the avatar shows one of nine mouth shapes for each frame. A voice that reports none (a MAI voice, Azure
+  OpenAI, a Windows voice) keeps the mouth that follows the loudness. No tool guesses shapes from the sound
+  (AD-049).
+- **Where the avatar stands, scene by scene** (`BddAvatarStage`, `BddAvatarSpot`, `BddAvatarScene`):
+  `AvatarPlace | auto` puts it for each scene in the corner furthest from what the scene acts on, and leaves it
+  out of a scene that acts in all four; `Avatar: off` or a corner in a scene; `Avatar | off`, a corner or
+  `beside` in a slide's fields, where `beside` stands it large at the right and the slide's content leaves it
+  room. The pointer and the touch marks are now drawn over the avatar.
+- **A video of slides alone** (`BddRecordingSession.MakeSlidesAsync`, `bruinet video slides <script>`): a script
+  with no scene is drawn, spoken and composed with its look and avatar, with no app and no test run.
 - **The look of a video** (`BddVideoLook`, read from a video script's fields and carried with the touch marks):
   `Focus` dims the picture round the control an action is on; `Blur` blurs areas of every recorded scene; `Fade`
   fades each scene in and out; `Music` and `MusicVolume` play a file under the voice, pressed down while a line is

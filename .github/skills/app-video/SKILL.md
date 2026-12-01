@@ -42,7 +42,15 @@ The guides hold the detail; this is the order of work.
 7. **Look at it.** Read the made `.timeline.json` (lengths, warnings, the marks), and frames from the
    video at each action's time. Say what was checked by frames and what was not watched.
 8. **The look last**, since it needs no new recording: `Focus`, `Blur` over anything personal, `Fade`,
-   `Music`, `Avatar`, `Outputs`.
+   `Music`, `Avatar`, `Outputs`. What every script of the suite shares (the voice, the avatar next to it,
+   the marks, the fades) goes in `video.settings.md` beside `bdd.config.md` or above it, not in each
+   script; `bruinet video settings <script>` says what a script ends up with. The avatar: `bruin`, `emma`
+   or `finn`, or a folder of the suite's own (`bruinet video avatars new`); `AvatarPlace | auto` keeps it
+   away from what a scene acts on, `Avatar: off` in a dense scene, `Avatar | beside` on a slide. Its mouth
+   makes the shape of each sound only with an Azure Speech neural voice; with any other it follows the
+   loudness. Never a tool that guesses shapes from the sound (AD-049).
+9. **A video of slides alone** needs no app: `bruinet video slides <script>`. It works on a locked screen,
+   which is the quick way to look at an avatar or a slide.
 
 ## Rules
 

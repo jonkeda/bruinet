@@ -2,16 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Voice | azure-speech-service:en-US-Harper:MAI-Voice-2.1 |
-| Beat | 450 |
-| Pause | 900 |
-| Touches | pointer |
-| Fade | 350 |
-| Avatar | on |
-| AvatarSize | 21 |
 | Blur | 122,72,1798,1008; 1300,0,460,72 |
-| Outputs | vtt, thumbnail |
-| Failures | stop |
 
 ## Slide: Find your way in Teams
 

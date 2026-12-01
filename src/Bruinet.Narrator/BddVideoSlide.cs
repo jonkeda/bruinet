@@ -62,6 +62,12 @@ public sealed record BddVideoSlide(string Title, BddSlideLayout Layout)
     /// <summary>How long the slide shows at least; null for its line and the beat.</summary>
     public TimeSpan? Hold { get; init; }
 
+    /// <summary>The slide's <c>Avatar</c> value (<c>off</c>, <c>beside</c>, a corner); null for the video's avatar as it is.</summary>
+    public string? Avatar { get; init; }
+
+    /// <summary>Whether the avatar stands large beside the slide's content (<c>Avatar | beside</c>), which leaves it room.</summary>
+    public bool AvatarBeside => string.Equals(Avatar, "beside", StringComparison.OrdinalIgnoreCase);
+
     /// <summary>Whether the slide's parts come in one after the other (<c>Motion | on</c>); drawn frame by frame.</summary>
     public bool Motion { get; init; }
 
@@ -113,6 +119,7 @@ internal sealed class BddSlideSection(string title, int line)
     private string? _caption;
     private string? _data;
     private TimeSpan? _hold;
+    private string? _avatar;
     private bool _motion;
     private string? _page;
     private int _tableLine;
@@ -192,6 +199,7 @@ internal sealed class BddSlideSection(string title, int line)
             Caption = _caption,
             Data = _data,
             Hold = _hold,
+            Avatar = _avatar,
             Motion = _motion,
             Page = _page,
             Lines = _lines,
@@ -253,6 +261,12 @@ internal sealed class BddSlideSection(string title, int line)
             case "hold":
                 report(BddDiagnosticSeverity.Error, BddVideoScriptParser.BadValueCode, $"Hold is the seconds the slide shows, e.g. 4 or 2.5: not '{cells[1]}'.", number);
                 break;
+            case "avatar" when BddVideoLook.ParseStand(cells[1], 0) is not null:
+                _avatar = cells[1].Trim().ToLowerInvariant();
+                break;
+            case "avatar":
+                report(BddDiagnosticSeverity.Error, BddVideoScriptParser.BadValueCode, $"A slide's Avatar is off, beside (large, beside the slide's content) or a corner (bottom-right, bottom-left, top-right, top-left): not '{cells[1]}'.", number);
+                break;
             default:
                 if (Allowed.Contains(cells[0]))
                 {
@@ -260,7 +274,7 @@ internal sealed class BddSlideSection(string title, int line)
                     break;
                 }
 
-                report(BddDiagnosticSeverity.Warning, BddVideoScriptParser.UnknownFieldCode, $"'{cells[0]}' is not a slide field: Layout, Subtitle, Image, Caption, Data, Hold, Motion and Page are.", number);
+                report(BddDiagnosticSeverity.Warning, BddVideoScriptParser.UnknownFieldCode, $"'{cells[0]}' is not a slide field: Layout, Subtitle, Image, Caption, Data, Hold, Motion, Avatar and Page are.", number);
                 break;
         }
     }

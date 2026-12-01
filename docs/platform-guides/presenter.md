@@ -184,7 +184,10 @@ silently, with its beats. The video is made when the run ends, however it ends, 
 opens the last one. It needs ffmpeg; without it, Record says how to get it and stays off.
 
 On the Settings page, **Narrator**: the Recordings folder (the suite's `TestResults\recordings`
-when empty), the voice when the script names none, with **Try** to hear it, the beat after a step,
+when empty), the voice when the script names none, with **Try** to hear it, the **Avatar** next to it
+(the suite's own and the three Bruinet brings, those that go with the chosen voice first; unlike the voice it
+is written to the suite's `video.settings.md`, so every recording of the suite uses it:
+[Settings For Every Script](../guides/narrated-recordings.md#settings-for-every-script)), the beat after a step,
 the **Touch colour** of the marks on taps and swipes when the script names none
 ([Touch Marks](../guides/narrated-recordings.md#touch-marks)), and **Speak aloud**, which also plays
 each line while the run waits for it.

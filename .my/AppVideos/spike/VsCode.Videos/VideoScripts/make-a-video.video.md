@@ -1,17 +1,5 @@
 # Video: How a video like this is made
 
-| Field | Value |
-| --- | --- |
-| Voice | azure-speech-service:en-US-Harper:MAI-Voice-2.1 |
-| Beat | 450 |
-| Pause | 900 |
-| Touches | pointer |
-| Fade | 350 |
-| Avatar | on |
-| AvatarSize | 21 |
-| Outputs | vtt, thumbnail |
-| Failures | stop |
-
 ## Slide: How a video like this is made
 
 | Field | Value |

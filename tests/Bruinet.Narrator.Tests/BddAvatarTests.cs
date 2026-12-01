@@ -44,7 +44,10 @@ public sealed class BddAvatarTests : IDisposable
         var timeline = new BddVideoTimeline("T", [new BddSceneTimeline(1, "S", "A#1", null, 6, BddStepResultStatus.Passed, [], [], [], 1000, 500)]);
 
         // A line with its sound from 1 to 2 s, and one with no sound to measure from 4 to 5 s.
-        var (mouth, _) = BddAvatarFrames.Tracks(timeline, [(1, 2, wav), (4, 5, null)], new BddBox(800, 300, 100, 100), 10);
+        var (mouth, _, shape) = BddAvatarFrames.Tracks(timeline, [(1, 2, wav), (4, 5, null)], [new BddAvatarSpot(1, 0, 6, new BddBox(800, 300, 100, 100))], 10);
+
+        // No voice gave a shape for either line: the page follows the loudness for every frame.
+        Assert.Equal(new string('-', 60), shape);
 
         Assert.Equal(60, mouth.Count);
         Assert.All(mouth.Take(10), value => Assert.Equal(0, value));
@@ -61,7 +64,7 @@ public sealed class BddAvatarTests : IDisposable
         var scene = new BddSceneTimeline(1, "S", "A#1", null, 6, BddStepResultStatus.Passed, [], [], [], 1000, 500,
             Interactions: [new BddTimedInteraction(InteractionKind.Tap, 3, new BddBox(100, 50, 40, 20))]);
 
-        var (_, look) = BddAvatarFrames.Tracks(new BddVideoTimeline("T", [scene]), [], new BddBox(850, 350, 100, 100), 10);
+        var (_, look, _) = BddAvatarFrames.Tracks(new BddVideoTimeline("T", [scene]), [], [new BddAvatarSpot(1, 0, 6, new BddBox(850, 350, 100, 100))], 10);
 
         Assert.Equal((0d, 0d), look[10]);
         Assert.True(look[30].X < -0.7 && look[30].Y < -0.2, $"At the action the eyes are at {look[30]}.");
@@ -72,22 +75,120 @@ public sealed class BddAvatarTests : IDisposable
     [Fact]
     public void The_tracks_are_handed_to_the_page_as_JSON_it_can_read()
     {
-        var json = BddAvatarFrames.Data([0, 0.5, 1], [(0, 0), (-0.25, 0.1), (1, -1)], 15);
+        var json = BddAvatarFrames.Data([0, 0.5, 1], [(0, 0), (-0.25, 0.1), (1, -1)], "-AM", 15);
 
-        Assert.Equal("""{"fps":15,"mouth":[0,0.5,1],"look":[[0,0],[-0.25,0.1],[1,-1]]}""", json);
+        Assert.Equal("""{"fps":15,"mouth":[0,0.5,1],"look":[[0,0],[-0.25,0.1],[1,-1]],"shape":"-AM"}""", json);
         Assert.Equal(15, System.Text.Json.JsonDocument.Parse(json).RootElement.GetProperty("fps").GetInt32());
     }
 
     [Fact]
-    public void The_avatar_Bruinet_brings_draws_one_moment_at_a_time_from_the_tracks()
+    public void A_line_with_cues_gets_their_shapes_and_the_rest_of_the_video_none()
     {
-        var page = BddAvatarFrames.BuiltInPage();
+        // The voice said: lips pressed at 0.2 s, wide open at 0.5 s, at rest from 0.9 s.
+        var wav = Wav("line.wav", Tone(0.8, 1));
+        File.WriteAllText(BddMouth.PathOf(wav), BddMouth.Json("test", [new BddMouthCue(0.2, 'M'), new BddMouthCue(0.5, 'W'), new BddMouthCue(0.9, 'R')]));
+        var timeline = new BddVideoTimeline("T", [new BddSceneTimeline(1, "S", "A#1", null, 3, BddStepResultStatus.Passed, [], [], [], 1000, 500)]);
+
+        var (_, _, shape) = BddAvatarFrames.Tracks(timeline, [(1, 2, wav)], [new BddAvatarSpot(1, 0, 3, new BddBox(800, 300, 100, 100))], 10);
+
+        // Each frame takes the cue at or before it; the line starts and ends with the mouth at rest.
+        Assert.Equal("----------" + "RRMMMWWWWR" + "----------", shape);
+    }
+
+    [Fact]
+    public void A_scene_with_no_avatar_has_eyes_that_stay_where_they_are()
+    {
+        var scene = new BddSceneTimeline(1, "S", "A#1", null, 6, BddStepResultStatus.Passed, [], [], [], 1000, 500,
+            Interactions: [new BddTimedInteraction(InteractionKind.Tap, 3, new BddBox(100, 50, 40, 20))]);
+
+        var (_, look, _) = BddAvatarFrames.Tracks(new BddVideoTimeline("T", [scene]), [], [new BddAvatarSpot(1, 0, 6, null)], 10);
+
+        Assert.All(look, pair => Assert.Equal((0d, 0d), pair));
+    }
+
+    [Theory]
+    [InlineData("bruin")]
+    [InlineData("emma")]
+    [InlineData("finn")]
+    public void An_avatar_Bruinet_brings_draws_one_moment_at_a_time_from_the_tracks_with_a_mouth_for_every_shape(string name)
+    {
+        var page = BddAvatars.Page(name);
 
         Assert.Contains("window.bruinetFrame = function (seconds)", page, StringComparison.Ordinal);
         Assert.Contains("window.bruinetData", page, StringComparison.Ordinal);
         Assert.Contains("background: transparent", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("/*bruinet-avatar*/", page, StringComparison.Ordinal);
+        Assert.All(BddMouth.Shapes, shape => Assert.Contains($"id=\"mouth-{shape}\"", page, StringComparison.Ordinal));
+        Assert.All(["pupils", "lids", "brows", "head", "all"], part => Assert.Contains($"id=\"{part}\"", page, StringComparison.Ordinal));
         Assert.DoesNotContain("http://", page.Replace("http://www.w3.org/2000/svg", string.Empty, StringComparison.Ordinal), StringComparison.Ordinal);
         Assert.DoesNotContain("https://", page, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Bruinet_brings_three_avatars_each_saying_where_it_came_from_and_how_many_mouths_it_draws()
+    {
+        var script = Path.Combine(_folder, "x.video.md");
+
+        Assert.Equal(["bruin", "emma", "finn"], BddAvatars.BuiltIn);
+        Assert.All(BddAvatars.BuiltIn, name =>
+        {
+            var info = BddAvatars.Find(name.ToUpperInvariant(), script)!;
+            Assert.Equal(name, info.Name);
+            Assert.True(info.IsBuiltIn);
+            Assert.Equal(9, info.Mouths);
+            Assert.False(string.IsNullOrWhiteSpace(info.Source));
+            Assert.False(string.IsNullOrWhiteSpace(info.Licence));
+        });
+        Assert.Throws<ArgumentException>(() => BddAvatars.Page("robin"));
+    }
+
+    [Fact]
+    public void An_avatar_goes_with_the_voices_it_names_and_one_that_names_none_with_any()
+    {
+        var script = Path.Combine(_folder, "x.video.md");
+        var emma = BddAvatars.Find("emma", script)!;
+        var bruin = BddAvatars.Find("bruin", script)!;
+
+        Assert.True(emma.GoesWith("azure-speech-service:en-US-Harper:MAI-Voice-2.1"));
+        Assert.True(emma.GoesWith("Microsoft Zira"));
+        Assert.True(emma.GoesWith(null));
+        Assert.False(emma.GoesWith("azure-speech-service:en-US-AndrewMultilingualNeural"));
+        Assert.True(bruin.GoesWith("azure-speech-service:en-US-AndrewMultilingualNeural"));
+    }
+
+    [Fact]
+    public void An_avatar_is_a_folder_found_from_the_script_upward_before_the_ones_Bruinet_brings()
+    {
+        // The repository's root, a suite in it, and the suite's scripts.
+        var root = Path.Combine(_folder, "repo");
+        var scripts = Path.Combine(root, "Suite", "VideoScripts");
+        Directory.CreateDirectory(scripts);
+        Directory.CreateDirectory(Path.Combine(root, ".git"));
+        Avatar(Path.Combine(root, "avatars", "robin"), "| Field | Value |\n| --- | --- |\n| Voices | Zira, Hazel |\n| Mouths | 4 |\n| Source | drawn here |\n| Licence | ours |");
+        Avatar(Path.Combine(root, "Suite", "avatars", "emma"), null);
+        Avatar(Path.Combine(_folder, "avatars", "outside"), null);
+        var script = Path.Combine(scripts, "how.video.md");
+
+        var robin = BddAvatars.Find("robin", script)!;
+        Assert.Equal(Path.Combine(root, "avatars", "robin", "avatar.html"), robin.Page);
+        Assert.Equal(["Zira", "Hazel"], robin.Voices);
+        Assert.Equal((4, "drawn here", "ours"), (robin.Mouths, robin.Source, robin.Licence));
+
+        // The suite's own emma comes before Bruinet's; a folder above the repository's root is not looked in.
+        Assert.Equal(Path.Combine(root, "Suite", "avatars", "emma", "avatar.html"), BddAvatars.Find("emma", script)!.Page);
+        Assert.Null(BddAvatars.Find("outside", script));
+        Assert.Null(BddAvatars.Find("..", script));
+        Assert.Equal(["emma", "robin", "bruin", "finn"], BddAvatars.All(script).Select(avatar => avatar.Name));
+    }
+
+    private static void Avatar(string folder, string? info)
+    {
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Path.Combine(folder, "avatar.html"), "<html></html>");
+        if (info is not null)
+        {
+            File.WriteAllText(Path.Combine(folder, "avatar.md"), info);
+        }
     }
 
     private static IEnumerable<short> Tone(double loudness, double seconds)

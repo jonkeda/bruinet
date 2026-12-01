@@ -2,20 +2,12 @@
 
 | Field | Value |
 | --- | --- |
-| Voice | azure-speech-service:en-US-Harper:MAI-Voice-2.1 |
-| Beat | 450 |
-| Pause | 900 |
 | Typing | 70 |
-| Touches | pointer |
 | Focus | on |
-| Fade | 350 |
 | Music | pad.mp3 |
 | MusicVolume | 22 |
-| Avatar | on |
-| AvatarSize | 21 |
 | Blur | 1700,2,48,36 |
 | Outputs | vtt, thumbnail, gif |
-| Failures | stop |
 
 ## Slide: App videos, made from a script
 

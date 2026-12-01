@@ -238,20 +238,58 @@ public sealed class BddRecordingSession
             }
 
             _composed = true;
-            var script = Script.Script!;
-            await RenderSlidesAsync(cancellationToken).ConfigureAwait(false);
-            if (KeepScenes)
-            {
-                var video = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(ScenesFolder))!, $"{BddKeptScenes.NameOf(script.FilePath)}.mp4");
-                return Reported(await BddVideoComposer.StitchAsync(script.Title, ScenesFolder, video, script.Scenes.Count, cancellationToken, Touches).ConfigureAwait(false));
-            }
-
-            return Reported(await BddVideoComposer.ComposeAsync(script.Title, ScenesFolder, cancellationToken, Touches).ConfigureAwait(false));
+            return await ComposeScriptAsync(cancellationToken).ConfigureAwait(false);
         }
         finally
         {
             _composing.Release();
         }
+    }
+
+    /// <summary>
+    /// Makes the video of a script that has only slides: no scenario runs, so no app and no desktop are
+    /// needed. The slides are drawn and spoken, and the video is composed with the script's look.
+    /// </summary>
+    /// <param name="cancellationToken">Cancels the drawing and the compose.</param>
+    /// <returns>The video.</returns>
+    /// <exception cref="InvalidOperationException">The session has no script, or the script has a scene with a scenario: that is recorded by its test project.</exception>
+    public async Task<BddComposedVideo> MakeSlidesAsync(CancellationToken cancellationToken = default)
+    {
+        var script = Script?.Script ?? throw new InvalidOperationException("Only a video script's slides can be made into a video without a run.");
+        if (script.Scenes.FirstOrDefault(scene => scene.Slide is null) is { } scene)
+        {
+            throw new InvalidOperationException($"The scene '{scene.Name}' runs a scenario: a script with scenes is recorded by its test project ({Variable}). Only a script of slides alone is made without one.");
+        }
+
+        if (script.Scenes.Count == 0)
+        {
+            throw new InvalidOperationException($"'{script.Title}' has no slides, so there is no video to make.");
+        }
+
+        await _composing.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            _composed = true;
+            return await ComposeScriptAsync(cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            _composing.Release();
+        }
+    }
+
+    // The script's slides drawn, then its scenes and slides made into the one video.
+    private async Task<BddComposedVideo> ComposeScriptAsync(CancellationToken cancellationToken)
+    {
+        var script = Script!.Script!;
+        await RenderSlidesAsync(cancellationToken).ConfigureAwait(false);
+        if (KeepScenes)
+        {
+            var video = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(ScenesFolder))!, $"{BddKeptScenes.NameOf(script.FilePath)}.mp4");
+            return Reported(await BddVideoComposer.StitchAsync(script.Title, ScenesFolder, video, script.Scenes.Count, cancellationToken, Touches).ConfigureAwait(false));
+        }
+
+        return Reported(await BddVideoComposer.ComposeAsync(script.Title, ScenesFolder, cancellationToken, Touches).ConfigureAwait(false));
     }
 
     // What the lines cost, in the video's timeline, where a host that ran the test process reads it.

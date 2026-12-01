@@ -2,17 +2,8 @@
 
 | Field | Value |
 | --- | --- |
-| Voice | azure-speech-service:en-US-Harper:MAI-Voice-2.1 |
-| Beat | 450 |
-| Pause | 900 |
 | Typing | 90 |
-| Touches | pointer |
 | Focus | on |
-| Fade | 350 |
-| Avatar | on |
-| AvatarSize | 21 |
-| Outputs | vtt, thumbnail |
-| Failures | stop |
 
 ## Slide: Find your way in VS Code
 

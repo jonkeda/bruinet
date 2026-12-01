@@ -67,6 +67,7 @@ How this differs from the other trees:
 - [AD-046: A test reaches a service through API objects on a session](decisions/ad-046-a-test-reaches-a-service-through-api-objects-on-a-session.md)
 - [AD-047: A slide is a drawn page, and a reel joins kept scenes in one voice](decisions/ad-047-a-slide-is-a-drawn-page-and-a-reel-joins-kept-scenes.md)
 - [AD-048: A script is scratch work on the suite's runner](decisions/ad-048-a-script-is-scratch-work-on-the-suites-runner.md)
+- [AD-049: An avatar's mouth comes from the voice, and an avatar is a folder](decisions/ad-049-an-avatars-mouth-comes-from-the-voice-and-an-avatar-is-a-folder.md)
 
 ## Contracts
 

@@ -55,7 +55,7 @@ public sealed class BddVideoLookTests : IDisposable
         Assert.True(look.Focus);
         Assert.True(look.StopOnFailure);
         Assert.Equal(["vtt", "thumbnail", "gif"], look.Outputs);
-        Assert.Equal(new BddAvatar(Path.Combine(_folder, "avatars", "robin", "avatar.html"), BddAvatarPlace.TopLeft, 30), look.Avatar);
+        Assert.Equal(new BddAvatar(Path.Combine(_folder, "avatars", "robin", "avatar.html"), BddAvatarPlace.TopLeft, 30) { Name = "robin" }, look.Avatar);
     }
 
     [Fact]
@@ -140,7 +140,7 @@ public sealed class BddVideoLookTests : IDisposable
     }
 
     [Fact]
-    public void An_avatar_is_an_input_of_pictures_laid_over_the_video_last_in_its_corner()
+    public void An_avatar_is_an_input_of_pictures_laid_over_the_video_in_its_corner_under_the_marks()
     {
         var avatar = new BddAvatar(null, BddAvatarPlace.BottomRight, 25);
         var scenes = Scenes();
@@ -155,7 +155,8 @@ public sealed class BddVideoLookTests : IDisposable
         Assert.Equal(new BddBox(12, 12, 120, 120), BddVideoComposer.AvatarBox(avatar with { Place = BddAvatarPlace.TopLeft }, 640, 480));
         Assert.Equal(avatar, plan.Avatar);
         Assert.Equal(["-framerate", "15", "-i", "{avatar}"], arguments.Skip(arguments.IndexOf("{avatar}") - 3).Take(4));
-        Assert.Contains("[joined]subtitles=filename={touches}[d1];[d1][5:v]overlay=508:348:eof_action=repeat:format=auto[video]", graph, StringComparison.Ordinal);
+        // The marks are drawn last: a pointer is never under the avatar.
+        Assert.Contains("[joined][5:v]overlay=508:348:eof_action=repeat:format=auto[d1];[d1]subtitles=filename={touches}[video]", graph, StringComparison.Ordinal);
     }
 
     [Fact]
