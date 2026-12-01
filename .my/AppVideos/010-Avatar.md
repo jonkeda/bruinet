@@ -3,7 +3,9 @@
 Status: proposed, 2026-11-30; revised the same day with the owner's choices (options 1 to 3, no Rhubarb, three
 character sources). Option 1 is built the same day (a 2D character whose mouth follows the loudness, in a
 corner, with eyes that go to the action): see [the findings](020-Spike-Findings.md#the-rest-of-the-steps-and-the-avatar).
-Options 2 and 3 are not. Part of [the app videos plan](000-Plan.md).
+Visemes were tried on 2026-12-01 ([the result](#tried-2026-12-01)): the MAI voice the videos use gives
+none, so its mouth stays the loudness one. Rhubarb is not used: forbidden. What is left is [the task list](011-Avatar-Tasklist.md).
+Options 2 and 3 are not built: [what has been built](#what-has-been-built) lists it part by part. Part of [the app videos plan](000-Plan.md).
 Licences, prices and service states below are from memory and marked *(check)*: confirm each on its own
 page before it is relied on.
 
@@ -28,6 +30,48 @@ cues.
 | The join | ffmpeg lays it over the scene when the video is made | free |
 
 A photoreal talking head is possible but is not part of this plan: see [the options](#the-options).
+
+## What has been built
+
+As of 2026-12-01: option 1, in a corner, on slides and scenes alike. The rest of this document is the
+design it was built from; where the two differ, this section is what the code does. The guide for someone
+using it is [The Avatar](../../docs/guides/narrated-recordings.md#the-avatar).
+
+| Part | Built as | Where |
+| --- | --- | --- |
+| The character | Bruin, a 2D bear drawn by Claude as one page: his mouth, his eyes, his blinking | `src/Bruinet.Narrator/Slides/avatar.html` |
+| The mouth | how loud each spoken line's WAV is, a value from 0 to 1 for each frame; shut between lines | `BddAvatarFrames.Loudness`, `Tracks` |
+| The eyes | go to the control an action is on before it runs, and come back after it; from the interaction log's bounds | `BddAvatarFrames.Tracks` |
+| The picture | the page drawn 15 times a second with no background, as numbered pictures | `BddAvatarFrames.RenderAsync`, on `IFrameRenderer` (`PlaywrightFrameRenderer`) |
+| The join | ffmpeg lays the pictures over the video in the avatar's corner | `BddVideoComposer` |
+| The fields | `Avatar` (`on` or `bruin`, a name, `off`), `AvatarPlace` (one of four corners), `AvatarSize` (a percentage of the video's height) | `BddVideoScriptParser`, `BddAvatar` on `BddVideoLook` |
+| A suite's own character | `Avatar \| <name>` reads `avatars/<name>/avatar.html` beside the script; the page draws one moment in `window.bruinetFrame(seconds)` from `window.bruinetData` (`fps`, `mouth`, `look`) | `BddVideoScriptParser` |
+| Without a browser | the video is made without the avatar, and says why | `BddVideoComposer` |
+| Tests | the loudness of a WAV, the mouth and eye tracks, the data, the page | `BddAvatarTests` (6), and the avatar's part of `BddVideoLookTests` |
+
+It is composition, as designed: made from the timeline when the video is made, so adding, moving or
+removing the avatar records nothing again. 1,400 frames, with the marks, the blur, the music and three
+outputs, took about 40 seconds for an 84-second video.
+
+Where it is used: all four spike videos (`demo` of Visual Studio, `find-your-way` and `make-a-video` of
+VS Code, `find-your-way` of Teams), bottom-right at size 21.
+
+Against [the steps](#the-steps):
+
+| Step | State |
+| --- | --- |
+| A. Three characters | one of three: the character drawn by Claude. No downloaded set, no generated picture |
+| B. A talking card | not built as a layout: the avatar stands in its corner on a slide, not large `beside` it |
+| C. Visemes | not built: no cues, no `speech/<key>.mouth.json`, no viseme map |
+| D. In the corner | built, with a fixed corner. `auto`, and an avatar per scene or per slide, are not |
+| E. Alive | built: blinking and looking towards the action |
+| F. 3D | not built |
+
+Not there either: an `avatar.md` with a character's source and licence (Bruin has none, being Bruinet's
+own), and a check that says which lines fell back to the loudness mouth (every line uses it).
+
+Not yet judged: nobody has watched the videos, so [decision 3](#decisions-for-the-owner), whether a bear
+in the corner of an IDE helps or covers, is still open.
 
 ## The options
 
@@ -64,13 +108,33 @@ Both synthesizers number their visemes in their own set (about 22 each *(check)*
 turns each into one of the avatar's mouth shapes, so a character draws its 6 to 9 mouths once and works with
 every voice.
 
-Not used: Rhubarb Lip Sync, or any other tool that guesses mouth shapes from the audio. Decided by the owner,
-2026-11-30.
+Not used: Rhubarb Lip Sync, or any other tool that guesses mouth shapes from the audio. Ruled out by the
+owner on 2026-11-30. It was let back in for a day on 2026-12-01, when the MAI voice turned out to give no
+visemes, downloaded and tried, and then forbidden by the owner the same day: it is not to be used, and it
+is removed from the machine. Do not propose it again.
 
-Cues are kept as the clips are: `speech/<key>.mouth.json` beside `<key>.opus`, committed. They are a few
-hundred bytes, they are written when the clip is made, and a reworded line gets new ones with its new clip.
-A clip made before cues existed gets them by being spoken again. Each language's clips have their own cues,
-so [languages](000-Plan.md#languages) cost nothing extra.
+### Tried, 2026-12-01
+
+One line asked of three Azure Speech voices through the Speech SDK (`Microsoft.CognitiveServices.Speech`,
+a region and the key of `voice.secrets.json`), counting what each sends:
+
+| Voice | Audio | Visemes | Word boundaries |
+| --- | --- | --- | --- |
+| `en-US-Harper:MAI-Voice-2.1` | 5.5 s | **0** | 0 |
+| `en-US-AvaMultilingualNeural` | 4.2 s | 48 | 17 |
+| `en-US-JennyNeural` | 5.4 s | 48 | 17 |
+
+So the SDK route works and a neural voice gives a viseme about every 80 ms, numbered 0 to 21, with the
+time of each. A MAI voice gives none, and no word times either. The sources are therefore two:
+
+| Voice | Mouth from |
+| --- | --- |
+| Azure Speech, a neural voice | its own visemes, through the SDK |
+| Azure Speech, a MAI voice; an Azure OpenAI voice; any other | the clip's loudness |
+
+So a mouth that matches the sounds means a neural voice. With Harper on MAI-Voice-2.1 the mouth stays as
+it is today. Which of the two matters more, that voice or that mouth, is the owner's to say after seeing
+one video made each way.
 
 ## How it fits the narrator
 
