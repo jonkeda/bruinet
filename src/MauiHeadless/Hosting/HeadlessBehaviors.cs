@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using System.Windows.Input;
+using MauiHeadless.Interaction;
 using Microsoft.Maui.Controls;
 
 namespace MauiHeadless.Hosting;
@@ -8,7 +9,7 @@ namespace MauiHeadless.Hosting;
 /// Removes platform behaviors (<see cref="PlatformBehavior{TView, TPlatformView}"/>, such as the
 /// toolkit's TouchBehavior) from an app's views: without a platform view they cannot attach. A
 /// behavior with a <c>Command</c> becomes a <see cref="TapGestureRecognizer"/> with that command, so
-/// the tap it stood for still reaches the app.
+/// the tap it stood for still reaches the app; its <c>LongPressCommand</c> is kept for <see cref="TryLongPress"/>.
 /// </summary>
 /// <remarks>
 /// Views made later are stripped by an implicit style on the host types, applied to derived types;
@@ -76,6 +77,8 @@ public static class HeadlessBehaviors
                 visual.Behaviors.Remove(behavior);
                 if (visual is View view && CommandOf(behavior) is { } command)
                     view.GestureRecognizers.Add(new TapGestureRecognizer { Command = command, CommandParameter = ParameterOf(behavior) });
+                if (behavior.GetType().GetProperty("LongPressCommand") is not null)
+                    visual.SetValue(LongPressProperty, new LongPress(behavior, ValueOf(behavior, "LongPressCommand") as ICommand, ValueOf(behavior, "LongPressCommandParameter")));
             }
         }
 
@@ -116,6 +119,49 @@ public static class HeadlessBehaviors
 
         return false;
     }
+
+    // The stripped behavior that has a long press, and its command and parameter when it was stripped: a removed behavior may lose its bindings, and a binding may set them only later.
+    private static readonly BindableProperty LongPressProperty = BindableProperty.CreateAttached(
+        "LongPress", typeof(LongPress), typeof(HeadlessBehaviors), null);
+
+    /// <summary>Whether a stripped platform behavior gave <paramref name="element"/> a long press.</summary>
+    public static bool HasLongPress(BindableObject element)
+    {
+        ArgumentNullException.ThrowIfNull(element);
+        return element.GetValue(LongPressProperty) is LongPress longPress && longPress.Command is not null;
+    }
+
+    /// <summary>
+    /// Runs the long press a stripped platform behavior (the toolkit TouchBehavior's <c>LongPressCommand</c>) gave
+    /// <paramref name="element"/>; false when it had none or the command cannot execute.
+    /// </summary>
+    public static bool TryLongPress(BindableObject element)
+    {
+        ArgumentNullException.ThrowIfNull(element);
+        if (element.GetValue(LongPressProperty) is not LongPress longPress || longPress.Command is not { } command)
+            return false;
+
+        var parameter = longPress.Parameter;
+        if (!command.CanExecute(parameter))
+            return false;
+
+        // On the context's dispatcher, as a tap runs, so the command sees the application as Current.
+        if (element is Element target)
+            Interactions.Act(target, "long-press", () => command.Execute(parameter));
+        else
+            command.Execute(parameter);
+        return true;
+    }
+
+    private sealed class LongPress(Behavior behavior, ICommand? command, object? parameter)
+    {
+        public ICommand? Command => ValueOf(behavior, "LongPressCommand") as ICommand ?? command;
+
+        public object? Parameter => ValueOf(behavior, "LongPressCommandParameter") ?? parameter;
+    }
+
+    private static object? ValueOf(Behavior behavior, string property)
+        => behavior.GetType().GetProperty(property)?.GetValue(behavior);
 
     private static ICommand? CommandOf(Behavior behavior)
         => behavior.GetType().GetProperty("Command")?.GetValue(behavior) as ICommand;

@@ -224,7 +224,9 @@ static MauiHeadless.Dialogs.DialogRequests.Of(Microsoft.Maui.Controls.Window! wi
 static MauiHeadless.Dialogs.DialogRequests.Top(Microsoft.Maui.Controls.Window! window) -> MauiHeadless.Dialogs.TestDialog?
 static MauiHeadless.Hosting.HeadlessBehaviors.DefaultHosts.get -> System.Collections.Generic.IReadOnlyList<System.Type!>!
 static MauiHeadless.Hosting.HeadlessBehaviors.Install(Microsoft.Maui.Controls.Application! application, System.Collections.Generic.IEnumerable<System.Type!>? extraHosts = null) -> void
+static MauiHeadless.Hosting.HeadlessBehaviors.HasLongPress(Microsoft.Maui.Controls.BindableObject! element) -> bool
 static MauiHeadless.Hosting.HeadlessBehaviors.Strip(Microsoft.Maui.Controls.Element! element) -> void
+static MauiHeadless.Hosting.HeadlessBehaviors.TryLongPress(Microsoft.Maui.Controls.BindableObject! element) -> bool
 static MauiHeadless.Hosting.HeadlessEssentials.Install(MauiHeadless.Hosting.HeadlessEssentialsOptions? options = null) -> void
 static MauiHeadless.Hosting.HeadlessEssentials.Unavailable.Create<T>() -> T!
 static MauiHeadless.Inspection.ElementQueries.Find<T>(this Microsoft.Maui.Controls.Element! root, string? automationId = null) -> T!

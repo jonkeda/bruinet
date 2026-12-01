@@ -146,6 +146,29 @@ public sealed class HeadlessAppTests
     }
 
     [Fact]
+    public void A_platform_behavior_keeps_its_long_press_command_and_parameter()
+    {
+        using var ctx = new MauiTestContext();
+        object? pressed = null;
+        var target = new Grid { AutomationId = "Touch" };
+        var behavior = new FakeTouchBehavior { Command = new Command(() => { }) };
+        target.Behaviors.Add(behavior);
+        ctx.Render(new ContentPage { Content = target });
+
+        // Bound late, as a row's x:Reference binding may be: the long press reads the command when it comes.
+        Application? current = null;
+        behavior.LongPressCommand = new Command<object>(parameter => (pressed, current) = (parameter, Application.Current));
+        behavior.LongPressCommandParameter = "row";
+
+        Assert.True(HeadlessBehaviors.HasLongPress(target));
+        Assert.True(HeadlessBehaviors.TryLongPress(target));
+        Assert.Equal("row", pressed);
+        // App code a long press runs (a sheet reading Application.Current.Resources) sees the context's application.
+        Assert.NotNull(current);
+        Assert.False(HeadlessBehaviors.TryLongPress(new Grid()));
+    }
+
+    [Fact]
     public void Essentials_answer_from_the_options()
     {
         var folder = Path.Combine(Path.GetTempPath(), "MauiHeadless.Tests", nameof(Essentials_answer_from_the_options));
@@ -189,5 +212,9 @@ public sealed class HeadlessAppTests
     private sealed class FakeTouchBehavior : PlatformBehavior<View, object>
     {
         public ICommand? Command { get; set; }
+
+        public ICommand? LongPressCommand { get; set; }
+
+        public object? LongPressCommandParameter { get; set; }
     }
 }
