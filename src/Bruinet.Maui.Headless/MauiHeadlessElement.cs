@@ -363,9 +363,12 @@ internal sealed class MauiHeadlessElement : IMauiElement
             case MauiGesture.SwipeDown:
                 view.Swipe(SwipeDirection.Down);
                 break;
+            // A stripped TouchBehavior's LongPressCommand is the only long press MAUI views have.
+            case MauiGesture.LongPress when MauiHeadless.Hosting.HeadlessBehaviors.TryLongPress(view):
+                break;
             case MauiGesture.LongPress:
                 throw new ElementNotInteractableException(
-                    $"Cannot long-press {TagName} #{AutomationId}: MAUI has no long-press gesture recognizer; attach a sink that names LongPress.");
+                    $"Cannot long-press {TagName} #{AutomationId}: MAUI has no long-press gesture recognizer; attach a sink that names LongPress or a TouchBehavior with a LongPressCommand.");
             default:
                 throw new ElementNotInteractableException(
                     $"Cannot {gesture} {TagName} #{AutomationId}: MAUI's Send{gesture} is internal; attach a sink that names {gesture}.");
@@ -384,6 +387,7 @@ internal sealed class MauiHeadlessElement : IMauiElement
         {
             MauiGesture.Tap => view.GestureRecognizers.OfType<TapGestureRecognizer>().Any(r => r.NumberOfTapsRequired == 1),
             MauiGesture.DoubleTap => view.GestureRecognizers.OfType<TapGestureRecognizer>().Any(r => r.NumberOfTapsRequired == 2),
+            MauiGesture.LongPress => MauiHeadless.Hosting.HeadlessBehaviors.HasLongPress(view),
             MauiGesture.SwipeLeft or MauiGesture.SwipeRight or MauiGesture.SwipeUp or MauiGesture.SwipeDown
                 => view is SwipeView or CarouselView
                    || (gesture == MauiGesture.SwipeDown && view is RefreshView or ContentView { Content: RefreshView })
