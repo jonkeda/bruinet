@@ -3,6 +3,14 @@
        code style from .editorconfig, and Meziantou's analyzers, less the
        rules Quality.globalconfig turns off with why. Imported by the root and src's
        Directory.Build.props: every project of every module (Test, Spec, Develop, Migrate). -->
+  <!-- Windows paths ignore case, but one build can see the same folder in two casings (a project
+       reference written with another casing than the folder): the src and tools checks compare
+       upper-cased paths, so BRUINET010 and the banned symbols follow the folder, not its spelling. -->
+  <PropertyGroup>
+    <_BruinetQualityRoot>$(MSBuildThisFileDirectory.ToUpperInvariant())</_BruinetQualityRoot>
+    <_BruinetQualityProject>$(MSBuildProjectDirectory.ToUpperInvariant())</_BruinetQualityProject>
+  </PropertyGroup>
+
   <PropertyGroup>
     <AnalysisLevel>latest-recommended</AnalysisLevel>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
@@ -14,7 +22,7 @@
          (Uat, the command line, Presenter, Workspace, Narrator) but not promised to consumers
          (public API review proposals 1 and 12). Bruinet's own libraries and tools use them knowingly; a test project
          or a sample is a consumer and opts in in its own project file (review 12, proposal 4). -->
-    <NoWarn Condition="$(MSBuildProjectDirectory.StartsWith('$(MSBuildThisFileDirectory)src')) or $(MSBuildProjectDirectory.StartsWith('$(MSBuildThisFileDirectory)tools'))">$(NoWarn);BRUINET010</NoWarn>
+    <NoWarn Condition="$(_BruinetQualityProject.StartsWith('$(_BruinetQualityRoot)SRC')) or $(_BruinetQualityProject.StartsWith('$(_BruinetQualityRoot)TOOLS'))">$(NoWarn);BRUINET010</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
@@ -35,7 +43,7 @@
   <!-- The library waits on conditions, never on a guess (AD-004; review 02, finding 13): BannedSymbols.Src.txt
        stops a Thread.Sleep or Task.Delay in src/, and src/.editorconfig lists the files whose pause is a poll's,
        a retry's or pacing. -->
-  <ItemGroup Condition="$(MSBuildProjectDirectory.StartsWith('$(MSBuildThisFileDirectory)src')) and !$(MSBuildProjectName.Contains('UITests')) and !$(MSBuildProjectName.EndsWith('.Uat'))">
+  <ItemGroup Condition="$(_BruinetQualityProject.StartsWith('$(_BruinetQualityRoot)SRC')) and !$(MSBuildProjectName.Contains('UITests')) and !$(MSBuildProjectName.EndsWith('.Uat'))">
     <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" PrivateAssets="all" />
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.Src.txt" />
   </ItemGroup>
