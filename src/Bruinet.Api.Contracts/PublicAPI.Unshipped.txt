@@ -301,3 +301,6 @@ Bruinet.Api.Contracts.DtoRoundTrip<TSent, TRead>.Uncovered() -> System.Collectio
 Bruinet.Api.Contracts.ValueRules
 static Bruinet.Api.Contracts.ValueRules.Describe(object? value) -> string!
 static Bruinet.Api.Contracts.ValueRules.Difference(object? sent, object? read) -> string?
+static Bruinet.Api.Contracts.ValueRules.EnteredDifference(object? entered, object? sent) -> string?
+Bruinet.Api.Contracts.ExpectedField.OrNull.get -> bool
+Bruinet.Api.Contracts.ExpectedField.OrNull.init -> void

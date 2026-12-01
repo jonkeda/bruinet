@@ -46,6 +46,19 @@ public sealed class ExpectedRequestCheckTests
     }
 
     [Fact]
+    public void Compare_NullWhereTheFieldMayBeNull_Passes_ElseFails()
+    {
+        DtoContract Start(bool orNull) => new("POST project", typeof(object))
+        {
+            Request = new(RequestBodyKind.Json, "test", [new("start", ExpectedValue.Moment) { OrNull = orNull }])
+        };
+
+        Assert.True(ExpectedRequestCheck.Compare(Start(true), "application/json", """{"start":null}""").Passed);
+        Assert.False(ExpectedRequestCheck.Compare(Start(true), "application/json", """{"start":"07-11-2026"}""").Passed);
+        Assert.False(ExpectedRequestCheck.Compare(Start(false), "application/json", """{"start":null}""").Passed);
+    }
+
+    [Fact]
     public void Compare_OtherBodyKind_Fails()
     {
         var result = ExpectedRequestCheck.Compare(Json, "application/x-www-form-urlencoded", "name=A&contact_type_id=3");

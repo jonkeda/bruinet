@@ -48,6 +48,22 @@ public sealed class MockApiServerReplayTests : IDisposable
     }
 
     [Fact]
+    public async Task A_proxied_multipart_body_is_described_part_by_part_without_its_boundary()
+    {
+        _service.Post("/tickets").ReturnsText("""{"id":3}""", 201, "application/json");
+        using var proxy = MockApiServer.Start();
+        using var app = new HttpClient { BaseAddress = new Uri(proxy.BaseUrl) };
+        proxy.Record(_service.BaseUrl);
+        using var form = new MultipartFormDataContent { { new StringContent("T-1"), "ticket_number" }, { new StringContent(""), "description" } };
+
+        using var created = await app.PostAsync("/tickets", form);
+
+        var exchange = Assert.Single(proxy.ProxiedExchanges());
+        Assert.Equal("multipart/form-data", exchange.RequestContentType);
+        Assert.Equal("ticket_number=T-1&description=", exchange.RequestBody);
+    }
+
+    [Fact]
     public async Task Calls_recorded_through_the_proxy_are_answered_in_replay_with_the_service_gone()
     {
         _service.Get("/todos").ReturnsText("""[{"id":1}]""", contentType: "application/json");

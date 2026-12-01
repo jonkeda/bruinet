@@ -385,7 +385,18 @@ internal sealed class DevFlowMauiElement : IMauiElement
     public void LongPress(int durationMs = 1000)
     {
         using var mark = Report(InteractionKind.LongPress);
-        _driver.Act(_driver.Agent.Gesture(Ready("long-press"), "longpress", durationMs: durationMs), $"long-press {Describe()}");
+        var info = Ready("long-press");
+
+        // As a tap: a platform behavior's long press (the toolkit's TouchBehavior) hears no agent gesture.
+        if (_driver.TapBehavior(Node, longPress: true) is { Declared: true } behavior)
+        {
+            _driver.Changed();
+            if (!behavior.Delivered)
+                throw new InvalidOperationException($"Cannot long-press {Describe()}: {behavior.Reason}");
+            return;
+        }
+
+        _driver.Act(_driver.Agent.Gesture(info, "longpress", durationMs: durationMs), $"long-press {Describe()}");
     }
 
     /// <summary>
@@ -495,7 +506,21 @@ internal sealed class DevFlowMauiElement : IMauiElement
             $"swipe {direction} on {Describe()}");
     }
 
-    public void Submit() => throw NoRoute(nameof(Submit));
+    /// <summary>Raises the entry's bound ReturnCommand through the app's <c>Submit</c> verb, as FlaUI does: the agent has no keyboard.</summary>
+    public void Submit()
+    {
+        var answer = _driver.Agent.BridgeExchange(AutomationId, "Submit");
+        _driver.Changed();
+        if (answer.Delivered)
+        {
+            _driver.Settle();
+            return;
+        }
+        throw answer.Declared
+            ? new BruinetException($"{Describe()} declares Submit and declined it: {answer.Reason}.")
+            : new RouteUnavailableException($"{Describe()} cannot be submitted on the DevFlow runner: the agent has no keyboard, "
+                                            + "and the app does not declare the Submit verb on it (BruinetVerbRules.Publish).");
+    }
 
     #endregion
 
@@ -1000,6 +1025,33 @@ internal sealed class DevFlowMauiElement : IMauiElement
         return FindShown(locator);
     }
 
+    // A step down a list; null when the element is no list or the app has no route for it.
+    private ScrollStep? TryStepListDown(int verticalSteps, int horizontalSteps)
+    {
+        if (ItemsViewNode() is not { } list)
+            return null;
+
+        // An Android list moves on by touch: the agent's scroll by an amount moves none.
+        if (_driver.SwipesLists)
+        {
+            var rowsBefore = RowIds(list);
+            _driver.SwipeList(list.Info, forward: true);
+            return _driver.Snapshot().Find(list.Id) is { } swipedAfter && !RowIds(swipedAfter).SequenceEqual(rowsBefore) ? ScrollStep.Moved : ScrollStep.NotMoved;
+        }
+
+        // Elsewhere a list moves by its own native scroller, which answers how far it went: a wrapper
+        // around the list does not scroll, and its first child never moves.
+        if (horizontalSteps != 0 || DevFlowMauiDriver.ListAutomationId(list) is not { } listId
+            || list.Info.WindowBounds is not { Height: > 0 } port
+            || _driver.Agent.ScrollBy(listId, verticalSteps * port.Height * 0.8) is not { Delivered: true } answer)
+        {
+            return null;
+        }
+
+        _driver.Changed();
+        return Moved(answer) >= MinPagedStep ? ScrollStep.Moved : ScrollStep.NotMoved;
+    }
+
     private const double MaxPagedDistance = 100_000;
 
     // A scroller at its end may answer a rounding residue instead of zero.
@@ -1126,13 +1178,8 @@ internal sealed class DevFlowMauiElement : IMauiElement
             return _driver.Snapshot().Find(list.Id) is { } listAfter && !RowIds(listAfter).SequenceEqual(rowsBefore) ? ScrollStep.Moved : ScrollStep.NotMoved;
         }
 
-        // An Android list moves on by touch: the agent's scroll by an amount moves none.
-        if (_driver.SwipesLists && verticalSteps > 0 && ItemsViewNode() is { } swipedList)
-        {
-            var rowsBefore = RowIds(swipedList);
-            _driver.SwipeList(swipedList.Info, forward: true);
-            return _driver.Snapshot().Find(swipedList.Id) is { } swipedAfter && !RowIds(swipedAfter).SequenceEqual(rowsBefore) ? ScrollStep.Moved : ScrollStep.NotMoved;
-        }
+        if (verticalSteps > 0 && TryStepListDown(verticalSteps, horizontalSteps) is { } listStep)
+            return listStep;
 
         var info = Info;
         var height = info.Bounds?.Height ?? 0;

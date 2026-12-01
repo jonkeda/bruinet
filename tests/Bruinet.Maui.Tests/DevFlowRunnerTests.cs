@@ -314,6 +314,41 @@ public class DevFlowRunnerTests
     }
 
     [Fact]
+    public void ListInAWrapper_StepsDownThroughTheListsOwnScroller()
+    {
+        // The wrapper does not scroll, so its first child never moves: only the native scroller's answer tells.
+        static List<ElementInfo> Page(bool scrolled) =>
+        [
+            Node("w", "Window", visible: false, enabled: false, children:
+            [
+                Placed(Node("hits", "PageableCollectionView", automationId: "hits", children:
+                [
+                    Placed(Node("refresh", "RefreshView", children:
+                    [
+                        Placed(Node("list_l", "CollectionView", children: scrolled
+                            ? [Placed(Node("Row_9", "Grid", automationId: "Row_9"), 300, 80)]
+                            : [Placed(Node("Row_1", "Grid", automationId: "Row_1"), 300, 80)]),
+                            150, 740),
+                    ]), 150, 740),
+                ]), 150, 740),
+            ]),
+        ];
+        var agent = new FakeAgent(Page(false));
+        var offset = 0.0;
+        agent.ScrolledBy = distance =>
+        {
+            var before = offset;
+            offset = Math.Clamp(offset + distance, 0, 500);
+            agent.Windows = Page(offset > 0);
+            return offset - before;
+        };
+        var list = Driver(agent).FindElements(Locator.ByAutomationId("hits")).Single();
+
+        Assert.Equal(ScrollStep.Moved, list.ScrollContent(1));
+        Assert.Equal(ScrollStep.NotMoved, list.ScrollContent(1));
+    }
+
+    [Fact]
     public void ListRowElement_WhenItsContainerShowsAnotherItem_IsStale()
     {
         var agent = new FakeAgent(ListPage(("Row 1", 415), ("Row 2", 475)));
@@ -432,6 +467,39 @@ public class DevFlowRunnerTests
         var entry = Driver(new FakeAgent(Stack())).FindElements(Locator.ByAutomationId("NameEntry")).Single();
 
         Assert.Throws<RouteUnavailableException>(entry.ClearFocus);
+    }
+
+    [Fact]
+    public void LongPress_OnAPlatformBehavior_RunsItsLongPressCommand()
+    {
+        var agent = new FakeAgent(Stack());
+        agent.Bridge["NameEntry LongPressBehavior"] = new BridgeAnswer(true, true, 0, string.Empty, 0, string.Empty);
+        var entry = Driver(agent).FindElements(Locator.ByAutomationId("NameEntry")).Single();
+
+        entry.LongPress();
+
+        Assert.Contains("bridge NameEntry LongPressBehavior", agent.Calls);
+        Assert.DoesNotContain(agent.Calls, call => call.StartsWith("longpress", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Submit_RaisesTheAppsSubmitVerb()
+    {
+        var agent = new FakeAgent(Stack());
+        agent.Bridge["NameEntry Submit"] = new BridgeAnswer(true, true, 0, string.Empty, 0, string.Empty);
+        var entry = Driver(agent).FindElements(Locator.ByAutomationId("NameEntry")).Single();
+
+        entry.Submit();
+
+        Assert.Contains("bridge NameEntry Submit", agent.Calls);
+    }
+
+    [Fact]
+    public void Submit_WithoutTheSubmitVerb_HasNoRoute()
+    {
+        var entry = Driver(new FakeAgent(Stack())).FindElements(Locator.ByAutomationId("NameEntry")).Single();
+
+        Assert.Throws<RouteUnavailableException>(entry.Submit);
     }
 
     [Theory]
@@ -855,6 +923,9 @@ public class DevFlowRunnerTests
 
         /// <summary>What the app's bridge answers, by "automationId verb" ("- verb" anywhere); none declares by default.</summary>
         public Dictionary<string, BridgeAnswer> Bridge { get; } = [];
+
+        public BridgeAnswer TapBehavior(string? automationId, string? idPrefix, IReadOnlyList<string> exclude, bool longPress = false)
+            => Answer(automationId, longPress ? "LongPressBehavior" : "TapBehavior", string.Empty);
 
         public BridgeAnswer BridgeInvoke(string? automationId, string verb, int arg1 = 0, int arg2 = 0)
             => Answer(automationId, verb, $"{arg1},{arg2}");

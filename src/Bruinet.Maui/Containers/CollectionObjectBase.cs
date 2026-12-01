@@ -1070,6 +1070,7 @@ public abstract class CollectionObjectBase<TParent, TSelf, TItem>
         public int CountBefore;
         public long MovedAtMs;
         public bool Jumped;
+        public bool Moved;
         public bool UsedLastIntoView;
         public bool TriedLastIntoView;
         public long? AtEndSinceMs;
@@ -1149,7 +1150,9 @@ public abstract class CollectionObjectBase<TParent, TSelf, TItem>
                     }
 
                     state.Phase = MaterializePhase.Idle;
-                    if (state.UsedLastIntoView)
+
+                    // The platform confirmed a plain step moved the list: no matching row came yet, but it is not the end.
+                    if (state.UsedLastIntoView || state.Moved)
                     {
                         // Pulling the last row into view realized nothing; take a real step next.
                         break;
@@ -1219,6 +1222,7 @@ public abstract class CollectionObjectBase<TParent, TSelf, TItem>
             state.TriedLastIntoView = true;
             state.UsedLastIntoView = true;
             state.Jumped = false;
+            state.Moved = false;
             return true;
         }
 
@@ -1228,9 +1232,16 @@ public abstract class CollectionObjectBase<TParent, TSelf, TItem>
         // non-scrolling wrapper around it. The element jumps where the app declared a route to an
         // index, and otherwise moves one step.
         ScrollStep step;
+        var plain = false;
         try
         {
-            step = ScrollHelper.Moving(() => (ScrollTarget ?? root).ScrollTowards(nextIndex));
+            // With no matching row realized the next index is unknown, not 0: a head that jumps to an
+            // index would take the list back to its top. A plain step moves it on.
+            var target = ScrollTarget ?? root;
+            plain = nextIndex <= 0 && TryGetItemRoots().Count == 0;
+            step = plain
+                ? ScrollHelper.Moving(() => target.ScrollContent(1))
+                : ScrollHelper.Moving(() => target.ScrollTowards(nextIndex));
         }
         catch (ArgumentOutOfRangeException)
         {
@@ -1240,6 +1251,9 @@ public abstract class CollectionObjectBase<TParent, TSelf, TItem>
 
         _lastScrollJumped = step == ScrollStep.Jumped;
         state.Jumped = step == ScrollStep.Jumped;
+
+        // Only a plain step is judged by the move itself: no matching row can show the list moved.
+        state.Moved = plain && step == ScrollStep.Moved;
         return step != ScrollStep.NotMoved;
     }
 

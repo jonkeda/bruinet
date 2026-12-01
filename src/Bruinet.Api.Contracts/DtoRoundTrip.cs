@@ -138,8 +138,9 @@ public sealed class DtoRoundTrip<TSent, TRead>
     }
 
     /// <summary>
-    /// Compares what the scenario entered with the request the app sent. A difference is a warning: it places the
-    /// fault on the write side (the form or the request mapper), and the reads fail on it as well. A property the
+    /// Compares what the scenario entered with the request the app sent. A difference is a failure on the write side
+    /// (the form or the request mapper): the reads compare against what was sent, so a value lost or changed before the
+    /// request passes them, and only this check finds it. A property the
     /// scenario left null or at its default (0, false) in <paramref name="input"/> was not entered and is not compared.
     /// </summary>
     /// <param name="name">The check's name in the report.</param>
@@ -163,9 +164,9 @@ public sealed class DtoRoundTrip<TSent, TRead>
             }
 
             result.ItemCount++;
-            if (ValueRules.Difference(entered, rule.Sent(sent)) is { } difference)
+            if (ValueRules.EnteredDifference(entered, rule.Sent(sent)) is { } difference)
             {
-                result.Add(ContractSeverity.Warning, rule.SentPath, $"Entered and sent differ: {difference.Replace("sent ", "entered ", StringComparison.Ordinal).Replace("read back ", "sent ", StringComparison.Ordinal)}.");
+                result.Add(ContractSeverity.Failure, rule.SentPath, $"Entered and sent differ: {difference.Replace("sent ", "entered ", StringComparison.Ordinal).Replace("read back ", "sent ", StringComparison.Ordinal)}.");
             }
         }
 
@@ -245,6 +246,16 @@ public static class ValueRules
                 return Equals(sent, read) ? null : $"sent {Describe(sent)}, read back {Describe(read)}";
         }
     }
+
+    /// <summary>
+    /// How an entered value and the request the app sent differ, as <see cref="Difference"/>, except that two
+    /// <see cref="DateTime"/> values both of kind Unspecified are wall-clock values (a picked day or time without a
+    /// zone): no zone was crossed between the form and the request, so they must be the same clock value exactly.
+    /// </summary>
+    public static string? EnteredDifference(object? entered, object? sent)
+        => (entered, sent) is (DateTime { Kind: DateTimeKind.Unspecified } a, DateTime { Kind: DateTimeKind.Unspecified } b)
+            ? a == b ? null : $"sent {Describe(a)}, read back {Describe(b)}"
+            : Difference(entered, sent);
 
     /// <summary>A value as the report shows it: text quoted, instants in ISO 8601 with their kind.</summary>
     public static string Describe(object? value) => value switch

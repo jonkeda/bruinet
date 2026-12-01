@@ -47,7 +47,8 @@ the live one instead (an app that makes a new id each run gets its own id back).
 ## Matching
 
 A call is answered by the recorded exchange with the same method, path and query, and the same body: a JSON body field
-by field, its volatile fields and a preset's left out. The same call made again gets the recorded answers in order (a
+by field, its volatile fields and a preset's left out. A URL-encoded form body (`application/x-www-form-urlencoded`) is
+read the same way, one `$.<key>` per field, so one changing form field is volatile alone. The same call made again gets the recorded answers in order (a
 poll that says "pending", then "done"); one made more often than recorded gets the last answer again. A call the
 recording can't answer is a **miss**: it fails with the call, the nearest recorded one and how they differ.
 

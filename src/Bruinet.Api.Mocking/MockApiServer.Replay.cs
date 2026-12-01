@@ -112,6 +112,12 @@ public sealed partial class MockApiServer
             var response = entry.ResponseMessage!;
             var answered = response.BodyData?.BodyAsString
                 ?? (response.BodyData?.BodyAsBytes is { Length: > 0 } bytes ? Encoding.UTF8.GetString(bytes) : null);
+            var contentType = HeaderValue(request.Headers, "Content-Type");
+            var mediaType = contentType?.Split(';')[0].Trim();
+
+            // A multipart body is described as the mock server records a write: text parts keep their value, a file part
+            // becomes a short description, and the content type loses its boundary.
+            var multipart = string.Equals(mediaType, "multipart/form-data", StringComparison.OrdinalIgnoreCase);
             return new ContractExchange(
                 entry.Guid.ToString(),
                 new DateTimeOffset(DateTime.SpecifyKind(request.DateTime, DateTimeKind.Utc)),
@@ -121,8 +127,11 @@ public sealed partial class MockApiServer
                 HeaderValue(response.Headers, "Content-Type"),
                 answered)
             {
-                RequestContentType = HeaderValue(request.Headers, "Content-Type"),
-                RequestBody = request.Body,
+                RequestContentType = multipart ? mediaType : contentType,
+                RequestBody = multipart
+                    ? Bruinet.Api.Contracts.ExpectedRequestCheck.DescribeMultipart(contentType!,
+                        request.BodyAsBytes ?? request.BodyData?.BodyAsBytes ?? Encoding.UTF8.GetBytes(request.Body ?? string.Empty))
+                    : request.Body,
             };
         })];
     }

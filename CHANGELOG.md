@@ -76,6 +76,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   themselves to the interaction log, with the target's bounds in physical pixels whatever the test process's DPI
   awareness, and its automation id or, without one, its name. Before, only the MAUI, Appium and Playwright elements
   reported, so a narrated video of a WPF or WinForms app had no marks.
+- **Described multipart bodies** (`Bruinet.Api.Mocking`, `Bruinet.Api.Replay`): `MockApiServer.ProxiedExchanges`
+  describes a multipart request as `DescribeMultipart` does for mock writes (content type without boundary), and a
+  recording of such a body is matched and marked volatile field by field, like a URL-encoded form.
+- **Form bodies field by field** (`Bruinet.Api.Replay`): a URL-encoded form body is matched and marked volatile per
+  field (`$.<key>`), like a JSON body, so one changing form field no longer makes the whole body volatile.
 - **Slides in video scripts** (`## Slide:`, AD-047): six layouts (`Title`, `Text`, `Image`, `Table`, `Numbers`,
   `Split`) drawn from HTML at 1920×1080 by `Bruinet.Html.Playwright`'s `ISlideRenderer`, found at run time
   (`SlideRenderers`); a `Data` JSON file a test writes fills a table or numbers when the video is made; `slides.css`
