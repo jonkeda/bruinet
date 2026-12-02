@@ -94,7 +94,7 @@ $ErrorActionPreference = 'Stop'
 $root = Resolve-Path (Join-Path $PSScriptRoot '../..')
 Set-Location $root
 
-if ($Browser) { $Projects += 'Bruinet.Html.UITests', 'Bruinet.Blazor.UITests', 'Bruinet.Bdd.Workspace.UITests' }
+if ($Browser) { $Projects += 'Bruinet.Html.UITests', 'Bruinet.Blazor.UITests', 'Bruinet.Samples.Html.UITests', 'Bruinet.Bdd.Workspace.UITests' }
 if ($Desktop) { $Projects += 'Bruinet.Wpf.UITests', 'Bruinet.WinForms.UITests' }
 
 # A rerun starts clean: old coverage files would be merged into the new report.

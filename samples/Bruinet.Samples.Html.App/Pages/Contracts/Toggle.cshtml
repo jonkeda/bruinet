@@ -1,0 +1,14 @@
+@page "/contracts/toggle"
+@{
+    Layout = null;
+}
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Toggle</title></head>
+@* The same controls and test ids as the Blazor page of the same name (tests/Bruinet.ControlContracts.Html/Pages), in
+   plain HTML: what the Blazor page does in a handler, this one does with a form and a new page. data-busy="false"
+   says the page is ready as it arrives. *@
+<body data-busy="false">
+<input type="checkbox" data-testid="box" />
+</body>
+</html>

@@ -197,12 +197,16 @@ dotnet build src\Bruinet.Maui.FlaUI\Bruinet.Maui.FlaUI.csproj -f net10.0-windows
 dotnet test tests\Bruinet.Html.Tests\Bruinet.Html.Tests.csproj -v:minimal /nr:false
 dotnet test tests\Bruinet.Blazor.Tests\Bruinet.Blazor.Tests.csproj -v:minimal /nr:false
 dotnet test tests\Bruinet.Html.Bunit.Tests\Bruinet.Html.Bunit.Tests.csproj -v:minimal /nr:false
+dotnet test tests\Bruinet.Html.Http.Tests\Bruinet.Html.Http.Tests.csproj -v:minimal /nr:false
 ```
 
 The Html and Blazor UI suites (`tests\Bruinet.Html.UITests`, `tests\Bruinet.Blazor.UITests`)
 start the Blazor sample themselves on a free port and need Playwright's Chromium installed
 (`pwsh tests\Bruinet.Html.UITests\bin\Debug\net10.0\playwright.ps1 install chromium`).
-They also run without a browser, on the **bUnit head**: `$env:BRUINET_HEAD = "bunit"` renders the
+The plain HTML sample's suite (`tests\Bruinet.Samples.Html.UITests`) starts its own app too, and runs over HTTP
+without a browser with `$env:BRUINET_HEAD = "http"` (about a second for its scenarios), on the **plain HTML head**
+([the guide](docs/guides/plain-html-head.md), AD-050).
+The Html and Blazor suites also run without a browser, on the **bUnit head**: `$env:BRUINET_HEAD = "bunit"` renders the
 sample's components in the test process (about 2 s for the Blazor suite against about 40 s in a
 browser). Tests that need a browser are `[BrowserFact]`, scenarios `@browser`, and are skipped there
 ([the guide](docs/guides/bunit.md), AD-030).

@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **A plain HTML sample** (`samples/Bruinet.Samples.Html.App`, `tests/Bruinet.Samples.Html.UITests`): a
+  server-rendered notes app in Razor Pages, a page per control contract and a script corner. Its suite runs on the
+  browser head and the plain HTML head, and binds the control contracts to the plain pages on both: 108 of 117
+  contract tests run over HTTP, the pointer and focus ones are skipped with their reason.
 - **The plain HTML head** (`Bruinet.Html.Http`, `HttpTestContext`, `BRUINET_HEAD=http`, AD-050): a server-rendered
   site's page objects, controls and feature files over HTTP, without a browser. Links, forms, redirects, cookies and
   a history as a browser has them, the browser's form checks included; what only script could answer ends the call

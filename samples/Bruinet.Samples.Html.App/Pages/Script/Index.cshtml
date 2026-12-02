@@ -1,0 +1,57 @@
+@page "/script"
+@{
+    Layout = null;
+}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Script corner</title>
+    <style>.gone { display: none; }</style>
+</head>
+@* Where only script gives the answer. The plain HTML head stops at each of these and says so, or reads what is
+   there without script; the browser head goes on. Each case has a test per head. *@
+<body data-busy="false">
+    <h1 data-testid="heading">Script corner</h1>
+
+    <button data-testid="scripted" onclick="document.querySelector('[data-testid=scripted-result]').textContent = 'Clicked'">Scripted</button>
+    <span data-testid="scripted-result">Not clicked</span>
+
+    <ul data-testid="filled"></ul>
+
+    <span data-testid="css-hidden" class="gone">Hidden by a class</span>
+
+    <form method="post" onsubmit="return this.code.value.length > 0">
+        <input data-testid="code" name="code">
+        <button data-testid="send-code">Send code</button>
+    </form>
+
+    <form method="post" id="age-form">
+        <input data-testid="age" name="age">
+        <button data-testid="send-age">Send age</button>
+    </form>
+
+    <p data-testid="received">@Received</p>
+
+    <script>
+        for (const fruit of ["Apple", "Banana", "Cherry"]) {
+            const item = document.createElement("li");
+            item.textContent = fruit;
+            document.querySelector("[data-testid=filled]").appendChild(item);
+        }
+
+        // A check only script makes: a head without script sends the form whatever the field holds.
+        document.getElementById("age-form").addEventListener("submit", event => {
+            if (!/^\d+$/.test(event.target.age.value)) {
+                event.preventDefault();
+            }
+        });
+    </script>
+</body>
+</html>
+
+@functions {
+    public string Received { get; private set; } = "Nothing received";
+
+    public void OnPost(string? code, string? age) => Received = code is not null ? $"Received code: {code}" : $"Received age: {age}";
+}

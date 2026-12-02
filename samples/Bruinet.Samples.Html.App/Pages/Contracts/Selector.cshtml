@@ -1,0 +1,27 @@
+@page "/contracts/selector"
+@{
+    Layout = null;
+}
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Selector</title></head>
+@* The same controls and test ids as the Blazor page of the same name (tests/Bruinet.ControlContracts.Html/Pages), in
+   plain HTML: what the Blazor page does in a handler, this one does with a form and a new page. data-busy="false"
+   says the page is ready as it arrives. *@
+<body data-busy="false">
+<select data-testid="list">
+    <option value="a">Apple</option>
+    <option value="b" selected>Banana</option>
+    <option value="c">Cherry</option>
+</select>
+<div data-testid="radios">
+    <label><input type="radio" name="fruit" value="a" /> Apple</label>
+    <label><input type="radio" name="fruit" value="b" checked /> Banana</label>
+    <label><input type="radio" name="fruit" value="c" /> Cherry</label>
+</div>
+<select data-testid="plain">
+    <option>Pear</option>
+    <option>Plum</option>
+</select>
+</body>
+</html>

@@ -1,0 +1,15 @@
+@page "/contracts/datetime"
+@{
+    Layout = null;
+}
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Date and time</title></head>
+@* The same controls and test ids as the Blazor page of the same name (tests/Bruinet.ControlContracts.Html/Pages), in
+   plain HTML: what the Blazor page does in a handler, this one does with a form and a new page. data-busy="false"
+   says the page is ready as it arrives. *@
+<body data-busy="false">
+<input type="date" data-testid="date" value="2026-05-17" />
+<input type="time" data-testid="time" value="09:15" />
+</body>
+</html>

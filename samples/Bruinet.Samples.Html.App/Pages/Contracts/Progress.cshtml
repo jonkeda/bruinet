@@ -1,0 +1,16 @@
+@page "/contracts/progress"
+@{
+    Layout = null;
+}
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Progress</title></head>
+@* The same controls and test ids as the Blazor page of the same name (tests/Bruinet.ControlContracts.Html/Pages), in
+   plain HTML: what the Blazor page does in a handler, this one does with a form and a new page. data-busy="false"
+   says the page is ready as it arrives. *@
+<body data-busy="false">
+<progress data-testid="partial" value="40" max="100"></progress>
+<progress data-testid="complete" value="5" max="5"></progress>
+<progress data-testid="indeterminate"></progress>
+</body>
+</html>

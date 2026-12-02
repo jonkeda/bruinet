@@ -1,0 +1,51 @@
+@page "/notes/{id:int}/edit"
+@inject Notes Store
+@{
+    ViewData["Title"] = "Edit note";
+}
+<h1 data-testid="heading">Edit note</h1>
+<form method="post">
+    <partial name="_NoteForm" model="Input" />
+    <p><button data-testid="save">Save</button> <a data-testid="cancel" href="/notes/@Id">Cancel</a></p>
+</form>
+@* Delete at once, behind a question only a browser can ask. The other way is the Delete page. *@
+<form method="post" action="/notes/@Id/delete" asp-antiforgery="true">
+    <button data-testid="delete-now" onclick="return confirm('Delete this note?')">Delete now</button>
+</form>
+
+@functions {
+    [BindProperty(SupportsGet = true)]
+    public int Id { get; set; }
+
+    [BindProperty]
+    public NoteInput Input { get; set; } = new();
+
+    public IActionResult OnGet()
+    {
+        var (note, refusal) = Store.Open(Id, User);
+        if (note is not null)
+        {
+            Input = NoteInput.From(note);
+        }
+
+        return refusal ?? Page();
+    }
+
+    public IActionResult OnPost()
+    {
+        var (note, refusal) = Store.Open(Id, User);
+        if (note is null)
+        {
+            return refusal!;
+        }
+
+        if (!Input.Check())
+        {
+            return Page();
+        }
+
+        Store.Replace(note with { Title = Input.Title!.Trim(), Body = Input.Body ?? string.Empty, Category = Input.Category, Pinned = Input.Pinned, Priority = Input.Priority, Due = Input.Due });
+        TempData["Message"] = "Note saved.";
+        return Redirect($"/notes/{Id}");
+    }
+}

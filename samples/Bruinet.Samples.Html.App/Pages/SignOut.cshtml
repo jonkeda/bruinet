@@ -1,0 +1,16 @@
+@page "/sign-out"
+@using Microsoft.AspNetCore.Authentication
+@{
+    ViewData["Title"] = "Sign out";
+}
+<h1 data-testid="heading">Sign out</h1>
+<p>Use the Sign out button.</p>
+
+@functions {
+    public async Task<IActionResult> OnPostAsync()
+    {
+        await HttpContext.SignOutAsync();
+        TempData["Message"] = "You are signed out.";
+        return Redirect("/sign-in");
+    }
+}

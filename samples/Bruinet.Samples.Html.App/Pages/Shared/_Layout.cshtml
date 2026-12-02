@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>@ViewData["Title"] - Notes</title>
+    <style>
+        body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 48rem; }
+        nav { display: flex; gap: 1rem; align-items: center; border-bottom: 1px solid #ccc; padding-bottom: .5rem; }
+        nav form { display: inline; }
+        table { border-collapse: collapse; width: 100%; }
+        th, td { text-align: left; padding: .25rem .5rem; border-bottom: 1px solid #eee; }
+        label { display: block; margin-top: .75rem; }
+        .message { background: #e7f5e7; padding: .5rem; }
+        .errors { color: #a00; }
+    </style>
+</head>
+@* data-busy="false": nothing here loads after the page, so it is ready as it arrives (PageObjectBase.BusyAttribute). *@
+<body data-busy="false">
+    <nav>
+        <a data-testid="nav-notes" href="/notes">Notes</a>
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <span data-testid="user">@User.Identity.Name</span>
+            <form method="post" action="/sign-out" asp-antiforgery="true">
+                <button data-testid="sign-out">Sign out</button>
+            </form>
+        }
+        else
+        {
+            <a data-testid="nav-sign-in" href="/sign-in">Sign in</a>
+        }
+    </nav>
+    @if (TempData["Message"] is string message)
+    {
+        <p class="message" data-testid="message">@message</p>
+    }
+    <main>
+        @RenderBody()
+    </main>
+</body>
+</html>

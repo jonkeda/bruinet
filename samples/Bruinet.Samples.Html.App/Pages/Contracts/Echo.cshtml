@@ -1,0 +1,28 @@
+@page "/contracts/echo"
+@{
+    Layout = null;
+}
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Echo</title></head>
+@* The same controls and test ids as the Blazor page of the same name (tests/Bruinet.ControlContracts.Html/Pages), in
+   plain HTML: what the Blazor page does in a handler, this one does with a form and a new page. data-busy="false"
+   says the page is ready as it arrives. *@
+<body data-busy="false">
+<h1 data-testid="heading">Echo</h1>
+<ul data-testid="fields">
+    @foreach (var field in Fields)
+    {
+        <li data-field="@field.Key">@field.Key=@field.Value</li>
+    }
+</ul>
+</body>
+</html>
+
+@functions {
+    public IReadOnlyList<KeyValuePair<string, string>> Fields { get; private set; } = [];
+
+    // Writes back what was posted, and nothing else.
+    public void OnPost()
+        => Fields = Request.Form.OrderBy(field => field.Key, StringComparer.Ordinal).Select(field => KeyValuePair.Create(field.Key, field.Value.ToString())).ToList();
+}

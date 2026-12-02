@@ -1,0 +1,27 @@
+@page "/notes/new"
+@inject Notes Store
+@{
+    ViewData["Title"] = "New note";
+}
+<h1 data-testid="heading">New note</h1>
+<form method="post">
+    <partial name="_NoteForm" model="Input" />
+    <p><button data-testid="save">Save</button> <a data-testid="cancel" href="/notes">Cancel</a></p>
+</form>
+
+@functions {
+    [BindProperty]
+    public NoteInput Input { get; set; } = new();
+
+    public IActionResult OnPost()
+    {
+        if (!Input.Check())
+        {
+            return Page();
+        }
+
+        Store.Add(User.Identity!.Name!, Input.Title!.Trim(), Input.Body ?? string.Empty, Input.Category, Input.Pinned, Input.Priority, Input.Due);
+        TempData["Message"] = "Note saved.";
+        return Redirect("/notes");
+    }
+}

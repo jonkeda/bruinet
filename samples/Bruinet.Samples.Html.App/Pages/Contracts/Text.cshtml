@@ -1,0 +1,29 @@
+@page "/contracts/text"
+@{
+    Layout = null;
+}
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Text</title></head>
+@* The same controls and test ids as the Blazor page of the same name (tests/Bruinet.ControlContracts.Html/Pages), in
+   plain HTML: what the Blazor page does in a handler, this one does with a form and a new page. data-busy="false"
+   says the page is ready as it arrives. *@
+<body data-busy="false">
+<span data-testid="label">Apple pie</span>
+<span data-testid="empty" style="display:inline-block; min-width:4em; min-height:1em"></span>
+<input data-testid="field" placeholder="Your name" />
+<input data-testid="readonly" readonly value="Fixed" />
+<textarea data-testid="area" placeholder="Your notes"></textarea>
+<textarea data-testid="readonly-area" readonly>Fixed</textarea>
+<form data-testid="form" method="post">
+    <input data-testid="form-field" name="formField" />
+</form>
+<span data-testid="submitted">@Submitted</span>
+</body>
+</html>
+
+@functions {
+    public string Submitted { get; private set; } = "not yet";
+
+    public void OnPost(string? formField) => Submitted = $"submitted {formField}";
+}

@@ -1,0 +1,41 @@
+@page "/sign-in"
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Authentication
+@using Microsoft.AspNetCore.Authentication.Cookies
+@{
+    ViewData["Title"] = "Sign in";
+}
+<h1 data-testid="heading">Sign in</h1>
+@if (Error is not null)
+{
+    <p class="errors" data-testid="error">@Error</p>
+}
+<form method="post">
+    <label>User name <input data-testid="username" name="username" value="@Username" required></label>
+    <label>Password <input data-testid="password" name="password" type="password" required></label>
+    <input type="hidden" name="returnUrl" value="@ReturnUrl">
+    <p><button data-testid="sign-in">Sign in</button></p>
+</form>
+
+@functions {
+    public string? Error { get; private set; }
+
+    public string? Username { get; private set; }
+
+    [BindProperty(SupportsGet = true)]
+    public string? ReturnUrl { get; set; }
+
+    public async Task<IActionResult> OnPostAsync(string? username, string? password)
+    {
+        Username = username;
+        if (!Users.Knows(username, password))
+        {
+            Error = "Unknown user or wrong password.";
+            return Page();
+        }
+
+        var identity = new ClaimsIdentity([new Claim(ClaimTypes.Name, username!)], CookieAuthenticationDefaults.AuthenticationScheme);
+        await HttpContext.SignInAsync(new ClaimsPrincipal(identity));
+        return LocalRedirect(Url.IsLocalUrl(ReturnUrl) ? ReturnUrl! : "/notes");
+    }
+}

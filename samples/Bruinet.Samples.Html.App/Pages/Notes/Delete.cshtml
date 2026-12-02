@@ -1,0 +1,37 @@
+@page "/notes/{id:int}/delete"
+@inject Notes Store
+@{
+    ViewData["Title"] = "Delete note";
+}
+@if (Note is not null)
+{
+    <h1 data-testid="heading">Delete note</h1>
+    <p data-testid="question">Delete "@Note.Title"?</p>
+    <form method="post">
+        <button data-testid="yes">Yes, delete</button> <a data-testid="cancel" href="/notes/@Note.Id">Cancel</a>
+    </form>
+}
+
+@functions {
+    public Note? Note { get; private set; }
+
+    public IActionResult OnGet(int id)
+    {
+        var (note, refusal) = Store.Open(id, User);
+        Note = note;
+        return refusal ?? Page();
+    }
+
+    public IActionResult OnPost(int id)
+    {
+        var (note, refusal) = Store.Open(id, User);
+        if (note is null)
+        {
+            return refusal!;
+        }
+
+        Store.Remove(id);
+        TempData["Message"] = "Note deleted.";
+        return Redirect("/notes");
+    }
+}

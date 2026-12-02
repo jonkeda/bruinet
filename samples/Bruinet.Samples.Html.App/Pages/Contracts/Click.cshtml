@@ -1,0 +1,25 @@
+@page "/contracts/click"
+@{
+    Layout = null;
+}
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Click</title></head>
+@* The same controls and test ids as the Blazor page of the same name (tests/Bruinet.ControlContracts.Html/Pages), in
+   plain HTML: what the Blazor page does in a handler, this one does with a form and a new page. data-busy="false"
+   says the page is ready as it arrives. *@
+<body data-busy="false">
+@* A click sends the form, and the page shows what was sent. The other pointer actions need a handler: the Blazor page has them. *@
+<form method="post">
+    <button data-testid="button" name="action" value="click">Button</button>
+</form>
+<button data-testid="disabled" disabled>Disabled</button>
+<span data-testid="last">@Last</span>
+</body>
+</html>
+
+@functions {
+    public string? Last { get; private set; }
+
+    public void OnPost(string? action) => Last = action;
+}

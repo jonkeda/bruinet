@@ -1,0 +1,30 @@
+@model NoteInput
+@* The fields of a note, for New and Edit. The same rules are in the HTML (required, maxlength) and on the server. *@
+@if (Model.Errors.Count > 0)
+{
+    <ul class="errors" data-testid="errors">
+        @foreach (var error in Model.Errors)
+        {
+            <li>@error</li>
+        }
+    </ul>
+}
+<label>Title <input data-testid="title" name="title" value="@Model.Title" required maxlength="40"></label>
+<label>Body <textarea data-testid="body" name="body">@Model.Body</textarea></label>
+<label>Category
+    <select data-testid="category" name="category">
+        @foreach (var category in Notes.Categories)
+        {
+            <option value="@category" selected="@(Model.Category == category)">@category</option>
+        }
+    </select>
+</label>
+<label><input data-testid="pinned" name="pinned" type="checkbox" value="true" checked="@Model.Pinned"> Pinned</label>
+<fieldset data-testid="priority">
+    <legend>Priority</legend>
+    @foreach (var priority in Notes.Priorities)
+    {
+        <label><input name="priority" type="radio" value="@priority" checked="@(Model.Priority == priority)"> @priority</label>
+    }
+</fieldset>
+<label>Due <input data-testid="due" name="due" type="date" value="@Model.Due?.ToString("yyyy-MM-dd")"></label>

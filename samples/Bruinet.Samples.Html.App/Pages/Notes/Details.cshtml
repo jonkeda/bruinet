@@ -1,0 +1,28 @@
+@page "/notes/{id:int}"
+@inject Notes Store
+@{
+    ViewData["Title"] = Note?.Title;
+}
+@if (Note is not null)
+{
+    <h1 data-testid="heading">@Note.Title</h1>
+    <p data-testid="body">@Note.Body</p>
+    <dl>
+        <dt>Category</dt><dd data-testid="category">@Note.Category</dd>
+        <dt>Priority</dt><dd data-testid="priority">@Note.Priority</dd>
+        <dt>Due</dt><dd data-testid="due">@Note.Due?.ToString("yyyy-MM-dd")</dd>
+        <dt>Pinned</dt><dd data-testid="pinned">@(Note.Pinned ? "yes" : "no")</dd>
+    </dl>
+    <p><a data-testid="edit" href="/notes/@Note.Id/edit">Edit</a> <a data-testid="delete" href="/notes/@Note.Id/delete">Delete</a> <a data-testid="back" href="/notes">Back</a></p>
+}
+
+@functions {
+    public Note? Note { get; private set; }
+
+    public IActionResult OnGet(int id)
+    {
+        var (note, refusal) = Store.Open(id, User);
+        Note = note;
+        return refusal ?? Page();
+    }
+}

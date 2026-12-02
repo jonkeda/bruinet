@@ -1,0 +1,91 @@
+@page "/notes"
+@inject Notes Store
+@{
+    ViewData["Title"] = "Notes";
+}
+<h1 data-testid="heading">Notes</h1>
+<p><a data-testid="new" href="/notes/new">New note</a> <a data-testid="export" href="/notes.csv">Export</a></p>
+<form method="get" action="/notes">
+    <label>Search <input data-testid="search" name="q" value="@Q"></label>
+    <button data-testid="search-go">Search</button>
+</form>
+@if (Shown.Count == 0)
+{
+    <p data-testid="empty">No notes match.</p>
+}
+else
+{
+    <p data-testid="count">Showing @(First + 1) to @(First + Shown.Count) of @Total</p>
+    <table data-testid="notes">
+        <thead>
+            <tr>
+                <th><a data-testid="sort-title" href="@Link(1, Sort == "title" ? "title-desc" : "title")">Title</a></th>
+                <th>Category</th>
+                <th><a data-testid="sort-due" href="@Link(1, "due")">Due</a></th>
+                <th>Pinned</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var note in Shown)
+            {
+                <tr data-item-key="@note.Id">
+                    <td><a data-col="title" href="/notes/@note.Id">@note.Title</a></td>
+                    <td data-col="category">@note.Category</td>
+                    <td data-col="due">@note.Due?.ToString("yyyy-MM-dd")</td>
+                    <td data-col="pinned">@(note.Pinned ? "yes" : "")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    <p>
+        @if (PageNumber > 1)
+        {
+            <a data-testid="previous" href="@Link(PageNumber - 1, Sort)">Previous</a>
+        }
+        <span data-testid="page">Page @PageNumber of @Pages</span>
+        @if (PageNumber < Pages)
+        {
+            <a data-testid="next" href="@Link(PageNumber + 1, Sort)">Next</a>
+        }
+    </p>
+}
+
+@functions {
+    private const int PageSize = 5;
+
+    [BindProperty(SupportsGet = true)]
+    public string? Q { get; set; }
+
+    [BindProperty(SupportsGet = true)]
+    public string Sort { get; set; } = "title";
+
+    // "p", not "page": Razor Pages keeps that word for the page's own name.
+    [BindProperty(SupportsGet = true, Name = "p")]
+    public int PageNumber { get; set; } = 1;
+
+    public IReadOnlyList<Note> Shown { get; private set; } = [];
+
+    public int Total { get; private set; }
+
+    public int Pages => Math.Max(1, (Total + PageSize - 1) / PageSize);
+
+    public int First => (PageNumber - 1) * PageSize;
+
+    public void OnGet()
+    {
+        var mine = Store.Of(User.Identity!.Name!).Where(note => string.IsNullOrWhiteSpace(Q) || note.Title.Contains(Q, StringComparison.OrdinalIgnoreCase));
+        var sorted = Sort switch
+        {
+            "due" => mine.OrderBy(note => note.Due),
+            "title-desc" => mine.OrderByDescending(note => note.Title, StringComparer.OrdinalIgnoreCase),
+            _ => mine.OrderBy(note => note.Title, StringComparer.OrdinalIgnoreCase),
+        };
+        var all = sorted.ToList();
+        Total = all.Count;
+        PageNumber = Math.Clamp(PageNumber, 1, Pages);
+        Shown = all.Skip(First).Take(PageSize).ToList();
+    }
+
+    public string Link(int page, string sort)
+        => $"/notes?p={page}&sort={sort}" + (string.IsNullOrWhiteSpace(Q) ? string.Empty : $"&q={Uri.EscapeDataString(Q)}");
+}

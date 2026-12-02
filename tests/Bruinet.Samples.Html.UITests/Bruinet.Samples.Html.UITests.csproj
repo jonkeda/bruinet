@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Bruinet.Samples.Html.UITests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Bruinet.Core\Bruinet.Core.csproj" />
+    <ProjectReference Include="..\..\src\Bruinet.Html\Bruinet.Html.csproj" />
+    <ProjectReference Include="..\..\src\Bruinet.Html.Playwright\Bruinet.Html.Playwright.csproj" />
+    <ProjectReference Include="..\..\src\Bruinet.Html.Http\Bruinet.Html.Http.csproj" />
+    <ProjectReference Include="..\..\src\Bruinet.Uat\Bruinet.Uat.csproj" />
+  </ItemGroup>
+
+  <!-- The plain HTML sample: built with the tests and started by them (TestBase/HtmlSample). -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\samples\Bruinet.Samples.Html.App\Bruinet.Samples.Html.App.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <!-- The control contracts, bound once: here they run on the sample's plain pages (Tests/Contracts). -->
+  <ItemGroup>
+    <ProjectReference Include="..\Bruinet.ControlContracts.Html\Bruinet.ControlContracts.Html.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="bdd.config.md" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Features\**\*.feature.md" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="TestSettings\**\*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

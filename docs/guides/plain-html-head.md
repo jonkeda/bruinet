@@ -37,6 +37,23 @@ A suite on `HtmlTestFixtureBase` overrides `CreateHttpContext(options)` to retur
 `new HttpTestContext(options)`. The head needs only the options' `BaseUrl`. Page objects and scenarios
 need no change.
 
+## The Sample
+
+`samples/Bruinet.Samples.Html.App` is a server-rendered site in plain HTML that Bruinet tests this head on: a notes
+app with a sign-in, a page per control contract under `/contracts`, and a script corner under `/script` where only
+script gives the answer. Its suite, `tests/Bruinet.Samples.Html.UITests`, runs on both heads:
+
+```bash
+BRUINET_HEAD=http dotnet test tests/Bruinet.Samples.Html.UITests    # the scenarios and code tests over HTTP
+dotnet test tests/Bruinet.Samples.Html.UITests                      # the same in a browser
+```
+
+The control contracts and the script corner run on both heads in either run. A test without a tag that passes on
+one head and fails on the other is a bug in this head.
+
+Every test has data of its own: the sample keeps one set per value of the header `X-Bruinet-Test`
+(`HttpTestContextOptions.DefaultHeaders`), or of the cookie that `/_test/use/{id}` sets for a browser.
+
 ## What It Does
 
 | A browser | This head |
@@ -69,6 +86,7 @@ reason, so the run still lists them.
 | A click on what is no link, button or form control | Only a handler could make it do something |
 | Keys other than Enter in a form's field | Nothing listens |
 | Frames | Not loaded |
+| A download | Not kept: its content is read as a page |
 | XPath and accessible-name locators | Not supported; use a test id |
 
 Each ends its call at once with `NeedsBrowserException`, naming what was asked.

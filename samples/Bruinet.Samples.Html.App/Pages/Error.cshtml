@@ -1,0 +1,24 @@
+@page "/error/{status:int}"
+@{
+    ViewData["Title"] = Reason;
+}
+<h1 data-testid="heading">@Reason</h1>
+<p data-testid="status">@Status</p>
+
+@functions {
+    [BindProperty(SupportsGet = true)]
+    public int Status { get; set; }
+
+    public string Reason => Status switch
+    {
+        403 => "Forbidden",
+        404 => "Not Found",
+        500 => "Something went wrong",
+        _ => "Error",
+    };
+
+    // Reached by re-execution the status is already set; opened by its own address it sets it.
+    public void OnGet() => Response.StatusCode = Status;
+
+    public void OnPost() => Response.StatusCode = Status;
+}
