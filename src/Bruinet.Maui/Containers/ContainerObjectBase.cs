@@ -665,7 +665,7 @@ public abstract class RootedScopeBase<TSelf, TSetResult>
 /// directly because a root page has no parent relationship.
 /// </summary>
 public abstract class ContainerObjectBase<TParent, TSelf>
-    : RootedScopeBase<TSelf, TParent>, IMauiContainerObject<TParent, TSelf>
+    : RootedScopeBase<TSelf, TParent>, IMauiContainerObject<TParent, TSelf>, IRevealableScope
     where TParent : IMauiScope<TParent>
     where TSelf : ContainerObjectBase<TParent, TSelf>
 {
@@ -737,6 +737,23 @@ public abstract class ContainerObjectBase<TParent, TSelf>
 
     private bool OnATouchPlatform => Context.Driver?.OmitsOffscreenElements == true;
 
+    /// <remarks>
+    /// A field at the bottom edge shows its label while its button is below the fold. The page-wide
+    /// sweep for the button's id stopped at another field's button with the same id ("Select"), the
+    /// last place that id was seen, and scrolled back to it first (Android, 2026-12-02).
+    /// </remarks>
+    bool IRevealableScope.RevealRoot()
+    {
+        if (!OnATouchPlatform || TryGetContainerRoot() is not { } root || Context.Driver!.IsWhollyInView(root))
+        {
+            return false;
+        }
+
+        root.RevealClearOfEdges();
+        Bruinet.Core.Calls.AttemptMemo.Forget();
+        return true;
+    }
+
     /// <inheritdoc />
     protected override ElementNotFoundException RootNotFound()
         => _parentScope.DescribeMiss(Locator) ?? new ElementNotFoundException(Locator);
@@ -784,4 +801,11 @@ public abstract class ContainerObjectBase<TParent, TSelf>
 internal interface IAbsentScope
 {
     bool IsAbsent();
+}
+
+/// <summary>A scope partly on screen that can move itself into view before a child's lookup sweeps the page.</summary>
+internal interface IRevealableScope
+{
+    /// <summary>Moves the scope's root clear of the screen edge; false when it was not partly in view.</summary>
+    bool RevealRoot();
 }
