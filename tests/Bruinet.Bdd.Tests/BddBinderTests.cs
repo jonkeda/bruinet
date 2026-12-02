@@ -64,6 +64,27 @@ public sealed class BddBinderTests
     }
 
     [Fact]
+    public void Bind_AQuotedTextWithAnEscapedQuote_GivesTheQuote()
+    {
+        var document = ParseValid("""
+            # Feature: Posts
+
+            ## Scenario: A title with quotes
+
+            ```gherkin
+            Given I am on the Login page
+            When I enter "Edit \"test title\"" into User name
+            ```
+            """);
+
+        var result = BddBinder.Bind(document, CreateBasicCatalog());
+
+        Assert.True(result.Success, FormatDiagnostics(result));
+        var value = Assert.Single(result.Document!.Scenarios).Invocations[1].Arguments["value"];
+        Assert.Equal("Edit \"test title\"", value);
+    }
+
+    [Fact]
     public void Bind_ExactPhrase_BeatsParameterizedPhrase()
     {
         var document = ParseValid("""

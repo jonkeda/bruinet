@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **JavaScript dialogs on the browser head** (`IHtmlDialogs`, `PageObjectBase.AnswerNextDialog`,
+  `PageObjectBase.AssertDialogAsked`): a page object says how the page's next `alert`, `confirm` or `prompt` is
+  answered, and can assert its message. A dialog nobody answered is dismissed, as before. Before this a button
+  behind a `confirm` could not be tested.
+- **`WebAppHost` starts any command** (`WebCommandOptions`): an app that is not .NET is started by its own command
+  on a free port (`{port}`, `{url}`), and may be given time to stop by itself (`StopTimeout`).
 - **`video.settings.md`** (`BddVideoSettings`, `BddVideoScript.Settings`): a suite's settings for its videos,
   committed, in the script's folder or one above it up to the repository's root. It holds a video script's own
   fields (the voice, the avatar next to it, the marks, the fades), read by the script's parser before the
@@ -382,6 +388,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   clip, so a person can see which hash-named clip says what. `ClipLibrary.Lines` lists the lines a voice was asked for.
 
 ### Fixed
+- A quoted step value with an escaped quote (`"Edit \"test title\""`) reached a control verb with its backslashes.
+  The step catalog now reads a quoted value as the rest of Bruinet does, and as the step guide says.
 - The Scraper read a long page name as an id: an address part of 24 or more letters counted as a token, so
   `/property-asset-management` and `/report-capacity-planning` were both the page `/{id}`. Words in small letters with
   hyphens between them are a name now, however long.

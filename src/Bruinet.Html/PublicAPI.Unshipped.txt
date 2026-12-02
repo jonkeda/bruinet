@@ -422,6 +422,9 @@ Bruinet.Html.Interfaces.IHtmlPage<TSelf>
 Bruinet.Html.Interfaces.IHtmlPageProbe
 Bruinet.Html.Interfaces.IHtmlPageProbe.ProbePage(string! busyAttribute) -> Bruinet.Html.Interfaces.PageProbe!
 Bruinet.Html.Interfaces.IHtmlPageProbe.ProbePageWhenReady(string! busyAttribute, Bruinet.Html.Scopes.BusySignal signal, int timeoutMs) -> Bruinet.Html.Interfaces.PageProbe!
+Bruinet.Html.Interfaces.IHtmlDialogs
+Bruinet.Html.Interfaces.IHtmlDialogs.AnswerNextDialog(bool accept, string? promptText = null) -> void
+Bruinet.Html.Interfaces.IHtmlDialogs.LastDialogMessage.get -> string?
 Bruinet.Html.Interfaces.IHtmlScope<TScope>
 Bruinet.Html.Interfaces.IHtmlScope<TScope>.Self.get -> TScope
 Bruinet.Html.Interfaces.IHtmlTestContext
@@ -463,6 +466,8 @@ Bruinet.Html.Pages.PageObjectBase<TSelf>.PageObjectBase(Bruinet.Html.Interfaces.
 Bruinet.Html.Pages.PageObjectBase<TSelf>.PageObjectBase(Bruinet.Html.Interfaces.IHtmlTestContext! context, string! url) -> void
 Bruinet.Html.Pages.PageObjectBase<TSelf>.Self.get -> TSelf!
 Bruinet.Html.Pages.PageObjectBase<TSelf>.TakeScreenshot(string? filename = null) -> void
+Bruinet.Html.Pages.PageObjectBase<TSelf>.AnswerNextDialog(bool accept, string? promptText = null) -> TSelf!
+Bruinet.Html.Pages.PageObjectBase<TSelf>.AssertDialogAsked(string! expected) -> void
 Bruinet.Html.Pages.PageObjectBase<TSelf>.TryFindElement(Bruinet.Core.Locators.Locator! locator) -> Bruinet.Html.Interfaces.IHtmlElement?
 Bruinet.Html.Pages.PageObjectBase<TSelf>.Url.get -> string?
 Bruinet.Html.Pages.PageObjectBase<TSelf>.WaitBusy(bool? expected = true, int? timeoutMs = null) -> bool
@@ -497,6 +502,23 @@ Bruinet.Html.Testing.WebAppHostOptions.ReadyPath.get -> string!
 Bruinet.Html.Testing.WebAppHostOptions.ReadyPath.init -> void
 Bruinet.Html.Testing.WebAppHostOptions.StartTimeout.get -> System.TimeSpan
 Bruinet.Html.Testing.WebAppHostOptions.StartTimeout.init -> void
+Bruinet.Html.Testing.WebCommandOptions
+Bruinet.Html.Testing.WebCommandOptions.Arguments.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Bruinet.Html.Testing.WebCommandOptions.Arguments.init -> void
+Bruinet.Html.Testing.WebCommandOptions.Environment.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+Bruinet.Html.Testing.WebCommandOptions.Environment.init -> void
+Bruinet.Html.Testing.WebCommandOptions.FileName.get -> string!
+Bruinet.Html.Testing.WebCommandOptions.FileName.init -> void
+Bruinet.Html.Testing.WebCommandOptions.Name.get -> string?
+Bruinet.Html.Testing.WebCommandOptions.Name.init -> void
+Bruinet.Html.Testing.WebCommandOptions.ReadyPath.get -> string!
+Bruinet.Html.Testing.WebCommandOptions.ReadyPath.init -> void
+Bruinet.Html.Testing.WebCommandOptions.StartTimeout.get -> System.TimeSpan
+Bruinet.Html.Testing.WebCommandOptions.StartTimeout.init -> void
+Bruinet.Html.Testing.WebCommandOptions.StopTimeout.get -> System.TimeSpan
+Bruinet.Html.Testing.WebCommandOptions.StopTimeout.init -> void
+Bruinet.Html.Testing.WebCommandOptions.WorkingDirectory.get -> string?
+Bruinet.Html.Testing.WebCommandOptions.WorkingDirectory.init -> void
 abstract Bruinet.Html.Testing.HtmlTestFixtureBase.CreateContextAsync(Bruinet.Html.Context.HtmlTestContextOptions! options) -> System.Threading.Tasks.Task<Bruinet.Html.Interfaces.IHtmlTestContext!>!
 const Bruinet.Html.Pages.PageObjectBase<TSelf>.BusyAttribute = "data-busy" -> string!
 const Bruinet.Html.Testing.HtmlTestFixtureBase.SettingsFile = "bruinet.html.config.json" -> string!
@@ -541,6 +563,7 @@ static Bruinet.Html.Interfaces.HtmlElementExtensions.FindElement(this Bruinet.Ht
 static Bruinet.Html.Interfaces.PageProbe.Navigating.get -> Bruinet.Html.Interfaces.PageProbe!
 static Bruinet.Html.Testing.WebAppHost.FindBuiltApp(string! projectDirectory, string! framework = "net10.0") -> string!
 static Bruinet.Html.Testing.WebAppHost.Start(Bruinet.Html.Testing.WebAppHostOptions! options) -> Bruinet.Html.Testing.WebAppHost!
+static Bruinet.Html.Testing.WebAppHost.Start(Bruinet.Html.Testing.WebCommandOptions! options) -> Bruinet.Html.Testing.WebAppHost!
 virtual Bruinet.Html.Controls.Buttons.ButtonControl<TScope>.SubmitCore(Bruinet.Html.Interfaces.IHtmlElement! element, int? timeoutMs = null) -> void
 virtual Bruinet.Html.Controls.Buttons.LinkControl<TScope>.GetHrefCore(Bruinet.Html.Interfaces.IHtmlElement! element) -> string?
 virtual Bruinet.Html.Controls.ClickableControlBase<TScope>.ClickAtCore(Bruinet.Html.Interfaces.IHtmlElement! element, double x, double y, int? timeoutMs = null) -> void

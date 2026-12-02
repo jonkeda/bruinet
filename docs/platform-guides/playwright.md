@@ -59,6 +59,46 @@ page.Expired.Open();
 
 A UI kit's tab page sets its own locators once (Vuetify's `.v-tab` and active `.v-window-item`), in a library of its own.
 
+## JavaScript dialogs
+
+A page's `alert`, `confirm` or `prompt` is the browser's own window, not part of the page. A dialog nobody said how
+to answer is dismissed, as a person pressing Cancel. A page object says how the next one is answered, before the
+action that opens it, and can assert what it asked:
+
+```csharp
+public PostsPage DeleteAndConfirm()
+{
+    AnswerNextDialog(accept: true);
+    DeleteButton.Click();
+    return new PostsPage(Context);
+}
+
+page.AssertDialogAsked("Are you sure?");
+```
+
+An answer holds for one dialog. `AnswerNextDialog(true, "text")` types into a `prompt` first. Only a browser has
+these dialogs: on another head the call says so, and its test is a `[BrowserFact]` or `@browser`.
+
+## An app that is not .NET
+
+`WebAppHost.Start` takes a built .NET app, or any command that serves HTTP: a Python, Node or Rust app.
+`{port}` and `{url}` in an argument or an environment value become the free port the host picked and the address
+on it:
+
+```csharp
+using var app = WebAppHost.Start(new WebCommandOptions
+{
+    FileName = "python",
+    Arguments = ["run.py", "start", "--port", "{port}"],
+    WorkingDirectory = appFolder,
+    StopTimeout = TimeSpan.FromSeconds(10),
+});
+```
+
+The host waits until `ReadyPath` answers, and stops the app when disposed. With a `StopTimeout` it first closes the
+app's input and gives it that long to stop by itself, for an app that writes something as it stops (coverage data);
+without one the app is killed.
+
 ## Run
 
 See [Playwright Run Guide](../run/Playwright.md).

@@ -23,6 +23,40 @@ public sealed record WebAppHostOptions
     public string? Name { get; init; }
 }
 
+/// <summary>How to start a web app under test that is not a .NET app: any command that serves HTTP.</summary>
+public sealed record WebCommandOptions
+{
+    /// <summary>The program to run: <c>python</c>, <c>node</c>, a built binary.</summary>
+    public required string FileName { get; init; }
+
+    /// <summary>
+    /// Its arguments. <c>{port}</c> and <c>{url}</c> in an argument become the free port the host picked and the
+    /// address on it (<c>http://127.0.0.1:port</c>).
+    /// </summary>
+    public IReadOnlyList<string> Arguments { get; init; } = [];
+
+    /// <summary>The folder the program starts in; the test's own when not set.</summary>
+    public string? WorkingDirectory { get; init; }
+
+    /// <summary>Environment variables for the app's process; <c>{port}</c> and <c>{url}</c> in a value are replaced too.</summary>
+    public IReadOnlyDictionary<string, string> Environment { get; init; } = new Dictionary<string, string>();
+
+    /// <summary>The path that answers 2xx once the app is up.</summary>
+    public string ReadyPath { get; init; } = "/";
+
+    /// <summary>How long the app may take to answer <see cref="ReadyPath"/>.</summary>
+    public TimeSpan StartTimeout { get; init; } = TimeSpan.FromSeconds(60);
+
+    /// <summary>A name for messages, when several apps run at once.</summary>
+    public string? Name { get; init; }
+
+    /// <summary>
+    /// How long the app gets to stop by itself after its input is closed, before it is killed. Zero, the default,
+    /// kills it at once. An app that must write something as it stops (coverage data) watches its input and gets time here.
+    /// </summary>
+    public TimeSpan StopTimeout { get; init; } = TimeSpan.Zero;
+}
+
 /// <summary>
 /// A web app under test, started in its own process on a free port. Dispose to stop it.
 /// </summary>
@@ -38,13 +72,15 @@ public sealed class WebAppHost : IDisposable
     private readonly Process _process;
     private readonly List<string> _output = [];
     private readonly object _outputGate = new();
+    private readonly TimeSpan _stopTimeout;
     private bool _disposed;
 
-    private WebAppHost(Process process, string baseUrl, string name)
+    private WebAppHost(Process process, string baseUrl, string name, TimeSpan stopTimeout = default)
     {
         _process = process;
         BaseUrl = baseUrl;
         Name = name;
+        _stopTimeout = stopTimeout;
     }
 
     /// <summary>Where the app listens, without a trailing slash.</summary>
@@ -128,6 +164,78 @@ public sealed class WebAppHost : IDisposable
         return host;
     }
 
+    /// <summary>Starts an app that is not a .NET app, by its command, and waits until it answers.</summary>
+    /// <exception cref="InvalidOperationException">The app could not be started, or exited during startup; the message has its output.</exception>
+    /// <exception cref="TimeoutException">The app did not answer in time; the message has its output.</exception>
+    public static WebAppHost Start(WebCommandOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentException.ThrowIfNullOrWhiteSpace(options.FileName);
+
+        var port = FreePort();
+        var baseUrl = $"http://127.0.0.1:{port}";
+        string Filled(string text) => text
+            .Replace("{port}", port.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal)
+            .Replace("{url}", baseUrl, StringComparison.Ordinal);
+
+        var startInfo = new ProcessStartInfo
+        {
+            FileName = options.FileName,
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            RedirectStandardInput = options.StopTimeout > TimeSpan.Zero,
+            CreateNoWindow = true,
+        };
+        if (options.WorkingDirectory is { } folder)
+        {
+            startInfo.WorkingDirectory = Path.GetFullPath(folder);
+        }
+
+        foreach (var argument in options.Arguments)
+        {
+            startInfo.ArgumentList.Add(Filled(argument));
+        }
+
+        foreach (var (name, value) in options.Environment)
+        {
+            startInfo.Environment[name] = Filled(value);
+        }
+
+        Process process;
+        try
+        {
+            process = Process.Start(startInfo)
+                ?? throw new InvalidOperationException($"Could not start {options.FileName}.");
+        }
+        catch (System.ComponentModel.Win32Exception exception)
+        {
+            throw new InvalidOperationException($"Could not start '{options.FileName}': {exception.Message} Is it installed and on the path?", exception);
+        }
+
+        var host = new WebAppHost(process, baseUrl, options.Name ?? Path.GetFileNameWithoutExtension(options.FileName), options.StopTimeout);
+        process.OutputDataReceived += (_, args) => host.Capture(args.Data);
+        process.ErrorDataReceived += (_, args) => host.Capture(args.Data);
+        process.BeginOutputReadLine();
+        process.BeginErrorReadLine();
+
+        var started = false;
+        try
+        {
+            host.WaitUntilAnswering(options.ReadyPath, options.StartTimeout);
+            started = true;
+        }
+        finally
+        {
+            if (!started)
+            {
+                host.Dispose();
+            }
+        }
+
+        return host;
+    }
+
     /// <summary>
     /// The built assembly of a web app in the repository: the first
     /// <c>&lt;projectDirectory&gt;/bin/&lt;configuration&gt;/&lt;framework&gt;/&lt;project&gt;.dll</c> found above the
@@ -169,6 +277,14 @@ public sealed class WebAppHost : IDisposable
         }
 
         _disposed = true;
+
+        // An app given time to stop is asked first, by closing its input: a killed process writes nothing.
+        if (!_process.HasExited && _stopTimeout > TimeSpan.Zero)
+        {
+            _process.StandardInput.Close();
+            _process.WaitForExit(_stopTimeout);
+        }
+
         if (!_process.HasExited)
         {
             _process.Kill(entireProcessTree: true);

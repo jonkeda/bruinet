@@ -16,6 +16,14 @@
     </button>
 </div>
 
+<div class="mt-3">
+    <button class="btn btn-outline-secondary" data-testid="ask-btn"
+            onclick="document.querySelector('[data-testid=ask-answer]').textContent = confirm('Are you sure?') ? 'Confirmed' : 'Cancelled'">
+        Ask
+    </button>
+    <span role="status" data-testid="ask-answer"></span>
+</div>
+
 @code {
     private int _currentCount = 0;
 

@@ -15,4 +15,8 @@ public sealed class CounterPage : PageObjectBase<CounterPage>
     public ButtonControl<CounterPage> IncrementButton => new(this, "[data-testid='increment-btn']");
 
     public ButtonControl<CounterPage> ResetButton => new(this, "[data-testid='reset-btn']");
+
+    public ButtonControl<CounterPage> AskButton => new(this, "[data-testid='ask-btn']");
+
+    public LabelControl<CounterPage> AskAnswer => new(this, "[data-testid='ask-answer']");
 }

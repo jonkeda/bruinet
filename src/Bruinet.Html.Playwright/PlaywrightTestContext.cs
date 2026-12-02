@@ -12,7 +12,7 @@ using static Bruinet.Html.Playwright.PlaywrightErrors;
 
 namespace Bruinet.Html.Playwright;
 
-public sealed class PlaywrightTestContext : IHtmlTestContext, IHtmlPageProbe, Bruinet.Core.Interfaces.IScreenshotSource, IAsyncDisposable, Bruinet.Core.Recording.IRecordable
+public sealed class PlaywrightTestContext : IHtmlTestContext, IHtmlPageProbe, IHtmlDialogs, Bruinet.Core.Interfaces.IScreenshotSource, IAsyncDisposable, Bruinet.Core.Recording.IRecordable
 {
     private readonly IPage _page;
     private readonly IFrame? _frame;
@@ -263,6 +263,12 @@ public sealed class PlaywrightTestContext : IHtmlTestContext, IHtmlPageProbe, Br
     public string PageTitle => _driver.PageTitle;
 
     public IPage InternalPage => _page;
+
+    /// <inheritdoc />
+    public string? LastDialogMessage => PageDialogs.For(_page).LastMessage;
+
+    /// <inheritdoc />
+    public void AnswerNextDialog(bool accept, string? promptText = null) => PageDialogs.For(_page).AnswerNext(accept, promptText);
 
     /// <summary>The browser page; null once it is closed.</summary>
     public Bruinet.Core.Recording.RecordingTarget? RecordingTarget

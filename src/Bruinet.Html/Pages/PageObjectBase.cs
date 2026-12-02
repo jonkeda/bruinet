@@ -301,11 +301,44 @@ public abstract class PageObjectBase<TSelf> : ObjectBase, IHtmlPage<TSelf>, Brui
             });
     }
 
+    /// <summary>
+    /// Says how the next JavaScript dialog (<c>alert</c>, <c>confirm</c>, <c>prompt</c>) is answered. Call it before
+    /// the action that opens the dialog; a dialog nobody answered is dismissed.
+    /// </summary>
+    /// <param name="accept"><c>true</c> for OK, <c>false</c> for Cancel.</param>
+    /// <param name="promptText">What is typed into a <c>prompt</c> before it is accepted.</param>
+    /// <exception cref="InvalidOperationException">The head has no JavaScript dialogs: it is not a browser.</exception>
+    public TSelf AnswerNextDialog(bool accept, string? promptText = null)
+    {
+        Dialogs().AnswerNextDialog(accept, promptText);
+        return Self;
+    }
+
+    /// <summary>Asserts the message of the last JavaScript dialog the page showed.</summary>
+    /// <exception cref="ControlAssertionException">The page showed no dialog, or one with another message.</exception>
+    public void AssertDialogAsked(string expected)
+    {
+        var actual = Dialogs().LastDialogMessage;
+        if (!string.Equals(expected, actual, StringComparison.Ordinal))
+        {
+            throw new ControlAssertionException(
+                actual is null
+                    ? $"Expected {Name} to have asked '{expected}' in a dialog, but it showed none."
+                    : $"Expected {Name} to have asked '{expected}' in a dialog.",
+                expected,
+                actual);
+        }
+    }
+
     public void TakeScreenshot(string? filename = null)
     {
         var path = filename ?? $"{Name}_{DateTime.Now:yyyyMMdd_HHmmss}.png";
         _context.SaveScreenshot(path);
     }
+
+    private IHtmlDialogs Dialogs()
+        => _context as IHtmlDialogs
+            ?? throw new InvalidOperationException($"{Name}: a JavaScript dialog needs a browser, and this head ({_context.GetType().Name}) is not one. Run this test on the browser head.");
 
     public IHtmlElement? TryFindElement(Locator locator)
     {

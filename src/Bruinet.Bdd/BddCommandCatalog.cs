@@ -368,13 +368,8 @@ public sealed class BddCommandPattern
         return escaped;
     }
 
-    private static string TrimArgument(string value)
-    {
-        var trimmed = value.Trim();
-        return trimmed.Length >= 2 && trimmed[0] == '"' && trimmed[^1] == '"'
-            ? trimmed[1..^1]
-            : trimmed;
-    }
+    // One reading of a quoted value for every route a step takes: \" inside the quotes is a quote.
+    private static string TrimArgument(string value) => BddValues.Unquote(value);
 }
 
 /// <summary>The control method a control verb invokes, which the binder checks a page's control against.</summary>

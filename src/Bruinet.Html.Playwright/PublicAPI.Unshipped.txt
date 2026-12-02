@@ -24,6 +24,8 @@ Bruinet.Html.Playwright.PlaywrightTestContext.FindElements(Bruinet.Core.Locators
 Bruinet.Html.Playwright.PlaywrightTestContext.GoForward() -> void
 Bruinet.Html.Playwright.PlaywrightTestContext.InternalFrame.get -> Microsoft.Playwright.IFrame?
 Bruinet.Html.Playwright.PlaywrightTestContext.InternalPage.get -> Microsoft.Playwright.IPage!
+Bruinet.Html.Playwright.PlaywrightTestContext.AnswerNextDialog(bool accept, string? promptText = null) -> void
+Bruinet.Html.Playwright.PlaywrightTestContext.LastDialogMessage.get -> string?
 Bruinet.Html.Playwright.PlaywrightTestContext.IsIdle() -> bool
 Bruinet.Html.Playwright.PlaywrightTestContext.Logger.get -> Bruinet.Core.Logging.ITestLogger!
 Bruinet.Html.Playwright.PlaywrightTestContext.Name.get -> string?
