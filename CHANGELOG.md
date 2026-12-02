@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Migrate: the five ticks from evidence, and the pyramid report.** `bruinet migrate check` sets Described, Built,
+  Proven, Switched and Retired for every unit from the units table (`090-Units.md`) and the evidence it names: specs
+  and their scenarios, the target's files and test results, the parity reports, the proxy's route table, the old
+  code. A tick that no longer holds is taken away. `bruinet migrate pyramid` writes the lowest tier each rule is held
+  at and the rules only a scenario holds. `bruinet spec trace` reads Rust tests (`#[rule("...")]`) and JUnit results.
+  The parity run keeps a report per head ([the five ticks](docs/migrate/ticks.md)).
 - **Migrate: the app bridge, the parity run and one report** (AD-051). `AppBridgeClient` and `bruinet bridge check`
   / `describe`: one protocol over HTTP for the part inside a web app under test (the test's name, what the app was
   asked, `state.reset` to a named seed), three gates that keep it out of production, and a conformance suite whose

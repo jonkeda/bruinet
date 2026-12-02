@@ -40,9 +40,11 @@ A name that is twice in one run counts once, as its worst result.
 
 ## The report
 
-Written to `040-log/050-Parity.md` of the migration's record, replacing the one before. It is generated: nobody edits
+Written to `040-log/050-Parity.md` of the migration's record, or `040-log/050-Parity.<head>.md` for a run with
+`--head`, replacing the one before. A report per head is kept, because a rule whose scenario needs a browser is
+proven by the one and a rule whose scenario cannot run in a browser by the other. It is generated: nobody edits
 it. It holds the count of each verdict and a row per scenario, with the step that failed on the new app, without
-the folders of the machine it ran on. The check for the Proven tick will read it; that check is not built yet.
+the folders of the machine it ran on. The check for the Proven tick reads it ([the five ticks](ticks.md)).
 
 `--old-results` and `--new-results` compare two result files (`.trx`) of runs that were made already, and run nothing.
 

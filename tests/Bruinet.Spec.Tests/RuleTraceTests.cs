@@ -141,6 +141,66 @@ public sealed class RuleTraceTests
     }
 
     [Fact]
+    public void A_Rust_test_names_a_rule_with_an_attribute_and_is_matched_by_its_functions_name()
+    {
+        const string Rust = """
+            use test_support::rule;
+
+            #[rule("ABC.01.R1")]
+            #[tokio::test]
+            async fn a_new_todo_starts_empty() {}
+
+            #[test_support::rule("ABC.01.R2")] #[rule("ABC.01.R3")]
+            #[test]
+            fn the_title_is_required_and_short<T>() {}
+
+            // #[rule("ABC.01.R9")] in a comment still counts: the trace reads text.
+            fn not_a_test() {}
+            """;
+
+        var trace = RuleTrace.Trace(Spec, [(Path.Combine("crates", "services", "tests", "todos.rs"), Rust)]);
+
+        Assert.Equal("a_new_todo_starts_empty", Assert.Single(trace.Rules["ABC.01.R1"]).Name);
+        Assert.Equal(("the_title_is_required_and_short", 7), (trace.Rules["ABC.01.R2"][0].Name, trace.Rules["ABC.01.R2"][0].Line));
+        Assert.Equal("the_title_is_required_and_short", Assert.Single(trace.Rules["ABC.01.R3"]).Name);
+        Assert.Null(trace.Rules["ABC.01.R1"][0].Container);
+
+        var outcomes = RuleResults.ParseJUnit("""
+            <testsuites>
+              <testsuite name="services::todos">
+                <testcase name="a_new_todo_starts_empty" classname="services::todos"/>
+                <testcase name="the_title_is_required_and_short" classname="services::todos"><failure>left != right</failure></testcase>
+                <testcase name="another_a_new_todo_starts_empty" classname="services::todos"><failure/></testcase>
+              </testsuite>
+            </testsuites>
+            """).ToList();
+        var states = RuleResults.States(trace, outcomes);
+
+        Assert.Equal(RuleState.Passing, states["ABC.01.R1"]);
+        Assert.Equal(RuleState.Failing, states["ABC.01.R2"]);
+        Assert.Equal(RuleState.Failing, states["ABC.01.R3"]);
+    }
+
+    [Fact]
+    public void Results_are_read_from_a_junit_file_and_from_a_folder_that_holds_one()
+    {
+        var folder = Directory.CreateTempSubdirectory("bruinet-junit").FullName;
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(folder, "nextest", "ci"));
+            var file = Path.Combine(folder, "nextest", "ci", "junit.xml");
+            File.WriteAllText(file, """<testsuites><testsuite name="s"><testcase name="one" classname="s"/><testcase name="two" classname="s"><skipped/></testcase></testsuite></testsuites>""");
+
+            Assert.Equal([new TestOutcome("s::one", "Passed"), new TestOutcome("s::two", "NotExecuted")], RuleResults.ReadTrx([file]));
+            Assert.Equal(2, RuleResults.ReadTrx([folder]).Count);
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
     public void A_scenario_is_matched_by_its_name_in_the_tests_arguments()
     {
         var trace = RuleTrace.Trace(Spec, [("ABC.01.feature.md", Scenario)]);

@@ -75,7 +75,9 @@ words below. It names each finding with its line.
 
 `bruinet spec trace <spec> <tests folder>... [--runnable]` reads the test sources as text, without building or running
 them, and lists each rule with the tests that name it. A C# test names a rule with
-`[Trait("Rule", "TOD.02.R3")]`, a scenario with the tag `@TOD.02.R3`. It fails on a rule no test
+`[Trait("Rule", "TOD.02.R3")]`, a scenario with the tag `@TOD.02.R3`, a Rust test with the attribute
+`#[rule("TOD.02.R3")]` above its function (the trace reads the text; the attribute itself is the project's own, and
+may do nothing). `--results` also takes JUnit XML, as `cargo nextest` writes it. It fails on a rule no test
 names, and on a test naming a rule the spec does not have. Naming a rule in a test is the builder's
 work, not the spec writer's: the spec stays free of tests.
 

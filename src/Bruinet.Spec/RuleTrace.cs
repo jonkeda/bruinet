@@ -21,7 +21,8 @@ public sealed record RuleTraceResult(
 /// <summary>
 /// The work check: which tests reach a spec's rules, read from the test sources as text, so nothing
 /// is built or run. A C# test names a rule with <c>[Trait("Rule", "TOD.02.R3")]</c>; a scenario
-/// in a <c>.feature.md</c> or <c>.feature</c> file with the tag <c>@TOD.02.R3</c>.
+/// in a <c>.feature.md</c> or <c>.feature</c> file with the tag <c>@TOD.02.R3</c>; a Rust test with the
+/// attribute <c>#[rule("TOD.02.R3")]</c> above its function.
 /// </summary>
 public static partial class RuleTrace
 {
@@ -93,23 +94,33 @@ public static partial class RuleTrace
     private static IEnumerable<(string File, string Text)> Sources(string folder) => Directory
         .EnumerateFiles(folder, "*", SearchOption.AllDirectories)
         .Where(path => path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)
+            || path.EndsWith(".rs", StringComparison.OrdinalIgnoreCase)
             || path.EndsWith(".feature.md", StringComparison.OrdinalIgnoreCase)
             || path.EndsWith(".feature", StringComparison.OrdinalIgnoreCase))
         .Where(path => !InBuildOutput(path))
         .Order()
         .Select(path => (Path.GetRelativePath(folder, path), File.ReadAllText(path)));
 
-    private static bool InBuildOutput(string path) =>
-        path.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).Any(part => part is "bin" or "obj");
+    // .NET's bin and obj, and cargo's output: a folder named target with one of cargo's own folders in it. A folder
+    // that is only called target is someone's source.
+    private static bool InBuildOutput(string path)
+    {
+        var parts = path.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        return parts.Any(part => part is "bin" or "obj")
+            || parts.Zip(parts.Skip(1)).Any(pair => pair.First == "target" && pair.Second is "debug" or "release" or "nextest" or "doc" or "package" or "tmp");
+    }
 
     private static IEnumerable<RuleReach> Reaches(string file, string text)
     {
         var lines = text.ReplaceLineEndings("\n").Split('\n');
-        var isCode = file.EndsWith(".cs", StringComparison.OrdinalIgnoreCase);
+        var isRust = file.EndsWith(".rs", StringComparison.OrdinalIgnoreCase);
+        var isCode = isRust || file.EndsWith(".cs", StringComparison.OrdinalIgnoreCase);
 
         for (var i = 0; i < lines.Length; i++)
         {
-            var rules = isCode
+            var rules = isRust
+                ? RuleAttribute().Matches(lines[i]).Select(match => match.Groups[1].Value)
+                : isCode
                 ? RuleTrait().Matches(lines[i]).Select(match => match.Groups[1].Value)
                 : lines[i].TrimStart().StartsWith('@')
                     ? lines[i].Split(' ', StringSplitOptions.RemoveEmptyEntries).Where(tag => tag.StartsWith('@')).Select(tag => tag[1..])
@@ -117,7 +128,8 @@ public static partial class RuleTrace
 
             foreach (var rule in rules.ToList())
             {
-                yield return new(rule, NameAfter(lines, i, isCode), file, i + 1, isCode ? ClassBefore(lines, i) : null);
+                // A Rust test has no class: it is matched by its function's name, which a module holds once.
+                yield return new(rule, isRust ? RustNameAfter(lines, i) : NameAfter(lines, i, isCode), file, i + 1, isCode && !isRust ? ClassBefore(lines, i) : null);
             }
         }
     }
@@ -130,6 +142,19 @@ public static partial class RuleTrace
             if (match.Success)
             {
                 return match.Groups[1].Value.Trim();
+            }
+        }
+
+        return "(no name)";
+    }
+
+    private static string RustNameAfter(string[] lines, int from)
+    {
+        for (var i = from; i < lines.Length; i++)
+        {
+            if (RustFunction().Match(lines[i]) is { Success: true } match)
+            {
+                return match.Groups[1].Value;
             }
         }
 
@@ -149,6 +174,12 @@ public static partial class RuleTrace
 
         return null;
     }
+
+    [GeneratedRegex(@"#\[\s*(?:\w+::)*rule\s*\(\s*""([^""]+)""\s*\)\s*\]")]
+    private static partial Regex RuleAttribute();
+
+    [GeneratedRegex(@"\bfn\s+(\w+)\s*[(<]")]
+    private static partial Regex RustFunction();
 
     [GeneratedRegex(@"\bclass\s+(\w+)")]
     private static partial Regex ClassName();

@@ -29,17 +29,34 @@ public sealed record TestOutcome(string Name, string Outcome)
 
 /// <summary>
 /// The rules' states from test results (F1). Results are read from Visual Studio's <c>.trx</c> files, as
-/// <c>dotnet test --logger trx</c> writes them. A C# test is matched by its class and method; a scenario by its name.
+/// <c>dotnet test --logger trx</c> writes them, and from JUnit XML, as <c>cargo nextest</c> writes it. A C# test is
+/// matched by its class and method; a scenario by its name; a Rust test by its function's name.
 /// </summary>
 public static class RuleResults
 {
-    /// <summary>Reads every test outcome in the <c>.trx</c> files given, or found under the folders given.</summary>
+    /// <summary>
+    /// Reads every test outcome in the result files given, or found under the folders given: <c>.trx</c> files, and
+    /// JUnit XML (a file given by name, or a <c>junit.xml</c> under a folder).
+    /// </summary>
     public static IReadOnlyList<TestOutcome> ReadTrx(IEnumerable<string> paths) => paths
         .SelectMany<string, string>(path => Directory.Exists(path)
-            ? Directory.EnumerateFiles(path, "*.trx", SearchOption.AllDirectories).Order()
+            ? Directory.EnumerateFiles(path, "*.trx", SearchOption.AllDirectories)
+                .Concat(Directory.EnumerateFiles(path, "junit.xml", SearchOption.AllDirectories)).Order()
             : [path])
-        .SelectMany(path => ParseTrx(File.ReadAllText(path)))
+        .SelectMany(path => path.EndsWith(".xml", StringComparison.OrdinalIgnoreCase) ? ParseJUnit(File.ReadAllText(path)) : ParseTrx(File.ReadAllText(path)))
         .ToList();
+
+    /// <summary>
+    /// The test outcomes in one JUnit XML document. A test's name is its class name and its own, joined by
+    /// <c>::</c>, as a Rust test is named.
+    /// </summary>
+    public static IEnumerable<TestOutcome> ParseJUnit(string junit) => XDocument.Parse(junit)
+        .Descendants("testcase")
+        .Select(test => new TestOutcome(
+            $"{(string?)test.Attribute("classname")}::{(string?)test.Attribute("name")}",
+            test.Element("failure") is not null || test.Element("error") is not null ? "Failed"
+                : test.Element("skipped") is not null ? "NotExecuted"
+                : "Passed"));
 
     /// <summary>The test outcomes in one <c>.trx</c> document.</summary>
     public static IEnumerable<TestOutcome> ParseTrx(string trx) => XDocument.Parse(trx)
@@ -85,6 +102,12 @@ public static class RuleResults
         {
             // A runnable spec's example: its case is named after its rule, "B7.INV.01.R1 The page at a glance", so R1 is not R10.
             return name.Contains($"\"{reach.Rule} ", StringComparison.Ordinal);
+        }
+
+        if (reach.File.EndsWith(".rs", StringComparison.OrdinalIgnoreCase))
+        {
+            // "web::exchanges::a_test" or "store::tests::a_test": the function's name is the last part.
+            return name == reach.Name || name.EndsWith("::" + reach.Name, StringComparison.Ordinal);
         }
 
         var call = name.IndexOf('(', StringComparison.Ordinal);

@@ -82,7 +82,9 @@ internal static class ParityCommand
                 }
 
                 var rows = ParityRun.Compare(ParityRun.ReadResults(Path.GetFullPath(old, io.CurrentDirectory)), ParityRun.ReadResults(Path.GetFullPath(@new!, io.CurrentDirectory)));
-                var report = Path.Combine(folder.Root, LogFolder, ParityRun.ReportName);
+                // A report per head, so that the run in the browser and the run without one are both kept: a rule
+                // whose scenario needs a browser is proven by the one, a rule whose scenario cannot run in one by the other.
+                var report = Path.Combine(folder.Root, LogFolder, ParityRun.ReportFor(parsed.GetValue(head)));
                 Directory.CreateDirectory(Path.GetDirectoryName(report)!);
                 string? compared = null;
                 int? dataCompared = null;

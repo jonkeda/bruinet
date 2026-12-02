@@ -17,6 +17,8 @@ internal static class MigrateCommands
         Digest(io),
         ParityCommand.Build(io),
         ParityCommand.DatabaseCompare(io),
+        TickCommand.Build(io),
+        PyramidCommand.Build(io),
     };
 
     // bruinet architecture: the states a migration goes between, its route and its transform rules.

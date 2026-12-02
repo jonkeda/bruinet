@@ -57,3 +57,4 @@ static readonly Bruinet.Spec.SpecCheck.HeaderFields -> string![]!
 static readonly Bruinet.Spec.SpecCheck.RequiredSections -> string![]!
 static readonly Bruinet.Spec.SpecCheck.Sections -> string![]!
 static readonly Bruinet.Spec.SpecCheck.VagueWords -> string![]!
+static Bruinet.Spec.RuleResults.ParseJUnit(string! junit) -> System.Collections.Generic.IEnumerable<Bruinet.Spec.TestOutcome!>!
