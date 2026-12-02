@@ -165,6 +165,53 @@ public sealed class BddConfigParserTests
         Assert.Contains("bUnit", decision.Reason);
     }
 
+    [Fact]
+    public void EvaluateSkip_BrowserTagOnThePlainHtmlHead_Skips()
+    {
+        var config = BddConfigParser.Parse("# UAT Config");
+
+        var decision = config.EvaluateSkip(["@browser"], name => name == "BRUINET_HEAD" ? "http" : null);
+
+        Assert.True(decision.ShouldSkip);
+        Assert.Contains("plain HTML head", decision.Reason);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("browser")]
+    [InlineData("bunit")]
+    public void EvaluateSkip_HttpTagOnAnotherHead_Skips(string? head)
+    {
+        var config = BddConfigParser.Parse("# UAT Config");
+
+        var decision = config.EvaluateSkip(["@http"], name => name == "BRUINET_HEAD" ? head : null);
+
+        Assert.True(decision.ShouldSkip);
+        Assert.Contains("@http", decision.Reason);
+        Assert.Contains("BRUINET_HEAD=http", decision.Reason);
+    }
+
+    [Fact]
+    public void EvaluateSkip_HttpTagOnThePlainHtmlHead_Runs()
+    {
+        var config = BddConfigParser.Parse("# UAT Config");
+
+        var decision = config.EvaluateSkip(["@http"], name => name == "BRUINET_HEAD" ? "http" : null);
+
+        Assert.False(decision.ShouldSkip);
+    }
+
+    // The suite's fixture says what is wrong with the value; listing the scenarios must not fail on it.
+    [Fact]
+    public void EvaluateSkip_AHeadThatNamesNone_SkipsNothing()
+    {
+        var config = BddConfigParser.Parse("# UAT Config");
+
+        var decision = config.EvaluateSkip(["@browser"], name => name == "BRUINET_HEAD" ? "htpp" : null);
+
+        Assert.False(decision.ShouldSkip);
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("browser")]

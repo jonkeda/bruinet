@@ -17,4 +17,9 @@
     <PackageReference Include="bunit" />
   </ItemGroup>
 
+  <!-- The locator translation shared with the other DOM head, compiled into each (src/Shared/Html.Dom). -->
+  <ItemGroup>
+    <Compile Include="..\Shared\Html.Dom\DomLocators.cs" Link="Dom\DomLocators.cs" />
+  </ItemGroup>
+
 </Project>

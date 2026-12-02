@@ -81,11 +81,21 @@ public sealed record BddConfig(
         }
 
         getEnvironmentVariable ??= Environment.GetEnvironmentVariable;
-        if (normalizedTags.Contains(BddTagConventions.Browser) && WebHeads.Parse(getEnvironmentVariable(WebHeads.Variable)) == WebHead.Bunit)
+        // A value that names no head skips nothing here: the suite's fixture says what is wrong (WebHeads.Current).
+        var webHead = WebHeads.TryParse(getEnvironmentVariable(WebHeads.Variable), out var named) ? named : WebHead.Browser;
+        if (normalizedTags.Contains(BddTagConventions.Browser) && webHead != WebHead.Browser)
         {
             return new BddSkipDecision(
                 ShouldSkip: true,
-                Reason: $"Scenario is tagged @{BddTagConventions.Browser}; this run uses the bUnit head ({WebHeads.Variable}=bunit).",
+                Reason: $"Scenario is tagged @{BddTagConventions.Browser}; this run uses {WebHeads.Describe(webHead)}.",
+                Rule: null);
+        }
+
+        if (normalizedTags.Contains(BddTagConventions.Http) && webHead != WebHead.Http)
+        {
+            return new BddSkipDecision(
+                ShouldSkip: true,
+                Reason: $"Scenario is tagged @{BddTagConventions.Http}: it does what only the plain HTML head can ({WebHeads.Variable}=http); this run uses {WebHeads.Describe(webHead)}.",
                 Rule: null);
         }
 
@@ -274,8 +284,11 @@ public static class BddTagConventions
     public const string Ios = "ios";
     public const string Deterministic = "deterministic";
 
-    /// <summary>A scenario that needs a browser: skipped on the bUnit head (<see cref="WebHeads"/>).</summary>
+    /// <summary>A scenario that needs a browser: skipped on a head without one (<see cref="WebHeads"/>).</summary>
     public const string Browser = "browser";
+
+    /// <summary>A scenario that does what only the plain HTML head can (a form sent unchecked): skipped on every other head.</summary>
+    public const string Http = "http";
 
     /// <summary>A MAUI scenario that needs a device: skipped on the MauiHeadless head (<see cref="MauiHeads"/>).</summary>
     public const string Device = "device";

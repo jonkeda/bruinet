@@ -12,9 +12,9 @@ public sealed class BrowserFactAttribute : FactAttribute
     /// <param name="reason">What the test needs the browser for, shown in the skip.</param>
     public BrowserFactAttribute(string reason = "it needs a browser")
     {
-        if (WebHeads.IsBunit)
+        if (WebHeads.CurrentOrBrowser != WebHead.Browser)
         {
-            Skip = $"Browser only: {reason}; this run uses the bUnit head ({WebHeads.Variable}=bunit).";
+            Skip = $"Browser only: {reason}; this run uses {WebHeads.Describe(WebHeads.CurrentOrBrowser)}.";
         }
     }
 }

@@ -1122,6 +1122,7 @@ const Bruinet.Bdd.BddTagConventions.Android = "android" -> string!
 const Bruinet.Bdd.BddTagConventions.Api = "api" -> string!
 const Bruinet.Bdd.BddTagConventions.Automated = "automated" -> string!
 const Bruinet.Bdd.BddTagConventions.Browser = "browser" -> string!
+const Bruinet.Bdd.BddTagConventions.Http = "http" -> string!
 const Bruinet.Bdd.BddTagConventions.Deterministic = "deterministic" -> string!
 const Bruinet.Bdd.BddTagConventions.Device = "device" -> string!
 const Bruinet.Bdd.BddTagConventions.Hardware = "hardware" -> string!

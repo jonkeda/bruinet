@@ -1,0 +1,91 @@
+# The Plain HTML Head
+
+A suite for a server-rendered site can run its page objects, controls and feature files without a
+browser: Bruinet fetches the pages over HTTP and reads the HTML, through the same `IHtmlTestContext`.
+A run picks its head with `BRUINET_HEAD=http`; the browser stays the judge at every gate. The decision
+is [AD-050](../../.docs/decisions/ad-050-a-server-rendered-site-runs-over-http-without-a-browser.md).
+
+## When To Use It
+
+For an app whose pages come from the server as HTML: Flask, Django, Rails, Razor Pages, axum with
+templates. Not for a page that script builds: there is nothing to read. A Blazor suite uses
+[the bUnit head](bunit.md).
+
+During development, to run every scenario in seconds, and to reach what a browser cannot: the server's
+own answer to a form the browser would stop. At a gate, run the browser head.
+
+## Running It
+
+```bash
+BRUINET_HEAD=http dotnet test
+```
+
+Unset is the browser. A value that names no head stops the run with a message.
+
+## Giving A Suite This Head
+
+1. Reference `Bruinet.Html.Http`.
+2. Make the context where the suite makes its browser context:
+
+```csharp
+_context = WebHeads.IsHttp
+    ? new HttpTestContext(options)
+    : await PlaywrightTestContext.CreateAsync(options);
+```
+
+A suite on `HtmlTestFixtureBase` overrides `CreateHttpContext(options)` to return
+`new HttpTestContext(options)`. The head needs only the options' `BaseUrl`. Page objects and scenarios
+need no change.
+
+## What It Does
+
+| A browser | This head |
+| --- | --- |
+| Opens an address | A GET; redirects are followed, each one in the step log |
+| A click on a link | A GET of its address |
+| A click on a submit button | The browser's form checks, then the form is sent with that button's name and value |
+| Enter in a form's field | Sends the form |
+| Typing, checking, selecting | Changes the page as read, until the form is sent |
+| Cookies | Kept per context; `ResetAppState` forgets them |
+| Back and forward | The page as it was, without a request |
+| An error answer (403, 404) | A page like any other; `AssertStatus(403)` on a page object reads the status, on this head and in a browser |
+| A screenshot | The page's HTML, saved as `.html` |
+
+`AllowedHosts` in the options are the hosts a request may go to; without them, the base address's own
+host. `HttpTestContextOptions.DefaultHeaders` are sent with every request.
+
+Nothing changes between two requests, so the head does not wait: a control that is not there fails in
+about 50 ms.
+
+## What Needs A Browser
+
+Mark a test `[BrowserFact("why")]` and a scenario `@browser`: on this head they are skipped with the
+reason, so the run still lists them.
+
+| Needs a browser | Why |
+| --- | --- |
+| Layout and style: `Location`, `Size`, `Rect`, `GetCssValue`, `ClickAt`, `Hover`, `Swipe` | No layout engine |
+| Script: `Evaluate`, an element with `onclick`, a form with `onsubmit`, a JavaScript dialog | No JavaScript engine |
+| A click on what is no link, button or form control | Only a handler could make it do something |
+| Keys other than Enter in a form's field | Nothing listens |
+| Frames | Not loaded |
+| XPath and accessible-name locators | Not supported; use a test id |
+
+Each ends its call at once with `NeedsBrowserException`, naming what was asked.
+
+## What Only This Head Does
+
+A browser never sends a form with an empty required field, so it never sees what the server answers to
+one. A page object says so, and the head sends the next form as it is:
+
+```csharp
+[BddWhen("I send the form unchecked")]
+public NewPostPage SendUnchecked()
+{
+    SkipNextFormChecks();
+    SaveButton.Click();
+    return this;
+}
+```
+
+Tag the scenario `@http`: it is skipped with the reason on every other head.

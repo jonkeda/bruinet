@@ -58,7 +58,7 @@ internal static class UatScenarioReport
             ["evidencePath"] = execution.EvidencePath,
             ["tracePath"] = tracePath,
             ["skipReason"] = execution.Result.SkipDecision?.Reason,
-            ["head"] = WebHeads.Current.ToString().ToLowerInvariant(),
+            ["head"] = WebHeads.CurrentOrBrowser.ToString().ToLowerInvariant(),
             ["steps"] = new JsonArray([.. execution.Result.Steps.Select(step => (JsonNode?)Step(step, configDirectory, trace is not null))]),
         };
 

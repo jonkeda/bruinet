@@ -73,7 +73,7 @@ public static class Timing
 
         Directory.CreateDirectory(folder);
         var writer = new StreamWriter(Path.Combine(folder, $"timings-{Run}.csv"), append: false) { AutoFlush = true };
-        var file = new TimingFile(writer, Run, WebHeads.Current.ToString().ToLowerInvariant(), ZeroUtc);
+        var file = new TimingFile(writer, Run, WebHeads.CurrentOrBrowser.ToString().ToLowerInvariant(), ZeroUtc);
         AppDomain.CurrentDomain.ProcessExit += (_, _) => file.Dispose();
         return file;
     }

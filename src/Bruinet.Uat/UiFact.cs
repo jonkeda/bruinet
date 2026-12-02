@@ -30,9 +30,9 @@ public sealed class UiFactAttribute : FactAttribute
         set
         {
             _browser = value;
-            if (value is not null && Bruinet.Core.Testing.WebHeads.IsBunit)
+            if (value is not null && Bruinet.Core.Testing.WebHeads.CurrentOrBrowser != Bruinet.Core.Testing.WebHead.Browser)
             {
-                Skip = $"Browser only: {value}; this run uses the bUnit head ({Bruinet.Core.Testing.WebHeads.Variable}=bunit).";
+                Skip = $"Browser only: {value}; this run uses {Bruinet.Core.Testing.WebHeads.Describe(Bruinet.Core.Testing.WebHeads.CurrentOrBrowser)}.";
             }
         }
     }

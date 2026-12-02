@@ -425,6 +425,12 @@ Bruinet.Html.Interfaces.IHtmlPageProbe.ProbePageWhenReady(string! busyAttribute,
 Bruinet.Html.Interfaces.IHtmlDialogs
 Bruinet.Html.Interfaces.IHtmlDialogs.AnswerNextDialog(bool accept, string? promptText = null) -> void
 Bruinet.Html.Interfaces.IHtmlDialogs.LastDialogMessage.get -> string?
+Bruinet.Html.Interfaces.IHtmlFormChecks
+Bruinet.Html.Interfaces.IHtmlFormChecks.SkipNextFormChecks() -> void
+Bruinet.Html.Interfaces.IHtmlResponses
+Bruinet.Html.Interfaces.IHtmlResponses.LastStatus.get -> int?
+Bruinet.Html.NeedsBrowserException
+Bruinet.Html.NeedsBrowserException.NeedsBrowserException(string! message) -> void
 Bruinet.Html.Interfaces.IHtmlScope<TScope>
 Bruinet.Html.Interfaces.IHtmlScope<TScope>.Self.get -> TScope
 Bruinet.Html.Interfaces.IHtmlTestContext
@@ -468,6 +474,8 @@ Bruinet.Html.Pages.PageObjectBase<TSelf>.Self.get -> TSelf!
 Bruinet.Html.Pages.PageObjectBase<TSelf>.TakeScreenshot(string? filename = null) -> void
 Bruinet.Html.Pages.PageObjectBase<TSelf>.AnswerNextDialog(bool accept, string? promptText = null) -> TSelf!
 Bruinet.Html.Pages.PageObjectBase<TSelf>.AssertDialogAsked(string! expected) -> void
+Bruinet.Html.Pages.PageObjectBase<TSelf>.AssertStatus(int expected) -> void
+Bruinet.Html.Pages.PageObjectBase<TSelf>.SkipNextFormChecks() -> TSelf!
 Bruinet.Html.Pages.PageObjectBase<TSelf>.TryFindElement(Bruinet.Core.Locators.Locator! locator) -> Bruinet.Html.Interfaces.IHtmlElement?
 Bruinet.Html.Pages.PageObjectBase<TSelf>.Url.get -> string?
 Bruinet.Html.Pages.PageObjectBase<TSelf>.WaitBusy(bool? expected = true, int? timeoutMs = null) -> bool
@@ -649,6 +657,7 @@ virtual Bruinet.Html.Pages.PageObjectBase<TSelf>.IsLoaded() -> bool
 virtual Bruinet.Html.Pages.PageObjectBase<TSelf>.Name.get -> string!
 virtual Bruinet.Html.Pages.PageObjectBase<TSelf>.ProbeReadiness() -> Bruinet.Core.Scopes.ScopeReadiness
 virtual Bruinet.Html.Testing.HtmlTestFixtureBase.CreateBunitContext() -> Bruinet.Html.Interfaces.IHtmlTestContext!
+virtual Bruinet.Html.Testing.HtmlTestFixtureBase.CreateHttpContext(Bruinet.Html.Context.HtmlTestContextOptions! options) -> Bruinet.Html.Interfaces.IHtmlTestContext!
 virtual Bruinet.Html.Testing.HtmlTestFixtureBase.CreateOptions(Bruinet.Html.Context.HtmlTestContextOptions! loaded) -> Bruinet.Html.Context.HtmlTestContextOptions!
 virtual Bruinet.Html.Testing.HtmlTestFixtureBase.DisposeAsync() -> System.Threading.Tasks.Task!
 virtual Bruinet.Html.Testing.HtmlTestFixtureBase.GetArtifactPathProvider() -> Bruinet.Core.Artifacts.ITestArtifactPathProvider!

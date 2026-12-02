@@ -12,7 +12,7 @@ using static Bruinet.Html.Playwright.PlaywrightErrors;
 
 namespace Bruinet.Html.Playwright;
 
-public sealed class PlaywrightTestContext : IHtmlTestContext, IHtmlPageProbe, IHtmlDialogs, Bruinet.Core.Interfaces.IScreenshotSource, IAsyncDisposable, Bruinet.Core.Recording.IRecordable
+public sealed class PlaywrightTestContext : IHtmlTestContext, IHtmlPageProbe, IHtmlDialogs, IHtmlResponses, Bruinet.Core.Interfaces.IScreenshotSource, IAsyncDisposable, Bruinet.Core.Recording.IRecordable
 {
     private readonly IPage _page;
     private readonly IFrame? _frame;
@@ -45,6 +45,7 @@ public sealed class PlaywrightTestContext : IHtmlTestContext, IHtmlPageProbe, IH
         _browserContext = browserContext;
         _page = page;
         _driver = new PlaywrightHtmlDriver(page);
+        _ = PageResponses.For(page);
         _timeouts = options.Timeouts;
         _logger = options.Logger ?? (ITestLogger?)OpenCallLog() ?? NullTestLogger.Instance;
         _ownsLifecycle = true;
@@ -79,6 +80,7 @@ public sealed class PlaywrightTestContext : IHtmlTestContext, IHtmlPageProbe, IH
         _page = page;
         _frame = frame;
         _driver = new PlaywrightHtmlDriver(page, frame);
+        _ = PageResponses.For(page);
         _timeouts = options.Timeouts;
         _logger = logger;
         _ownsLifecycle = ownsLifecycle;
@@ -263,6 +265,9 @@ public sealed class PlaywrightTestContext : IHtmlTestContext, IHtmlPageProbe, IH
     public string PageTitle => _driver.PageTitle;
 
     public IPage InternalPage => _page;
+
+    /// <inheritdoc />
+    public int? LastStatus => PageResponses.For(_page).LastStatus;
 
     /// <inheritdoc />
     public string? LastDialogMessage => PageDialogs.For(_page).LastMessage;

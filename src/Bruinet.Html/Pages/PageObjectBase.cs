@@ -330,6 +330,44 @@ public abstract class PageObjectBase<TSelf> : ObjectBase, IHtmlPage<TSelf>, Brui
         }
     }
 
+    /// <summary>
+    /// Sends the next form as it is, without the browser's own checks (<c>required</c>, <c>pattern</c>, a type), as a
+    /// client without them would. Call it before the action that sends the form. Only the plain HTML head can: its
+    /// scenario is tagged <c>@http</c>.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The head checks every form it sends: it is a browser, or renders components.</exception>
+    public TSelf SkipNextFormChecks()
+    {
+        if (_context is not IHtmlFormChecks checks)
+        {
+            throw new InvalidOperationException(
+                $"{Name}: only the plain HTML head sends a form unchecked ({Bruinet.Core.Testing.WebHeads.Variable}=http); this head ({_context.GetType().Name}) checks it as a browser does. Tag the scenario @http.");
+        }
+
+        checks.SkipNextFormChecks();
+        return Self;
+    }
+
+    /// <summary>Asserts the HTTP status the server answered the open page with.</summary>
+    /// <exception cref="ControlAssertionException">The page was answered with another status.</exception>
+    /// <exception cref="InvalidOperationException">The head does not know the status.</exception>
+    public void AssertStatus(int expected)
+    {
+        if (_context is not IHtmlResponses responses)
+        {
+            throw new InvalidOperationException($"{Name}: this head ({_context.GetType().Name}) does not know a page's HTTP status.");
+        }
+
+        var actual = responses.LastStatus;
+        if (actual != expected)
+        {
+            throw new ControlAssertionException(
+                $"Expected {Name} to be answered with status {expected}.",
+                expected.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                actual?.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
+    }
+
     public void TakeScreenshot(string? filename = null)
     {
         var path = filename ?? $"{Name}_{DateTime.Now:yyyyMMdd_HHmmss}.png";

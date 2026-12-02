@@ -1149,6 +1149,7 @@ Bruinet.Core.Testing.TestScope.TestScope(string? Test, string? Scenario, string?
 Bruinet.Core.Testing.WebHead
 Bruinet.Core.Testing.WebHead.Browser = 0 -> Bruinet.Core.Testing.WebHead
 Bruinet.Core.Testing.WebHead.Bunit = 1 -> Bruinet.Core.Testing.WebHead
+Bruinet.Core.Testing.WebHead.Http = 2 -> Bruinet.Core.Testing.WebHead
 Bruinet.Core.Testing.WebHeads
 Bruinet.Core.TextInputMethod
 Bruinet.Core.TextInputMethod.Keys = 0 -> Bruinet.Core.TextInputMethod
@@ -1367,8 +1368,13 @@ static Bruinet.Core.Testing.TestScope.EnterStep(string! step) -> System.IDisposa
 static Bruinet.Core.Testing.TestScope.EnterTest(string! test) -> System.IDisposable!
 static Bruinet.Core.Testing.TestScope.Latest.get -> Bruinet.Core.Testing.TestScope!
 static Bruinet.Core.Testing.WebHeads.Current.get -> Bruinet.Core.Testing.WebHead
+static Bruinet.Core.Testing.WebHeads.CurrentOrBrowser.get -> Bruinet.Core.Testing.WebHead
+static Bruinet.Core.Testing.WebHeads.Describe(Bruinet.Core.Testing.WebHead head) -> string!
+static Bruinet.Core.Testing.WebHeads.HasBrowser.get -> bool
 static Bruinet.Core.Testing.WebHeads.IsBunit.get -> bool
+static Bruinet.Core.Testing.WebHeads.IsHttp.get -> bool
 static Bruinet.Core.Testing.WebHeads.Parse(string? value) -> Bruinet.Core.Testing.WebHead
+static Bruinet.Core.Testing.WebHeads.TryParse(string? value, out Bruinet.Core.Testing.WebHead head) -> bool
 static Bruinet.Core.Utilities.MarkdownTables.IsSeparatorRow(string! line) -> bool
 static Bruinet.Core.Utilities.MarkdownTables.IsTableRow(string! line) -> bool
 static Bruinet.Core.Utilities.MarkdownTables.ReadSections(string! markdown) -> System.Collections.Generic.IReadOnlyDictionary<string!, Bruinet.Core.Utilities.MarkdownTable!>!

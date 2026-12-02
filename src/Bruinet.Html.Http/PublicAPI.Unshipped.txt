@@ -1,0 +1,38 @@
+#nullable enable
+Bruinet.Html.Http.HttpTestContext
+Bruinet.Html.Http.HttpTestContext.Context.get -> Bruinet.Html.Interfaces.IHtmlTestContext!
+Bruinet.Html.Http.HttpTestContext.CurrentUrl.get -> string!
+Bruinet.Html.Http.HttpTestContext.DefaultLocatorStrategy.get -> Bruinet.Core.Locators.LocatorStrategy
+Bruinet.Html.Http.HttpTestContext.Dispose() -> void
+Bruinet.Html.Http.HttpTestContext.Driver.get -> Bruinet.Html.Interfaces.IHtmlDriver!
+Bruinet.Html.Http.HttpTestContext.FindElement(Bruinet.Core.Locators.Locator! locator) -> Bruinet.Html.Interfaces.IHtmlElement!
+Bruinet.Html.Http.HttpTestContext.FindElements(Bruinet.Core.Locators.Locator! locator) -> System.Collections.Generic.IReadOnlyList<Bruinet.Html.Interfaces.IHtmlElement!>!
+Bruinet.Html.Http.HttpTestContext.GoForward() -> void
+Bruinet.Html.Http.HttpTestContext.HttpTestContext(Bruinet.Html.Context.HtmlTestContextOptions! options) -> void
+Bruinet.Html.Http.HttpTestContext.IsIdle() -> bool
+Bruinet.Html.Http.HttpTestContext.LastStatus.get -> int?
+Bruinet.Html.Http.HttpTestContext.Logger.get -> Bruinet.Core.Logging.ITestLogger!
+Bruinet.Html.Http.HttpTestContext.Markup.get -> string!
+Bruinet.Html.Http.HttpTestContext.Name.get -> string?
+Bruinet.Html.Http.HttpTestContext.NavigateBack() -> void
+Bruinet.Html.Http.HttpTestContext.NavigateTo(string! destination) -> void
+Bruinet.Html.Http.HttpTestContext.NearMiss.get -> Bruinet.Core.Calls.NearMissSettings!
+Bruinet.Html.Http.HttpTestContext.Page.get -> Bruinet.Html.Interfaces.IHtmlPage?
+Bruinet.Html.Http.HttpTestContext.PageTitle.get -> string!
+Bruinet.Html.Http.HttpTestContext.ProbePage(string! busyAttribute) -> Bruinet.Html.Interfaces.PageProbe!
+Bruinet.Html.Http.HttpTestContext.ProbeReadiness() -> Bruinet.Core.Scopes.ScopeReadiness
+Bruinet.Html.Http.HttpTestContext.Refresh() -> void
+Bruinet.Html.Http.HttpTestContext.ResetAppState() -> void
+Bruinet.Html.Http.HttpTestContext.SaveScreenshot(string! path) -> void
+Bruinet.Html.Http.HttpTestContext.Screenshots.get -> Bruinet.Core.Interfaces.IScreenshotService!
+Bruinet.Html.Http.HttpTestContext.SkipNextFormChecks() -> void
+Bruinet.Html.Http.HttpTestContext.TakeScreenshot() -> byte[]!
+Bruinet.Html.Http.HttpTestContext.Timeouts.get -> Bruinet.Core.Configuration.TimeoutSettings!
+Bruinet.Html.Http.HttpTestContext.TryFindElement(Bruinet.Core.Locators.Locator! locator) -> Bruinet.Html.Interfaces.IHtmlElement?
+Bruinet.Html.Http.HttpTestContext.WaitFirst(int? timeoutMs, params System.Func<bool>![]! outcomes) -> int
+Bruinet.Html.Http.HttpTestContext.WaitReady(int? timeoutMs = null) -> bool
+Bruinet.Html.Http.HttpTestContextOptions
+Bruinet.Html.Http.HttpTestContextOptions.DefaultHeaders.get -> System.Collections.Generic.IDictionary<string!, string!>!
+Bruinet.Html.Http.HttpTestContextOptions.HttpTestContextOptions() -> void
+Bruinet.Html.Http.HttpTestContextOptions.MaxRedirects.get -> int
+Bruinet.Html.Http.HttpTestContextOptions.MaxRedirects.set -> void

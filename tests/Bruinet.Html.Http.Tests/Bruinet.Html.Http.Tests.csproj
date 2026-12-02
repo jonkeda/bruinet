@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Bruinet.Html.Http.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <!-- The site the head is tested against runs in the test process (TestSite). -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Bruinet.Core\Bruinet.Core.csproj" />
+    <ProjectReference Include="..\..\src\Bruinet.Html\Bruinet.Html.csproj" />
+    <ProjectReference Include="..\..\src\Bruinet.Html.Http\Bruinet.Html.Http.csproj" />
+  </ItemGroup>
+
+</Project>

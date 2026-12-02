@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <PackageTags>$(PackageTags);web;http</PackageTags>
+    <TargetFrameworks>net10.0</TargetFrameworks>
+    <RootNamespace>Bruinet.Html.Http</RootNamespace>
+    <Description>The plain HTML head for Bruinet.Html: the same page objects and controls on pages fetched over HTTP and read as HTML, without a browser.</Description>
+    <PackageId>Bruinet.Html.Http</PackageId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Bruinet.Html\Bruinet.Html.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="AngleSharp" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Bruinet.Html.Http.Tests" />
+  </ItemGroup>
+
+  <!-- The locator translation shared with the other DOM head, compiled into each (src/Shared/Html.Dom). -->
+  <ItemGroup>
+    <Compile Include="..\Shared\Html.Dom\DomLocators.cs" Link="Dom\DomLocators.cs" />
+  </ItemGroup>
+
+</Project>

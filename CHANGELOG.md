@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **The plain HTML head** (`Bruinet.Html.Http`, `HttpTestContext`, `BRUINET_HEAD=http`, AD-050): a server-rendered
+  site's page objects, controls and feature files over HTTP, without a browser. Links, forms, redirects, cookies and
+  a history as a browser has them, the browser's form checks included; what only script could answer ends the call
+  with `NeedsBrowserException`. A page object's `SkipNextFormChecks()` sends a form the browser would stop, and its
+  scenario is tagged `@http`. `AssertStatus` on a page object reads a page's HTTP status, on this head and in a
+  browser ([the guide](docs/guides/plain-html-head.md)).
 - **JavaScript dialogs on the browser head** (`IHtmlDialogs`, `PageObjectBase.AnswerNextDialog`,
   `PageObjectBase.AssertDialogAsked`): a page object says how the page's next `alert`, `confirm` or `prompt` is
   answered, and can assert its message. A dialog nobody answered is dismissed, as before. Before this a button
@@ -445,6 +451,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   superseded). `TestPages.IsFirstModelPage` and `FirstModelPageInterface` with it; composition and UAT find pages by `ITestPage`.
 
 ### Changed
+- `BRUINET_HEAD` with a value that names no head is refused, where it meant the browser before: a mistyped
+  `bunit` or `http` no longer runs in a browser unnoticed. `browser`, `playwright` and a MAUI suite's `headless`
+  still mean the browser for a web suite. `@browser` and `[BrowserFact]` are skipped on every head without a browser.
 - **The API packages are one family, in 0.2.0**: `Bruinet.Contracts` is `Bruinet.Api.Contracts`, `Bruinet.Mocking.Http`
   is `Bruinet.Api.Replay`, `Bruinet.Mocking` (the WireMock server, with BRUINET001) is `Bruinet.Api.Mocking`; the mock
   sensors are a package of their own, `Bruinet.Mocking.Sensors`. Namespaces follow the package names; no type is

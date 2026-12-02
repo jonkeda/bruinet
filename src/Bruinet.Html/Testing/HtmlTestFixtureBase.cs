@@ -44,11 +44,23 @@ public abstract class HtmlTestFixtureBase
         => throw new InvalidOperationException(
             $"{GetType().Name} has no bUnit head: override CreateBunitContext, or run it without {WebHeads.Variable}=bunit.");
 
+    /// <summary>
+    /// The suite's plain HTML head (<see cref="WebHeads"/>): its pages fetched over HTTP and read without a browser,
+    /// an <c>HttpTestContext</c> from <c>Bruinet.Html.Http</c>, which needs only the options' base address. A suite
+    /// that has one overrides this; by default an HTTP run of the suite says it has none.
+    /// </summary>
+    protected virtual IHtmlTestContext CreateHttpContext(HtmlTestContextOptions options)
+        => throw new InvalidOperationException(
+            $"{GetType().Name} has no plain HTML head: override CreateHttpContext to return new HttpTestContext(options) (Bruinet.Html.Http), or run it without {WebHeads.Variable}=http.");
+
     public virtual async Task InitializeAsync()
     {
-        _context = WebHeads.IsBunit
-            ? CreateBunitContext()
-            : await CreateContextAsync(CreateOptions(Options)).ConfigureAwait(false);
+        _context = WebHeads.Current switch
+        {
+            WebHead.Bunit => CreateBunitContext(),
+            WebHead.Http => CreateHttpContext(CreateOptions(Options)),
+            _ => await CreateContextAsync(CreateOptions(Options)).ConfigureAwait(false),
+        };
     }
 
     public virtual async Task DisposeAsync()
