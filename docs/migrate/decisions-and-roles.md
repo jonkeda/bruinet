@@ -1,0 +1,79 @@
+# Decisions And Roles
+
+In a migration agents make the decisions and answer the questions. A person writes the charter once, reads what
+was decided, and can overturn it. This page says how a question is answered, what a decision record holds, and which
+role may do what. The commands are in [the command line's reference](../run/cli.md).
+
+## The ladder
+
+A question goes down these steps and stops at the first that answers it.
+
+| Step | Answered from | By | Result |
+| --- | --- | --- | --- |
+| 1 | **Evidence**: the old code, the running old app, its database, its tests, its history | The agent that has the question | A fact with its source. Not a decision. |
+| 2 | **A rule or an earlier answer**: the migration's own, then its pack's, then Bruinet's | The same agent | The existing answer, with its id |
+| 3 | **A decision** by the decider, who is not the builder | The decider | A decision record. Work goes on at once. |
+| 4 | **A person**, for what the charter keeps for one, and for a decision that is unsure and expensive to undo | A person | The same record, decided by a person |
+
+Most questions in a migration are not choices. "What does the old app do when the date is empty?" has an answer,
+and step 1 finds it by reading the code or trying it on the running app.
+
+## A decision record
+
+App-wide decisions are in `.migration/010-plan/020-Decisions.md`, a module's in its `320-Decisions.md`. A record is a
+section: a heading with its id (`D-001`, or `M02-D-01` for a module's), a table of fields, and five parts in bold.
+
+```markdown
+## D-003: Both apps read Flask's own session cookie
+
+| Field | Value |
+|---|---|
+| Date | 2026-12-02 |
+| Asked by | migration-builder |
+| Decided by | migration-decider |
+| Status | decided |
+| Sure | high |
+| Cost to undo | medium |
+| Touches | web, ARC.R7, auth.route.login |
+
+**Question:** How do both apps share a signed-in session while they run side by side?
+
+**Evidence:** The old app keeps the user's id in a cookie signed with SECRET_KEY.
+
+**Options:** A. Read and write Flask's cookie format. B. A session of its own, and the proxy keeps sign-in on one app.
+
+**Choice:** A.
+
+**Reason:** Switching route by route needs it, and it changes nothing in the old app.
+```
+
+| Field | Values |
+| --- | --- |
+| `Status` | `decided`, `waiting for a person`, `overturned` |
+| `Sure` | `low`, `medium`, `high`: how sure the one who decided is |
+| `Cost to undo` | `low`, `medium`, `high`: what changing it later would cost |
+| `Decided by` | A role, or `person: <name>` |
+| `Touches` | The parts, rules and units built on it. Overturning it reopens these and nothing else. |
+
+`bruinet migrate decisions check` checks the form, and one rule of substance: a decision that is `Sure | low` and
+`Cost to undo | high` may not be `decided` by an agent. It waits for a person.
+
+## The digest
+
+`bruinet migrate digest` writes the week's page for the person, `010-plan/910-Digests/<year>-W<week>.md`: what waits
+for them, and what was decided, the dearest to undo first and among those the least sure. It also writes
+`010-plan/900-OpenQuestions.md`. Silence means agreement. To overturn a decision a person sets its `Status` to
+`overturned` and says why in the record; the units in `Touches` are then reopened.
+
+## The roles
+
+The builder never judges its own work. The three roles are separate agents with separate rights
+(`.claude/agents/migration-*.md`).
+
+| Role | Does | May | May not |
+| --- | --- | --- | --- |
+| **Builder** | Converts units, writes transform rules and tests | Write code and tests in the target; propose options for a decision; add friction rows | Accept its own unit; make a decision; change a spec to make a test pass |
+| **Decider** | Answers a question the ladder's first two steps did not | Read everything; write a decision record | Write code; decide what the charter keeps for a person |
+| **Reviewer** | Checks a unit that is claimed done, and triages failures | Read everything; run checks; reopen a unit | Fix what it finds |
+
+Three is the cut for now. The learn stage after each module may change it.

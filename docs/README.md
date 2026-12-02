@@ -124,6 +124,8 @@ invariants behind it - what must stay true when *changing* Bruinet - are in
 
 ## Migrate
 
+- [Architecture States, Routes And Transform Rules](migrate/architecture-states.md) - the from and to architecture of a migration, and the way between them
+- [Decisions And Roles](migrate/decisions-and-roles.md) - how a question is answered in a migration, the decision record, the digest, and who may do what
 - [The Inventory And The Ledger](migrate/inventory-format.md) - a migration's record: what a pack's reader writes of the old code, the row per unit, and what is done
 
 ## Maintenance Rules

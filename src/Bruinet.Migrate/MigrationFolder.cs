@@ -164,6 +164,36 @@ internal sealed partial class MigrationFolder
             .Select(view => view.Key)
             .Order(StringComparer.Ordinal)];
 
+    // Every decision of the migration: the app-wide ones and each module's, with what is wrong with their form.
+    public (IReadOnlyList<Decision> Decisions, IReadOnlyList<string> Findings) ReadDecisions()
+    {
+        var decisions = new List<Decision>();
+        var findings = new List<string>();
+        var files = new[] { Path.Combine(Root, DecisionFiles.AppWide) }
+            .Concat(Directory.Exists(Path.Combine(Root, Modules)) ? Directory.GetFiles(Path.Combine(Root, Modules), DecisionFiles.OfModule, SearchOption.AllDirectories).Order(StringComparer.Ordinal) : []);
+        foreach (var file in files.Where(File.Exists))
+        {
+            var (read, wrong) = DecisionFiles.Read(file);
+            decisions.AddRange(read);
+            findings.AddRange(wrong);
+        }
+
+        findings.AddRange(decisions.GroupBy(decision => decision.Id, StringComparer.Ordinal).Where(group => group.Select(decision => decision.File).Distinct(StringComparer.Ordinal).Count() > 1)
+            .Select(group => $"{group.Key}: the id is used in two files."));
+        return (decisions, findings);
+    }
+
+    // Writes the week's digest and the list of what waits for a person; returns the digest's path in the folder.
+    public string WriteDigest(int year, int week)
+    {
+        var (decisions, _) = ReadDecisions();
+        var digest = string.Create(CultureInfo.InvariantCulture, $"010-plan/910-Digests/{year}-W{week:00}.md");
+        Directory.CreateDirectory(Path.Combine(Root, "010-plan", "910-Digests"));
+        File.WriteAllText(Path.Combine(Root, digest), DecisionFiles.Digest(decisions, year, week, Root));
+        File.WriteAllText(Path.Combine(Root, "010-plan", "900-OpenQuestions.md"), DecisionFiles.OpenQuestions(decisions, Root));
+        return digest;
+    }
+
     internal static string Mark(LedgerUnit unit, Tick tick) => unit.Has(tick) ? "✔" : "·";
 
     internal static string Word(UnitState state) => state.ToString().ToLowerInvariant();

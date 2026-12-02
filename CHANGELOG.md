@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Migrate: architecture states, decisions and roles** (`bruinet architecture check`, `bruinet architecture gap`,
+  `bruinet migrate decisions check`, `bruinet migrate digest`): the form of a state (`*.arch.md`), a route and a
+  transform rule, with its check, and the gap between two states; decision records with who decided, how sure and
+  what undoing would cost, a check that holds an unsure and expensive decision for a person, and a weekly digest.
+  Three roles as agents (builder, decider, reviewer) and three skills (`migration-architecture`, `migration-rule`,
+  `migration-decide`). Checking code against a state is not built
+  ([architecture states](docs/migrate/architecture-states.md), [decisions and roles](docs/migrate/decisions-and-roles.md)).
 - **Migrate's first code** (`Bruinet.Migrate`, `bruinet migrate`, AD-044): a migration's record. `bruinet migrate init`
   makes the `.migration` folder; a pack's reader writes an inventory of the old code (format 1), which
   `bruinet migrate inventory check` checks; `bruinet migrate open` gives every module a numbered folder with its

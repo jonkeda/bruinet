@@ -75,6 +75,11 @@ Task workflows live in `.github/skills/` (Claude Code reads them through stubs i
   changes that projects using Bruinet must follow (any `PublicAPI.Unshipped.txt` edit).
 - [decision-record](.github/skills/decision-record/SKILL.md) - record a decision that rules
   something out, once, in `.docs/decisions/`.
+- [migration-architecture](.github/skills/migration-architecture/SKILL.md) - Migrate: the source state, the decided
+  target state, the route and one worked example (`bruinet architecture`).
+- [migration-rule](.github/skills/migration-rule/SKILL.md) - Migrate: one transform rule, with a real example of each side.
+- [migration-decide](.github/skills/migration-decide/SKILL.md) - Migrate: a question answered by the ladder, a decision
+  record, the week's digest. The roles are `.claude/agents/migration-*.md`.
 - [migration-inventory](.github/skills/migration-inventory/SKILL.md) - Migrate: an app's inventory into a migration's
   record, a row per unit in the ledger (`bruinet migrate`).
 - [docs-upkeep](.github/skills/docs-upkeep/SKILL.md) - the documentation checklist when a piece
