@@ -1,0 +1,53 @@
+---
+name: migration-unit
+description: Convert one unit of a migration from the old app to the new one and prove it - record what the old app answers, build the new version by the transform rules, compare the two answers whole, push each rule down to a test below a scenario, review, and let the checks set the ticks. Use when asked to convert, migrate or port a route, a page, a form, a template or another unit of a migration, to "do the next unit", or when `bruinet migrate status` shows a unit that waits for Built or Proven.
+---
+
+# One unit, from the old app to the new one
+
+A unit is done when checks say so, never when its builder does. This skill is the order of work for one unit; the
+pack of the migration has the part that is about its two stacks (for Flask to axum: `flask-unit`), and the target
+has its own skills for the code.
+
+Written after Flaskr's nine addresses were converted in one pass. The loop of one unit after another has not run
+yet: what is below is that pass, cut to one unit. What was only seen once says so.
+
+## Before
+
+- The unit's row: `bruinet migrate status <unit> --why`. What it uses must be at least Proven.
+- Its spec, or the transform rule that covers it. No spec and no rule: that comes first (`migration-rule`, or a spec).
+- The migration's target state: its rules, and its table of known differences.
+
+## Steps
+
+1. **Ask the old app.** Record what it answers for every case of the unit, whole: status, headers, body, cookie,
+   and the rows left in the database. Cases: who asks, each method, a good form, each way a form is wrong, a thing
+   that is not there, a thing that is someone else's, and the address and the values written oddly (escapes,
+   doubled slashes, spaces, characters outside ASCII). The pack has the script. Reading the old code tells you
+   what to ask; it does not tell you the answer.
+2. **Build the new version** by the transform rules, with the target's own skills. Where a rule's "Unless" covers
+   the unit, stop and ask the decider.
+3. **Compare.** The new app answers every recorded request the same. A difference is fixed, or it goes to the
+   decider and then into the target state's known differences, with a test of what the new app does. Never
+   neither.
+4. **Push down.** Each rule of the unit's spec gets a test below a scenario, named with the rule
+   (`#[rule("...")]` in Rust). `bruinet migrate pyramid` lists the rules that only a scenario holds.
+5. **Run the suite on the new app, then the parity run** on both heads, with the data compared.
+6. **Review by another agent** (`migration-reviewer`), asked to find what differs beyond what was recorded, and
+   what a test claims and does not hold. Fix or decide every finding.
+7. **Record:** the unit's row in the units table; a friction row for every workaround; the transform rule, if the
+   unit showed it wrong or too narrow (its example files cut from the code, not written).
+8. **`bruinet migrate check --why`.** It sets Described, Built and Proven, or says what is missing.
+
+## Done when
+
+The check sets Proven for the unit; nothing about it is under "Open questions" of the target state; the reviewer's
+findings are each fixed or decided.
+
+## Never
+
+- Call a unit done that a check does not call done.
+- Leave a difference that is neither fixed nor decided.
+- Change the old app to make the two agree.
+- Edit a recorded answer, a ledger or a generated report.
+- Decide a question yourself that the rules and decisions do not settle (`migration-decide`).

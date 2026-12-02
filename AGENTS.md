@@ -78,6 +78,8 @@ Task workflows live in `.github/skills/` (Claude Code reads them through stubs i
 - [migration-architecture](.github/skills/migration-architecture/SKILL.md) - Migrate: the source state, the decided
   target state, the route and one worked example (`bruinet architecture`).
 - [migration-rule](.github/skills/migration-rule/SKILL.md) - Migrate: one transform rule, with a real example of each side.
+- [migration-unit](.github/skills/migration-unit/SKILL.md) - Migrate: one unit converted and proven, with the ticks set by `bruinet migrate check`.
+- [migration-switch](.github/skills/migration-switch/SKILL.md) - Migrate: an address switched to the new app in the proxy's route table, or back.
 - [migration-decide](.github/skills/migration-decide/SKILL.md) - Migrate: a question answered by the ladder, a decision
   record, the week's digest. The roles are `.claude/agents/migration-*.md`.
 - [migration-inventory](.github/skills/migration-inventory/SKILL.md) - Migrate: an app's inventory into a migration's

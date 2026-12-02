@@ -14,6 +14,7 @@ for one app. A first version: it has the reader and the two parts of the app bri
 | [skills/flask-read/](skills/flask-read/SKILL.md) | How to make and check the inventory of a Flask app |
 | [bridges/flask/bruinet_flask_bridge.py](bridges/flask/bruinet_flask_bridge.py) | Bruinet's app bridge for the old app: WSGI middleware, standard library only |
 | [bridges/axum/](bridges/axum/) | The same bridge for the new app: a crate that a test build of the app depends on |
+| [skills/flask-unit/](skills/flask-unit/SKILL.md) | The Flask-to-axum part of converting one unit: which rule, how to record the old app, and what Flask does by itself |
 | [skills/app-bridge/](skills/app-bridge/SKILL.md) | How to put the bridge in both apps, add a seed or a verb, and pass the conformance suite |
 
 ## Where things are in a Flask app, and what the reader makes of them
