@@ -1,0 +1,31 @@
+[package]
+name = "bruinet-axum-bridge"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Bruinet's app bridge for an axum app: the part inside the app under test."
+
+# A crate of its own, not a member of anyone's workspace: an app's test build names it by path.
+[workspace]
+
+# The one example in the docs is not compiled, and the doc-test step failed now and then on
+# Windows with nothing to run.
+[lib]
+doctest = false
+
+[dependencies]
+axum = "0.8"
+serde_json = "1"
+
+[dev-dependencies]
+http-body-util = "0.1"
+tokio = { version = "1", features = ["macros", "rt"] }
+tower = { version = "0.5", features = ["util"] }
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"

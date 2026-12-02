@@ -20,6 +20,27 @@ public sealed class PackTests
     }
 
     [PythonFact]
+    public void The_Flask_bridge_parts_own_tests_pass()
+    {
+        var tests = Path.Combine(Repository.Root, "packs", "flask-to-axum", "bridges", "flask", "tests");
+
+        var (exit, output) = Python.Run(Repository.Root, "-m", "unittest", "discover", "-s", tests);
+
+        Assert.True(exit == 0, output);
+    }
+
+    // The first run builds axum, which takes a minute or two.
+    [CargoFact]
+    public void The_axum_bridge_parts_own_tests_pass()
+    {
+        var crate = Path.Combine(Repository.Root, "packs", "flask-to-axum", "bridges", "axum");
+
+        var (exit, output) = Cargo.Run(crate, "test", "--quiet");
+
+        Assert.True(exit == 0, output);
+    }
+
+    [PythonFact]
     public void The_Flask_readers_inventory_passes_Bruinets_own_check()
     {
         var folder = Directory.CreateTempSubdirectory("bruinet-pack").FullName;
@@ -55,6 +76,38 @@ public sealed class PythonFactAttribute : FactAttribute
     }
 }
 
+/// <summary>A test that needs Rust's cargo: skipped with the reason where there is none.</summary>
+public sealed class CargoFactAttribute : FactAttribute
+{
+    public CargoFactAttribute()
+    {
+        if (Cargo.Missing is { } why)
+        {
+            Skip = why;
+        }
+    }
+}
+
+internal static class Cargo
+{
+    private static readonly Lazy<string?> Why = new(() =>
+    {
+        try
+        {
+            var (exit, output) = Run(Path.GetTempPath(), "--version");
+            return exit == 0 ? null : $"'cargo --version' answered {exit}: {output}";
+        }
+        catch (System.ComponentModel.Win32Exception)
+        {
+            return "No 'cargo' on the path: a pack's Rust tests need the Rust toolchain.";
+        }
+    });
+
+    public static string? Missing => Why.Value;
+
+    public static (int Exit, string Output) Run(string folder, params string[] arguments) => Python.Run("cargo", folder, arguments);
+}
+
 internal static class Python
 {
     private static readonly Lazy<string?> Why = new(() =>
@@ -74,11 +127,14 @@ internal static class Python
 
     public static string? Missing => Why.Value;
 
-    public static (int Exit, string Output) Run(string folder, params string[] arguments)
+    public static (int Exit, string Output) Run(string folder, params string[] arguments) => Run(Command, folder, arguments);
+
+    // Any tool of another language, run to its end with what it wrote.
+    public static (int Exit, string Output) Run(string command, string folder, string[] arguments)
     {
         var startInfo = new ProcessStartInfo
         {
-            FileName = Command,
+            FileName = command,
             WorkingDirectory = folder,
             UseShellExecute = false,
             RedirectStandardOutput = true,
@@ -90,7 +146,7 @@ internal static class Python
             startInfo.ArgumentList.Add(argument);
         }
 
-        using var process = Process.Start(startInfo) ?? throw new InvalidOperationException($"Could not start {Command}.");
+        using var process = Process.Start(startInfo) ?? throw new InvalidOperationException($"Could not start {command}.");
         var error = process.StandardError.ReadToEndAsync();
         var output = process.StandardOutput.ReadToEnd();
         process.WaitForExit();

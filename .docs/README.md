@@ -69,6 +69,7 @@ How this differs from the other trees:
 - [AD-048: A script is scratch work on the suite's runner](decisions/ad-048-a-script-is-scratch-work-on-the-suites-runner.md)
 - [AD-049: An avatar's mouth comes from the voice, and an avatar is a folder](decisions/ad-049-an-avatars-mouth-comes-from-the-voice-and-an-avatar-is-a-folder.md)
 - [AD-050: A server-rendered site runs over HTTP without a browser, and the browser judges the gate](decisions/ad-050-a-server-rendered-site-runs-over-http-without-a-browser.md)
+- [AD-051: A web app under test has one bridge protocol, and the old and the new app are one suite](decisions/ad-051-a-web-app-under-test-has-one-bridge-protocol-and-the-old-and-new-app-are-one-suite.md)
 
 ## Contracts
 

@@ -2,7 +2,7 @@
 
 What holds for every migration of a Flask app to axum. It is one of the three levels of a migration: Bruinet holds
 what is true for every migration, this pack what is true for the pair, and a migration's own folder what is true
-for one app. A first version: it has the reader and nothing for the target yet.
+for one app. A first version: it has the reader and the two parts of the app bridge.
 
 ## What is here
 
@@ -12,6 +12,9 @@ for one app. A first version: it has the reader and nothing for the target yet.
 | [reader/verify_routes.py](reader/verify_routes.py) | Compares the inventory's routes with the running app's. Runs with the app's own Python. |
 | [reader/tests/](reader/tests/) | The reader's tests, on a small app written for them |
 | [skills/flask-read/](skills/flask-read/SKILL.md) | How to make and check the inventory of a Flask app |
+| [bridges/flask/bruinet_flask_bridge.py](bridges/flask/bruinet_flask_bridge.py) | Bruinet's app bridge for the old app: WSGI middleware, standard library only |
+| [bridges/axum/](bridges/axum/) | The same bridge for the new app: a crate that a test build of the app depends on |
+| [skills/app-bridge/](skills/app-bridge/SKILL.md) | How to put the bridge in both apps, add a seed or a verb, and pass the conformance suite |
 
 ## Where things are in a Flask app, and what the reader makes of them
 
@@ -26,16 +29,34 @@ for one app. A first version: it has the reader and nothing for the target yet.
 | Any other top-level function | `function` | Its file's |
 | A file under `static/` | `static` | `app` |
 
+## The app bridge
+
+Both parts speak one protocol, [docs/migrate/app-bridge.md](../../docs/migrate/app-bridge.md), and are done when
+`bruinet bridge check` finds nothing on the running app. What each part's own tests hold is what that check cannot
+ask a running app: the gate, the answer to another machine, and how much is kept.
+
+| | Flask | axum |
+|---|---|---|
+| Goes in | In a test start, never in the app's code: `install(app, seeds)` puts it in front of `app.wsgi_app` | In a test build of its own, never in the app's crate: `Bridge::from_env(name)` and `.install(router)` |
+| Is on when | `BRUINET_BRIDGE=1`; `install` leaves the app as it was otherwise | `BRUINET_BRIDGE=1`; `from_env` gives nothing otherwise |
+| The test's name for the app's code | `environ["bruinet.test"]` | The request extension `TestName` |
+| Without a key, who is answered | `REMOTE_ADDR` is this machine | The app is served with connect info, and it is this machine; nobody otherwise |
+| A seed | A function of the app that loads it | An async function that loads it |
+
+The old app's code is not changed for the bridge. The new app's crate does not name it.
+
 ## Running the tests
 
-From Bruinet's root, with any Python 3.10 or later:
+From Bruinet's root, with any Python 3.10 or later, and Rust for the last:
 
 ```text
 python -m unittest discover -s packs/flask-to-axum/reader/tests
+python -m unittest discover -s packs/flask-to-axum/bridges/flask/tests
+cargo test --manifest-path packs/flask-to-axum/bridges/axum/Cargo.toml
 ```
 
 Bruinet's own test run does the same (`tests/Bruinet.Migrate.Tests`, `PackTests`), and skips it with the reason when
-there is no Python.
+there is no Python or no Rust.
 
 ## Known limits
 

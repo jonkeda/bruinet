@@ -8,6 +8,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Migrate: the app bridge, the parity run and one report** (AD-051). `AppBridgeClient` and `bruinet bridge check`
+  / `describe`: one protocol over HTTP for the part inside a web app under test (the test's name, what the app was
+  asked, `state.reset` to a named seed), three gates that keep it out of production, and a conformance suite whose
+  every check is tested on a bridge with one fault. The parts for Flask (WSGI, standard library only) and axum (a
+  crate) are in `packs/flask-to-axum/bridges`. `bruinet migrate parity` runs one suite on the old app and on the new
+  (`BRUINET_APP`) and writes its scenarios side by side; with `--data` it compares the database each scenario left
+  (`SqliteSnapshot`), and `bruinet migrate dbcompare` compares two SQLite databases from outside. `bruinet results
+  junit` puts another test tool's results (cargo nextest, pytest) into a run's folder, so one run has one report.
+  Skills: `app-bridge` in the pack, and `rust-slice`, `rust-query`, `rust-integration-test`, `rust-build-triage` in
+  the new `packs/_targets/axum`. Not built: a clock or email verb, Postgres, and a test's name sent by a suite
+  ([the app bridge](docs/migrate/app-bridge.md), [the parity run](docs/migrate/parity-run.md)).
 - **Migrate: architecture states, decisions and roles** (`bruinet architecture check`, `bruinet architecture gap`,
   `bruinet migrate decisions check`, `bruinet migrate digest`): the form of a state (`*.arch.md`), a route and a
   transform rule, with its check, and the gap between two states; decision records with who decided, how sure and

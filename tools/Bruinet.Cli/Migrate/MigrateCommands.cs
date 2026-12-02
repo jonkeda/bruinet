@@ -15,6 +15,8 @@ internal static class MigrateCommands
         Status(io),
         Decisions(io),
         Digest(io),
+        ParityCommand.Build(io),
+        ParityCommand.DatabaseCompare(io),
     };
 
     // bruinet architecture: the states a migration goes between, its route and its transform rules.
@@ -135,9 +137,9 @@ internal static class MigrateCommands
         return command;
     }
 
-    private static Option<string?> MigrationOption() => new("--migration") { Description = $"The folder the {MigrationFolder.FolderName} folder is in. Default: this folder, or the nearest above it that has one." };
+    internal static Option<string?> MigrationOption() => new("--migration") { Description = $"The folder the {MigrationFolder.FolderName} folder is in. Default: this folder, or the nearest above it that has one." };
 
-    private static MigrationFolder Find(CliIo io, string? given)
+    internal static MigrationFolder Find(CliIo io, string? given)
         => MigrationFolder.Find(given is { Length: > 0 } ? Path.GetFullPath(given, io.CurrentDirectory) : io.CurrentDirectory)
             ?? throw new ArgumentException($"No {MigrationFolder.FolderName} folder here or above: run 'bruinet migrate init' first, or give --migration.");
 

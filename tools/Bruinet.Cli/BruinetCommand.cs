@@ -29,6 +29,8 @@ internal static class BruinetCommand
             Spec.SpecCommands.Build(io),
             Migrate.MigrateCommands.Build(io),
             Migrate.MigrateCommands.Architecture(io),
+            Migrate.BridgeCommands.Build(io),
+            Migrate.ResultsCommands.Build(io),
             Sql.SqlCommands.Build(io),
             Http.HttpCommands.Build(io),
             Upgrade.UpgradeCommand.Build(io),

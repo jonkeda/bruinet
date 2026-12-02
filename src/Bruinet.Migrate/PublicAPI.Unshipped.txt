@@ -1,1 +1,43 @@
 #nullable enable
+Bruinet.Migrate.Bridges.AppBridgeClient
+Bruinet.Migrate.Bridges.AppBridgeClient.AppBridgeClient(System.Uri! appAddress, string? key = null) -> void
+Bruinet.Migrate.Bridges.AppBridgeClient.Describe() -> Bruinet.Migrate.Bridges.AppBridgeDescription!
+Bruinet.Migrate.Bridges.AppBridgeClient.Dispose() -> void
+Bruinet.Migrate.Bridges.AppBridgeClient.Requests(string! test) -> System.Collections.Generic.IReadOnlyList<Bruinet.Migrate.Bridges.AppBridgeRequest!>!
+Bruinet.Migrate.Bridges.AppBridgeClient.Reset(string! seed) -> void
+Bruinet.Migrate.Bridges.AppBridgeDescription
+Bruinet.Migrate.Bridges.AppBridgeDescription.AppBridgeDescription(int Protocol, string! Bridge, System.Collections.Generic.IReadOnlyList<Bruinet.Migrate.Bridges.AppBridgeVerb!>! Verbs, System.Collections.Generic.IReadOnlyList<string!>! Seeds) -> void
+Bruinet.Migrate.Bridges.AppBridgeDescription.Bridge.get -> string!
+Bruinet.Migrate.Bridges.AppBridgeDescription.Bridge.init -> void
+Bruinet.Migrate.Bridges.AppBridgeDescription.Has(string! verb) -> bool
+Bruinet.Migrate.Bridges.AppBridgeDescription.Protocol.get -> int
+Bruinet.Migrate.Bridges.AppBridgeDescription.Protocol.init -> void
+Bruinet.Migrate.Bridges.AppBridgeDescription.Seeds.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Bruinet.Migrate.Bridges.AppBridgeDescription.Seeds.init -> void
+Bruinet.Migrate.Bridges.AppBridgeDescription.Verbs.get -> System.Collections.Generic.IReadOnlyList<Bruinet.Migrate.Bridges.AppBridgeVerb!>!
+Bruinet.Migrate.Bridges.AppBridgeDescription.Verbs.init -> void
+Bruinet.Migrate.Bridges.AppBridgeException
+Bruinet.Migrate.Bridges.AppBridgeException.AppBridgeException() -> void
+Bruinet.Migrate.Bridges.AppBridgeException.AppBridgeException(string! message) -> void
+Bruinet.Migrate.Bridges.AppBridgeException.AppBridgeException(string! message, System.Exception! innerException) -> void
+Bruinet.Migrate.Bridges.AppBridgeRequest
+Bruinet.Migrate.Bridges.AppBridgeRequest.AppBridgeRequest(string! Method, string! Path) -> void
+Bruinet.Migrate.Bridges.AppBridgeRequest.Method.get -> string!
+Bruinet.Migrate.Bridges.AppBridgeRequest.Method.init -> void
+Bruinet.Migrate.Bridges.AppBridgeRequest.Path.get -> string!
+Bruinet.Migrate.Bridges.AppBridgeRequest.Path.init -> void
+Bruinet.Migrate.Bridges.AppBridgeVerb
+Bruinet.Migrate.Bridges.AppBridgeVerb.AppBridgeVerb(string! Name, string! Kind) -> void
+Bruinet.Migrate.Bridges.AppBridgeVerb.Kind.get -> string!
+Bruinet.Migrate.Bridges.AppBridgeVerb.Kind.init -> void
+Bruinet.Migrate.Bridges.AppBridgeVerb.Name.get -> string!
+Bruinet.Migrate.Bridges.AppBridgeVerb.Name.init -> void
+const Bruinet.Migrate.Bridges.AppBridgeClient.BasePath = "/_bruinet" -> string!
+const Bruinet.Migrate.Bridges.AppBridgeClient.KeyHeader = "X-Bruinet-Key" -> string!
+const Bruinet.Migrate.Bridges.AppBridgeClient.Protocol = 1 -> int
+const Bruinet.Migrate.Bridges.AppBridgeClient.TestCookie = "bruinet-test" -> string!
+const Bruinet.Migrate.Bridges.AppBridgeClient.TestHeader = "X-Bruinet-Test" -> string!
+Bruinet.Migrate.SqliteSnapshot
+static Bruinet.Migrate.SqliteSnapshot.FileFor(string! folder, string! scenario) -> string!
+static Bruinet.Migrate.SqliteSnapshot.Folder.get -> string?
+static Bruinet.Migrate.SqliteSnapshot.Take(string! database, string! snapshot) -> void

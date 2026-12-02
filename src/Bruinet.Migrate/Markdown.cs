@@ -45,7 +45,8 @@ internal sealed record MarkdownSection(string Title, int Level, int Line, IReadO
     // The section's own words, without its tables.
     public string Text => string.Join(' ', Lines.Select(line => line.Trim()).Where(line => line.Length > 0 && !line.StartsWith('|'))).Trim();
 
-    private static string[] Cells(string row)
+    // The cells of a table row, with `\|` read as a bar inside a cell.
+    internal static string[] Cells(string row)
     {
         var cells = new List<string>();
         var current = new System.Text.StringBuilder();

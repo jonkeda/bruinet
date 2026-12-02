@@ -8,6 +8,10 @@
     <PackageId>Bruinet.Migrate</PackageId>
   </PropertyGroup>
 
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" />
+  </ItemGroup>
+
   <!-- A first version, used through the command line only: its types are internal until a second user shows what the
        public shape must be. -->
   <ItemGroup>
