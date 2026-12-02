@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block content %}
+  <form method="get">
+    <input name="q" maxlength="20">
+    <input type="submit" value="Search">
+  </form>
+  <form action="{{ url_for('orders.cancel', id=1) }}" method="post">
+    <input name="reason" required>
+    <input type="hidden" name="token" value="x">
+    <input type="submit" value="Cancel" onclick="return confirm('Sure?');">
+  </form>
+{% endblock %}

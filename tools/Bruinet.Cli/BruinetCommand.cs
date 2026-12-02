@@ -27,6 +27,7 @@ internal static class BruinetCommand
             Friction.FrictionCommands.Build(io),
             Suite.SuiteCommands.Build(io),
             Spec.SpecCommands.Build(io),
+            Migrate.MigrateCommands.Build(io),
             Sql.SqlCommands.Build(io),
             Http.HttpCommands.Build(io),
             Upgrade.UpgradeCommand.Build(io),

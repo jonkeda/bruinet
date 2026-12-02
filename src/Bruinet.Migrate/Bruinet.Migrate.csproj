@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <PackageTags>$(PackageTags);migration</PackageTags>
+    <TargetFrameworks>net10.0</TargetFrameworks>
+    <RootNamespace>Bruinet.Migrate</RootNamespace>
+    <Description>Bruinet Migrate: the record of a migration - the inventory a reader writes of the old code, the ledger with one row per unit, and the status worked out from it.</Description>
+    <PackageId>Bruinet.Migrate</PackageId>
+  </PropertyGroup>
+
+  <!-- A first version, used through the command line only: its types are internal until a second user shows what the
+       public shape must be. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="bruinet" />
+    <InternalsVisibleTo Include="Bruinet.Migrate.Tests" />
+  </ItemGroup>
+
+</Project>

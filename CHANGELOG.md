@@ -8,6 +8,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Migrate's first code** (`Bruinet.Migrate`, `bruinet migrate`, AD-044): a migration's record. `bruinet migrate init`
+  makes the `.migration` folder; a pack's reader writes an inventory of the old code (format 1), which
+  `bruinet migrate inventory check` checks; `bruinet migrate open` gives every module a numbered folder with its
+  ledger, a row per unit; `bruinet migrate status` says what is done and writes the status files a person reads. A
+  unit needs five ticks to be done, and a tick is set by a check: no command sets one
+  ([the inventory and the ledger](docs/migrate/inventory-format.md)).
+- **The first pack, Flask to axum** (`packs/flask-to-axum`): a reader in Python that lists a Flask app's routes,
+  tables, templates, forms, hooks, commands and functions without running it, and a comparison of its routes with the
+  running app's. Bruinet's test run runs the pack's own tests when Python is installed.
 - **A plain HTML sample** (`samples/Bruinet.Samples.Html.App`, `tests/Bruinet.Samples.Html.UITests`): a
   server-rendered notes app in Razor Pages, a page per control contract and a script corner. Its suite runs on the
   browser head and the plain HTML head, and binds the control contracts to the plain pages on both: 108 of 117

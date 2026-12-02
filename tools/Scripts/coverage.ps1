@@ -63,6 +63,7 @@ param(
         'Bruinet.Bdd.Workspace.Tests',
         'Bruinet.Html.Bunit.Tests',
         'Bruinet.Html.Http.Tests',
+        'Bruinet.Migrate.Tests',
         'Bruinet.Maui.Headless.Tests',
         'Bruinet.Mocking.Data.Tests',
         'Bruinet.Mocking.Data.Hook.Tests',

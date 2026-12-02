@@ -122,6 +122,10 @@ invariants behind it - what must stay true when *changing* Bruinet - are in
 - [BDD Grammar](specs/bdd-grammar.md) - the formal format of `.feature.md` and `.steps.md`
   files, and the parser's diagnostics
 
+## Migrate
+
+- [The Inventory And The Ledger](migrate/inventory-format.md) - a migration's record: what a pack's reader writes of the old code, the row per unit, and what is done
+
 ## Maintenance Rules
 
 - Keep links relative and valid.
