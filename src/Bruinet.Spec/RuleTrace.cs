@@ -61,6 +61,16 @@ public static partial class RuleTrace
         return string.Join('\n', lines);
     }
 
+    /// <summary>
+    /// Every test under <paramref name="testFolders"/> that names a rule, whatever the rule: for a check of ids that are
+    /// not a spec's, such as a migration's known differences.
+    /// </summary>
+    public static IReadOnlyList<RuleReach> Named(IEnumerable<string> testFolders)
+    {
+        ArgumentNullException.ThrowIfNull(testFolders);
+        return [.. testFolders.SelectMany(Sources).SelectMany(source => Reaches(source.File, source.Text))];
+    }
+
     /// <summary>Traces a spec's rules through test sources given as (file, text).</summary>
     public static RuleTraceResult Trace(string spec, IEnumerable<(string File, string Text)> sources)
     {
@@ -118,13 +128,19 @@ public static partial class RuleTrace
 
         for (var i = 0; i < lines.Length; i++)
         {
+            // A marker in a comment names nothing, and a line of prose that mentions a tag is no tag line.
+            var words = lines[i].Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (isCode ? lines[i].TrimStart().StartsWith("//", StringComparison.Ordinal) : words.Length == 0 || !words.All(word => word.StartsWith('@')))
+            {
+                continue;
+            }
+
+            // A Rust attribute on what is no test, or on a test that is not run, holds no rule.
             var rules = isRust
-                ? RuleAttribute().Matches(lines[i]).Select(match => match.Groups[1].Value)
+                ? IsRustTest(lines, i) ? RuleAttribute().Matches(lines[i]).Select(match => match.Groups[1].Value) : []
                 : isCode
                 ? RuleTrait().Matches(lines[i]).Select(match => match.Groups[1].Value)
-                : lines[i].TrimStart().StartsWith('@')
-                    ? lines[i].Split(' ', StringSplitOptions.RemoveEmptyEntries).Where(tag => tag.StartsWith('@')).Select(tag => tag[1..])
-                    : [];
+                : words.Select(tag => tag[1..]);
 
             foreach (var rule in rules.ToList())
             {
@@ -161,6 +177,25 @@ public static partial class RuleTrace
         return "(no name)";
     }
 
+    // Whether the attributes around this line, up to the function they stand above, make it a test that runs.
+    private static bool IsRustTest(string[] lines, int at)
+    {
+        var first = at;
+        while (first > 0 && lines[first - 1].TrimStart().StartsWith("#[", StringComparison.Ordinal))
+        {
+            first--;
+        }
+
+        var last = at;
+        while (last < lines.Length && !RustFunction().IsMatch(lines[last]))
+        {
+            last++;
+        }
+
+        var attributes = lines[first..Math.Min(last, lines.Length)];
+        return attributes.Any(line => RustTest().IsMatch(line)) && !attributes.Any(line => RustIgnored().IsMatch(line));
+    }
+
     private static string? ClassBefore(string[] lines, int from)
     {
         for (var i = from; i >= 0; i--)
@@ -180,6 +215,12 @@ public static partial class RuleTrace
 
     [GeneratedRegex(@"\bfn\s+(\w+)\s*[(<]")]
     private static partial Regex RustFunction();
+
+    [GeneratedRegex(@"^\s*#\[\s*(?:\w+::)*test\b")]
+    private static partial Regex RustTest();
+
+    [GeneratedRegex(@"^\s*#\[\s*ignore\b")]
+    private static partial Regex RustIgnored();
 
     [GeneratedRegex(@"\bclass\s+(\w+)")]
     private static partial Regex ClassName();

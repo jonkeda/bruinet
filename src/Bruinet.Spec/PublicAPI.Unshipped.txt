@@ -58,3 +58,4 @@ static readonly Bruinet.Spec.SpecCheck.RequiredSections -> string![]!
 static readonly Bruinet.Spec.SpecCheck.Sections -> string![]!
 static readonly Bruinet.Spec.SpecCheck.VagueWords -> string![]!
 static Bruinet.Spec.RuleResults.ParseJUnit(string! junit) -> System.Collections.Generic.IEnumerable<Bruinet.Spec.TestOutcome!>!
+static Bruinet.Spec.RuleTrace.Named(System.Collections.Generic.IEnumerable<string!>! testFolders) -> System.Collections.Generic.IReadOnlyList<Bruinet.Spec.RuleReach!>!

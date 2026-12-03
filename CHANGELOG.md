@@ -18,8 +18,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   headers and rows. A recording of outgoing calls is read, written and hashed as before
   ([HTTP replay](docs/guides/http-replay.md#whole-exchanges)). `bruinet migrate exchanges record` writes the old
   app's whole answers, one exchange per file, each from the same seed and clock through the app bridge, and
-  `bruinet migrate exchanges compare` asks the new app the same: same, differs, differs by decision (exactly the
-  lines the decision allows), differs otherwise, or no longer differs ([the recorded exchanges](docs/migrate/exchanges.md)).
+  `bruinet migrate exchanges compare` asks the new app the same. Where the new app differs on purpose is a table of
+  known differences, each row with an id, a kind and a decision, held by an exchange, by tests that name its id
+  (`#[rule("KD-08")]`, `RuleTrace.Named`) or said not testable; for an exchange the new app's own decided answer is
+  recorded (`record --decided`) and compared with from then on. `bruinet migrate differences` checks the table
+  without an app: a row nothing holds, a test or a decided answer without a row, a difference that is gone ([the recorded exchanges](docs/migrate/exchanges.md)).
 - **Migrate: the app bridge sets an app's clock.** A fifth verb, `state.clock`: `POST /_bruinet/state/clock` with
   `{"unix": 1796211922}` makes the app's clock stand still at that second, `{"unix": null}` puts the real clock
   back. A bridge lists it only when its app gave it a clock: `install(app, seeds, clock=...)` in the Flask part,

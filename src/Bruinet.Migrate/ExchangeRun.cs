@@ -15,12 +15,18 @@ internal sealed record ExchangeSettings(
     string? Database,
     IReadOnlyList<string> Queries,
     HttpWholeOptions Options,
-    IReadOnlyDictionary<string, ExchangeDecision> DiffersByDecision)
+    string? KnownDifferencesFile,
+    string? Decided,
+    IReadOnlyList<string> Tests,
+    string? TestResults,
+    IReadOnlyDictionary<string, KnownDifference> DecidedExchanges)
 {
     public const string FileName = "020-architecture/070-Exchanges.md";
 
     // The settings, and what is wrong with their form. Paths are relative to the folder the settings file is in.
-    public static (ExchangeSettings? Settings, IReadOnlyList<string> Findings) Read(string path)
+    // `known`: also read the known differences. Recording the old app's answers does not need them, and must not
+    // stop on a row of that table.
+    public static (ExchangeSettings? Settings, IReadOnlyList<string> Findings) Read(string path, bool known = true)
     {
         var findings = new List<string>();
         var name = Path.GetFileName(path);
@@ -70,53 +76,42 @@ internal sealed record ExchangeSettings(
             findings.Add($"{name}: it has queries under 'Rows' and no 'Database' to ask them of.");
         }
 
-        var differs = new Dictionary<string, ExchangeDecision>(StringComparer.Ordinal);
-        foreach (var row in Table(sections, "Differs by decision"))
+        // Where the new app differs on purpose: the rows of the known differences that name an exchange.
+        IReadOnlyDictionary<string, KnownDifference> decided = new Dictionary<string, KnownDifference>(StringComparer.Ordinal);
+        if (known && Place("Known differences") is { } table)
         {
-            var (exchange, decision) = (row.GetValueOrDefault("Exchange", string.Empty).Trim().Trim('`'), row.GetValueOrDefault("Decision", string.Empty).Trim());
-            var differsIn = row.GetValueOrDefault("Differs in", string.Empty).Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
-                .Select(part => part.Trim('`')).ToList();
-            if (exchange.Length == 0 || decision.Length == 0)
+            var (rows, form) = KnownDifferences.Read(table);
+            findings.AddRange(form);
+            decided = KnownDifferences.ByExchange(rows);
+            if (decided.Count > 0 && Field("Decided") is null)
             {
-                findings.Add($"{name}: a row under 'Differs by decision' names no exchange or no decision.");
-            }
-            else if (differsIn.Count == 0)
-            {
-                // A decision allows one difference, not any: without it, a wrong answer of another kind would hold too.
-                findings.Add($"{name}: '{exchange}' under 'Differs by decision' does not say what it differs in ('Differs in': how each line of the difference begins, with ; between them).");
-            }
-            else if (!differs.TryAdd(exchange, new ExchangeDecision(decision, differsIn)))
-            {
-                findings.Add($"{name}: '{exchange}' is twice under 'Differs by decision'.");
+                findings.Add($"{name}: the known differences name exchanges, and there is no 'Decided': the folder with the new app's decided answers.");
             }
         }
 
+        var tests = Listed("Tests").Select(folder => Path.GetFullPath(folder, Path.GetDirectoryName(Path.GetFullPath(path))!)).ToList();
         return findings.Count > 0
             ? (null, findings)
-            : (new ExchangeSettings(Place("Folder")!, Field("Seed")!, clock, Place("Database"), queries, options, differs), findings);
+            : (new ExchangeSettings(Place("Folder")!, Field("Seed")!, clock, Place("Database"), queries, options, Place("Known differences"), Place("Decided"), tests, Place("Test results"), decided), findings);
     }
 
     private static IReadOnlyList<IReadOnlyDictionary<string, string>> Table(IReadOnlyList<MarkdownSection> sections, string title)
         => sections.FirstOrDefault(section => string.Equals(section.Title.Trim(), title, StringComparison.OrdinalIgnoreCase))?.Table() ?? [];
 }
 
-// Where the new app answers differently on purpose: the decision, and how each line of the difference begins.
-internal sealed record ExchangeDecision(string Decision, IReadOnlyList<string> DiffersIn);
-
-// One exchange compared: what differs, and the decision when it is to differ.
-internal sealed record ExchangeResult(string Name, IReadOnlyList<string> Differences, ExchangeDecision? Decided)
+// One exchange compared. For an exchange that differs by a decision, what was expected is the new app's own decided
+// answer and not the old app's: `Decided` is its row, and `Gone` says the decided answer is the old one again.
+internal sealed record ExchangeResult(string Name, IReadOnlyList<string> Differences, KnownDifference? Decided = null, bool Gone = false)
 {
-    public string? Decision => Decided?.Decision;
+    public string? Decision => Decided is null ? null : $"{Decided.Id}, {Decided.Decision}";
 
-    public string Verdict => (Differences.Count > 0, Decided) switch
+    public string Verdict => (Decided, Gone, Differences.Count > 0) switch
     {
-        (false, null) => "same",
-        (true, null) => "differs",
-        (false, _) => "no longer differs",
-        // The decided difference and no other: the same lines, each beginning as the decision says.
-        (true, { } decided) => decided.DiffersIn.Count == Differences.Count && decided.DiffersIn.Zip(Differences).All(pair => pair.Second.StartsWith(pair.First, StringComparison.Ordinal))
-            ? "differs by decision"
-            : "differs otherwise",
+        (null, _, false) => "same",
+        (null, _, true) => "differs",
+        (_, true, _) => "no longer differs",
+        (_, false, false) => "as decided",
+        (_, false, true) => "differs from what was decided",
     };
 }
 
@@ -172,31 +167,57 @@ internal static class ExchangeRun
     // Records every exchange again from the app, which is the old one. Gives the names whose file changed, or with
     // `check` would change: then nothing is written.
     public static IReadOnlyList<string> Record(ExchangeSettings settings, Uri app, AppBridgeClient bridge, bool check)
+        => Write(settings, app, bridge, check, settings.Folder, Names(settings.Folder), null);
+
+    // Records what the new app answers to the exchanges that differ by a decision: those that have no decided answer
+    // yet, and those named in `again`. A decided answer that is there is never written over unasked: a new app that
+    // answers wrongly would make its wrong answer the decided one. `changed` is told what each one written over
+    // differs in from the answer before.
+    public static IReadOnlyList<string> Decide(ExchangeSettings settings, Uri app, AppBridgeClient bridge, bool check, IReadOnlyCollection<string> again, Action<string, IReadOnlyList<string>>? changed = null)
     {
-        var changed = new List<string>();
+        var folder = settings.Decided ?? throw new InvalidOperationException("The settings have no 'Decided': the folder with the new app's decided answers.");
+        if (again.FirstOrDefault(name => !settings.DecidedExchanges.ContainsKey(name)) is { } unknown)
+        {
+            throw new InvalidOperationException($"'{unknown}' is no exchange a known difference names: a decided answer belongs to a row of the known differences.");
+        }
+
+        var names = settings.DecidedExchanges.Keys.Where(name => again.Contains(name) || !File.Exists(FileOf(folder, name))).Order(StringComparer.Ordinal).ToList();
+        return Write(settings, app, bridge, check, folder, names, changed);
+    }
+
+    private static List<string> Write(ExchangeSettings settings, Uri app, AppBridgeClient bridge, bool check, string folder, IReadOnlyList<string> names, Action<string, IReadOnlyList<string>>? changed)
+    {
+        var written = new List<string>();
         var failed = true;
         try
         {
-            foreach (var name in Names(settings.Folder))
+            foreach (var name in names)
             {
-                var answer = Asked(settings, app, bridge, Load(settings.Folder, name), name, check ? 0 : changed.Count);
-                var written = Path.Combine(Path.GetTempPath(), "bruinet-exchange-" + Guid.NewGuid().ToString("N") + ".json");
+                // The request is the recorded exchange's own, whichever app is asked.
+                var answer = Asked(settings, app, bridge, Load(settings.Folder, name), name, check ? 0 : written.Count);
+                var scratch = Path.Combine(Path.GetTempPath(), "bruinet-exchange-" + Guid.NewGuid().ToString("N") + ".json");
                 try
                 {
-                    new HttpRecording { Exchanges = [answer] }.Save(written);
-                    var file = FileOf(settings.Folder, name);
-                    if (File.ReadAllText(written) != File.ReadAllText(file))
+                    new HttpRecording { Exchanges = [answer] }.Save(scratch);
+                    var file = FileOf(folder, name);
+                    if (!File.Exists(file) || File.ReadAllText(scratch) != File.ReadAllText(file))
                     {
-                        changed.Add(name);
+                        if (File.Exists(file) && Load(folder, name) is { IsWhole: true } before)
+                        {
+                            changed?.Invoke(name, HttpWholeExchange.Differences(before, answer, settings.Options));
+                        }
+
+                        written.Add(name);
                         if (!check)
                         {
-                            File.Copy(written, file, overwrite: true);
+                            Directory.CreateDirectory(folder);
+                            File.Copy(scratch, file, overwrite: true);
                         }
                     }
                 }
                 finally
                 {
-                    File.Delete(written);
+                    File.Delete(scratch);
                 }
             }
 
@@ -207,10 +228,11 @@ internal static class ExchangeRun
             Unfix(settings, bridge, failed);
         }
 
-        return changed;
+        return written;
     }
 
-    // Asks every recorded request of the app, which is the new one, and says what differs from the recorded answer.
+    // Asks every recorded request of the app, which is the new one, and says what differs from what is expected: the
+    // old app's answer, or for an exchange that differs by a decision the new app's own decided answer.
     public static IReadOnlyList<ExchangeResult> Compare(ExchangeSettings settings, Uri app, AppBridgeClient bridge)
     {
         var results = new List<ExchangeResult>();
@@ -222,12 +244,24 @@ internal static class ExchangeRun
                 var recorded = Load(settings.Folder, name);
                 if (!recorded.IsWhole)
                 {
-                    results.Add(new ExchangeResult(name, ["it has no recorded answer: record it from the old app first"], null));
+                    results.Add(new ExchangeResult(name, ["it has no recorded answer: record it from the old app first"]));
                     continue;
                 }
 
-                var differences = HttpWholeExchange.Differences(recorded, Asked(settings, app, bridge, recorded, name, 0), settings.Options);
-                results.Add(new ExchangeResult(name, differences, settings.DiffersByDecision.GetValueOrDefault(name)));
+                if (!settings.DecidedExchanges.TryGetValue(name, out var row))
+                {
+                    results.Add(new ExchangeResult(name, HttpWholeExchange.Differences(recorded, Asked(settings, app, bridge, recorded, name, 0), settings.Options)));
+                }
+                else if (settings.Decided is null || !File.Exists(FileOf(settings.Decided, name)))
+                {
+                    results.Add(new ExchangeResult(name, [$"{row.Id} names it, and it has no decided answer: record it from the new app with --decided"]));
+                }
+                else
+                {
+                    var decided = Load(settings.Decided, name);
+                    var gone = HttpWholeExchange.Differences(recorded, decided, settings.Options).Count == 0;
+                    results.Add(new ExchangeResult(name, HttpWholeExchange.Differences(decided, Asked(settings, app, bridge, recorded, name, 0), settings.Options), row, gone));
+                }
             }
 
             failed = false;
@@ -237,16 +271,16 @@ internal static class ExchangeRun
             Unfix(settings, bridge, failed);
         }
 
-        // A decision about an exchange that is not there is a decision nothing holds.
-        results.AddRange(settings.DiffersByDecision.Keys.Except(results.Select(result => result.Name), StringComparer.Ordinal).Order(StringComparer.Ordinal)
-            .Select(name => new ExchangeResult(name, ["it is named under 'Differs by decision' and there is no such exchange"], null)));
+        // A known difference about an exchange that is not there is one nothing holds.
+        results.AddRange(settings.DecidedExchanges.Keys.Except(results.Select(result => result.Name), StringComparer.Ordinal).Order(StringComparer.Ordinal)
+            .Select(name => new ExchangeResult(name, [$"{settings.DecidedExchanges[name].Id} names it, and there is no such exchange"])));
         return results;
     }
 
-    // Whether the new app answers as the old one: every exchange the same, or different where a decision says so; and
-    // at least one compared, so that an empty folder is not parity.
+    // Whether the new app answers as the old one, or as was decided; and at least one exchange compared, so that an
+    // empty folder is not parity.
     public static bool Holds(IReadOnlyList<ExchangeResult> results)
-        => results.Count > 0 && results.All(result => result.Verdict is "same" or "differs by decision");
+        => results.Count > 0 && results.All(result => result.Verdict is "same" or "as decided");
 
     // What the queries give, a row each as a JSON array of its columns.
     public static IReadOnlyList<JsonElement> Rows(string database, IReadOnlyList<string> queries)

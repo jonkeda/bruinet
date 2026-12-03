@@ -1,10 +1,12 @@
 using System.CommandLine;
 using Bruinet.Migrate;
 using Bruinet.Migrate.Bridges;
+using Bruinet.Spec;
 
 namespace Bruinet.Cli.Migrate;
 
 // bruinet migrate exchanges: the old app's whole answers, recorded once and asked again of the new app.
+// bruinet migrate differences: the known differences, each held by an exchange or a test.
 internal static class ExchangesCommand
 {
     public static Command Build(CliIo io)
@@ -15,29 +17,101 @@ internal static class ExchangesCommand
         return command;
     }
 
+    public static Command Differences(CliIo io)
+    {
+        var migration = MigrateCommands.MigrationOption();
+        var command = new Command("differences", $"Checks a migration's known differences (the section '{KnownDifferences.Section}' of the file the exchange settings name): every row has an id, a kind and a decision that stands, and is held by a recorded exchange with the new app's decided answer, by a test that names its id and passed in the test results the settings name, or says why nothing can; every such test and every decided answer has a row; and a decided answer is to the exchange's own request and still differs from the old app's. It starts no app. Exit 1 on a finding.")
+        {
+            migration,
+        };
+        command.Action(io, parsed =>
+        {
+            // Without the table: what is wrong with a row is a finding here, a line each, and not a refusal to start.
+            var settings = Settings(MigrateCommands.Find(io, parsed.GetValue(migration)), known: false);
+            if (settings.KnownDifferencesFile is null)
+            {
+                throw new ArgumentException($"{ExchangeSettings.FileName} has no 'Known differences': the file whose section '{KnownDifferences.Section}' holds the table.");
+            }
+
+            var folder = MigrateCommands.Find(io, parsed.GetValue(migration));
+            var (rows, form) = KnownDifferences.Read(settings.KnownDifferencesFile);
+            var findings = form.ToList();
+            findings.AddRange(settings.Tests.Where(tests => !Directory.Exists(tests)).Select(tests => $"The settings' 'Tests' names {tests}, and there is no such folder: no test in it can name a known difference."));
+            if (rows.Any(row => row.Tests) && settings.Tests.Count == 0)
+            {
+                findings.Add("A row is held by tests, and the settings have no 'Tests': the folders with the tests that name a known difference.");
+            }
+
+            if (settings.TestResults is { } file && !File.Exists(file))
+            {
+                findings.Add($"The settings' 'Test results' names {file}, and there is no such file: run the tests first.");
+            }
+
+            var results = settings.TestResults is { } junit && File.Exists(junit) ? JUnitResults.Read(junit) : null;
+            findings.AddRange(KnownDifferences.Check(rows, folder.ReadDecisions().Decisions.ToDictionary(decision => decision.Id, decision => decision.Status, StringComparer.Ordinal),
+                settings.Folder, settings.Decided, RuleTrace.Named(settings.Tests.Where(Directory.Exists)), settings.Options, results));
+            foreach (var finding in findings)
+            {
+                io.Out.WriteLine(finding);
+            }
+
+            io.Error.WriteLine($"{rows.Count} known differences: {rows.Count(row => row.Exchanges.Count > 0)} held by an exchange, {rows.Count(row => row.Tests)} by tests{(results is null ? " (named; no test results to say they passed)" : string.Empty)}, {rows.Count(row => row.NotTestable is not null)} not testable; {findings.Count} findings");
+            return findings.Count == 0 && rows.Count > 0 ? 0 : 1;
+        });
+        return command;
+    }
+
     private static Command Record(CliIo io)
     {
         var (app, key, migration) = Options();
         var check = new Option<bool>("--check") { Description = "Write nothing: exit 1 when a file would change. A second recording that changes nothing shows that the exchanges do not depend on the moment." };
-        var command = new Command("record", "Sends every recorded request to the old app again and writes its answer. A new exchange is a file with only its request. Exit 1 with --check when a file would change.")
+        var decided = new Option<bool>("--decided") { Description = "The app is the new one: record its answers to the exchanges the known differences name that have no decided answer yet. One that is there is not written over." };
+        var again = new Option<string[]>("--again") { Description = "With --decided: an exchange whose decided answer is recorded again, by name, after a decision changed it. What it differs in from the answer before is printed. Never to make a failing comparison pass.", AllowMultipleArgumentsPerToken = true };
+        var command = new Command("record", "Sends every recorded request to the old app again and writes its answer. A new exchange is a file with only its request. With --decided the app is the new one, and its answers to the exchanges that differ by a decision and have none yet are written. Exit 1 with --check when a file would change.")
         {
-            app, key, migration, check,
+            app, key, migration, check, decided, again,
         };
         command.Action(io, parsed =>
         {
-            var settings = Settings(io, parsed.GetValue(migration));
+            var named = parsed.GetValue(again) ?? [];
+            if (named.Length > 0 && !parsed.GetValue(decided))
+            {
+                throw new ArgumentException("--again names decided answers: give --decided with it, and the new app's address.");
+            }
+
+            var settings = Settings(MigrateCommands.Find(io, parsed.GetValue(migration)), known: parsed.GetValue(decided));
             using var bridge = new AppBridgeClient(new Uri(parsed.GetValue(app)!), parsed.GetValue(key));
-            var names = ExchangeRun.Names(settings.Folder);
-            var changed = ExchangeRun.Record(settings, new Uri(parsed.GetValue(app)!), bridge, parsed.GetValue(check));
+            var address = new Uri(parsed.GetValue(app)!);
+            if (parsed.GetValue(decided))
+            {
+                var written = ExchangeRun.Decide(settings, address, bridge, parsed.GetValue(check), named, (name, differences) =>
+                {
+                    io.Out.WriteLine($"{name}: recorded again; against the decided answer before:");
+                    foreach (var difference in differences)
+                    {
+                        io.Out.WriteLine("    " + difference);
+                    }
+                });
+                foreach (var name in written)
+                {
+                    io.Out.WriteLine(name);
+                }
+
+                io.Error.WriteLine($"{settings.DecidedExchanges.Count} exchanges differ by a decision; {written.Count} decided answers {(parsed.GetValue(check) ? "would be written" : "written")}");
+                return parsed.GetValue(check) && written.Count > 0 ? 1 : 0;
+            }
+
+            var count = ExchangeRun.Names(settings.Folder).Count;
+            var changed = ExchangeRun.Record(settings, address, bridge, parsed.GetValue(check));
             foreach (var name in changed)
             {
                 io.Out.WriteLine(name);
             }
 
             io.Error.WriteLine(parsed.GetValue(check)
-                ? $"{names.Count} exchanges; {changed.Count} would change"
-                : $"{names.Count} exchanges; {changed.Count} written, {names.Count - changed.Count} as they were");
-            return names.Count > 0 && !(parsed.GetValue(check) && changed.Count > 0) ? 0 : 1;
+                ? $"{count} exchanges; {changed.Count} would change"
+                : $"{count} exchanges; {changed.Count} written, {count - changed.Count} as they were");
+            return count > 0 && !(parsed.GetValue(check) && changed.Count > 0) ? 0 : 1;
         });
         return command;
     }
@@ -45,13 +119,13 @@ internal static class ExchangesCommand
     private static Command Compare(CliIo io)
     {
         var (app, key, migration) = Options();
-        var command = new Command("compare", "Sends every recorded request to the new app and says what differs from the old app's answer. Exit 1 unless every exchange is the same, or differs exactly as the settings say a decision allows; an exchange with a decision that no longer differs, or differs otherwise, fails too.")
+        var command = new Command("compare", "Sends every recorded request to the new app and says what differs from what is expected: the old app's answer, or for an exchange that a known difference names the new app's own decided answer. Exit 1 unless every exchange is the same or as decided; a decided answer that is the old app's again fails too.")
         {
             app, key, migration,
         };
         command.Action(io, parsed =>
         {
-            var settings = Settings(io, parsed.GetValue(migration));
+            var settings = Settings(MigrateCommands.Find(io, parsed.GetValue(migration)), known: true);
             using var bridge = new AppBridgeClient(new Uri(parsed.GetValue(app)!), parsed.GetValue(key));
             var results = ExchangeRun.Compare(settings, new Uri(parsed.GetValue(app)!), bridge);
             foreach (var result in results.Where(result => result.Verdict != "same"))
@@ -75,10 +149,9 @@ internal static class ExchangesCommand
             new Option<string?>("--key") { Description = "The bridge's key, when the app was started with one." },
             MigrateCommands.MigrationOption());
 
-    private static ExchangeSettings Settings(CliIo io, string? migration)
+    private static ExchangeSettings Settings(MigrationFolder folder, bool known)
     {
-        var folder = MigrateCommands.Find(io, migration);
-        var (settings, findings) = ExchangeSettings.Read(Path.Combine(folder.Root, ExchangeSettings.FileName));
+        var (settings, findings) = ExchangeSettings.Read(Path.Combine(folder.Root, ExchangeSettings.FileName), known);
         return settings ?? throw new ArgumentException(string.Join(Environment.NewLine, findings));
     }
 }

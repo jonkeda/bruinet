@@ -13,6 +13,8 @@ namespace Bruinet.Migrate.Tests;
 /// </summary>
 public sealed class ExchangeRunTests : IDisposable
 {
+    private const string NotFound = "HTTP/1.1 404 NOT FOUND\r\nContent-Type: text/html\r\nContent-Length: 4\r\n\r\nnone";
+
     private const string Page = "HTTP/1.1 200 OK\r\nDate: now\r\nContent-Type: text/html\r\nContent-Length: 4\r\nSet-Cookie: session=at-5\r\n\r\npage";
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bruinet-exchanges-" + Guid.NewGuid().ToString("N"));
@@ -35,8 +37,9 @@ public sealed class ExchangeRunTests : IDisposable
     [Fact]
     public void The_settings_say_where_the_exchanges_are_and_how_each_starts()
     {
-        var settings = Settings("| Clock | 1796211922 |\n| Database | `data.sqlite` |\n| Named only | `ETag`, Last-Modified |\n| Text files | `/static/` |",
-            "## Rows\n\n| Query |\n|---|\n| `SELECT 'user', id FROM user` |\n\n## Differs by decision\n\n| Exchange | Decision | Differs in |\n|---|---|---|\n| `update.huge` | D-010 | `status 404 and not 500`; content-length: |\n");
+        Known("| KD-01 | answer | x | D-010 | exchange `update.huge` |");
+        var settings = Settings("| Clock | 1796211922 |\n| Database | `data.sqlite` |\n| Named only | `ETag`, Last-Modified |\n| Text files | `/static/` |\n| Known differences | `known.md` |\n| Decided | `decided` |\n| Tests | `crates`, `suite` |",
+            "## Rows\n\n| Query |\n|---|\n| `SELECT 'user', id FROM user` |\n");
 
         Assert.Equal(Path.Combine(_root, "exchanges"), settings.Folder);
         Assert.Equal(("exchanges", 1796211922L), (settings.Seed, settings.Clock));
@@ -44,8 +47,10 @@ public sealed class ExchangeRunTests : IDisposable
         Assert.Equal(["SELECT 'user', id FROM user"], settings.Queries);
         Assert.True(settings.Options.NamedOnlyHeaders.SetEquals(["etag", "last-modified"]));
         Assert.Equal(["/static/"], settings.Options.TextFileTargets);
-        Assert.Equal("D-010", settings.DiffersByDecision["update.huge"].Decision);
-        Assert.Equal(["status 404 and not 500", "content-length:"], settings.DiffersByDecision["update.huge"].DiffersIn);
+        Assert.Equal(Path.Combine(_root, "known.md"), settings.KnownDifferencesFile);
+        Assert.Equal(Path.Combine(_root, "decided"), settings.Decided);
+        Assert.Equal([Path.Combine(_root, "crates"), Path.Combine(_root, "suite")], settings.Tests);
+        Assert.Equal("KD-01", settings.DecidedExchanges["update.huge"].Id);
     }
 
     [Theory]
@@ -53,9 +58,8 @@ public sealed class ExchangeRunTests : IDisposable
     [InlineData("| Field | Value |\n|---|---|\n| Folder | e |\n", "it has no 'Seed'")]
     [InlineData("| Field | Value |\n|---|---|\n| Folder | e |\n| Seed | x |\n| Clock | noon |\n", "Clock is 'noon'")]
     [InlineData("| Field | Value |\n|---|---|\n| Folder | e |\n| Seed | x |\n\n## Rows\n\n| Query |\n|---|\n| SELECT 1 |\n", "no 'Database' to ask them of")]
-    [InlineData("| Field | Value |\n|---|---|\n| Folder | e |\n| Seed | x |\n\n## Differs by decision\n\n| Exchange | Decision | Differs in |\n|---|---|---|\n| a | D-1 | status |\n| a | D-2 | status |\n", "'a' is twice")]
-    [InlineData("| Field | Value |\n|---|---|\n| Folder | e |\n| Seed | x |\n\n## Differs by decision\n\n| Exchange | Decision |\n|---|---|\n| a | D-1 |\n", "does not say what it differs in")]
-    [InlineData("| Field | Value |\n|---|---|\n| Folder | e |\n| Seed | x |\n\n## Differs by decision\n\n| Exchange | Decision |\n|---|---|\n| a | |\n", "names no exchange or no decision")]
+    [InlineData("| Field | Value |\n|---|---|\n| Folder | e |\n| Seed | x |\n| Known differences | `none.md` |\n", "There is no")]
+    [InlineData("| Field | Value |\n|---|---|\n| Folder | e |\n| Seed | x |\n| Known differences | `070-Exchanges.md` |\n\n## Known differences\n\n| Id | Kind | Decision | Held by |\n|---|---|---|---|\n| KD-01 | answer | D-010 | exchange `a` |\n", "there is no 'Decided'")]
     public void Settings_that_cannot_be_used_say_what_is_wrong(string text, string expected)
     {
         var path = Path.Combine(_root, "070-Exchanges.md");
@@ -117,39 +121,104 @@ public sealed class ExchangeRunTests : IDisposable
     }
 
     [Fact]
-    public void The_new_app_is_the_same_differs_differs_by_decision_or_no_longer_differs()
+    public void The_new_app_is_the_same_differs_is_as_decided_or_differs_from_it_and_a_difference_can_be_gone()
     {
-        var settings = Settings(string.Empty, "## Differs by decision\n\n| Exchange | Decision | Differs in |\n|---|---|---|\n| `decided` | D-010 | status 404 and not 200 |\n| `stale` | D-011 | status |\n| `gone` | D-012 | status |\n| `otherwise` | D-013 | status 500 |\n| `more` | D-014 | status 404; location: |\n");
-        foreach (var name in new[] { "same", "other", "decided", "stale", "otherwise", "more" })
+        Known("| KD-01 | answer | x | D-010 | exchange `decided` |", "| KD-02 | answer | x | D-011 | exchange `gone` |", "| KD-03 | answer | x | D-012 | exchange `moved` |",
+            "| KD-04 | answer | x | D-013 | exchange `unrecorded` |", "| KD-05 | answer | x | D-014 | exchange `nowhere` |");
+        var settings = Settings("| Known differences | `known.md` |\n| Decided | `decided` |", string.Empty);
+        foreach (var name in new[] { "same", "other", "decided", "gone", "moved", "unrecorded" })
         {
             Request(name, "GET", "/" + name, null);
         }
 
-        Request("unrecorded", "GET", "/unrecorded", null);
-        var old = _bridge.Client();
-        ExchangeRun.Record(settings with { Folder = settings.Folder }, _app.Address, old, check: false);
-        // The exchange that was never recorded has only its request.
-        Request("unrecorded", "GET", "/unrecorded", null);
-        _app.AnswerFor = target => target is "/other" or "/decided" or "/otherwise" or "/more" ? Page.Replace("200 OK", "404 NOT FOUND", StringComparison.Ordinal) : Page;
+        // The old app answers every one with the page.
+        ExchangeRun.Record(settings, _app.Address, _bridge.Client(), check: false);
+        // An exchange that was added and never recorded has only its request.
+        Request("request.only", "GET", "/request.only", null);
+        // What was decided: 404 for three of them. For `gone` the decided answer is what the old app answers.
+        _app.AnswerFor = target => target is "/decided" or "/moved" ? NotFound : Page;
+        var written = ExchangeRun.Decide(settings with { DecidedExchanges = Only(settings, "decided", "gone", "moved") }, _app.Address, _bridge.Client(), check: false, []);
+        // The new app: as decided for `decided`, something else for `moved`, and `other` is no longer the old answer.
+        _app.AnswerFor = target => target is "/decided" or "/other" ? NotFound : target == "/moved" ? NotFound.Replace("404", "410", StringComparison.Ordinal) : Page;
 
         var results = ExchangeRun.Compare(settings, _app.Address, _bridge.Client());
 
+        Assert.Equal(["decided", "gone", "moved"], written);
         Assert.Equal(
             [
-                "decided: differs by decision", "more: differs otherwise", "other: differs", "otherwise: differs otherwise",
-                "same: same", "stale: no longer differs", "unrecorded: differs", "gone: differs",
+                "decided: as decided", "gone: no longer differs", "moved: differs from what was decided", "other: differs",
+                "request.only: differs", "same: same", "unrecorded: differs", "nowhere: differs",
             ],
             results.Select(result => $"{result.Name}: {result.Verdict}"));
-        Assert.Equal(["status 404 and not 200"], results.Single(result => result.Name == "other").Differences);
-        Assert.Contains("no recorded answer", results.Single(result => result.Name == "unrecorded").Differences[0], StringComparison.Ordinal);
-        Assert.Contains("there is no such exchange", results.Single(result => result.Name == "gone").Differences[0], StringComparison.Ordinal);
+        Assert.Equal("KD-01, D-010", results[0].Decision);
+        Assert.Equal(["status 410 and not 404"], results.Single(result => result.Name == "moved").Differences);
+        Assert.Equal("status 404 and not 200", results.Single(result => result.Name == "other").Differences[0]);
+        Assert.Contains("has no decided answer", results.Single(result => result.Name == "unrecorded").Differences[0], StringComparison.Ordinal);
+        Assert.Contains("it has no recorded answer", results.Single(result => result.Name == "request.only").Differences[0], StringComparison.Ordinal);
+        Assert.Contains("there is no such exchange", results.Single(result => result.Name == "nowhere").Differences[0], StringComparison.Ordinal);
         Assert.False(ExchangeRun.Holds(results));
         Assert.True(ExchangeRun.Holds([.. results.Where(result => result.Name is "decided" or "same")]));
-        // A decision allows its own difference and no other: another status, or one line less than it names.
-        Assert.False(ExchangeRun.Holds([.. results.Where(result => result.Name is "otherwise")]));
-        Assert.False(ExchangeRun.Holds([.. results.Where(result => result.Name is "more")]));
+        foreach (var name in new[] { "gone", "moved", "other", "unrecorded", "nowhere", "request.only" })
+        {
+            Assert.False(ExchangeRun.Holds([.. results.Where(result => result.Name == name)]));
+        }
+
         // Nothing compared is not parity.
         Assert.False(ExchangeRun.Holds([]));
+    }
+
+    [Fact]
+    public void A_decided_answer_is_recorded_once_and_written_over_only_when_it_is_named()
+    {
+        Known("| KD-01 | answer | x | D-010 | exchange `a` |", "| KD-02 | answer | x | D-010 | exchange `c` |");
+        var settings = Settings("| Known differences | `known.md` |\n| Decided | `decided` |", string.Empty);
+        foreach (var name in new[] { "a", "b", "c" })
+        {
+            Request(name, "GET", "/" + name, null);
+        }
+
+        ExchangeRun.Record(settings, _app.Address, _bridge.Client(), check: false);
+        _app.AnswerFor = _ => NotFound;
+
+        // A check writes none; the first recording writes those that are missing, and only those a row names.
+        Assert.Equal(["a", "c"], ExchangeRun.Decide(settings, _app.Address, _bridge.Client(), check: true, []));
+        Assert.False(File.Exists(ExchangeRun.FileOf(settings.Decided!, "a")));
+        Assert.Equal(["a", "c"], ExchangeRun.Decide(settings, _app.Address, _bridge.Client(), check: false, []));
+        Assert.Equal(404, ExchangeRun.Load(settings.Decided!, "a").Status);
+        Assert.False(File.Exists(ExchangeRun.FileOf(settings.Decided!, "b")));
+        Assert.Equal(200, ExchangeRun.Load(settings.Folder, "a").Status);
+
+        // The new app answers something else: nothing is written over unasked, also not with every other one named.
+        _app.AnswerFor = _ => NotFound.Replace("404", "410", StringComparison.Ordinal);
+        Assert.Empty(ExchangeRun.Decide(settings, _app.Address, _bridge.Client(), check: false, []));
+        Assert.Equal(404, ExchangeRun.Load(settings.Decided!, "a").Status);
+
+        // Named, it is recorded again, and what it differs in from the answer before is told.
+        var told = new List<string>();
+        var again = ExchangeRun.Decide(settings, _app.Address, _bridge.Client(), check: false, ["a"], (name, differences) => told.Add($"{name}: {string.Join("; ", differences)}"));
+
+        Assert.Equal(["a"], again);
+        Assert.Equal(["a: status 410 and not 404"], told);
+        Assert.Equal((410, 404), (ExchangeRun.Load(settings.Decided!, "a").Status, ExchangeRun.Load(settings.Decided!, "c").Status));
+        var refused = Assert.Throws<InvalidOperationException>(() => ExchangeRun.Decide(settings, _app.Address, _bridge.Client(), check: false, ["b"]));
+        Assert.Contains("'b' is no exchange a known difference names", refused.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Recording_the_old_app_does_not_read_the_known_differences()
+    {
+        File.WriteAllText(Path.Combine(_root, "known.md"), "# Target\n\n## Known differences\n\n| Id | Kind | Decision | Held by |\n|---|---|---|---|\n| KD-01 | | D-010 | nothing |\n");
+        var path = Path.Combine(_root, "070-Exchanges.md");
+        File.WriteAllText(path, "# Exchanges\n\n| Field | Value |\n|---|---|\n| Folder | `exchanges` |\n| Seed | `exchanges` |\n| Known differences | `known.md` |\n| Decided | `decided` |\n");
+
+        var (withTable, findings) = ExchangeSettings.Read(path);
+        var (without, none) = ExchangeSettings.Read(path, known: false);
+
+        Assert.Null(withTable);
+        Assert.Contains(findings, finding => finding.Contains("KD-01", StringComparison.Ordinal));
+        Assert.Empty(none);
+        Assert.Equal(Path.Combine(_root, "known.md"), without!.KnownDifferencesFile);
+        Assert.Empty(without.DecidedExchanges);
     }
 
     [Fact]
@@ -196,6 +265,12 @@ public sealed class ExchangeRunTests : IDisposable
         // The real clock is asked back also then.
         Assert.Equal("clock null", _bridge.Asked[^1]);
     }
+
+    private static IReadOnlyDictionary<string, KnownDifference> Only(ExchangeSettings settings, params string[] names)
+        => settings.DecidedExchanges.Where(pair => names.Contains(pair.Key)).ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
+
+    private void Known(params string[] rows)
+        => File.WriteAllText(Path.Combine(_root, "known.md"), "# Target\n\n## Known differences\n\n| Id | Kind | What | Decision | Held by |\n|---|---|---|---|---|\n" + string.Join('\n', rows) + "\n");
 
     private ExchangeSettings Settings(string fields, string rest)
     {

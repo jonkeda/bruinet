@@ -28,8 +28,10 @@ yet: what is below is that pass, cut to one unit. What was only seen once says s
 2. **Build the new version** by the transform rules, with the target's own skills. Where a rule's "Unless" covers
    the unit, stop and ask the decider.
 3. **Compare.** The new app answers every recorded request the same. A difference is fixed, or it goes to the
-   decider and then into the target state's known differences, with a test of what the new app does. Never
-   neither.
+   decider and then into the target state's known differences: a row with an id (`KD-08`), a kind, the decision and
+   what holds it. A test of what the new app does names the id (`#[rule("KD-08")]`); for a recorded exchange the new
+   app's own answer is recorded as decided (`bruinet migrate exchanges record --decided`). `bruinet migrate
+   differences` checks the rows. Never neither.
 4. **Push down.** Each rule of the unit's spec gets a test below a scenario, named with the rule
    (`#[rule("...")]` in Rust). `bruinet migrate pyramid` lists the rules that only a scenario holds.
 5. **Run the suite on the new app, then the parity run** on both heads, with the data compared.
