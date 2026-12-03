@@ -44,15 +44,22 @@ internal static partial class TickCommand
             var rules = Directory.Exists(Path.Combine(folder.Root, Architecture))
                 ? Directory.GetFiles(Path.Combine(folder.Root, Architecture), "T-*.md", SearchOption.AllDirectories).Select(file => Path.GetFileNameWithoutExtension(file)).ToHashSet(StringComparer.Ordinal)
                 : [];
+            var decisions = folder.ReadDecisions().Decisions;
+            var kept = TickCheck.KeptBy(fields, decisions.ToDictionary(decision => decision.Id, decision => decision.Status, StringComparer.Ordinal));
             var evidence = new TickEvidence(
                 Specs(folder.Root, suites),
                 rules,
-                folder.ReadDecisions().Decisions.Select(decision => decision.Id).ToHashSet(StringComparer.Ordinal),
-                file => target is not null && (File.Exists(Path.Combine(target, file)) || Directory.Exists(Path.Combine(target, file))),
+                decisions.Select(decision => decision.Id).ToHashSet(StringComparer.Ordinal),
+                file => target is not null && TickCheck.TargetHas(target, file),
                 results is not null && File.Exists(results) ? JUnitResults.Passed(JUnitResults.Read(results)) : null,
                 parity,
                 routes is not null && File.Exists(routes) ? TickCheck.ReadRoutes(routes) : null,
-                source is null ? null : file => File.Exists(Path.Combine(source, file)));
+                source is null ? null : file => File.Exists(Path.Combine(source, file)),
+                kept.Decision);
+            if (kept.Finding is not null)
+            {
+                findings = [.. findings, kept.Finding];
+            }
 
             var verdicts = TickCheck.Evaluate(units, rows, evidence);
             var (ticked, set, dropped) = TickCheck.Apply(units, verdicts, DateTimeOffset.UtcNow.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));

@@ -19,6 +19,8 @@ internal static class MigrateCommands
         ParityCommand.DatabaseCompare(io),
         ExchangesCommand.Build(io),
         ExchangesCommand.Differences(io),
+        NextCommand.Next(io),
+        NextCommand.Exceptions(io),
         TickCommand.Build(io),
         PyramidCommand.Build(io),
     };

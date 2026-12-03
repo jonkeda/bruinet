@@ -19,7 +19,8 @@ internal sealed record TickEvidence(
     bool? TargetTestsPassed,
     IReadOnlyList<ParityRow> Parity,
     IReadOnlyDictionary<string, string>? RouteApps,
-    Func<string, bool>? SourceHas);
+    Func<string, bool>? SourceHas,
+    string? OldCodeKeptBy = null);
 
 // Why a unit has or lacks a tick.
 internal sealed record TickVerdict(string Unit, Tick Tick, bool Holds, string Why);
@@ -306,6 +307,12 @@ internal static partial class TickCheck
             return (true, "does not apply: the table stays");
         }
 
+        // A migration whose old code stays by a decision retires nothing: the tick does not apply, and says by what.
+        if (evidence.OldCodeKeptBy is { } decision)
+        {
+            return (true, $"does not apply: the old code is kept by {decision}");
+        }
+
         if (evidence.SourceHas is not { } has)
         {
             return (false, "the old code's folder was not given");
@@ -314,6 +321,39 @@ internal static partial class TickCheck
         return has(unit.Source.File)
             ? (false, $"the old code still has {unit.Source.File}")
             : (true, $"the old code no longer has {unit.Source.File}");
+    }
+
+    // Whether the target has what a "Built in" names: a file or a folder, or `file#name` for a file that holds that
+    // name as a word. Units that share a file are told apart by what each has in it: the file of a handler that was
+    // taken out is still there.
+    public static bool TargetHas(string target, string token)
+    {
+        var (file, symbol) = token.Split('#', 2) is [var path, var name] ? (path, name) : (token, null);
+        var full = Path.Combine(target, file);
+        return symbol is null
+            ? File.Exists(full) || Directory.Exists(full)
+            : File.Exists(full) && Regex.IsMatch(File.ReadAllText(full), $@"(?<![\w]){Regex.Escape(symbol)}(?![\w])");
+    }
+
+    // The decision the units file names as keeping the old code ("Old code | kept by D-017"), when it is one that
+    // stands; and what is wrong with the field otherwise.
+    public static (string? Decision, string? Finding) KeptBy(IReadOnlyDictionary<string, string> fields, IReadOnlyDictionary<string, string> decisions)
+    {
+        if (!fields.TryGetValue("Old code", out var value) || value.Trim().Length == 0)
+        {
+            return (null, null);
+        }
+
+        var named = Regex.Match(value, @"^\s*kept by\s+`?(D-\d+)`?\s*$", RegexOptions.IgnoreCase);
+        if (!named.Success)
+        {
+            return (null, $"{UnitsFile}: 'Old code' is '{value.Trim()}'; it is 'kept by' and a decision, such as 'kept by D-017'.");
+        }
+
+        var id = named.Groups[1].Value;
+        return !decisions.TryGetValue(id, out var status) ? (null, $"{UnitsFile}: 'Old code' is kept by {id}, and there is no such decision.")
+            : status != DecisionFiles.Decided ? (null, $"{UnitsFile}: 'Old code' is kept by {id}, and that decision is '{status}'.")
+            : (id, null);
     }
 
     // The route table of a proxy: which app answers each unit's address. A table with the columns App and Unit; a

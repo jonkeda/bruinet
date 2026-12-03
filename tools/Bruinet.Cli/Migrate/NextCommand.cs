@@ -1,0 +1,90 @@
+using System.CommandLine;
+using System.Text.Json;
+using Bruinet.Migrate;
+
+namespace Bruinet.Cli.Migrate;
+
+// bruinet migrate next: the work that is ready for each loop. bruinet migrate exceptions: what the loops handed on.
+internal static class NextCommand
+{
+    private const string Architecture = "020-architecture";
+
+    public static Command Next(CliIo io)
+    {
+        var loop = new Option<string?>("--loop") { Description = $"Only this loop's work: {string.Join(", ", LoopQueue.Loops)}. A loop is the work that sets one tick." };
+        var json = new Option<bool>("--json") { Description = "As JSON: loop, unit, tick, ready, waitsOn." };
+        var migration = MigrateCommands.MigrationOption();
+        var command = new Command("next", $"What is left to do and which loop it is for, from the ledger as the last 'bruinet migrate check' left it: every unit that is not done, with the first tick it lacks. A unit is ready, or it waits: on a unit that must be proven first, or on an open row of the exception queue ({ExceptionQueue.FileName}), because a loop does not try again what it gave up on. It sets no tick and starts nothing.")
+        {
+            loop, json, migration,
+        };
+        command.Action(io, parsed =>
+        {
+            var named = parsed.GetValue(loop);
+            if (named is not null && !LoopQueue.Loops.Contains(named, StringComparer.Ordinal))
+            {
+                throw new ArgumentException($"'{named}' is no loop. The loops are {string.Join(", ", LoopQueue.Loops)}.");
+            }
+
+            var (units, rows, exceptions, findings) = Read(MigrateCommands.Find(io, parsed.GetValue(migration)));
+            foreach (var finding in findings)
+            {
+                io.Error.WriteLine($"finding  {finding}");
+            }
+
+            var work = LoopQueue.Next(units, rows, exceptions);
+            if (parsed.GetValue(json))
+            {
+                io.Out.WriteLine(JsonSerializer.Serialize(work.Where(item => named is null || item.Loop == named)
+                    .Select(item => new { loop = item.Loop, unit = item.Unit, tick = item.Tick.ToString(), ready = item.Ready, waitsOn = item.WaitsOn })));
+            }
+            else
+            {
+                foreach (var line in LoopQueue.Lines(work, named))
+                {
+                    io.Out.WriteLine(line);
+                }
+            }
+
+            return findings.Count == 0 ? 0 : 1;
+        });
+        return command;
+    }
+
+    public static Command Exceptions(CliIo io)
+    {
+        var migration = MigrateCommands.MigrationOption();
+        var command = new Command("exceptions", $"The exception queue of a migration ({ExceptionQueue.FileName}): what a loop could not do itself and handed on. Checks the form of every row (an id, a date, a loop, a unit of the ledger, a kind, what was tried, what is asked, a status) and lists the rows that are open. Exit 1 on a finding.")
+        {
+            migration,
+        };
+        command.Action(io, parsed =>
+        {
+            var (_, _, exceptions, findings) = Read(MigrateCommands.Find(io, parsed.GetValue(migration)));
+            foreach (var finding in findings)
+            {
+                io.Out.WriteLine($"finding  {finding}");
+            }
+
+            foreach (var open in exceptions.Where(exception => exception.Open))
+            {
+                io.Out.WriteLine($"{open.Id}  {open.Status,-6} {open.Loop,-12} {open.Unit}: {open.Kind}. Asks: {open.Asks}");
+            }
+
+            io.Error.WriteLine($"{exceptions.Count} exceptions, {exceptions.Count(exception => exception.Open)} open; {findings.Count} findings");
+            return findings.Count == 0 ? 0 : 1;
+        });
+        return command;
+    }
+
+    private static (IReadOnlyList<LedgerUnit> Units, IReadOnlyList<UnitRow> Rows, IReadOnlyList<LoopException> Exceptions, IReadOnlyList<string> Findings) Read(MigrationFolder folder)
+    {
+        var units = folder.ReadModules().SelectMany(module => module.Units).ToList();
+        var ids = units.Select(unit => unit.Id).ToHashSet(StringComparer.Ordinal);
+        var unitsFile = Path.Combine(folder.Root, Architecture, TickCheck.UnitsFile);
+        // Without the units table nothing says which unit proves which: then no unit waits on another.
+        var rows = File.Exists(unitsFile) ? TickCheck.ReadUnits(unitsFile, ids).Rows : [];
+        var (exceptions, findings) = ExceptionQueue.Read(Path.Combine(folder.Root, ExceptionQueue.FileName), ids);
+        return (units, rows, exceptions, findings);
+    }
+}
