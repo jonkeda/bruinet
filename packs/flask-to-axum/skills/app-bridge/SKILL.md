@@ -1,6 +1,6 @@
 ---
 name: app-bridge
-description: Put Bruinet's app bridge in a Flask app and in the axum app that replaces it, add a seed or a verb to both parts, and pass the conformance suite - the part inside a web app under test that tells which test a request belongs to, records what the app was asked, and resets its data. Use when a migration first runs both apps side by side, when a suite needs to reset data or needs something below the screen, when asked to add a bridge verb or a seed, or when `bruinet bridge check` reports a finding.
+description: Put Bruinet's app bridge in a Flask app and in the axum app that replaces it, add a seed, a clock or a verb to both parts, and pass the conformance suite - the part inside a web app under test that tells which test a request belongs to, records what the app was asked, resets its data and sets its clock. Use when a migration first runs both apps side by side, when a suite needs to reset data, a fixed time or something below the screen, when asked to add a bridge verb or a seed, or when `bruinet bridge check` reports a finding.
 ---
 
 # The app bridge in a Flask app and in its axum app
@@ -40,11 +40,30 @@ One skill for both parts, because a verb that only one app answers cannot compar
 
 - Before a scenario: `bridge.Reset("<seed>")` on one app. Behind a proxy with one database, on the old app.
 - `bridge.Requests(test)` says which addresses an app answered under a test's name.
+- `bridge.Clock(second)` makes an app's clock stand still, `bridge.Clock(null)` puts the real one back. On both apps,
+  each at its own address: they do not share a clock as they share a database.
 
 ## Add a seed
 
 A seed is the app's own business, so it is added where the bridge is put in, not in the pack: one more name with its
 function, in both apps, then the check again.
+
+## Give it a clock
+
+The verb `state.clock` is there only when the app gave the bridge a function that sets its clock. Like a seed it is
+the app's own business, so it is given where the bridge is put in, and in both apps or in neither.
+
+1. **Find the one place each app reads the time** that the suite must hold still, and say which it is. For a Flask
+   session cookie it is `itsdangerous.timed.TimestampSigner.get_timestamp`; in the new app, the clock its state is
+   made with.
+2. **The old app, in its test start**: `install(app, seeds, clock=set)`. `set(unix)` replaces that place by a function
+   that gives the second; `set(None)` puts back the original, which was kept at the start.
+3. **The new app, in its test build**: a number both sides share (an `Arc<AtomicU64>`), read by the clock the app's
+   state is made with and written by `.clock(|unix| ...)` on the bridge. The app's own crates get a clock, never the
+   bridge.
+4. **Check that both do the same**: set one second on both apps, ask the same thing, and compare what the second is
+   in (for a session cookie: the `Set-Cookie` of a login is the same text on both). Then `null`, and they differ again.
+5. A suite that sets the clock puts it back (`bridge.Clock(null)`).
 
 ## Add a verb
 

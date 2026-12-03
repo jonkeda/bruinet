@@ -528,7 +528,7 @@ public sealed class HttpReplaySession
            || mediaType.Contains("javascript", StringComparison.OrdinalIgnoreCase)
            || mediaType.Contains("x-www-form-urlencoded", StringComparison.OrdinalIgnoreCase);
 
-    private static bool TryUtf8(byte[] bytes, out string text)
+    internal static bool TryUtf8(byte[] bytes, out string text)
     {
         try
         {

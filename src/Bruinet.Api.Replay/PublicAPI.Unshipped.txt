@@ -143,3 +143,29 @@ static readonly Bruinet.Api.Replay.HttpReplayOptions.DefaultRedactedFields -> Sy
 static readonly Bruinet.Api.Replay.HttpReplayOptions.DefaultRedactedHeaders -> System.Collections.Generic.IReadOnlyList<string!>!
 static readonly Bruinet.Api.Replay.HttpReplayPresets.Model -> System.Collections.Generic.IReadOnlyList<string!>!
 static readonly Bruinet.Api.Replay.HttpReplayPresets.OAuth -> System.Collections.Generic.IReadOnlyList<string!>!
+Bruinet.Api.Replay.HttpExchange.Target.get -> string?
+Bruinet.Api.Replay.HttpExchange.Target.set -> void
+Bruinet.Api.Replay.HttpExchange.RequestHeaderList.get -> System.Collections.Generic.List<string![]!>?
+Bruinet.Api.Replay.HttpExchange.RequestHeaderList.set -> void
+Bruinet.Api.Replay.HttpExchange.ResponseHeaderList.get -> System.Collections.Generic.List<string![]!>?
+Bruinet.Api.Replay.HttpExchange.ResponseHeaderList.set -> void
+Bruinet.Api.Replay.HttpExchange.StateAfter.get -> System.Collections.Generic.List<System.Text.Json.JsonElement>?
+Bruinet.Api.Replay.HttpExchange.StateAfter.set -> void
+Bruinet.Api.Replay.HttpExchange.IsWhole.get -> bool
+Bruinet.Api.Replay.HttpRecording.Whole.get -> bool?
+Bruinet.Api.Replay.HttpRecording.Whole.set -> void
+Bruinet.Api.Replay.HttpWholeExchange
+Bruinet.Api.Replay.HttpWholeOptions
+Bruinet.Api.Replay.HttpWholeOptions.HttpWholeOptions() -> void
+Bruinet.Api.Replay.HttpWholeOptions.ServerHeaders.get -> System.Collections.Generic.ISet<string!>!
+Bruinet.Api.Replay.HttpWholeOptions.NamedOnlyHeaders.get -> System.Collections.Generic.ISet<string!>!
+Bruinet.Api.Replay.HttpWholeOptions.SetHeaders.get -> System.Collections.Generic.ISet<string!>!
+Bruinet.Api.Replay.HttpWholeOptions.TextFileTargets.get -> System.Collections.Generic.IList<string!>!
+Bruinet.Api.Replay.HttpWholeOptions.Timeout.get -> System.TimeSpan
+Bruinet.Api.Replay.HttpWholeOptions.Timeout.set -> void
+const Bruinet.Api.Replay.HttpWholeExchange.AnyValue = "~" -> string!
+static Bruinet.Api.Replay.HttpWholeExchange.Differences(Bruinet.Api.Replay.HttpExchange! recorded, Bruinet.Api.Replay.HttpExchange! observed, Bruinet.Api.Replay.HttpWholeOptions? options = null) -> System.Collections.Generic.IReadOnlyList<string!>!
+static Bruinet.Api.Replay.HttpWholeExchange.Request(string! method, string! target, System.Collections.Generic.IEnumerable<(string! Name, string! Value)>! headers, byte[]? body = null) -> Bruinet.Api.Replay.HttpExchange!
+static Bruinet.Api.Replay.HttpWholeExchange.RequestBytes(Bruinet.Api.Replay.HttpExchange! exchange) -> byte[]!
+static Bruinet.Api.Replay.HttpWholeExchange.ResponseBytes(Bruinet.Api.Replay.HttpExchange! exchange) -> byte[]!
+static Bruinet.Api.Replay.HttpWholeExchange.Send(System.Uri! app, Bruinet.Api.Replay.HttpExchange! request, Bruinet.Api.Replay.HttpWholeOptions? options = null) -> Bruinet.Api.Replay.HttpExchange!

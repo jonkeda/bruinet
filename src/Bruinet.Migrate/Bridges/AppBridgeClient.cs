@@ -78,6 +78,21 @@ public sealed class AppBridgeClient : IDisposable
         Send(HttpMethod.Post, $"{BasePath}/state/reset", JsonSerializer.Serialize(new Dictionary<string, string> { ["seed"] = seed })).Dispose();
     }
 
+    /// <summary>
+    /// Makes the app's clock stand still at one second, or puts the real clock back. Only a bridge whose app gave it a
+    /// clock lists <c>state.clock</c> in its description.
+    /// </summary>
+    /// <param name="unix">The second, in seconds since 1970; <see langword="null"/> for the real clock.</param>
+    public void Clock(long? unix)
+    {
+        if (unix is { } second)
+        {
+            ArgumentOutOfRangeException.ThrowIfNegative(second, nameof(unix));
+        }
+
+        Send(HttpMethod.Post, $"{BasePath}/state/clock", JsonSerializer.Serialize(new Dictionary<string, long?> { ["unix"] = unix })).Dispose();
+    }
+
     /// <inheritdoc />
     public void Dispose() => _http.Dispose();
 

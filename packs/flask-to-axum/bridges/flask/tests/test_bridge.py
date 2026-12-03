@@ -145,6 +145,56 @@ class VerbTests(unittest.TestCase):
         plain = bridge.Bridge(page)
         self.assertEqual(404, ask(plain, "POST", "/_bruinet/state/reset", {"seed": "empty"})[0])
 
+    def test_a_bridge_whose_app_gave_a_clock_sets_it_and_puts_the_real_one_back(self) -> None:
+        told: list[int | None] = []
+        app = bridge.Bridge(page, clock=told.append)
+        verbs = json.loads(ask(app, "GET", "/_bruinet")[2])["verbs"]
+        self.assertEqual({"name": "state.clock", "kind": "change"}, verbs[-1])
+        self.assertNotIn("state.reset", [verb["name"] for verb in verbs])
+
+        status, headers, text = ask(app, "POST", "/_bruinet/state/clock", {"unix": 1796211922})
+        self.assertEqual((200, "no-store", {"unix": 1796211922}), (status, headers["Cache-Control"], json.loads(text)))
+        self.assertEqual((200, {"unix": 0}), self.clock(app, {"unix": 0}))
+        self.assertEqual((200, {"unix": None}), self.clock(app, {"unix": None}))
+        self.assertEqual([1796211922, 0, None], told)
+
+    def test_a_clock_that_cannot_be_set_is_refused_with_the_reason(self) -> None:
+        told: list[int | None] = []
+        app = bridge.Bridge(page, clock=told.append)
+        self.assertEqual(405, ask(app, "GET", "/_bruinet/state/clock")[0])
+        for body in ({}, {"unix": "1796211922"}, {"unix": -1}, {"unix": 1.5}, {"unix": 1.0}, {"unix": True}, {"unix": [1]}, {"unix": 2 ** 64},
+                     {"seconds": 1}, [1], "text"):
+            status, said = self.clock(app, body)
+            self.assertEqual((400, True), (status, bool(said["error"])), body)
+        not_json = {"wsgi.input": io.BytesIO(b"{not json"), "CONTENT_LENGTH": "9"}
+        status, _, text = ask(app, "POST", "/_bruinet/state/clock", **not_json)
+        self.assertEqual((400, "The body is not JSON."), (status, json.loads(text)["error"]))
+        self.assertEqual(400, ask(app, "POST", "/_bruinet/state/clock")[0])
+        self.assertEqual([], told)
+
+        def stuck(unix: int | None) -> None:
+            raise RuntimeError("the clock is stuck")
+
+        status, said = self.clock(bridge.Bridge(page, clock=stuck), {"unix": 1})
+        self.assertEqual((500, "The clock could not be set: the clock is stuck"), (status, said["error"]))
+
+    def test_a_bridge_whose_app_gave_no_clock_has_no_clock_verb(self) -> None:
+        self.assertEqual(404, ask(self.app, "POST", "/_bruinet/state/clock", {"unix": 1})[0])
+        self.assertEqual(404, ask(self.app, "GET", "/_bruinet/state/clock")[0])
+        self.assertNotIn("state.clock", [verb["name"] for verb in json.loads(ask(self.app, "GET", "/_bruinet")[2])["verbs"]])
+
+    def test_install_passes_the_clock_on(self) -> None:
+        told: list[int | None] = []
+        app = FakeFlask()
+        self.assertTrue(bridge.install(app, environment={"BRUINET_BRIDGE": "1"}, clock=told.append))
+        self.assertEqual(200, ask(app.wsgi_app, "POST", "/_bruinet/state/clock", {"unix": 7})[0])
+        self.assertEqual([7], told)
+
+    @staticmethod
+    def clock(app, body):
+        status, _, text = ask(app, "POST", "/_bruinet/state/clock", body)
+        return status, json.loads(text)
+
     def test_what_is_no_verb_and_what_is_asked_the_wrong_way(self) -> None:
         status, _, text = ask(self.app, "GET", "/_bruinet/nothing")
         self.assertEqual((404, "The bridge has no verb at /_bruinet/nothing."), (status, json.loads(text)["error"]))

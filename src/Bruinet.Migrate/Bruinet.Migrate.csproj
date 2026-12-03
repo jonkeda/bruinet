@@ -12,6 +12,11 @@
     <PackageReference Include="Microsoft.Data.Sqlite" />
   </ItemGroup>
 
+  <!-- A migration's recorded exchanges are whole recordings of HTTP replay: one format for recorded HTTP (AD-052). -->
+  <ItemGroup>
+    <ProjectReference Include="..\Bruinet.Api.Replay\Bruinet.Api.Replay.csproj" />
+  </ItemGroup>
+
   <!-- A first version, used through the command line only: its types are internal until a second user shows what the
        public shape must be. -->
   <ItemGroup>

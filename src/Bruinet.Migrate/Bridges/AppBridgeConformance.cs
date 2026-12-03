@@ -14,6 +14,9 @@ internal sealed class AppBridgeConformance
     // An address with an escaped space and an escaped slash: recorded as sent, not as an app reads it.
     private const string EscapedAddress = "/bruinet%20no%2Fsuch";
 
+    // A second for state.clock: any one will do, since the check ends with the real clock back.
+    private const long ClockSecond = 1796211922;
+
     // An address no app has.
     private const string UnknownAddress = "/bruinet-no-such-address";
 
@@ -49,6 +52,7 @@ internal sealed class AppBridgeConformance
         Requests();
         UnknownVerbAndMethod();
         Reset(description);
+        Clock(description);
         Key();
         Off();
         return _findings;
@@ -276,6 +280,89 @@ internal sealed class AppBridgeConformance
         }
     }
 
+    // The clock check changes no data, so it does not ask for leave to reset. It ends with the real clock back,
+    // whatever was found.
+    private void Clock(AppBridgeDescription description)
+    {
+        var verb = description.Verbs.FirstOrDefault(verb => verb.Name == "state.clock");
+        if (verb is null)
+        {
+            return;
+        }
+
+        _checked.Add("state.clock: a change, a POST, a second or null, and the real clock back at the end");
+        if (verb.Kind != "change")
+        {
+            _findings.Add("state.clock: its kind is not 'change'.");
+        }
+
+        var path = $"{AppBridgeClient.BasePath}/state/clock";
+        try
+        {
+            using (var read = _bridge.Ask(HttpMethod.Get, path))
+            {
+                if (read.StatusCode != HttpStatusCode.MethodNotAllowed)
+                {
+                    _findings.Add($"state.clock: GET answered {(int)read.StatusCode}, not 405. A change is never a GET.");
+                }
+            }
+
+            using (var none = _bridge.Ask(HttpMethod.Post, path, "{}"))
+            {
+                if (none.StatusCode != HttpStatusCode.BadRequest)
+                {
+                    _findings.Add($"state.clock: without 'unix' it answered {(int)none.StatusCode}, not 400.");
+                }
+            }
+
+            using (var text = _bridge.Ask(HttpMethod.Post, path, $$"""{"unix":"{{ClockSecond}}"}"""))
+            {
+                if (text.StatusCode != HttpStatusCode.BadRequest)
+                {
+                    _findings.Add($"state.clock: a 'unix' that is text answered {(int)text.StatusCode}, not 400. A second is a whole number.");
+                }
+                else
+                {
+                    HasError("state.clock with a 'unix' that is text", text);
+                }
+            }
+
+            using var set = _bridge.Ask(HttpMethod.Post, path, $$"""{"unix":{{ClockSecond}}}""");
+            ClockAnswers("the second " + ClockSecond, set, ClockSecond.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
+        finally
+        {
+            using var back = _bridge.Ask(HttpMethod.Post, path, """{"unix":null}""");
+            ClockAnswers("null", back, "null");
+        }
+    }
+
+    // A clock that was set says the second it stands at, as it was sent: a number, or null for the real clock.
+    private void ClockAnswers(string sent, HttpResponseMessage response, string expected)
+    {
+        if (response.StatusCode != HttpStatusCode.OK)
+        {
+            _findings.Add($"state.clock: {sent} answered {(int)response.StatusCode}, not 200.");
+            return;
+        }
+
+        string said;
+        try
+        {
+            using var document = JsonDocument.Parse(AppBridgeClient.ReadText(response));
+            said = document.RootElement.ValueKind == JsonValueKind.Object && document.RootElement.TryGetProperty("unix", out var unix) ? unix.GetRawText() : "nothing";
+        }
+        catch (JsonException)
+        {
+            said = "what is not JSON";
+        }
+
+        if (!string.Equals(said, expected, StringComparison.Ordinal))
+        {
+            _findings.Add($"state.clock: {sent} was answered with 'unix' {said}, not {expected}.");
+        }
+    }
+
     private void Key()
     {
         if (_key is null)
@@ -290,12 +377,14 @@ internal sealed class AppBridgeConformance
             _findings.Add($"key: without the key, describe answered {(int)without.StatusCode}, not 401.");
         }
 
-        // The verbs that matter most are the ones a key is for. An unknown seed, so that nothing is reset if it is open.
+        // The verbs that matter most are the ones a key is for. An unknown seed, so that nothing is reset if it is open,
+        // and a second that is none, so that no clock is set.
         foreach (var (method, path, body) in new[]
         {
             (HttpMethod.Get, $"{AppBridgeClient.BasePath}/test", (string?)null),
             (HttpMethod.Get, $"{AppBridgeClient.BasePath}/requests?test=any", null),
             (HttpMethod.Post, $"{AppBridgeClient.BasePath}/state/reset", """{"seed":"no-such-seed"}"""),
+            (HttpMethod.Post, $"{AppBridgeClient.BasePath}/state/clock", """{"unix":"no-such-second"}"""),
         })
         {
             using var open = _bridge.Ask(method, path, body, withKey: false);

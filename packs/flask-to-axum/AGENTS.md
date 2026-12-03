@@ -43,6 +43,7 @@ ask a running app: the gate, the answer to another machine, and how much is kept
 | The test's name for the app's code | `environ["bruinet.test"]` | The request extension `TestName` |
 | Without a key, who is answered | `REMOTE_ADDR` is this machine | The app is served with connect info, and it is this machine; nobody otherwise |
 | A seed | A function of the app that loads it | An async function that loads it |
+| A clock, for `state.clock` | `install(app, seeds, clock=set)`: `set(unix)` with a second, or `None` for the real clock | `.clock(\|unix\| ...)`: `Some(second)`, or `None` for the real clock |
 
 The old app's code is not changed for the bridge. The new app's crate does not name it.
 

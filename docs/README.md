@@ -128,6 +128,7 @@ invariants behind it - what must stay true when *changing* Bruinet - are in
 - [Decisions And Roles](migrate/decisions-and-roles.md) - how a question is answered in a migration, the decision record, the digest, and who may do what
 - [The Inventory And The Ledger](migrate/inventory-format.md) - a migration's record: what a pack's reader writes of the old code, the row per unit, and what is done
 - [The App Bridge](migrate/app-bridge.md) - the part inside a web app under test: its protocol, its gates and its conformance suite
+- [The Recorded Exchanges](migrate/exchanges.md) - the old app's whole answers, recorded once and asked again of the new app
 - [The Parity Run](migrate/parity-run.md) - one suite on the old and on the new app side by side, the data each scenario left, and one report for every test tool
 - [The Five Ticks And The Units Table](migrate/ticks.md) - how a unit's ticks are set from evidence and never by hand, and the pyramid report
 

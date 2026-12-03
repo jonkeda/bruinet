@@ -10,6 +10,9 @@
 //! };
 //! ```
 //!
+//! An app that reads a clock gives a function that sets it, and the bridge then answers
+//! `state.clock`: `.clock(move |unix| { ...; Ok(()) })`, with `None` for the real clock.
+//!
 //! Three things keep it out of production:
 //!
 //! - it is a crate of its own, which only a test build of an app depends on;
@@ -58,6 +61,7 @@ pub struct TestName(pub String);
 
 type Loading = Pin<Box<dyn Future<Output = Result<(), String>> + Send>>;
 type Seed = Arc<dyn Fn() -> Loading + Send + Sync>;
+type Clock = Arc<dyn Fn(Option<u64>) -> Result<(), String> + Send + Sync>;
 
 /// The bridge of one app.
 #[derive(Clone)]
@@ -69,6 +73,7 @@ struct Inner {
     name: String,
     key: Option<String>,
     seeds: Vec<(String, Seed)>,
+    clock: Option<Clock>,
     records: Mutex<Records>,
 }
 
@@ -103,6 +108,7 @@ impl Bridge {
                 name: name.to_owned(),
                 key,
                 seeds: Vec::new(),
+                clock: None,
                 records: Mutex::new(Records::default()),
             }),
         }
@@ -126,6 +132,28 @@ impl Bridge {
                 name: inner.name.clone(),
                 key: inner.key.clone(),
                 seeds,
+                clock: inner.clock.clone(),
+                records: Mutex::new(Records::default()),
+            }),
+        }
+    }
+
+    /// Gives the bridge the app's own way to set its clock, and with it the verb `state.clock`:
+    /// `Some(unix)` makes the app's clock stand still at that second since 1970, `None` puts the
+    /// real clock back. The bridge knows nothing of the app's clock but this. Call it before
+    /// [`Bridge::install`].
+    #[must_use]
+    pub fn clock<Set>(self, set: Set) -> Self
+    where
+        Set: Fn(Option<u64>) -> Result<(), String> + Send + Sync + 'static,
+    {
+        let inner = &self.inner;
+        Self {
+            inner: Arc::new(Inner {
+                name: inner.name.clone(),
+                key: inner.key.clone(),
+                seeds: inner.seeds.clone(),
+                clock: Some(Arc::new(set)),
                 records: Mutex::new(Records::default()),
             }),
         }
@@ -284,6 +312,16 @@ async fn answer(bridge: &Bridge, request: Request) -> (StatusCode, Value) {
                 )
             }
         }
+        "/state/clock" if bridge.inner.clock.is_some() => {
+            if request.method() == Method::POST {
+                set_clock(bridge, request).await
+            } else {
+                (
+                    StatusCode::METHOD_NOT_ALLOWED,
+                    error("state.clock is a change: ask it with POST."),
+                )
+            }
+        }
         _ => (
             StatusCode::NOT_FOUND,
             error(&format!("The bridge has no verb at {path}.")),
@@ -337,6 +375,9 @@ fn describe(bridge: &Bridge) -> (StatusCode, Value) {
     if !bridge.inner.seeds.is_empty() {
         verbs.push(json!({ "name": "state.reset", "kind": "change" }));
     }
+    if bridge.inner.clock.is_some() {
+        verbs.push(json!({ "name": "state.clock", "kind": "change" }));
+    }
 
     let seeds: Vec<&str> = bridge
         .inner
@@ -381,19 +422,9 @@ async fn reset(bridge: &Bridge, request: Request) -> (StatusCode, Value) {
             .collect();
         names.join(", ")
     };
-    let Ok(body) = axum::body::to_bytes(request.into_body(), 64 * 1024).await else {
-        return (
-            StatusCode::BAD_REQUEST,
-            error("The body could not be read."),
-        );
-    };
-    let sent: Value = if body.is_empty() {
-        json!({})
-    } else {
-        match serde_json::from_slice(&body) {
-            Ok(sent) => sent,
-            Err(_) => return (StatusCode::BAD_REQUEST, error("The body is not JSON.")),
-        }
+    let sent = match sent(request).await {
+        Ok(sent) => sent,
+        Err(refused) => return refused,
     };
     let Some(seed) = sent
         .get("seed")
@@ -421,6 +452,59 @@ async fn reset(bridge: &Bridge, request: Request) -> (StatusCode, Value) {
             error(&format!("The seed '{seed}' could not be loaded: {why}")),
         ),
     }
+}
+
+async fn set_clock(bridge: &Bridge, request: Request) -> (StatusCode, Value) {
+    let Some(set) = &bridge.inner.clock else {
+        return (
+            StatusCode::NOT_FOUND,
+            error("The bridge has no verb state.clock."),
+        );
+    };
+    let sent = match sent(request).await {
+        Ok(sent) => sent,
+        Err(refused) => return refused,
+    };
+    let Some(asked) = sent.get("unix") else {
+        return (
+            StatusCode::BAD_REQUEST,
+            error("Say the second: {\"unix\": <seconds since 1970>}, or null for the real clock."),
+        );
+    };
+    // A whole number, as JSON writes one: not true, not 1.0, not "1".
+    let unix = match asked {
+        Value::Null => None,
+        Value::Number(number) if number.is_u64() => number.as_u64(),
+        _ => {
+            return (
+                StatusCode::BAD_REQUEST,
+                error("unix is a whole number of seconds since 1970, not below 0, or null."),
+            );
+        }
+    };
+    match set(unix) {
+        Ok(()) => (StatusCode::OK, json!({ "unix": unix })),
+        Err(why) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            error(&format!("The clock could not be set: {why}")),
+        ),
+    }
+}
+
+// The JSON a change was sent; `{}` for no body.
+async fn sent(request: Request) -> Result<Value, (StatusCode, Value)> {
+    let Ok(body) = axum::body::to_bytes(request.into_body(), 64 * 1024).await else {
+        return Err((
+            StatusCode::BAD_REQUEST,
+            error("The body could not be read."),
+        ));
+    };
+    if body.is_empty() {
+        return Ok(json!({}));
+    }
+
+    serde_json::from_slice(&body)
+        .map_err(|_| (StatusCode::BAD_REQUEST, error("The body is not JSON.")))
 }
 
 fn error(text: &str) -> Value {

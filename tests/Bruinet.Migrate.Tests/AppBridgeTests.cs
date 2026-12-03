@@ -19,7 +19,42 @@ public sealed class AppBridgeTests
         var conformance = Conformance(new ReferenceBridge(), off: new ReferenceBridge { Active = false });
 
         Assert.Empty(conformance.Run());
-        Assert.Equal(6, conformance.Checked.Count);
+        Assert.Equal(7, conformance.Checked.Count);
+    }
+
+    [Fact]
+    public void A_bridge_without_a_clock_conforms_and_its_clock_is_not_asked()
+    {
+        var bridge = new ReferenceBridge { HasClock = false };
+        var conformance = Conformance(bridge);
+
+        Assert.Empty(conformance.Run());
+        Assert.DoesNotContain(conformance.Checked, line => line.StartsWith("state.clock:", StringComparison.Ordinal));
+        Assert.Empty(bridge.Clocks);
+    }
+
+    [Fact]
+    public void The_clock_check_sets_a_second_and_ends_with_the_real_clock()
+    {
+        var bridge = new ReferenceBridge();
+
+        Assert.Empty(Conformance(bridge).Run());
+
+        Assert.Equal([1796211922, null], bridge.Clocks);
+    }
+
+    [Theory]
+    [InlineData(Fault.ClockByGet)]
+    [InlineData(Fault.ClockTakesText)]
+    [InlineData(Fault.ClockFails)]
+    [InlineData(Fault.ClockAnswersAnother)]
+    public void The_clock_check_ends_with_the_real_clock_whatever_it_found(Fault fault)
+    {
+        var bridge = new ReferenceBridge { Fault = fault };
+
+        Assert.NotEmpty(Conformance(bridge).Run());
+
+        Assert.Null(bridge.Clocks[^1]);
     }
 
     [Fact]
@@ -66,6 +101,17 @@ public sealed class AppBridgeTests
     [InlineData(Fault.NoSeedIsOk, "state.reset: without a seed it answered 200, not 400.")]
     [InlineData(Fault.SeedFails, "state.reset: the seed 'default' answered 500, not 200.")]
     [InlineData(Fault.SeedsWithoutVerb, "state.reset: seeds are listed and the verb is not.")]
+    [InlineData(Fault.ClockIsARead, "state.clock: its kind is not 'change'.")]
+    [InlineData(Fault.ClockByGet, "state.clock: GET answered 200, not 405.")]
+    [InlineData(Fault.ClockWithoutUnix, "state.clock: without 'unix' it answered 200, not 400.")]
+    [InlineData(Fault.ClockTakesText, "state.clock: a 'unix' that is text answered 200, not 400.")]
+    [InlineData(Fault.ClockRefusesWithoutError, "state.clock with a 'unix' that is text: the answer has no \"error\" text.")]
+    [InlineData(Fault.ClockFails, "state.clock: the second 1796211922 answered 500, not 200.")]
+    [InlineData(Fault.ClockAnswersAnother, "state.clock: the second 1796211922 was answered with 'unix' 1796211923, not 1796211922.")]
+    [InlineData(Fault.ClockAnswersText, "state.clock: the second 1796211922 was answered with 'unix' \"1796211922\", not 1796211922.")]
+    [InlineData(Fault.ClockAnswersNothing, "state.clock: the second 1796211922 was answered with 'unix' nothing, not 1796211922.")]
+    [InlineData(Fault.ClockRefusesNull, "state.clock: null answered 400, not 200.")]
+    [InlineData(Fault.ClockKeepsItsSecond, "state.clock: null was answered with 'unix' 1796211922, not null.")]
     public void A_bridge_with_one_fault_gets_the_finding_that_names_it(Fault fault, string finding)
     {
         var findings = Conformance(new ReferenceBridge { Fault = fault }).Run();
@@ -90,6 +136,7 @@ public sealed class AppBridgeTests
         var findings = Conformance(bridge, key: "k1").Run();
 
         Assert.Contains("key: without the key, POST /_bruinet/state/reset answered 400, not 401.", findings);
+        Assert.Contains("key: without the key, POST /_bruinet/state/clock answered 400, not 401.", findings);
         Assert.Contains("key: without the key, GET /_bruinet/test answered 200, not 401.", findings);
         Assert.Contains(findings, found => found.StartsWith("key: without the key, GET /_bruinet/requests?test=any answered 200", StringComparison.Ordinal));
     }
@@ -102,6 +149,7 @@ public sealed class AppBridgeTests
         new AppBridgeConformance(new AppBridgeClient(App, "k1", bridge), null, "k1", reset: false).Run();
 
         Assert.Empty(bridge.Resets);
+        Assert.Equal([1796211922, null], bridge.Clocks);
     }
 
     [Fact]
@@ -135,12 +183,18 @@ public sealed class AppBridgeTests
     {
         var bridge = new ReferenceBridge();
 
-        Assert.Empty(new AppBridgeConformance(new AppBridgeClient(App, null, bridge), null, null, reset: false).Run());
+        var conformance = new AppBridgeConformance(new AppBridgeClient(App, null, bridge), null, null, reset: false);
+
+        Assert.Empty(conformance.Run());
         Assert.Empty(bridge.Resets);
+
+        // The clock changes no data: it is asked all the same.
+        Assert.Contains(conformance.Checked, line => line.StartsWith("state.clock:", StringComparison.Ordinal));
+        Assert.Equal([1796211922, null], bridge.Clocks);
     }
 
     [Fact]
-    public void The_client_describes_reads_requests_and_resets()
+    public void The_client_describes_reads_requests_resets_and_sets_the_clock()
     {
         var bridge = new ReferenceBridge();
         using var client = new AppBridgeClient(App, null, bridge);
@@ -151,10 +205,15 @@ public sealed class AppBridgeTests
         }
 
         client.Reset("default");
+        client.Clock(1796211922);
+        client.Clock(null);
 
         Assert.Equal((1, "reference"), (description.Protocol, description.Bridge));
         Assert.True(description.Has("state.reset"));
-        Assert.False(description.Has("state.clock"));
+        Assert.True(description.Has("state.clock"));
+        Assert.False(description.Has("state.emails"));
+        Assert.Equal([1796211922, null], bridge.Clocks);
+        Assert.Throws<ArgumentOutOfRangeException>(() => client.Clock(-1));
         Assert.Equal(["empty", "default"], description.Seeds);
         Assert.Equal([new AppBridgeRequest("POST", "/create")], client.Requests("t1"));
         Assert.Equal(["default"], bridge.Resets);
@@ -170,6 +229,9 @@ public sealed class AppBridgeTests
         Assert.Contains("BRUINET_BRIDGE=1", Assert.Throws<AppBridgeException>(() => none.Describe()).Message, StringComparison.Ordinal);
         Assert.Contains("asks for a key", Assert.Throws<AppBridgeException>(() => keyed.Describe()).Message, StringComparison.Ordinal);
         Assert.Contains("no seed 'winter'", Assert.Throws<AppBridgeException>(() => client.Reset("winter")).Message, StringComparison.Ordinal);
+
+        using var clockless = new AppBridgeClient(App, null, new ReferenceBridge { HasClock = false });
+        Assert.Contains("answered 404", Assert.Throws<AppBridgeException>(() => clockless.Clock(1)).Message, StringComparison.Ordinal);
     }
 
     private static AppBridgeConformance Conformance(ReferenceBridge on, ReferenceBridge? off = null, string? key = null) =>
@@ -214,6 +276,17 @@ public sealed class AppBridgeTests
         NoSeedIsOk,
         SeedFails,
         SeedsWithoutVerb,
+        ClockIsARead,
+        ClockByGet,
+        ClockWithoutUnix,
+        ClockTakesText,
+        ClockRefusesWithoutError,
+        ClockFails,
+        ClockAnswersAnother,
+        ClockAnswersText,
+        ClockAnswersNothing,
+        ClockRefusesNull,
+        ClockKeepsItsSecond,
         IgnoresKey,
         OffShowsItself,
     }
@@ -229,7 +302,13 @@ public sealed class AppBridgeTests
 
         public Fault Fault { get; init; }
 
+        // Whether the app gave the bridge a clock: only then is there a state.clock.
+        public bool HasClock { get; init; } = true;
+
         public List<string> Resets { get; } = [];
+
+        // What the app's clock was told, in order: a second, or null for the real clock.
+        public List<long?> Clocks { get; } = [];
 
         protected override HttpResponseMessage Send(HttpRequestMessage request, CancellationToken cancellationToken)
         {
@@ -288,6 +367,17 @@ public sealed class AppBridgeTests
                         return Reset(body.RootElement.TryGetProperty("seed", out var named) ? named.GetString() : null);
                     }
 
+                case "/state/clock" when HasClock:
+                    if (get)
+                    {
+                        return Fault == Fault.ClockByGet ? Json(HttpStatusCode.OK, new { }) : NotAllowed();
+                    }
+
+                    using (var body = JsonDocument.Parse(request.Content!.ReadAsStream(CancellationToken.None)))
+                    {
+                        return Clock(body.RootElement.TryGetProperty("unix", out var second) ? second : null);
+                    }
+
                 default:
                     if (Fault == Fault.UnknownVerbIsOk)
                     {
@@ -338,6 +428,43 @@ public sealed class AppBridgeTests
             return Json(HttpStatusCode.OK, new { seed });
         }
 
+        private HttpResponseMessage Clock(JsonElement? unix)
+        {
+            if (unix is null)
+            {
+                return Fault == Fault.ClockWithoutUnix ? Json(HttpStatusCode.OK, new { }) : Json(HttpStatusCode.BadRequest, new { error = "Say the second." });
+            }
+
+            switch (unix.Value.ValueKind)
+            {
+                case JsonValueKind.Null when Fault == Fault.ClockRefusesNull:
+                    return Json(HttpStatusCode.BadRequest, new { error = "A second is a whole number." });
+                case JsonValueKind.Null:
+                    var stoodAt = Clocks.LastOrDefault();
+                    Clocks.Add(null);
+                    return Json(HttpStatusCode.OK, new { unix = Fault == Fault.ClockKeepsItsSecond ? stoodAt : null });
+                case JsonValueKind.Number when Fault == Fault.ClockFails:
+                    return Json(HttpStatusCode.InternalServerError, new { error = "The clock could not be set." });
+                case JsonValueKind.Number:
+                    var second = unix.Value.GetInt64();
+                    Clocks.Add(second);
+                    return Fault switch
+                    {
+                        Fault.ClockAnswersAnother => Json(HttpStatusCode.OK, new { unix = second + 1 }),
+                        Fault.ClockAnswersText => Json(HttpStatusCode.OK, new { unix = second.ToString(System.Globalization.CultureInfo.InvariantCulture) }),
+                        Fault.ClockAnswersNothing => Json(HttpStatusCode.OK, new { }),
+                        _ => Json(HttpStatusCode.OK, new { unix = second }),
+                    };
+                default:
+                    if (Fault == Fault.ClockTakesText)
+                    {
+                        return Json(HttpStatusCode.OK, new { unix = unix.Value.GetString() });
+                    }
+
+                    return Fault == Fault.ClockRefusesWithoutError ? Json(HttpStatusCode.BadRequest, new { }) : Json(HttpStatusCode.BadRequest, new { error = "A second is a whole number." });
+            }
+        }
+
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
             Task.FromResult(Send(request, cancellationToken));
 
@@ -356,6 +483,11 @@ public sealed class AppBridgeTests
             if (Fault != Fault.SeedsWithoutVerb)
             {
                 verbs.Add(new { name = "state.reset", kind = Fault == Fault.ResetIsARead ? "read" : "change" });
+            }
+
+            if (HasClock)
+            {
+                verbs.Add(new { name = "state.clock", kind = Fault == Fault.ClockIsARead ? "read" : "change" });
             }
 
             if (Fault == Fault.ListedTwice)

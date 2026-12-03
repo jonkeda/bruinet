@@ -161,6 +161,34 @@ For agents, the MCP server's `run_scenario {replay: "record" | "replay" | "refre
 `get_http_calls` gives a scenario's calls in its newest replayed run: each matched, recorded or missed, the misses, and the
 recorded calls it no longer makes.
 
+## Whole Exchanges
+
+A recording has a second kind of exchange (AD-052). A **whole exchange** is not a call the app makes: it is a request
+to the app itself and all of its answer, kept so that another app can be asked the same and compared. A migration
+records the old app's answers this way (`bruinet migrate exchanges`, [the recorded exchanges](../migrate/exchanges.md)).
+
+```csharp
+var request = HttpWholeExchange.Request("POST", "/auth/login", [("Host", "localhost"), ("Content-Type", "application/x-www-form-urlencoded")], body);
+var old = HttpWholeExchange.Send(new Uri("http://127.0.0.1:5000"), request);   // the old app's whole answer
+new HttpRecording { Exchanges = [old] }.Save("exchanges/login.ok.json");        // version 2, "Whole": true
+
+var now = HttpWholeExchange.Send(new Uri("http://127.0.0.1:5001"), old);        // the same request to the new app
+var differences = HttpWholeExchange.Differences(old, now);                      // a line each; none when the same
+```
+
+| | A whole exchange |
+|---|---|
+| The request | Sent over a socket as it is written down: the target with its escapes (`/%63reate`, `/a//b`), the headers in order, the body's bytes. No redirect is followed and no cookie is kept |
+| The answer | Every header with its repeats (`ResponseHeaderList`), the body byte for byte (text, or `base64`), and the rows the caller read afterwards (`StateAfter`) |
+| Left out | The server's own headers: `Date`, `Server`, `Connection`, `Keep-Alive` (`HttpWholeOptions.ServerHeaders`); the HTTP version and the words after the status; an answer that only says "go on" (100); what trails a body sent in parts |
+| Loose | A header's name is compared without case, and the order of headers with different names is not compared. A header stored by name only, its value `~` (`NamedOnlyHeaders`, for a file's tag or date); a header whose value is a set, stored sorted (`SetHeaders`, `Allow`); a text file of a checkout (`TextFileTargets`): of a 200 answer with a text content type the line ends are stored as line feeds and the length by name |
+| Refused | A request with a line end in a header, a space in its target or a character that is no byte; an answer shorter than it says, or with a part whose length cannot be read |
+| Secrets | **Nothing is redacted.** A whole recording is of a test instance with test data, never of a real service |
+| Review | `http diff`, `accept` and `check` see its target, its headers on both sides, the request's body and its rows too, and the diff has a line for each that changed. A recording of outgoing calls is reviewed as before |
+
+A recording without whole exchanges stays version 1 and is written as it always was. A whole recording is written
+with line feeds, so that it is the same bytes on every machine.
+
 ## What Replay Can't Do
 
 - Prove the service still answers that way: the gate runs against the real one, and `Refresh` shows what changed.

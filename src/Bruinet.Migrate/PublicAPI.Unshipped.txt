@@ -1,6 +1,7 @@
 #nullable enable
 Bruinet.Migrate.Bridges.AppBridgeClient
 Bruinet.Migrate.Bridges.AppBridgeClient.AppBridgeClient(System.Uri! appAddress, string? key = null) -> void
+Bruinet.Migrate.Bridges.AppBridgeClient.Clock(long? unix) -> void
 Bruinet.Migrate.Bridges.AppBridgeClient.Describe() -> Bruinet.Migrate.Bridges.AppBridgeDescription!
 Bruinet.Migrate.Bridges.AppBridgeClient.Dispose() -> void
 Bruinet.Migrate.Bridges.AppBridgeClient.Requests(string! test) -> System.Collections.Generic.IReadOnlyList<Bruinet.Migrate.Bridges.AppBridgeRequest!>!

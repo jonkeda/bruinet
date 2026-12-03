@@ -4,8 +4,8 @@
 //! another machine, and what is kept. The protocol itself is checked by `bruinet bridge check`.
 
 use std::net::SocketAddr;
-use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
 
 use axum::Router;
 use axum::body::Body;
@@ -327,6 +327,145 @@ async fn a_bridge_without_seeds_has_no_reset() {
             .await
             .0
     );
+}
+
+#[tokio::test]
+async fn a_bridge_whose_app_gave_a_clock_sets_it_and_puts_the_real_one_back() {
+    let told = Arc::new(Mutex::new(Vec::new()));
+    let tells = told.clone();
+    let app = Bridge::new("axum", None)
+        .clock(move |unix| {
+            tells.lock().unwrap().push(unix);
+            Ok(())
+        })
+        .install(app());
+    let clock = |body: Value| ask(Method::POST, "/_bruinet/state/clock").body(body);
+
+    let verbs = ask(Method::GET, "/_bruinet").json(&app).await.1["verbs"].clone();
+    assert_eq!(
+        json!([{"name": "describe", "kind": "read"}, {"name": "test", "kind": "read"},
+               {"name": "requests", "kind": "read"}, {"name": "state.clock", "kind": "change"}]),
+        verbs
+    );
+    assert_eq!(
+        (StatusCode::OK, json!({"unix": 1_796_211_922_u64})),
+        clock(json!({"unix": 1_796_211_922_u64})).json(&app).await
+    );
+    assert_eq!(
+        (StatusCode::OK, json!({"unix": 0})),
+        clock(json!({"unix": 0})).json(&app).await
+    );
+    assert_eq!(
+        (StatusCode::OK, json!({"unix": null})),
+        clock(json!({"unix": null})).json(&app).await
+    );
+    assert_eq!(
+        vec![Some(1_796_211_922), Some(0), None],
+        *told.lock().unwrap()
+    );
+}
+
+#[tokio::test]
+async fn a_clock_that_cannot_be_set_is_refused_with_the_reason() {
+    let told = Arc::new(AtomicUsize::new(0));
+    let tells = told.clone();
+    let app = Bridge::new("axum", None)
+        .clock(move |_| {
+            tells.fetch_add(1, Ordering::SeqCst);
+            Ok(())
+        })
+        .install(app());
+    let clock = |body: Value| ask(Method::POST, "/_bruinet/state/clock").body(body);
+
+    assert_eq!(
+        StatusCode::METHOD_NOT_ALLOWED,
+        ask(Method::GET, "/_bruinet/state/clock").of(&app).await.0
+    );
+    for body in [
+        json!({}),
+        json!({"unix": "1796211922"}),
+        json!({"unix": -1}),
+        json!({"unix": 1.5}),
+        json!({"unix": 1.0}),
+        json!({"unix": true}),
+        json!({"unix": [1]}),
+        json!({"unix": 18_446_744_073_709_551_616.0}),
+        json!({"seconds": 1}),
+        json!([1]),
+        json!("text"),
+    ] {
+        let (status, said) = clock(body.clone()).json(&app).await;
+        assert_eq!(StatusCode::BAD_REQUEST, status, "{body}");
+        assert!(said["error"].as_str().is_some_and(|text| !text.is_empty()));
+    }
+
+    assert_eq!(
+        StatusCode::BAD_REQUEST,
+        ask(Method::POST, "/_bruinet/state/clock").of(&app).await.0
+    );
+    let mut not_json = Request::post("/_bruinet/state/clock")
+        .body(Body::from("{not json"))
+        .unwrap();
+    not_json
+        .extensions_mut()
+        .insert(ConnectInfo("127.0.0.1:4000".parse::<SocketAddr>().unwrap()));
+    assert_eq!(
+        StatusCode::BAD_REQUEST,
+        app.clone().oneshot(not_json).await.unwrap().status()
+    );
+    assert_eq!(0, told.load(Ordering::SeqCst));
+
+    let stuck = Bridge::new("axum", None)
+        .clock(|_| Err("the clock is stuck".to_owned()))
+        .install(self::app());
+    assert_eq!(
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            json!({"error": "The clock could not be set: the clock is stuck"})
+        ),
+        clock(json!({"unix": 1})).json(&stuck).await
+    );
+}
+
+#[tokio::test]
+async fn a_bridge_whose_app_gave_no_clock_has_no_clock_verb() {
+    let app = Bridge::new("axum", None)
+        .seed("empty", || async { Ok(()) })
+        .install(app());
+
+    for method in [Method::POST, Method::GET] {
+        assert_eq!(
+            StatusCode::NOT_FOUND,
+            ask(method, "/_bruinet/state/clock")
+                .body(json!({"unix": 1}))
+                .of(&app)
+                .await
+                .0
+        );
+    }
+    let verbs = ask(Method::GET, "/_bruinet").json(&app).await.1["verbs"].clone();
+    assert!(!verbs.to_string().contains("state.clock"));
+}
+
+#[tokio::test]
+async fn a_clock_and_seeds_are_kept_whichever_is_given_first() {
+    let first = Bridge::new("axum", None)
+        .clock(|_| Ok(()))
+        .seed("empty", || async { Ok(()) })
+        .install(app());
+    let second = Bridge::new("axum", None)
+        .seed("empty", || async { Ok(()) })
+        .clock(|_| Ok(()))
+        .install(app());
+
+    for app in [first, second] {
+        let said = ask(Method::GET, "/_bruinet").json(&app).await.1;
+        assert_eq!(json!(["empty"]), said["seeds"]);
+        assert_eq!(
+            json!([{"name": "state.reset", "kind": "change"}, {"name": "state.clock", "kind": "change"}]),
+            json!(said["verbs"].as_array().unwrap()[3..])
+        );
+    }
 }
 
 #[tokio::test]

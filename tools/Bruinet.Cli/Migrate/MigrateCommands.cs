@@ -17,6 +17,7 @@ internal static class MigrateCommands
         Digest(io),
         ParityCommand.Build(io),
         ParityCommand.DatabaseCompare(io),
+        ExchangesCommand.Build(io),
         TickCommand.Build(io),
         PyramidCommand.Build(io),
     };

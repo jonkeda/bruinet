@@ -32,6 +32,11 @@ public static class HttpRecordingDiff
             {
                 lines.Add($"- {call}: no longer made");
             }
+            else if (then.IsWhole && answer.IsWhole)
+            {
+                // A whole exchange is its target, its headers and its rows too: everything its hash sees is said here.
+                lines.AddRange(HttpWholeExchange.RequestDifferences(then, answer).Concat(HttpWholeExchange.Differences(then, answer, Strict())).Select(line => $"~ {call}: {line}"));
+            }
             else if (HttpMatching.Difference(answer, then, ignoredFields) is { } request)
             {
                 lines.Add($"~ {call}: request {request}");
@@ -47,6 +52,15 @@ public static class HttpRecordingDiff
         }
 
         return lines;
+    }
+
+    // Nothing left out and nothing loose: a review sees what the file holds.
+    private static HttpWholeOptions Strict()
+    {
+        var options = new HttpWholeOptions();
+        options.ServerHeaders.Clear();
+        options.SetHeaders.Clear();
+        return options;
     }
 
     internal static string Answer(HttpExchange exchange)
@@ -115,7 +129,10 @@ public static class HttpRecordingReview
         }
     }
 
-    /// <summary>A recording's hash by what replay answers: each call and its answer, volatile request values blanked.</summary>
+    /// <summary>
+    /// A recording's hash by what replay answers: each call and its answer, volatile request values blanked. Of a whole
+    /// exchange also its target, its headers on both sides and its rows.
+    /// </summary>
     public static string Hash(string json)
     {
         var recording = HttpRecording.Parse(json) ?? new HttpRecording();
@@ -124,7 +141,9 @@ public static class HttpRecordingReview
             var values = HttpMatching.RequestValues(exchange)
                 .Select(pair => pair.Key + "=" + (exchange.Volatile.Contains(pair.Key) ? "~" : pair.Value))
                 .OrderBy(value => value, StringComparer.Ordinal);
-            return $"{exchange.Method.ToUpperInvariant()} {HttpMatching.Path(exchange.Url)} {string.Join("&", values)} -> {exchange.Status.ToString(CultureInfo.InvariantCulture)} {HttpRecordingDiff.Answer(exchange)}";
+            return $"{exchange.Method.ToUpperInvariant()} {HttpMatching.Path(exchange.Url)} {string.Join("&", values)} -> {exchange.Status.ToString(CultureInfo.InvariantCulture)} {HttpRecordingDiff.Answer(exchange)}"
+                // Of a whole exchange also its headers and rows. A recording without them hashes as it always did.
+                + (exchange.IsWhole ? "\n" + HttpWholeExchange.Fingerprint(exchange) : string.Empty);
         });
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join("\n", lines))));
     }

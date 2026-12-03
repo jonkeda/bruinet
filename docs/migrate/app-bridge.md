@@ -1,7 +1,8 @@
 # The App Bridge
 
 An app bridge is a small part inside a web app under test. It answers what a test cannot reach from outside: which
-test a request belongs to, what the app was asked while a test ran, and how to put the app's data back. It is the web
+test a request belongs to, what the app was asked while a test ran, how to put the app's data back, and at which
+second the app's clock stands. It is the web
 counterpart of the MAUI gesture bridge and the Stride automation server.
 
 A web page needs no bridge for its screen: a browser reaches everything a user can. So every verb is about what is
@@ -50,9 +51,16 @@ changes nothing) or a **change** (a POST).
 | `test` | read | `GET /_bruinet/test` | `{"test": "the name"}`, or `{"test": null}` when the request carries none |
 | `requests` | read | `GET /_bruinet/requests?test=<name>` | `{"test": "the name", "requests": [{"method": "GET", "path": "/"}, …]}`: what the app was asked under that name, in order |
 | `state.reset` | change | `POST /_bruinet/state/reset` with `{"seed": "default"}` | `{"seed": "default"}` when the data is that seed again |
+| `state.clock` | change | `POST /_bruinet/state/clock` with `{"unix": 1796211922}` | `{"unix": 1796211922}` when the app's clock stands still at that second. `{"unix": null}` puts the real clock back and answers `{"unix": null}`. |
 
 `describe`, `test` and `requests` are answered by every bridge. `state.reset` is answered by a bridge that lists it,
-with the seeds it lists.
+with the seeds it lists. `state.clock` is answered by a bridge that lists it, and a bridge lists it only when its app
+gave it a clock.
+
+`unix` is a second in seconds since 1970: a whole number, not below 0. The bridge itself knows nothing of the app's
+clock. The app gives a function that sets it, as it gives its seeds, and says with it which clock that is: for
+Flaskr, the second a session cookie is signed at. A clock that was set stands still until it is set again or put
+back; a suite that sets it puts it back.
 
 What a request record holds is the method and the path as it was sent, with its escapes (`/a%20b`, not `/a b`).
 Never the query, a form field, a header or a body: a record
@@ -63,9 +71,10 @@ newest 200 test names and at most 1000 requests for each.
 
 | Case | Status | Body |
 |---|---|---|
-| A path under `/_bruinet` that is no verb | 404 | `{"error": "…"}` |
+| A path under `/_bruinet` that is no verb, or a verb the bridge does not list | 404 | `{"error": "…"}` |
 | A verb asked with the wrong method | 405 | `{"error": "…"}` |
-| A request the verb cannot use: no `?test=`, no seed, a seed the bridge does not know | 400 | `{"error": "…"}` |
+| A request the verb cannot use: no `?test=`, no seed, a seed the bridge does not know, a body that is not JSON, no `unix`, a `unix` that is not null and not a whole number from 0 | 400 | `{"error": "…"}` |
+| The app's own seed or clock function failed | 500 | `{"error": "…"}` |
 | The key is missing or wrong | 401 | `{"error": "…"}` |
 | No key was set, and the request comes from another machine | 403 | `{"error": "…"}` |
 | The bridge is not active | 404 | The app's own page for an address it does not know |
@@ -82,9 +91,19 @@ Verbs that were thought of and are not in the protocol, with the reason:
 
 | Verb | Why not yet |
 |---|---|
-| `state.clock` | No app that uses the bridge reads a clock of its own: Flaskr's only time is the database's `CURRENT_TIMESTAMP`, which no app code can set. It comes with the first app that has a clock to set. |
 | `state.emails` | No app that uses the bridge sends mail. It comes with the first one that does. |
 | An SQL log, outgoing calls, a touch map | Each has a way without a bridge that is tried first. |
+
+`state.clock` was in this table, and is a verb now. Its reason was that no app that uses the bridge reads a clock of
+its own. That held while a session cookie was compared in process, where a test gives the app its clock. Exchanges
+are now recorded over HTTP from the served app, and both apps sign the second into their session cookie, so a
+recording made at another second differs in every cookie. The three questions:
+
+1. Blocked: nothing outside an app can fix its clock.
+2. Not the thing under test: the cookie's content and its signature are, the second is not.
+3. Both apps can answer it the same way: each has one place where the signer reads the time.
+
+Still not set by it: the database's `CURRENT_TIMESTAMP`, which no app code can set.
 
 ## The conformance suite
 
@@ -98,10 +117,12 @@ what it checked and what it found:
 | requests | Per test: the method (a GET and a POST are asked) and the path as sent, with its escapes and without the query, also for an address the app does not have; the bridge's own requests and another test's are left out; 400 with an error without a test; JSON that is not cached |
 | unknown verb, wrong method | 404 and 405, each with an error in JSON |
 | state.reset | Only when listed, with at least one seed: a change, 405 for a GET, 400 without a seed and for an unknown one, 200 for every seed the bridge names. That the data is then the seed is not checked here: the suite that uses the seed sees it. |
-| key | Only with `--key`: every verb answers 401 without the key, and `describe` with a wrong one. The reset is asked with a seed that does not exist, so a bridge that is open loses no data. |
+| state.clock | Only when listed: a change, 405 for a GET, 400 without `unix` and for a `unix` that is text, with an error; 200 for a second, answered with that second; 200 for null, answered with null. It is asked with `--no-reset` too, since it changes no data, and it always ends with null, so the real clock is back. That the app's clock then stands at the second is not checked here: the suite that sets it sees it. |
+| key | Only with `--key`: every verb answers 401 without the key, and `describe` with a wrong one. The reset is asked with a seed that does not exist and the clock with a second that is none, so a bridge that is open loses no data and keeps its clock. |
 | off | Only with `--off`: every path of the bridge is 404, without the bridge's own error |
 
-The check resets the app's data to each seed, unless `--no-reset` is given. Run it on a test instance.
+The check resets the app's data to each seed, unless `--no-reset` is given, and sets the app's clock for a moment.
+Run it on a test instance.
 
 Each row above is itself tested in Bruinet on a bridge with one fault (`AppBridgeTests`), so a check that cannot
 fail does not stay. Two things the suite cannot ask a running app, and each part's own tests hold instead: that only
@@ -115,6 +136,8 @@ that asks the second gate.
 ```csharp
 using var bridge = new AppBridgeClient(new Uri(app.BaseUrl));
 bridge.Reset("default");                       // before a scenario
+bridge.Clock(1796211922);                      // the app's clock stands still at this second
+bridge.Clock(null);                            // and the real clock is back
 var asked = bridge.Requests("my-scenario");    // which addresses this app answered
 ```
 

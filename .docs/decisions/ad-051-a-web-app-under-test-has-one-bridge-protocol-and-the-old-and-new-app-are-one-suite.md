@@ -28,8 +28,9 @@ what proves a migration: a second suite for the new app would prove that two sui
 - the bridge behind a build flag of the app itself: the app's own code would name a test tool, and a flag can be
   left on. A test build beside the app cannot ship by mistake;
 - a UI bridge for web pages: the browser is not blocked;
-- a clock or an email verb before an app has a clock or sends mail: a verb no app can answer on both sides fails
-  the third question;
+- an email verb before an app sends mail: a verb no app can answer on both sides fails the third question. A clock
+  verb was ruled out the same way until exchanges were recorded from the served apps (AD-052): both apps sign a
+  cookie at a second, so `state.clock` is in the protocol now;
 - the app as a second "head" beside browser and HTTP (`BRUINET_HEAD`): a head is how the test reaches a page, the
   app is which thing it reaches. They vary apart, so they are two variables;
 - comparing data through a verb: the database can be read from outside, so it is (`bruinet migrate dbcompare`).

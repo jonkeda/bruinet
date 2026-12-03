@@ -7,6 +7,10 @@ library only, so it adds no package to the app.
 
     install(app, seeds={"empty": load_nothing, "default": load_the_seed_data})
 
+An app that reads a clock gives a function that sets it, and the bridge then answers `state.clock`:
+
+    install(app, seeds=..., clock=set_the_clock)    # set_the_clock(1796211922), set_the_clock(None)
+
 Three things keep it out of production:
 
 - it is not part of the app: a test start puts it in, as above, and production never imports it;
@@ -43,18 +47,23 @@ STATUS = {200: "200 OK", 400: "400 Bad Request", 401: "401 Unauthorized", 403: "
 
 Seeds = Mapping[str, Callable[[], None]]
 
+# The app's own way to make its clock stand still at a second since 1970, or, with None, to put
+# the real clock back. The bridge knows nothing of the app's clock but this.
+Clock = Callable[[int | None], None]
+
 
 def active(environment: Mapping[str, str] = os.environ) -> bool:
     """Whether the app was started for a test run."""
     return environment.get("BRUINET_BRIDGE") == "1"
 
 
-def install(app, seeds: Seeds | None = None, name: str = "flask", environment: Mapping[str, str] = os.environ) -> bool:
+def install(app, seeds: Seeds | None = None, name: str = "flask", environment: Mapping[str, str] = os.environ,
+            clock: Clock | None = None) -> bool:
     """Puts the bridge in front of a Flask app, when the app was started with BRUINET_BRIDGE=1.
     Says whether it did. Without that start the app is left exactly as it was."""
     if not active(environment):
         return False
-    app.wsgi_app = Bridge(app.wsgi_app, seeds, name, environment.get("BRUINET_BRIDGE_KEY"))
+    app.wsgi_app = Bridge(app.wsgi_app, seeds, name, environment.get("BRUINET_BRIDGE_KEY"), clock)
     return True
 
 
@@ -89,9 +98,11 @@ class Bridge:
     """WSGI middleware: answers the bridge's verbs and records every other request under the
     name of the test it carries."""
 
-    def __init__(self, app, seeds: Seeds | None = None, name: str = "flask", key: str | None = None) -> None:
+    def __init__(self, app, seeds: Seeds | None = None, name: str = "flask", key: str | None = None,
+                 clock: Clock | None = None) -> None:
         self.app = app
         self.seeds = dict(seeds or {})
+        self.clock = clock
         self.name = name
         self.key = key or None
         self.lock = threading.Lock()
@@ -137,6 +148,10 @@ class Bridge:
             if method != "POST":
                 return 405, {"error": "state.reset is a change: ask it with POST."}
             return self.reset(environ)
+        if verb == "/state/clock" and self.clock is not None:
+            if method != "POST":
+                return 405, {"error": "state.clock is a change: ask it with POST."}
+            return self.set_clock(environ)
         return 404, {"error": f"The bridge has no verb at {BASE}{verb}."}
 
     def refuse(self, environ) -> tuple[int, dict] | None:
@@ -159,6 +174,8 @@ class Bridge:
         verbs = [{"name": "describe", "kind": "read"}, {"name": "test", "kind": "read"}, {"name": "requests", "kind": "read"}]
         if self.seeds:
             verbs.append({"name": "state.reset", "kind": "change"})
+        if self.clock is not None:
+            verbs.append({"name": "state.clock", "kind": "change"})
         return 200, {"protocol": PROTOCOL, "bridge": self.name, "verbs": verbs, "seeds": list(self.seeds)}
 
     def requests(self, environ) -> tuple[int, dict]:
@@ -168,11 +185,19 @@ class Bridge:
         with self.lock:
             return 200, {"test": asked[0], "requests": list(self.records.get(asked[0], []))}
 
-    def reset(self, environ) -> tuple[int, dict]:
+    @staticmethod
+    def sent(environ):
+        """The JSON a change was sent; `{}` for no body. Raises ValueError for what is not JSON."""
         try:
             length = int(environ.get("CONTENT_LENGTH") or 0)
-            sent = json.loads(environ["wsgi.input"].read(length) or b"{}") if length else {}
-        except (ValueError, KeyError):
+            return json.loads(environ["wsgi.input"].read(length) or b"{}") if length else {}
+        except KeyError as error:
+            raise ValueError(str(error)) from error
+
+    def reset(self, environ) -> tuple[int, dict]:
+        try:
+            sent = self.sent(environ)
+        except ValueError:
             return 400, {"error": "The body is not JSON."}
         seed = sent.get("seed") if isinstance(sent, dict) else None
         if not isinstance(seed, str) or not seed:
@@ -184,3 +209,21 @@ class Bridge:
         except Exception as error:  # noqa: BLE001 - whatever the app's own code raised is the answer
             return 500, {"error": f"The seed '{seed}' could not be loaded: {error}"}
         return 200, {"seed": seed}
+
+    def set_clock(self, environ) -> tuple[int, dict]:
+        try:
+            sent = self.sent(environ)
+        except ValueError:
+            return 400, {"error": "The body is not JSON."}
+        if not isinstance(sent, dict) or "unix" not in sent:
+            return 400, {"error": "Say the second: {\"unix\": <seconds since 1970>}, or null for the real clock."}
+        unix = sent["unix"]
+        # A whole number, as JSON writes one: not true, not 1.0, not "1". And one that every part
+        # can hold: the axum part's is 64 bits.
+        if unix is not None and (type(unix) is not int or not 0 <= unix < 2 ** 64):
+            return 400, {"error": "unix is a whole number of seconds since 1970, not below 0, or null."}
+        try:
+            self.clock(unix)
+        except Exception as error:  # noqa: BLE001 - whatever the app's own code raised is the answer
+            return 500, {"error": f"The clock could not be set: {error}"}
+        return 200, {"unix": unix}
