@@ -1031,6 +1031,7 @@ override Bruinet.Maui.Containers.ContainerObjectBase<TParent, TSelf>.RootNotFoun
 override Bruinet.Maui.Containers.ContainerObjectBase<TParent, TSelf>.ScrollingRoot.get -> Bruinet.Maui.Interfaces.IMauiElement?
 override Bruinet.Maui.Containers.ContainerObjectBase<TParent, TSelf>.SetResult.get -> TParent
 override Bruinet.Maui.Containers.ItemObjectBase<TCollection, TSelf>.AllowsScrollLookup.get -> bool
+override Bruinet.Maui.Containers.CollectionObjectBase<TParent, TSelf, TItem>.IsCachedRootValid(Bruinet.Maui.Interfaces.IMauiElement! root) -> bool
 override Bruinet.Maui.Containers.ItemObjectBase<TCollection, TSelf>.FindContainerRootElement() -> Bruinet.Maui.Interfaces.IMauiElement!
 override Bruinet.Maui.Containers.ItemObjectBase<TCollection, TSelf>.IsCachedRootValid(Bruinet.Maui.Interfaces.IMauiElement! root) -> bool
 override Bruinet.Maui.Containers.ItemObjectBase<TCollection, TSelf>.ProbeContentReadiness(Bruinet.Maui.Interfaces.IMauiElement! root) -> Bruinet.Core.Scopes.ScopeReadiness

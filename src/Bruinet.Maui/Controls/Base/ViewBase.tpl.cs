@@ -364,6 +364,13 @@ public abstract partial class ViewBase<TScope> : IElementObject<TScope>, IContro
     /// </remarks>
     private IMauiElement? SweepThenFindInScope()
     {
+        // A scope partly on screen holds the control below the fold: moving the scope into view
+        // finds it there, where a page-wide sweep can stop at another scope's control with the same id.
+        if (_mauiScope is Containers.IRevealableScope scope && scope.RevealRoot() && TryFindElement() is { } revealed)
+        {
+            return revealed;
+        }
+
         var swept = ScrollingElement()?.TryFindByScrolling(Locator);
         if (swept is null || Context.Driver?.OmitsOffscreenElements != true)
         {

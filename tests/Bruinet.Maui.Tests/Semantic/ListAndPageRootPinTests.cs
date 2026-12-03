@@ -272,4 +272,38 @@ public class ListAndPageRootPinTests : SemanticControlTestsBase
 
         Assert.Same(shown.Object, page.ContainerRoot);
     }
+
+    /// <summary>
+    /// A list in a popup that closed stays attached at zero size on Windows, and a fresh lookup no
+    /// longer finds it: the list and its rows are gone, not present for seconds more.
+    /// </summary>
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void ListRoot_ShrunkToZeroAndGone_IsGoneWhereTheElementReportsAttachment(bool detachable, bool stillExists)
+    {
+        var bounds = new System.Drawing.Rectangle(0, 0, 300, 400);
+        var list = new Mock<IMauiElement>();
+        if (detachable)
+        {
+            list.As<IDetachable>().Setup(e => e.IsAttached).Returns(true);
+        }
+
+        list.Setup(e => e.AutomationId).Returns("Rows");
+        list.Setup(e => e.InstanceKey).Returns("list");
+        list.Setup(e => e.Visible).Returns(true);
+        list.Setup(e => e.Rect).Returns(() => bounds);
+        list.Setup(e => e.FindElements(It.Is<Locator>(l => l.Value == "ListItem"))).Returns(() => _rows.ToArray());
+        IMauiElement? found = list.Object;
+        Context.Setup(c => c.TryFindElement(It.Is<Locator>(l => l.Value == "Rows"))).Returns(() => found);
+
+        _rows.Add(RowOf("Client").Object);
+        var rows = NewPage().Rows;
+        Assert.True(rows.Exists());
+
+        bounds = System.Drawing.Rectangle.Empty;
+        found = null;
+
+        Assert.Equal(stillExists, rows.Exists());
+    }
 }

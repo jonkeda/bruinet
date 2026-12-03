@@ -75,6 +75,36 @@ public class ContainerCollectionTests
         Assert.False(control.Exists());
     }
 
+    /// <summary>
+    /// On a touch platform a container at the screen edge shows itself while its child is below the
+    /// fold. The child is found by moving the container into view, not by a page-wide sweep, which
+    /// stopped at another field's child with the same id.
+    /// </summary>
+    [Fact]
+    [Trait("Pattern", "Scoping")]
+    public void Container_PartlyInView_RevealsItselfBeforeThePageSweep()
+    {
+        var driver = new Mock<IMauiDriver>();
+        driver.Setup(d => d.OmitsOffscreenElements).Returns(true);
+        driver.Setup(d => d.IsWhollyInView(It.IsAny<IMauiElement>())).Returns(false);
+        _context.Setup(c => c.Driver).Returns(driver.Object);
+        var otherField = new Mock<IMauiElement>();
+        otherField.Setup(e => e.Visible).Returns(true);
+        var app = new Mock<IMauiElement>();
+        app.Setup(e => e.TryFindByScrolling(It.IsAny<Locator>())).Returns(otherField.Object);
+        _context.Setup(c => c.AppElement).Returns(app.Object);
+
+        var page = new TestPage(_context.Object);
+        var root = SetupRootElement("Form");
+        root.Setup(e => e.TryFindElement(It.Is<Locator>(l => l.Value == "FormButton"))).Returns((IMauiElement?)null);
+        root.Setup(e => e.RevealClearOfEdges()).Callback(() => SetupChild(root, "FormButton"));
+
+        Assert.True(page.Form.FormButton.Exists());
+
+        root.Verify(e => e.RevealClearOfEdges(), Times.Once);
+        app.Verify(e => e.TryFindByScrolling(It.IsAny<Locator>()), Times.Never);
+    }
+
     [Fact]
     [Trait("Pattern", "NestedScoping")]
     public void NestedContainer_ResolvesThroughBothRoots()

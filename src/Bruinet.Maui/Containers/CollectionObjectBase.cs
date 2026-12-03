@@ -74,6 +74,17 @@ public abstract class CollectionObjectBase<TParent, TSelf, TItem>
         _itemFactory = itemFactory ?? throw new ArgumentNullException(nameof(itemFactory));
     }
 
+    /// <inheritdoc />
+    /// <remarks>
+    /// On Windows a list in a popup that closed stays attached at zero size, and a fresh lookup no
+    /// longer finds it; a cached root that only had to be attached kept the list and its rows
+    /// present for over 8 seconds, so a wait for a picked sheet to close ran out. A zero-size root
+    /// there is looked up again. Elements that cannot report attachment (Android, iOS) keep the
+    /// plain alive rule.
+    /// </remarks>
+    protected override bool IsCachedRootValid(IMauiElement root)
+        => base.IsCachedRootValid(root) && (root is not IDetachable || root.HasUsableBounds());
+
     #region Item keys
 
     /// <summary>False for a grouped list: the platform restarts <c>PositionInSet</c> in each group.</summary>
