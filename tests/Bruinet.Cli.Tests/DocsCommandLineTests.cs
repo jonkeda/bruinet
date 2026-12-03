@@ -65,6 +65,13 @@ public sealed partial class DocsCommandLineTests
             yield break;
         }
 
+        // A command with commands under it that also takes options or arguments of its own (scrape record) runs something
+        // itself. A group takes none: its own action only prints its help.
+        if (path.Count > 0 && (command.Options.Count > 0 || command.Arguments.Count > 0))
+        {
+            yield return string.Join(' ', path);
+        }
+
         foreach (var sub in command.Subcommands)
         {
             foreach (var leaf in Leaves(sub, [.. path, sub.Name]))
