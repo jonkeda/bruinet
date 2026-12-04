@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **Migrate: holding the line.** The builder stops and asks the decider when a record lacks what it needs; a unit
+  with an "unsure" list is not offered for review. The reviewer says for each finding where it arose, and the cause
+  is mended there (`migration-builder`, `migration-reviewer`, the `migration-unit` skill,
+  [decisions and roles](docs/migrate/decisions-and-roles.md)).
+
 ### Added
 - **Migrate: random walks on two apps.** `TwoAppWalk.Run` does random sequences of a suite's own actions
   (`WalkAction<TApp>`) on the old app and on the new one from the same start and compares after every action what

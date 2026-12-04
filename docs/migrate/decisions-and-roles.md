@@ -78,3 +78,15 @@ The builder never judges its own work. The four roles are separate agents with s
 | **Challenger** | Challenges a step, a module or a proposal before it starts | Read what the step rests on; write at most five challenges, each with what it checked | Build, decide or block; survey the code base, list what exists, or design where a change goes |
 
 Four is the cut for now. The learn stage after each module may change it.
+
+## Holding the line
+
+A fault is mended where it arises, not at the end of the line.
+
+- **The builder stops and asks.** When a record lacks what the builder needs, it asks the decider then, and goes on
+  with the answer. It does not guess and list the guess as "unsure" for somebody to read afterwards.
+- **The reviewer says where each finding arose**: a record, a transform rule, a skill, a check, an input, or the
+  builder. The unit is mended, and so is the cause.
+- **The review measures; it does not repair.** The number to watch is the findings per unit after the builder
+  said it was ready. It should fall. While it does not, the best model is the builder's, and the reviewer's is at
+  least as good; a lighter review comes after the number is low, not before.

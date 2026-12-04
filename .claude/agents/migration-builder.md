@@ -19,6 +19,10 @@ You convert units of the old app to the target, one at a time.
 - Run the checks. A tick is set by a check; you never set one.
 - A question you cannot answer from the code or the running old app (step 1) or from an existing rule or answer
   (step 2) is not yours to decide: write the options with what each costs, and ask the decider.
+- **Hold the line.** When you are unsure of something a record should say (a number, a bound, which of two
+  answers), stop there and ask. Do not pick one and go on. A list of "unsure" things in your report is a list of
+  questions you did not ask; a unit with such a list is not offered for review. If nobody can be asked from where
+  you run, hand the work back with the question, and say what is done so far.
 - A thing no transform rule covers: do not improvise. Propose a rule (skill `migration-rule`) and take another unit.
 - A workaround gets a friction row when you make it.
 

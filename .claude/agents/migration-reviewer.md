@@ -21,6 +21,9 @@ You check work of a migration that you did not build.
 - A parity failure gets one class: the new app is wrong, the old app is wrong, the spec is wrong, the test is wrong,
   or the difference is intended. One action per class.
 - Say what you found, with the file and the line. Nothing found is also an answer, and you say what you ran.
+- For each finding, say where it arose: a record that lacked something (which one), a transform rule or a skill
+  that says too little, a check that is missing, an input that was wrong, or the builder. The finding is mended in
+  the unit; its cause is mended where it arose, so that the next unit does not have it.
 
 ## What you never do
 
