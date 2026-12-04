@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Migrate: the challenger, a fourth role.** `migration-challenger` reads a step, a module or a proposal before it
+  starts and writes at most five short challenges, each with what it checked. It builds, decides and blocks
+  nothing, and makes no survey or design ([decisions and roles](docs/migrate/decisions-and-roles.md)).
 - **Migrate: what is left by loop, the exception queue, and old code that stays.** `bruinet migrate next` lists every
   unit that lacks a tick with the loop of the first one, not blocked or waiting, and for a person what no loop
   can take; `bruinet migrate exceptions` checks the exception queue (`040-log/020-Exceptions.md`), where a loop
