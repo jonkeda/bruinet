@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Migrate: random walks on two apps.** `TwoAppWalk.Run` does random sequences of a suite's own actions
+  (`WalkAction<TApp>`) on the old app and on the new one from the same start and compares after every action what
+  it shows and, when asked, the data it left. A walk on which the apps differ is made as short as it can be and
+  comes with the seed of its run (`WalkOptions.Seed`). Nobody writes an expected answer: the old app is the oracle
+  ([random walks](docs/migrate/walks.md)).
 - **Migrate: the challenger, a fourth role.** `migration-challenger` reads a step, a module or a proposal before it
   starts and writes at most five short challenges, each with what it checked. It builds, decides and blocks
   nothing, and makes no survey or design ([decisions and roles](docs/migrate/decisions-and-roles.md)).
