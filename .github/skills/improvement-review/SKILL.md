@@ -55,6 +55,7 @@ not memory:
 | **The newest page objects, controls and steps** | Members by a text for fixed structure; a kind left to the caller; the same step written again for another kind of record; a name nobody would guess |
 | The work itself | A command, a probe, a script or an edit done by hand more than twice; code written by hand that a draft could have made |
 | The skills and `AGENTS.md` | A lesson a skill already holds and the work did not follow; a lesson no skill holds yet |
+| **The shape of the work**, not its rows | Who does what, in which order, and who mends whose work. Where was a fault repaired later than where it arose, and by whom? Where does the best effort go: into making, or into repairing? Which step waits for another, and which hands on what it was unsure of? What does a step do that an earlier step could have made unnecessary? |
 | The last review | What was built: did it give what it promised, measured the same way? And what did it cost the other questions? |
 
 ## Write
@@ -67,6 +68,10 @@ Add one review to the suite's `.testing/600-Improvements.md`:
 3. A section with **at most five proposals**. Each has: what changes, where (Bruinet, a control library, the suite,
    the way of working), **which question it serves and how that will be measured**, **what it costs the other
    three**, its cost to build, and its risk. A proposal without a measure, or that hides its price, is not one.
+   **One of the five is about the process itself**: the order of the steps, who does what, where a fault is
+   mended, what a role may ask and of whom. It does not come from a friction row: a row says what went wrong once,
+   and this says what the way of working makes go wrong again. If the look found none, the review says what it
+   looked at; the place is not given to a sixth proposal about a row.
 4. **Ranked by what they give against their cost across the four questions, not by time saved.** When a measure got
    worse, a proposal for it is on the list, and first.
 5. What was looked at and gave nothing, in a line each, so the next review does not look again for nothing.
@@ -88,3 +93,4 @@ changed; say what changed.
 - Not a rewrite of what works: a proposal names the journeys, or the next person's task, it would have helped.
 - Not more than five: a long list is not read. The sixth waits for the next review.
 - Not speed alone: a review whose five proposals all serve one question says why.
+- Not rows alone: one proposal is about the process, or the review says why there is none.

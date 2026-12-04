@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   is mended there (`migration-builder`, `migration-reviewer`, the `migration-unit` skill,
   [decisions and roles](docs/migrate/decisions-and-roles.md)).
 
+- **The improvement review looks at the process too.** One of its five proposals is about the way of working
+  itself (the order of the steps, who mends whose work, where the best effort goes), not about a friction row
+  (`improvement-review`).
+
 ### Added
 - **Migrate: random walks on two apps.** `TwoAppWalk.Run` does random sequences of a suite's own actions
   (`WalkAction<TApp>`) on the old app and on the new one from the same start and compares after every action what
