@@ -86,11 +86,24 @@ class ReaderTests(unittest.TestCase):
         self.assertEqual(["table.customer"], purchase["uses"])
         self.assertEqual("db", purchase["module"])
 
+    def test_a_sql_column_has_the_shape_of_every_column_and_keeps_its_words(self):
+        customer, purchase = (self.units[f"table.{name}"]["facts"]["columns"] for name in ("customer", "purchase"))
+        self.assertEqual({"name": "id", "type": "INTEGER", "rules": "PRIMARY KEY AUTOINCREMENT", "nullable": False, "key": True}, customer[0])
+        self.assertEqual({"name": "name", "type": "TEXT", "rules": "UNIQUE NOT NULL", "nullable": False, "unique": True}, customer[1])
+        self.assertEqual({"name": "customer_id", "type": "INTEGER", "rules": "NOT NULL", "nullable": False, "refers": "customer.id"}, purchase[1])
+        self.assertEqual((False, 0), (purchase[2]["nullable"], purchase[2]["default"]))
+        self.assertTrue(purchase[2]["rules"].endswith("NOT NULL DEFAULT 0"))
+
     def test_a_template_has_what_it_extends_and_links_to(self):
         index = self.units["orders.template.index"]
         self.assertEqual("base.html", index["facts"]["extends"])
         self.assertEqual(["app.template.base", "orders.route.cancel"], index["uses"])
         self.assertEqual(["title", "content"], self.units["app.template.base"]["facts"]["blocks"])
+
+    def test_two_templates_that_differ_only_in_their_ending_are_two_units(self):
+        # A mail has a text and an HTML template of one name. `.html` is left out of an id, any other ending is kept.
+        self.assertEqual("orders/received.html", self.units["orders.template.received"]["facts"]["name"])
+        self.assertEqual("orders/received.txt", self.units["orders.template.received_txt"]["facts"]["name"])
 
     def test_a_form_has_its_method_its_fields_and_their_rules(self):
         search, cancel = self.units["orders.form.index.1"], self.units["orders.form.index.2"]

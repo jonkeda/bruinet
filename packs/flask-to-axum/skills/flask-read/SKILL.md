@@ -19,8 +19,10 @@ app as it runs. The pack's rule book is [AGENTS.md](../../AGENTS.md).
    `<venv python> <bruinet>/packs/flask-to-axum/reader/verify_routes.py <inventory> --app <package>:create_app`.
    A route only the app has was made at run time: add it to the reader, or record it as a unit the app's own small
    reader adds. A route only the inventory has is dead code: a question for the decision ladder, not a deletion.
-4. **Look for what the reader cannot see** (the limits in the pack's AGENTS.md): models instead of `.sql`, forms
-   from a form library, blueprints registered in a loop. For each one found, a friction row.
+4. **Read the warnings and look for what the reader cannot see.** The reader prints its warnings and keeps them
+   in the inventory's `warnings`: a skipped file, a file it could not read, a route with `unread`. Then the limits in
+   the pack's AGENTS.md: blueprints registered in a loop, a guess under `by_name` or `by_name_unclear`, a form from a
+   library's macro (it has no `method`), a table's composite key. For each one found, a friction row.
 5. **Hand on** to `migration-inventory`, which fills the ledger.
 
 ## Done when

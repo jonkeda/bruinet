@@ -1,0 +1,4 @@
+{% from "forms.html" import quick_form, field_row %}
+{{ quick_form(form, method="get", action=url_for('members.index')) }}
+{{ field_row(form.name) }}
+{{ quick_form(other) }}

@@ -1,0 +1,10 @@
+{% macro field_row(field) %}
+  <div>{{ field.label }} {{ field() }}</div>
+{% endmacro %}
+
+{% macro quick_form(form, action="", method="post") %}
+<form action="{{ action }}" method="{{ method }}">
+  {{ form.hidden_tag() }}
+  {% for field in form %}{{ field_row(field) }}{% endfor %}
+</form>
+{% endmacro %}

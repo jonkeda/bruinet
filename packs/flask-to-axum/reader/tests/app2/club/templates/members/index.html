@@ -1,0 +1,6 @@
+<h1>Members</h1>
+{% for member in members %}
+<form action="{{ url_for('members.leave', id=member.id) }}" method="post">
+  <input type="submit" value="Leave">
+</form>
+{% endfor %}

@@ -16,6 +16,8 @@ One JSON file, by convention `.migration/020-architecture/100-Inventory.json`.
   "format": 1,
   "reader": "flask-reader 0.1",
   "source": { "root": "source", "commit": "22d9247", "language": "python", "framework": "flask" },
+  "facts": { "migrations": { "folders": ["migrations"], "versions": 5 } },
+  "warnings": ["tests/test_auth.py: skipped (a tests folder)"],
   "units": [
     {
       "id": "auth.route.login",
@@ -36,17 +38,40 @@ One JSON file, by convention `.migration/020-architecture/100-Inventory.json`.
 | `format` | The format's version. A bruinet reads the version it was built for and refuses another. |
 | `reader` | The reader and its version, for the record |
 | `source` | Where it was read: the folder, the commit when known, the language and the framework |
+| `facts` | What the reader saw of the whole app that is no unit, in the pack's own words (migrations, translations). May be empty or missing. Bruinet keeps it and does not read it. |
+| `warnings` | What the reader skipped or could not read, a line each, starting with the file. May be empty or missing. Bruinet keeps it and does not read it. |
 | `units[].id` | The unit's id, unique in the inventory. It is the unit's name everywhere else: in the ledger, a spec, a decision. |
-| `units[].kind` | What it is. The pack names the kinds; `route`, `table`, `template` and `form` are common. |
+| `units[].kind` | What it is. The pack names the kinds, and Bruinet takes any: `route`, `table`, `template` and `form` are common; `class` (a plain class) and `setup` (a file's top-level statements) are the Flask pack's too. |
 | `units[].module` | The module it belongs to: the unit of planning, and a folder name (letters, digits, `-`, `_`) |
 | `units[].name` | Its name in the code |
 | `units[].file`, `line` | Where it is, from the source's root with forward slashes, and its first line from 1 |
-| `units[].uses` | The ids of the units it needs |
+| `units[].uses` | The ids of the units it needs. An edge is traced by the reader unless the unit's facts name it as a guess, in the pack's words (`by_name`). Bruinet reads no fact. |
 | `units[].facts` | What the reader saw of it, in the pack's own words. Bruinet keeps it and does not read it. |
 
 `bruinet migrate inventory check` finds: an id used twice, a unit without a kind, a module, a file or a line, a
 module that is no folder name, a unit that uses one that is not there, and with `--source` a file that is not in
 the old code. A finding is a bug in the reader. Nobody edits an inventory by hand.
+
+### A table's facts
+
+Bruinet does not read a unit's facts; agents do. So that a table reads the same whatever it was read from (SQL, a
+model class, another language), every pack's reader writes a column in one shape, in the table's `columns`:
+
+| Field | Meaning |
+| --- | --- |
+| `name` | The column's name in the table |
+| `type` | Its type as written in the source (`TEXT`, `String(64)`, `int`). Not translated: that is a transform rule's work. |
+| `nullable` | Always there: `true` when the column may be empty |
+| `key`, `unique`, `index` | `true` where it holds; left out otherwise |
+| `default` | The database's default as written, or `{?}` when it is computed |
+| `app_default` | A default the app's code gives when it writes a row, and the database does not have: a constant as its value, anything computed as it was written |
+| `refers` | `table.column` of the column it refers to |
+| `rules` | Only from SQL: the words after the type as they were read, since the reading can miss one |
+
+The table's `references` lists each reference as `column` and `table`. A table uses only the tables its keys point
+to: a relation between classes is a fact of the table (`relations`), and the code that reads it uses the other table.
+
+A fact named `class` is a class's name in the code. A unit's id is under `of`.
 
 ## The ledger
 

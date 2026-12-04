@@ -21,14 +21,76 @@ for one app. A first version: it has the reader and the two parts of the app bri
 
 | In the app | Unit kind | Its module |
 |---|---|---|
-| A function with `@bp.route` or `@app.route` | `route` | Its blueprint's name; `app` for the factory's own |
-| A `CREATE TABLE` in a `.sql` file | `table` | `db` |
+| A function with `@bp.route`, `@app.get` and the other method shortcuts, or named by `add_url_rule(..., view_func=f)`; also inside the factory or under an `if` | `route` | Its blueprint's name; else its file's |
+| A view class (`MethodView`, `View`), with the address of the rule that names it | `route`, named as the class | Its file's |
+| A `CREATE TABLE`, a model class, an association table (`Table(...)`) | `table` | `db` |
 | A file under `templates/` | `template` | Its first folder; `app` for those at the top |
-| A `<form>` in a template | `form` | Its template's |
-| A function with a hook decorator (`before_app_request`, `errorhandler`) | `hook` | Its file's |
-| A function with `@click.command` | `command` | Its file's |
-| Any other top-level function | `function` | Its file's |
+| A `<form>` in a template, outside a macro | `form` | Its template's |
+| A call of a macro that draws a form (`{{ wtf.quick_form(form) }}`) | `form`, numbered with the template's other forms | The calling template's |
+| A form class (Flask-WTF, WTForms) | `form`, named as the class | Its file's |
+| A function that a decorator hands to the framework (the list `HOOKS`: `before_app_request`, `app_errorhandler`, `context_processor`, `template_filter`, `user_loader`, `unauthorized_handler`, `shell_context_processor` and the like); also inside the factory | `hook` | Its blueprint's name; else its file's |
+| A function with `@click.command`, `@app.cli.command`, `@group.command` or `.group`, also inside a function | `command` | Its file's |
+| Any other top-level function, also under an `if` or a `try` | `function` | Its file's |
+| A method of a class, unless the language (`__repr__`), a form library (`validate_<field>`) or a view class (`get`, `post`) calls it | `function`, named `Class.method` | Its file's |
+| A top-level class that is no table, no form and no view | `class` | Its file's |
+| A file's top-level statements that are no import, no definition, no `Blueprint(...)` and no `Table(...)`: one unit for the file | `setup`, named as the file (a package's `__init__.py` as the package) | Its file's |
 | A file under `static/` | `static` | `app` |
+
+A file's module is its own first blueprint's name, or else the name of the blueprint of the nearest package around it
+(`auth/routes.py` is in `auth`), or else the file's name. The first package's `__init__.py` is `app`; a deeper one has
+its package's name. Two files of one name that no blueprint tells apart are named with their package
+(`services_mail`, `utils_mail`). `db` is the name of the app's data and needs no file: a table is in `db` whatever
+file names it. A plain function inside another function is a part of it; a class inside a function is no unit, and a
+warning names it.
+
+What is no unit, and where it is said:
+
+| What | Where it is said |
+|---|---|
+| Alembic migrations (a folder with `env.py` and `versions/`) | The inventory's `facts.migrations` (folders, versions) |
+| Translations (`translations/<lang>/LC_MESSAGES/*.po`) | The inventory's `facts.translations` (folders, languages) |
+| A `tests` or `test` folder at the root or beside the app's package; `tests.py`, `test_*.py`, `conftest.py` there | A warning for each Python file |
+| `build`, `dist` and `instance` at the root, when it is no package | A warning for each Python file |
+| `.venv`, `venv`, `node_modules`, `.git` and other tools' folders, anywhere | One warning for the folder |
+| A Python file that is no Python; a file that is not UTF-8; a file under `templates/` that is no text | A warning; what can be read is read |
+
+The inventory's `warnings` list all of this, and the reader prints it. What the reader could not read it never
+guesses: a route whose address or methods are no literal keeps the expression as written, names the fact in
+`unread`, and gets a warning. `verify_routes.py` leaves such a route out and says so.
+
+What a unit's facts say beyond the plain ones:
+
+| Unit | Fact | Meaning |
+|---|---|---|
+| A route | `also_at`, `unread`, `methods_written`, `view`, `handlers` | A second `@route` or rule; which facts hold an expression as written; `view: class` with the methods a view class answers with |
+| A table | `columns`, `references`, and for a model `class`, `relations`, `methods` | A column has one shape ([the format](../../docs/migrate/inventory-format.md)). A table uses only what its keys point to; a relation is a fact, and the code that reads it (`self.following`, `User.posts`) uses the tables behind it |
+| A form class | `fields` (`kind`, `label`, `validators`), `validate_methods`, `messages`, `methods`, `inherits` | What is sent and checked; the methods the language calls; the form class of the app it is made from |
+| A template form | `method`, `action`, `fields`, `submits`, `script`, `draws`, `of`, `posts_to`, `by_address` | What its own HTML writes. `draws`: the calls on a variable inside it (`form.submit`; `form.*` for a loop over the form). `of`: the id of the form class, when the routes that render the template give that variable exactly one. With `draws`, an empty `fields` or `submits` is left out. `posts_to`: for a form that posts to its own page, the routes that render it and take POST |
+| A form from a macro call | `macro`, and the same facts | Method and address from the call's arguments, or else the macro's defaults as written; `fields`, `submits` and `script` are what the macro's HTML writes. A library's macro, whose file is not in the app, is a form when it is given a form class, and has only `macro` and `of` |
+| A template | `macros`, `form_macros`, `by_address`, `by_address_unclear` | A `<form>` in a macro is no form of that template. An address written as text (`fetch('/translate')`) is an edge when it is exactly one route's |
+| A method | `of`, `class`, `static` / `classmethod` / `property` | `of` is its class's unit; `class` is always a name in the code, never an id |
+| A plain class | `values`, `methods` | What its body sets: the name, the value (`{?}` when computed), and `env` when it is read from the environment |
+| A file's setup | `sets` | Each statement as written. A unit that reads a name it made (`db`, `login`) uses it |
+| A caller | `by_name`, `by_name_unclear` | Method names it calls on an object the reader knows nothing of: an edge when one method of the app has the name, none when two classes share it. It is a guess, and says so |
+| A caller | `as_value` | Functions of the app it names without calling them (`Thread(target=f)`): an edge too |
+| A caller | `through` | A declared name of a library it reads (`current_user`): it uses the hook that gives the object, and its class |
+| A caller | `settings` | The keys it reads from `config[...]`: an edge to the plain class when exactly one gives the key a value |
+| A caller | `texts`, `messages`, `aborts` | Texts shown without a flash (in `_()`, given to `abort` or `jsonify`); flashed texts; statuses, also from `first_or_404` |
+| A hook | `when`, `handles`, `name` | The decorator; the status or exception of an error handler; the name of a template filter |
+| A command | `name`, `derived`, `group`, `is_group`, `arguments`, `options` | `name` is what a user types; `derived` when it comes from the function's name |
+
+What the pack declares of libraries, beside `HOOKS` in the reader. An edge never goes through a library's name
+unless it is declared there:
+
+| List | What it says |
+|---|---|
+| `GUARDS` | Flask-Login's `login_required` sends a visitor to the endpoint in `login_view`, with `login_message`. The unit that sets `login_view` uses that route, and a route under the guard uses that unit |
+| `PROXIES` | `flask_login.current_user` stands for the object the `user_loader` hook gives. A method called on it is traced to the class the hook names, when it names exactly one |
+
+How the reader knows a receiver (`x.name(...)`), in this order: made from a class of the app in the same function,
+`self`, or a declared name: traced. Made only as a plain value or by a call of a name from outside, in the same
+function or at the top of a file (`names = []`, `db = SQLAlchemy()`), or a relation of its own class: no edge. Anything
+else: the guess under `by_name`.
 
 ## The app bridge
 
@@ -63,6 +125,24 @@ there is no Python or no Rust.
 ## Known limits
 
 - Routes, blueprints and commands that are made at run time are not seen. `verify_routes.py` finds missing routes.
-- Tables come from `.sql` files only. An app with SQLAlchemy or Alembic needs a reader for its models.
-- A form built by a form library (WTForms) is not seen: only forms written in a template.
+- An address, methods or a blueprint's prefix that is no literal is not worked out, also when it is a constant of the
+  file: it is kept as written, with `unread` and a warning.
+- A view class's `decorators` and a rule whose view is neither a function nor a class of the app are not read; the
+  second gets a warning.
+- A model's table is read from the class, not from the migrations: whether both agree is not checked. An abstract
+  model is no table and no unit; its methods are functions without `of`.
+- A composite key or a `UNIQUE (a, b)` line of a table is not in a column's shape and is not kept.
+- An edge by name (`by_name`) is a guess: the receiver's type is known only from how its name was made nearby. In a
+  template nothing is known of a variable, so every such edge there is a guess.
+- A proxy the pack does not list gives no edge.
+- A relation read on a plain variable (`user.posts`) or through an alias (`so.aliased(User)`) gives no edge to its
+  tables.
+- A function given under another name (`f = send; Thread(target=f)`) gets no edge.
+- A setting read otherwise than `config['KEY']` or `config.get('KEY')` is not seen.
+- A command's derived name follows click 8.1 (lower case, `_` as `-`); the running app's `flask --help` is the judge.
+- A form macro that calls another form macro, or a macro's call inside `{% call %}`, is not followed. A field drawn
+  through another macro is covered only by the loop (`form.*`).
+- A form class given to a template through `**context` or an include is not followed.
+- An address written as text is matched only when it is exactly a route's address: one with a parameter
+  (`'/user/' + name`) is not.
 - A message built from parts keeps its literal parts; the rest is `{?}`.

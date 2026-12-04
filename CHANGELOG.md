@@ -8,6 +8,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- **The Flask reader reads a second shape of app.** Blueprints as packages, model classes and association tables,
+  form classes, methods as functions (`Class.method`) with edges by name, error handlers and other hooks, commands
+  in groups, and migrations and translations as top-level `facts` of the inventory. A column has one shape whatever
+  it was read from (`packs/flask-to-axum/reader`, [the format](docs/migrate/inventory-format.md), the pack's
+  `AGENTS.md`).
+
+- **The Flask reader says what it could not read, and guesses less.** The inventory has `warnings` (skipped files,
+  files that are no text, an address that is no literal with `unread`); a plain class and a file's top-level
+  statements are units (`class`, `setup`); a function named as a value, a declared guard and a declared proxy give
+  edges; an edge by name is traced where the receiver is known; a table uses only what its keys point to
+  (`packs/flask-to-axum/reader`, the pack's `AGENTS.md`).
+
 - **Migrate: holding the line.** The builder stops and asks the decider when a record lacks what it needs; a unit
   with an "unsure" list is not offered for review. The reviewer says for each finding where it arose, and the cause
   is mended there (`migration-builder`, `migration-reviewer`, the `migration-unit` skill,

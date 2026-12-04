@@ -1,0 +1,2 @@
+Dear customer,
+your order {{ order.id }} was received.
