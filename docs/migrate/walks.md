@@ -32,6 +32,27 @@ Assert.True(result.Same, result.ToString());
 An action is total: it gives something to compare also when the app sent the walk elsewhere (a visitor who is sent to
 the login page has no form to fill, and what is seen is that page).
 
+## When An Action Throws
+
+| What threw | What the run says |
+|---|---|
+| The action, on one app | A difference like any other: `new: threw InvalidOperationException: no element '#title'`. A page object that finds no field on the new page is what the walk is for |
+| The action, on both apps alike | The run fails: the action "could be done on neither app, so nothing was compared". Two refusals that look the same are not parity. A button with a script on the plain HTML head is the usual case: take the action out of the walk, and say so |
+| `start` | The run stops with an `InvalidOperationException` that says the seed: an app that cannot be put at the start cannot be walked |
+
+`Run` refuses fewer than one walk, a walk of fewer than one action, no actions, and a seed that is no number: a run
+that walks nothing cannot fail.
+
+## What Is Outside The Walk
+
+Both apps must give the same for the same walk, so whatever an app reads that is not the walk's makes a run fail with
+no rule broken. A clock is the usual one: two posts written in one second on one app and in two on the other are
+listed in another order. Take it out in the action (wait for the next second, or set the app's clock through its
+bridge), or leave the value out of what is compared.
+
+A walk that differs is walked once more before it is made shorter. When it does not differ the second time, the
+result says so ("It did not differ when walked again") with what the first time gave: the cause is outside the walk.
+
 ## When The Apps Differ
 
 The walk is made as short as it can be, by leaving actions out for as long as it still differs, and the result says
@@ -46,7 +67,12 @@ After action 2 (write a post ''):
   old: 200 /create <html>…
 ```
 
-`WalkOptions.Seed` with that number walks the same walks again.
+`WalkOptions.Seed` with that number walks the same walks again. A run that passes says its seed too
+(`result.ToString()`: "30 random walks (seed 287856279): both apps gave the same after every action."), so print it:
+a test runner shows a passed test's output only when asked.
+
+The short walk still differs, and differs no more with any one action taken away. It need not be the shortest there
+is.
 
 ## What It Is Not
 
