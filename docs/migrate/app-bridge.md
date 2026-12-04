@@ -91,7 +91,7 @@ Verbs that were thought of and are not in the protocol, with the reason:
 
 | Verb | Why not yet |
 |---|---|
-| `state.emails` | No app that uses the bridge sends mail. It comes with the first one that does. |
+| `state.emails` | A recorder outside the app answers it: [the mail recorder](../guides/mail-recorder.md) reads the mail that was sent, of the old app and the new one alike. A verb inside the app would take the mail before it is sent. |
 | An SQL log, outgoing calls, a touch map | Each has a way without a bridge that is tried first. |
 
 `state.clock` was in this table, and is a verb now. Its reason was that no app that uses the bridge reads a clock of

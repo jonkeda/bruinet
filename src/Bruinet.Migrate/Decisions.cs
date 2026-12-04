@@ -21,10 +21,22 @@ internal sealed record Decision(
     string Question,
     string Choice)
 {
+    // The units this record puts out of scope, when it stands.
+    public IReadOnlyList<string> OutOfScope { get; init; } = [];
+
+    // For a unit that is listed out of scope, here or in an earlier record: the record that this rests on.
+    public IReadOnlyList<RestsOn> RestsOn { get; init; } = [];
+
+    // What the decisions' own check found on this record. A record with a finding puts nothing out of scope.
+    public IReadOnlyList<string> Findings { get; init; } = [];
+
     public bool Waiting => Status == DecisionFiles.Waiting;
 
     public bool ByPerson => DecidedBy.StartsWith("person", StringComparison.OrdinalIgnoreCase);
 }
+
+// One entry of a record's field `Rests on`: the unit is out of scope for as long as that decision stands.
+internal sealed record RestsOn(string Decision, string Unit);
 
 internal static partial class DecisionFiles
 {
@@ -52,7 +64,13 @@ internal static partial class DecisionFiles
             }
 
             var id = heading.Groups["id"].Value;
-            void Finding(string what) => findings.Add($"{name}({section.Line}): {id}: {what}");
+            var own = new List<string>();
+            void Finding(string what)
+            {
+                own.Add(what);
+                findings.Add($"{name}({section.Line}): {id}: {what}");
+            }
+
             var fields = section.Fields();
             string Field(string field) => fields.GetValueOrDefault(field, string.Empty).Trim().ToLowerInvariant();
 
@@ -86,9 +104,29 @@ internal static partial class DecisionFiles
                 Finding($"Date is '{Field("Date")}'; it is written as 2026-12-02.");
             }
 
+            // "D-004: a.unit, b.unit; D-012: c.unit": for each unit that is out of scope, the record that rests on.
+            var restsOn = new List<RestsOn>();
+            foreach (var group in fields.GetValueOrDefault(Scope.RestsOnField, string.Empty).Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                var colon = group.IndexOf(':', StringComparison.Ordinal);
+                var units = colon < 0 ? [] : Words(group[(colon + 1)..]).ToList();
+                if (colon <= 0 || units.Count == 0 || !Heading().IsMatch(group[..colon].Trim().Trim('`') + ": x"))
+                {
+                    Finding($"'{Scope.RestsOnField}' is '{group}'; it is a decision and the units that rest on it, such as 'D-004: a.unit, b.unit; D-012: c.unit'.");
+                    continue;
+                }
+
+                restsOn.AddRange(units.Select(unit => new RestsOn(group[..colon].Trim().Trim('`'), unit)));
+            }
+
             var decision = new Decision(id, heading.Groups["title"].Value.Trim(), path, section.Line, date, fields.GetValueOrDefault("Decided by", string.Empty).Trim(),
                 status, sure, cost, MarkdownFile.Ids(fields.GetValueOrDefault("Touches")).Concat(Words(fields.GetValueOrDefault("Touches"))).Distinct(StringComparer.Ordinal).ToList(),
-                said["Question"], said["Choice"]);
+                said["Question"], said["Choice"])
+            {
+                OutOfScope = [.. Words(fields.GetValueOrDefault(Scope.Field)).Distinct(StringComparer.Ordinal)],
+                RestsOn = restsOn,
+                Findings = own,
+            };
 
             // The one thing an agent may not decide alone: what it is unsure of and that is expensive to undo.
             if (decision is { Status: Decided, Sure: "low", CostToUndo: "high", ByPerson: false })
@@ -108,7 +146,7 @@ internal static partial class DecisionFiles
     }
 
     // The week's page for the person: what was decided, the dearest to undo and the least sure first, and what waits.
-    public static string Digest(IReadOnlyList<Decision> all, int year, int week, string root)
+    public static string Digest(IReadOnlyList<Decision> all, int year, int week, string root, IReadOnlyList<LedgerUnit>? units = null)
     {
         var decided = all.Where(decision => decision.Date is { } date && ISOWeek.GetYear(date.ToDateTime(TimeOnly.MinValue)) == year && ISOWeek.GetWeekOfYear(date.ToDateTime(TimeOnly.MinValue)) == week)
             .Where(decision => !decision.Waiting)
@@ -138,13 +176,58 @@ internal static partial class DecisionFiles
         text.Append("\n## Decided this week\n\nThe dearest to undo first, and among those the least sure.\n\n");
         if (decided.Count == 0)
         {
-            return text.Append("Nothing.\n").ToString();
+            text.Append("Nothing.\n");
+        }
+        else
+        {
+            text.Append("| Decision | Choice | Cost to undo | Sure | By | Touches |\n|---|---|---|---|---|---|\n");
+            foreach (var decision in decided)
+            {
+                text.Append(CultureInfo.InvariantCulture, $"| {Link(decision, root)}{(decision.Status == Overturned ? " (overturned)" : string.Empty)} | {Cell(decision.Choice)} | {decision.CostToUndo} | {decision.Sure} | {decision.DecidedBy} | {string.Join(", ", decision.Touches)} |\n");
+            }
         }
 
-        text.Append("| Decision | Choice | Cost to undo | Sure | By | Touches |\n|---|---|---|---|---|---|\n");
-        foreach (var decision in decided)
+        return text.Append(OutOfScope(all, units ?? [])).Append(ToLookAtAgain(all, root)).ToString();
+    }
+
+    // What the records list as out of scope, and what the check made of it: the ledger says what is out, and the
+    // records say why a unit that is listed is not. A record has one date, so this is the state and not the week's.
+    private static string OutOfScope(IReadOnlyList<Decision> all, IReadOnlyList<LedgerUnit> units)
+    {
+        var listed = all.SelectMany(decision => decision.OutOfScope.Select(unit => (Unit: unit, decision.Id)))
+            .OrderBy(pair => pair.Unit, StringComparer.Ordinal).ThenBy(pair => pair.Id, StringComparer.Ordinal).ToList();
+        if (listed.Count == 0)
         {
-            text.Append(CultureInfo.InvariantCulture, $"| {Link(decision, root)}{(decision.Status == Overturned ? " (overturned)" : string.Empty)} | {Cell(decision.Choice)} | {decision.CostToUndo} | {decision.Sure} | {decision.DecidedBy} | {string.Join(", ", decision.Touches)} |\n");
+            return string.Empty;
+        }
+
+        var read = Scope.Read(all, [.. units.Select(unit => unit.Id)]);
+        var text = new StringBuilder("\n## Out of scope\n\nWhat the records list, and what `bruinet migrate check` made of it.\n\n| Unit | Listed by | Now |\n|---|---|---|\n");
+        foreach (var (unit, id) in listed)
+        {
+            var now = units.FirstOrDefault(row => row.Id == unit)?.Out == id ? "out"
+                : read.Out.GetValueOrDefault(unit) == id ? "not out yet: `bruinet migrate check` has not run since"
+                : read.NotOut.TryGetValue(unit, out var why) ? $"not out: {why}"
+                : $"not out: {read.Out.GetValueOrDefault(unit) ?? "another record"} lists it too";
+            text.Append(CultureInfo.InvariantCulture, $"| {unit} | {id} | {now} |\n");
+        }
+
+        return text.ToString();
+    }
+
+    // Overturning reopens nothing by itself: what the overturned records name in Touches is for a person to look at.
+    private static string ToLookAtAgain(IReadOnlyList<Decision> all, string root)
+    {
+        var overturned = all.Where(decision => decision.Status == Overturned && decision.Touches.Count > 0).OrderBy(decision => decision.Id, StringComparer.Ordinal).ToList();
+        if (overturned.Count == 0)
+        {
+            return string.Empty;
+        }
+
+        var text = new StringBuilder("\n## To look at again\n\nWhat the overturned records name in `Touches`: nothing reopens these by itself.\n\n| Decision | Touches |\n|---|---|\n");
+        foreach (var decision in overturned)
+        {
+            text.Append(CultureInfo.InvariantCulture, $"| {Link(decision, root)} | {string.Join(", ", decision.Touches)} |\n");
         }
 
         return text.ToString();

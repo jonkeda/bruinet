@@ -12,9 +12,9 @@ internal static class NextCommand
     public static Command Next(CliIo io)
     {
         var loop = new Option<string?>("--loop") { Description = $"Only this loop's work: {string.Join(", ", LoopQueue.Loops)}, or {LoopQueue.Person} for what no loop can take. A loop is the work that sets one tick." };
-        var json = new Option<bool>("--json") { Description = "As JSON: loop, unit, tick, ready, waitsOn." };
+        var json = new Option<bool>("--json") { Description = "As JSON: work (loop, unit, tick, ready, waitsOn for each) and outOfScope (unit, decision for each)." };
         var migration = MigrateCommands.MigrationOption();
-        var command = new Command("next", $"What is left and whose it is, from the ledger as the last 'bruinet migrate check' left it: every unit that lacks a tick, with the loop of the first one, not blocked or waiting on a unit that must be proven first, a route that is not switched, or a row of the exception queue ({ExceptionQueue.FileName}) that is not closed, because a loop does not try again what it gave up on; and for a person what no loop can take. It sets no tick and starts nothing. Exit 1 when the queue has a finding.")
+        var command = new Command("next", $"What is left and whose it is, from the ledger as the last 'bruinet migrate check' left it: every unit that lacks a tick, with the loop of the first one, not blocked or waiting on a unit that must be proven first, a route that is not switched, or a row of the exception queue ({ExceptionQueue.FileName}) that is not closed, because a loop does not try again what it gave up on; and for a person what no loop can take. A unit that is out of scope by a decision is no work: the last line names how many there are, and by which decisions. It sets no tick and starts nothing. Exit 1 when the queue has a finding.")
         {
             loop, json, migration,
         };
@@ -26,21 +26,26 @@ internal static class NextCommand
                 throw new ArgumentException($"'{named}' is no loop. The loops are {string.Join(", ", LoopQueue.Loops)}.");
             }
 
-            var (units, rows, exceptions, findings) = Read(MigrateCommands.Find(io, parsed.GetValue(migration)));
+            var folder = MigrateCommands.Find(io, parsed.GetValue(migration));
+            var (units, rows, exceptions, findings) = Read(folder);
             foreach (var finding in findings)
             {
                 io.Error.WriteLine($"finding  {finding}");
             }
 
-            var work = LoopQueue.Next(units, rows, exceptions);
+            var work = LoopQueue.Next(units, rows, exceptions, folder.ReadDecisions().Decisions);
             if (parsed.GetValue(json))
             {
-                io.Out.WriteLine(JsonSerializer.Serialize(work.Where(item => named is null || item.Loop == named).OrderBy(item => LoopQueue.Loops.Append(LoopQueue.Person).ToList().IndexOf(item.Loop)).ThenBy(item => item.Unit, StringComparer.Ordinal)
-                    .Select(item => new { loop = item.Loop, unit = item.Unit, tick = item.Tick?.ToString(), ready = item.Ready, waitsOn = item.WaitsOn })));
+                io.Out.WriteLine(JsonSerializer.Serialize(new
+                {
+                    work = work.Where(item => named is null || item.Loop == named).OrderBy(item => LoopQueue.Loops.Append(LoopQueue.Person).ToList().IndexOf(item.Loop)).ThenBy(item => item.Unit, StringComparer.Ordinal)
+                        .Select(item => new { loop = item.Loop, unit = item.Unit, tick = item.Tick?.ToString(), ready = item.Ready, waitsOn = item.WaitsOn }),
+                    outOfScope = units.Where(unit => unit.Out is not null).OrderBy(unit => unit.Id, StringComparer.Ordinal).Select(unit => new { unit = unit.Id, decision = unit.Out }),
+                }));
             }
             else
             {
-                foreach (var line in LoopQueue.Lines(work, named))
+                foreach (var line in LoopQueue.Lines(work, named, Scope.Said(units), folder.OutRoutes().Line))
                 {
                     io.Out.WriteLine(line);
                 }

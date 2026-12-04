@@ -30,7 +30,7 @@ import sys
 from html.parser import HTMLParser
 from pathlib import Path
 
-VERSION = "flask-reader 0.6"
+VERSION = "flask-reader 0.7"
 FORMAT = 1
 # What is skipped, and where. A package of the app may have any of these names anywhere else.
 TOOL_FOLDERS = {".venv", "venv", "node_modules", "__pycache__", ".git", ".tox", ".mypy_cache", ".pytest_cache"}   # anywhere
@@ -200,6 +200,8 @@ class Reader:
         self.settings: dict[str, list[str]] = {}          # a setting's name -> the class units that give it a value
         self.guard_units: dict[str, str] = {}             # a guard's setting (login_view) -> the unit that sets it
         self.proxies: dict[tuple[str, str], tuple] = {}   # a declared name -> (the hook's unit, the class it gives or None)
+        self.bases: dict[tuple[str, str], list] = {}      # (python module, class) -> the classes of the app it is made from
+        self.route_addresses: dict[str, set[str]] | None = None
 
     # ---- the units
 
@@ -422,14 +424,17 @@ class Reader:
         written = ast.unparse(node) if node is not None else "''"
         return (f"{unread} + {written}" if unread else f"{prefix!r} + {written}" if prefix else written), False
 
-    def routes_of(self, path: Path, name: str, calls: list) -> tuple[dict, list[str]]:
-        """A route's facts from every place that gives it an address: (the call, its blueprint, the method the word says, the endpoint)."""
+    def routes_of(self, path: Path, name: str, calls: list, answers: list[str] | None = None) -> tuple[dict, list[str]]:
+        """A route's facts from every place that gives it an address: (the call, its blueprint, the method the word says, the endpoint).
+
+        answers are the methods a place has when it names none: GET for a function, a view class's own.
+        """
         facts: dict = {}
         endpoints = []
         for call, blueprint, word, endpoint in calls:
             rule, read = self.address(call, blueprint)
             given = next((item.value for item in call.keywords if item.arg == "methods"), None)
-            methods = [word] if word else ["GET"] if given is None else constant(given)
+            methods = [word] if word else (answers or ["GET"]) if given is None else constant(given)
             written = None
             if not isinstance(methods, list) or not all(isinstance(method, str) for method in methods):
                 methods, written = [], ast.unparse(given)
@@ -553,7 +558,10 @@ class Reader:
                 if parent and (python_module, name) not in kinds:
                     kinds[(python_module, name)], changed = parent, True
 
-        models = [(found, *classes[found]) for found in classes if kinds.get(found) == "table" and self.class_value(classes[found][1], "__abstract__") is not True]
+        abstract = {found for found in classes if self.class_value(classes[found][1], "__abstract__") is True}
+        self.bases = {(python_module, name): [base for base in (self.key(base, python_module, imports, classes) for base in node.bases) if base in classes]
+                      for (python_module, name), (path, node, imports) in classes.items()}
+        models = [(found, *classes[found]) for found in classes if kinds.get(found) == "table" and found not in abstract]
         for (python_module, name), path, node, imports in models:
             self.tables[(python_module, name)] = self.class_value(node, "__tablename__") or snake(name)
         links = []
@@ -570,21 +578,21 @@ class Reader:
         for python_module, path, node, imports in links:
             columns = [self.column(None, call, None, python_module, imports) for call in node.value.args[1:] if isinstance(call, ast.Call) and last(dotted(call)) == "Column"]
             self.table(node.targets[0].id, path, node.lineno, python_module, {"variable": node.targets[0].id, "columns": columns})
+        def inherited(found: tuple[str, str]) -> list[dict]:
+            """The columns a class has from the classes it is made from, each with the class it is from. A table of its own gives none."""
+            columns = []
+            for base in self.bases[found]:
+                if kinds.get(base) != "table" or base in abstract:
+                    base_path, base_node, base_imports = classes[base]
+                    own = self.class_body(base_node, base[0], base_imports)[0]
+                    columns += inherited(base) + [{**column, "from": base[1]} for column in own]
+            return columns
+
         for (python_module, name), path, node, imports in models:
-            columns, relations, methods = [], [], []
-            for item in node.body:
-                if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                    if not self.method_is_unit("table", item.name):
-                        methods.append({"name": item.name, "line": item.lineno})
-                    continue
-                target = item.targets[0] if isinstance(item, ast.Assign) else getattr(item, "target", None)
-                call = getattr(item, "value", None)
-                if not isinstance(target, ast.Name) or not isinstance(call, ast.Call):
-                    continue
-                if last(dotted(call)) in COLUMN_CALLS:
-                    columns.append(self.column(target.id, call, getattr(item, "annotation", None), python_module, imports))
-                elif last(dotted(call)) == "relationship":
-                    relations.append(self.relation(target.id, call, getattr(item, "annotation", None), python_module, imports))
+            columns, relations = self.class_body(node, python_module, imports)
+            methods = [{"name": item.name, "line": item.lineno} for item in node.body
+                       if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)) and not self.method_is_unit("table", item.name)]
+            columns = inherited((python_module, name)) + columns
             facts = {"class": name, "columns": columns}
             if relations:
                 facts["relations"] = relations
@@ -593,13 +601,16 @@ class Reader:
             if methods:
                 facts["methods"] = methods
             self.table(name, path, node.lineno, python_module, facts)
+            # A model made from an abstract model or a mixin of the app needs it.
+            self.units[f"table.{self.tables[(python_module, name)]}"]["_made_from"] = [
+                base for base in self.bases[(python_module, name)] if kinds.get(base) != "table" or base in abstract]
 
         for found in (found for found in classes if kinds.get(found) == "form"):
             self.form_class(found, *classes[found], modules[found[0]], kinds, classes)
         for found in (found for found in classes if kinds.get(found) == "view"):
             self.view_class(found, *classes[found], modules[found[0]])
-        for found in (found for found in classes if found not in kinds):
-            self.plain_class(found, *classes[found], modules[found[0]])
+        for found in (found for found in classes if found not in kinds or (kinds[found] == "table" and found in abstract)):
+            self.plain_class(found, *classes[found], modules[found[0]], found in abstract)
         self.class_keys.update(found for found in classes if found in self.classes)
 
         # A method is a function of its file's module, named with its class.
@@ -623,15 +634,42 @@ class Reader:
         return (not (name.startswith("__") and name.endswith("__")) and not (kind == "form" and name.startswith("validate_"))
                 and not (kind == "view" and name in (*HTTP_METHODS, "dispatch_request")))
 
-    def plain_class(self, found: tuple[str, str], path: Path, node: ast.ClassDef, imports: dict, module: str) -> None:
-        """A class that is no table, no form and no view: a unit with the values its body sets."""
+    def class_body(self, node: ast.ClassDef, python_module: str, imports: dict) -> tuple[list[dict], list[dict]]:
+        """The columns and the relations a class's own body sets."""
+        columns, relations = [], []
+        for item in node.body:
+            target = item.targets[0] if isinstance(item, ast.Assign) else getattr(item, "target", None)
+            call = getattr(item, "value", None)
+            if isinstance(target, ast.Name) and isinstance(call, ast.Call) and not isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                if last(dotted(call)) in COLUMN_CALLS:
+                    columns.append(self.column(target.id, call, getattr(item, "annotation", None), python_module, imports))
+                elif last(dotted(call)) == "relationship":
+                    relations.append(self.relation(target.id, call, getattr(item, "annotation", None), python_module, imports))
+        return columns, relations
+
+    def method_of(self, found: tuple[str, str] | None, name: str) -> str | None:
+        """The unit of a class's method, also when the class has it from a class of the app it is made from."""
+        if found is None:
+            return None
+        return self.functions.get((".".join(found), name)) or next(
+            (reached for reached in (self.method_of(base, name) for base in self.bases.get(found, [])) if reached), None)
+
+    def plain_class(self, found: tuple[str, str], path: Path, node: ast.ClassDef, imports: dict, module: str, abstract: bool = False) -> None:
+        """A class that is no table, no form and no view: a unit with the values its body sets.
+
+        An abstract model and a mixin are such classes: what their body sets as columns is in columns, as a table's are.
+        """
         python_module, name = found
+        columns, relations = self.class_body(node, python_module, imports)
+        held = {column["name"] for column in columns} | {relation["name"] for relation in relations}
         values, rest = [], []
         for item in node.body:
             target = item.targets[0] if isinstance(item, ast.Assign) else getattr(item, "target", None)
             if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 continue
             rest.append(item)
+            if isinstance(target, ast.Name) and (target.id in held or (target.id.startswith("__") and target.id.endswith("__"))):
+                continue   # a column or a relation, or a word to the library (__abstract__)
             if isinstance(target, ast.Name) and getattr(item, "value", None) is not None:
                 read = constant(item.value)
                 plain = isinstance(item.value, ast.Constant) or (isinstance(read, list) and None not in read)
@@ -644,6 +682,9 @@ class Reader:
                     value["env"] = env
                 values.append(value)
         facts: dict = {"values": values}
+        if abstract or columns or relations:
+            facts = {**({"abstract": True} if abstract else {}), "columns": columns, **({"relations": relations} if relations else {}),
+                     **({"values": values} if values else {})}
         others = [{"name": item.name, "line": item.lineno} for item in node.body
                   if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)) and not self.method_is_unit(None, item.name)]
         if others:
@@ -662,17 +703,24 @@ class Reader:
         answers = [item for item in methods if item.name in (*HTTP_METHODS, "dispatch_request")]
         verbs = sorted(item.name.upper() for item in answers if item.name in HTTP_METHODS) or self.class_value(node, "methods") or ["GET"]
         calls = [(call, blueprint, None, endpoint) for call, blueprint, endpoint, place in self.rules.get(found, [])]
-        facts, endpoints = self.routes_of(path, name, calls)
+        # A rule that names its methods is believed: methods=["GET"] on a class with get and post answers GET only.
+        facts, endpoints = self.routes_of(path, name, calls, verbs)
         if facts:
-            facts = {**facts, "methods": verbs, "view": "class", "unread": [word for word in facts["unread"] if word != "methods"]}
-            facts.pop("methods_written", None)
+            facts["view"] = "class"
         else:
             facts = {"methods": verbs, "view": "class", "unread": ["path"]}
             self.warn(path, node.lineno, f"no rule names the view class {name}; its address is not read")
         if not facts["unread"]:
             del facts["unread"]
         facts["handlers"] = [{"name": item.name, "line": item.lineno} for item in methods if not self.method_is_unit("view", item.name)]
+        wrapped = next((item.value for item in node.body if isinstance(item, ast.Assign) and isinstance(item.value, (ast.List, ast.Tuple))
+                        and any(isinstance(target, ast.Name) and target.id == "decorators" for target in item.targets)), None)
         unit = self.add(f"{module}.route.{name}", "route", module, name, path, node.lineno, facts)
+        if wrapped is not None:
+            # decorators = [login_required]: what wraps every method. Only a declared guard among them is followed.
+            facts["guards"] = [dotted(item) or ast.unparse(item) for item in wrapped.elts]
+            unit["_guards"] = {GUARDS[found][0] for found in (self.key(item, python_module, imports, {}) for item in wrapped.elts) if found in GUARDS}
+            self.warn(path, node.lineno, f"the view class {name} has decorators ({', '.join(facts['guards'])}); only a declared guard among them is followed")
         self.classes[found] = unit["id"]
         self.endpoints.update({endpoint: unit["id"] for endpoint in endpoints})
         self.pending.append((unit, ast.Module(body=answers, type_ignores=[]), module, {"python_module": python_module, "imports": imports, "class": name}))
@@ -1004,7 +1052,7 @@ class Reader:
         """The method a method calls on its own object: self.name(...)."""
         target = call.func
         if "class" in where and isinstance(target, ast.Attribute) and isinstance(target.value, ast.Name) and target.value.id in ("self", "cls"):
-            return self.functions.get((f"{where['python_module']}.{where['class']}", target.attr))
+            return self.method_of((where["python_module"], where["class"]), target.attr)
         return None
 
     def called_by_name(self, call: ast.Call, where: dict, made: dict, uses: set) -> str | None:
@@ -1023,12 +1071,16 @@ class Reader:
         proxy = self.proxies.get(self.key(receiver, python_module, imports, {}))
         known = proxy[1] if proxy else made.get(receiver.id) if isinstance(receiver, ast.Name) else None
         if isinstance(known, tuple):
-            uses.update(item for item in [self.functions.get((".".join(known), call.func.attr))] if item)
+            uses.update(item for item in [self.method_of(known, call.func.attr)] if item)
             return None
         if not isinstance(root, ast.Name):
             return None
-        if isinstance(receiver, ast.Attribute) and receiver.value is root and root.id in ("self", "cls") and "class" in where                 and receiver.attr in self.relations.get((python_module, where["class"]), {}):
-            return None   # self.following.add(...): a relation is the library's collection
+        if isinstance(receiver, ast.Attribute):
+            # self.following.add(...), User.following.add(...): a relation of the class is the library's collection.
+            owner = (python_module, where["class"]) if receiver.value is root and root.id in ("self", "cls") and "class" in where \
+                else self.key(receiver.value, python_module, imports, self.relations)
+            if receiver.attr in self.relations.get(owner, {}):
+                return None
         how = made[root.id] if root.id in made else self.made.get(self.key(root, python_module, imports, self.made))
         if how in ("plain", "outside") or (root.id not in made and self.outside(root.id, python_module, imports)):
             return None
@@ -1135,11 +1187,7 @@ class Reader:
 
     def read_templates(self) -> None:
         found = []
-        addresses: dict[str, set[str]] = {}
-        for route in (unit for unit in self.units.values() if unit["kind"] == "route"):
-            for place in (route["facts"], *route["facts"].get("also_at", [])):
-                if "path" in place and "path" not in place.get("unread", []):
-                    addresses.setdefault(place["path"], set()).add(route["id"])
+        addresses = self.addresses()
         for folder in self.folders("templates"):
             for path in sorted(item for item in folder.rglob("*") if item.is_file()):
                 name = path.relative_to(folder).as_posix()
@@ -1173,11 +1221,7 @@ class Reader:
                         called.append(method)
                 self.by_name(called, unit, uses)
                 unit["_static"] = set(STATIC_FILE.findall(text))
-                # An address written as text (fetch('/translate'), href="/"): an edge when it is exactly one route's.
-                for written in sorted({first or second for first, second in ADDRESS_TEXT.findall(text)} & set(addresses)):
-                    if len(addresses[written]) == 1:
-                        unit["_uses"].update(addresses[written])
-                    unit["facts"].setdefault("by_address" if len(addresses[written]) == 1 else "by_address_unclear", []).append(written)
+                self.by_address(text, unit)
                 starts = [0, *(match.end() for match in re.finditer("\n", text))]
                 parser = FormParser()
                 parser.feed(JINJA_TAG.sub(lambda tag: " " * len(tag.group(0)) if "\n" not in tag.group(0) else tag.group(0), text))
@@ -1307,11 +1351,33 @@ class Reader:
                 return parsed if isinstance(parsed, ast.Call) else None
         return None
 
+    def addresses(self) -> dict[str, set[str]]:
+        """Each address a route was read to have, and the routes that have it."""
+        if self.route_addresses is None:
+            self.route_addresses = {}
+            for route in (unit for unit in self.units.values() if unit["kind"] == "route"):
+                for place in (route["facts"], *route["facts"].get("also_at", [])):
+                    if "path" in place and "path" not in place.get("unread", []):
+                        self.route_addresses.setdefault(place["path"], set()).add(route["id"])
+        return self.route_addresses
+
+    def by_address(self, text: str, unit: dict) -> None:
+        """An address written as text (fetch('/translate'), href="/"): an edge when it is exactly one route's, and the facts say so."""
+        addresses = self.addresses()
+        for written in sorted({first or second for first, second in ADDRESS_TEXT.findall(text)} & set(addresses)):
+            if len(addresses[written]) == 1:
+                unit.setdefault("_uses", set()).update(addresses[written])
+            unit["facts"].setdefault("by_address" if len(addresses[written]) == 1 else "by_address_unclear", []).append(written)
+
     def read_static(self) -> None:
         for folder in self.folders("static"):
             for path in sorted(item for item in folder.rglob("*") if item.is_file()):
                 name = path.relative_to(folder).as_posix()
-                self.add(f"app.static.{name.replace('/', '.')}", "static", "app", name, path, 1, {"name": name})["_static_name"] = name
+                unit = self.add(f"app.static.{name.replace('/', '.')}", "static", "app", name, path, 1, {"name": name})
+                unit["_static_name"] = name
+                # A script of the app is read for addresses as a template is. A packed file (.min.js) is a library's, and is not.
+                if path.suffix in (".js", ".mjs") and not name.endswith((".min.js", ".min.mjs")) and (text := self.text_of(path)) is not None:
+                    self.by_address(text, unit)
 
     # ---- putting it together
 
@@ -1340,6 +1406,7 @@ class Reader:
                 facts["inherits"] = sorted(self.classes[base] for base in unit["_bases"])
                 uses.update(facts["inherits"])
             unit.pop("_bases", None)
+            uses.update(self.classes[base] for base in unit.pop("_made_from", ()) if base in self.classes)
             uses.update(self.guard_units[view] for view in unit.pop("_guards", ()) if view in self.guard_units)
             if "_draws_in" in unit:
                 template, variables = unit.pop("_draws_in")

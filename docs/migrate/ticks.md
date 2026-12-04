@@ -10,8 +10,8 @@ bruinet migrate check [--why] [--dry-run] [--migration <folder>]
 
 ## The units table
 
-`020-architecture/090-Units.md` is written by an agent. It has one row per unit of the ledger, and says where the
-evidence is. A wrong row cannot set a tick: it shows as a tick that does not hold. One field can say that a tick
+`020-architecture/090-Units.md` is written by an agent. It has one row per unit of the ledger that is in scope
+([a unit that is out of scope](#out-of-scope) has none), and says where the evidence is. A wrong row cannot set a tick: it shows as a tick that does not hold. One field can say that a tick
 does not apply, `Old code`, and it is held to a decision.
 
 | Field | Holds |
@@ -39,14 +39,56 @@ A tick holds only when the one before it holds.
 
 | Tick | Holds when |
 |---|---|
-| Described | Every spec named is there, passes the format check, is accepted, and has a scenario for each of its rules; every transform rule and decision named exists |
+| Described | Every spec named is there, passes the format check, is accepted, and has a scenario for each of its rules; every transform rule named exists; every decision named exists and stands (`Status \| decided`): an overturned record describes nothing |
 | Built | Every file named is in the target, and the target's own tests all passed |
 | Proven | For every spec named: each rule has a scenario that is `same` in a parity report, and no scenario that names it has another verdict than `same` or `not run`. For every unit named: that unit is proven |
-| Switched | A route: the route table sends its unit to the new app. Any other unit: every route that reaches it, through what uses it, is on the new app; a unit no route reaches follows the routes of its module, or all routes |
+| Switched | A route: the route table sends its unit to the new app. Any other unit: every route that reaches it, through what uses it, is on the new app; a unit no route reaches follows the routes of its module, or all routes. Only routes in scope count: the tick means that an address in scope runs the unit on the new app. A unit whose reaching routes are all [out of scope](#out-of-scope) is not switched, and no routes at all set no tick |
 | Retired | The old code no longer has the unit's file. A table that both apps use stays: the tick does not apply. With `Old code \| kept by D-017` in the fields it applies to no unit, and a migration whose old app stays is done when every unit is switched. A tick that does not apply shows as `—` in the status files, with the reason under the table, and counts as set |
 
 A scenario that needs a browser is `not run` on the head without one, and the other way round: so a rule is proven by
 the reports of both heads together.
+
+## Out of scope
+
+Every migration leaves something out. A unit is out of scope when both of these hold
+([decisions and roles](decisions-and-roles.md#a-decision-record)):
+
+- a decision record that stands (`Status | decided`) lists it in its field `Out of scope`;
+- one entry of a field `Rests on` names for it a record that stands: the listing record itself, or the earlier
+  record whose choice it was.
+
+The check reads the records and sets the ledger's `out` to the listing record's id, and removes it again. Nobody
+writes `out`, and nobody writes a row for such a unit: it is not five ticks that do not apply, it has no ticks.
+
+Out is never got or kept by accident:
+
+- A record that is `waiting for a person` or `overturned` puts nothing out. Neither does a record on which
+  `bruinet migrate decisions check` has a finding: the check says which finding holds it back.
+- When the record a unit rests on is overturned, or the listing record no longer stands or no longer lists it, the
+  unit is in scope again with no ticks. The check says so (`back in scope`) and exits 1.
+- A unit that has Switched is not put out: an address the new app answers is migrated, whatever a record says. It is
+  a finding, and the ticks stay, until its route is sent to the old app again and the tick has dropped.
+- A unit with ticks below Switched goes out, its line names the ticks, and that run exits 1 once.
+- Out means for a route that its address is never switched. An out route that the route table sends to the new app
+  is a finding. One that the old app answers is named in every last line and in the status files (``1 out route is
+  answered by the old app: `/x` (D-031)``). When every unit in scope is done and `Old code` is not `kept by` a
+  decision, that is a finding: the row leaves the route table, or the old app is kept.
+
+What the check finds, each a `finding`:
+
+| Finding | Why |
+|---|---|
+| A record that lists units or has `Rests on`, and has a finding of the decisions' check | A record that a check would stop does not act |
+| An id under `Out of scope` that is no unit of the ledger | A unit that was misspelled is not out |
+| A unit listed by two records that stand | It is out by one decision. The first counts |
+| A listed unit that the same record's `Touches` does not name | A person who looks at what the record touches must find it. It is out all the same |
+| A listed unit with no `Rests on` entry, with two, or with one that names no decision | The unit is not out |
+| A `Rests on` entry for a unit that no record lists | It says nothing |
+| A unit that has Switched and is listed | See above |
+| A unit that is out and has a row in the units table | Two places would say what it is |
+| A unit in scope that uses a unit that is out | The finding goes when its own row names in `Described by` a decision that stands, has no finding, and names both units in `Touches`: the listing record or a later one. Whether the description says the right thing stays with the reviewer |
+| A unit in scope whose reaching routes are all out | No address in scope runs it. It is listed out too, or kept in by a decision as in the row above, naming it and those routes; then it follows its module's routes |
+| An out route on the new app; an out route on the old app when all else is done and the old code is not kept | See above |
 
 ## What it prints
 
@@ -54,7 +96,14 @@ the reports of both heads together.
   the ledger; a tick that still holds keeps its first proof.
 - `dropped`: a tick that was there and no longer holds, with why. The command then exits 1: a count of done units
   may only drop for a reason someone has read.
-- `finding`: a row of the units table that names no unit, a unit with two rows, a unit without a row.
+- `finding`: a row of the units table that names no unit, a unit with two rows, a unit in scope without a row, and
+  the findings of [out of scope](#out-of-scope).
+- `out`: a unit that is newly out of scope, with the decision, the ticks it had, which are removed, and what is open
+  on it. When it had ticks the command exits 1, that once.
+- `back in scope`: a unit that was out and is no longer, with the decision and its status. The command then exits 1,
+  as for a tick that was taken away: work that was counted as left out is work again.
+- The last line counts the units that are out apart, and never as done: `70 of 70 units done, 5 out of scope
+  (D-021)`.
 - With `--why`: every tick that does not hold, with why not.
 
 ## What is left, by loop
@@ -79,6 +128,14 @@ blocked` is not a promise that the tick can be set: whether a spec's scenarios p
 What no loop can take is listed for a `person`: a unit with every tick and something open, and every other row of
 the queue that is not closed, also one about a unit that is done. So the last line says "nothing is open" only when
 that is so. The command exits 1 when the queue has a finding, and still prints the work.
+
+A unit that is out of scope is no work for any loop, and no route that another unit waits on. The last line names
+how many there are and by which decisions (`; 5 out of scope (D-021)`), so "nothing is left" is not said of them in
+silence; an out route that the old app answers gets a line of its own after it. What is open on a unit that is out
+stays a row for a `person` (`open: Q-7, out by D-021`), and so does a row of the queue about it.
+
+`--json` gives an object: `work`, a list with `loop`, `unit`, `tick`, `ready` and `waitsOn` for each, and
+`outOfScope`, a list with `unit` and `decision` for each.
 
 ## The exception queue
 

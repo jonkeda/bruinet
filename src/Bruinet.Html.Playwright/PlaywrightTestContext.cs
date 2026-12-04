@@ -12,7 +12,7 @@ using static Bruinet.Html.Playwright.PlaywrightErrors;
 
 namespace Bruinet.Html.Playwright;
 
-public sealed class PlaywrightTestContext : IHtmlTestContext, IHtmlPageProbe, IHtmlDialogs, IHtmlResponses, Bruinet.Core.Interfaces.IScreenshotSource, IAsyncDisposable, Bruinet.Core.Recording.IRecordable
+public sealed class PlaywrightTestContext : IHtmlTestContext, IHtmlPageProbe, IHtmlDialogs, IHtmlResponses, IHtmlLanguage, Bruinet.Core.Interfaces.IScreenshotSource, IAsyncDisposable, Bruinet.Core.Recording.IRecordable
 {
     private readonly IPage _page;
     private readonly IFrame? _frame;
@@ -31,6 +31,9 @@ public sealed class PlaywrightTestContext : IHtmlTestContext, IHtmlPageProbe, IH
     private List<string> _refused = [];
     private bool _disposed;
     private PageCalls? _calls;
+    private Func<IRoute, Task>? _languageRoute;
+
+    private const string EveryRequest = "**/*";
 
     private PlaywrightTestContext(
         IPlaywright playwright,
@@ -441,6 +444,38 @@ public sealed class PlaywrightTestContext : IHtmlTestContext, IHtmlPageProbe, IH
             _page.WaitForLoadStateAsync(LoadState.DOMContentLoaded).GetAwaiter().GetResult();
             Live(() => _page.EvaluateAsync("() => { localStorage.clear(); sessionStorage.clear(); }").GetAwaiter().GetResult());
         }
+    }
+
+    /// <summary>
+    /// Asks for <paramref name="language"/> from the next request on, or with null for the options' locale again. Only
+    /// the header changes: the page's own script still reads the language the browser started with.
+    /// </summary>
+    public void SetLanguage(string? language)
+    {
+        // A header given to the browser does not replace the one its locale sends, so each request is rewritten on
+        // its way out, and only while a language is set: a routed context keeps no cache.
+        var context = _browserContext ?? _page.Context;
+        if (_languageRoute is { } before)
+        {
+            Live(() => context.UnrouteAsync(EveryRequest, before).GetAwaiter().GetResult());
+            _languageRoute = null;
+        }
+
+        if (string.IsNullOrWhiteSpace(language))
+        {
+            return;
+        }
+
+        var asked = language.Trim();
+        Func<IRoute, Task> route = each =>
+        {
+            var headers = new Dictionary<string, string>(each.Request.Headers, StringComparer.OrdinalIgnoreCase) { ["accept-language"] = asked };
+
+            // Fallback, not Continue: a guard on the hosts the page may open still gets its say.
+            return each.FallbackAsync(new RouteFallbackOptions { Headers = headers });
+        };
+        Live(() => context.RouteAsync(EveryRequest, route).GetAwaiter().GetResult());
+        _languageRoute = route;
     }
 
     /// <summary>

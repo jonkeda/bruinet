@@ -115,6 +115,29 @@ class RouteShapeTests(unittest.TestCase):
         self.assertEqual({"of": "app.route.Items", "class": "Items"}, units["app.function.Items.total"]["facts"])
         self.assertEqual([], inventory["warnings"])
 
+    VIEW = (HEAD + "from flask.views import MethodView\nfrom flask_login import login_required\napp = Flask(__name__)\n"
+            "class Items(MethodView):\n    decorators = [login_required, cached]\n    def get(self):\n        return 'g'\n    def post(self):\n        return 'p'\n"
+            "view = Items.as_view('items')\n"
+            "app.add_url_rule('/items', view_func=Items.as_view('items'), methods=['GET'])\n"
+            "app.add_url_rule('/items/new', view_func=Items.as_view('new_item'), methods=['POST'])\n"
+            "app.add_url_rule('/items/all', view_func=Items.as_view('all_items'))\n"
+            "app.add_url_rule('/items/some', view_func=Items.as_view('some_items'), methods=SOME)\n"
+            "login.login_view = 'items'\n")
+
+    def test_a_rule_that_narrows_a_view_classes_methods_is_believed(self):
+        _, units = read({"app.py": self.VIEW})
+        facts = units["app.route.Items"]["facts"]
+        self.assertEqual(("/items", ["GET"]), (facts["path"], facts["methods"]))
+        self.assertEqual([{"path": "/items/new", "methods": ["POST"], "endpoint": "new_item"},
+                          {"path": "/items/all", "methods": ["GET", "POST"], "endpoint": "all_items"},
+                          {"path": "/items/some", "methods": [], "methods_written": "SOME", "endpoint": "some_items", "unread": ["methods"]}], facts["also_at"])
+
+    def test_a_view_classes_decorators_are_named_and_a_declared_guard_among_them_counts(self):
+        inventory, units = read({"app.py": self.VIEW})
+        self.assertEqual(["login_required", "cached"], units["app.route.Items"]["facts"]["guards"])
+        self.assertIn("app.setup.app", units["app.route.Items"]["uses"])
+        self.assertTrue([warning for warning in inventory["warnings"] if warning.startswith("app.py:5:") and "login_required, cached" in warning])
+
     def test_a_view_class_that_no_rule_names_says_its_address_is_not_read(self):
         inventory, units = read({"app.py": "from flask.views import MethodView\nclass Items(MethodView):\n    def get(self):\n        return 'g'\n"})
         self.assertEqual({"methods": ["GET"], "view": "class", "unread": ["path"], "handlers": [{"name": "get", "line": 3}]}, units["app.route.Items"]["facts"])
@@ -158,6 +181,19 @@ class UnreadTests(unittest.TestCase):
             path.write_text(json.dumps(inventory), encoding="utf-8")
             self.assertEqual({("/y", "GET")}, verify_routes.inventory_routes(str(path)))
             self.assertEqual(["app.route.x", "app.route.z"], verify_routes.unread_routes(str(path)))
+
+    def test_the_route_comparison_says_what_the_running_app_has_for_a_route_it_leaves_out(self):
+        inventory, _ = read({"app.py": self.APP})
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "inventory.json"
+            path.write_text(json.dumps(inventory), encoding="utf-8")
+            said = verify_routes.left_out(str(path), [("x", "/api/x", {"POST", "OPTIONS"}), ("z", "/z", {"POST"}), ("y", "/y", {"GET", "HEAD"})])
+        self.assertEqual(["app.route.x is not compared: the reader could not read its address or its methods. The app serves POST /api/x for the endpoint x.",
+                          "app.route.z is not compared: the reader could not read its address or its methods. The app serves POST /z for the endpoint z."], said)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "inventory.json"
+            path.write_text(json.dumps(inventory), encoding="utf-8")
+            self.assertTrue(verify_routes.left_out(str(path), [])[0].endswith("The app serves nothing for the endpoint x."))
 
     def test_a_blueprints_prefix_that_is_no_literal_makes_its_addresses_unread(self):
         inventory, units = read({"app.py": HEAD + "P = '/v1'\nbp = Blueprint('api', __name__, url_prefix=P)\n@bp.route('/a')\ndef a():\n    return 'a'\n"})
@@ -247,8 +283,31 @@ class EdgeTests(unittest.TestCase):
                                  "<form method=\"post\"><input name=\"q\"></form>\n"
                                  "<form method=\"get\"><input name=\"f\"></form>\n"
                                  "<script>fetch('/translate'); fetch('/twice'); fetch('/nowhere'); go('/item/3');</script>\n"),
+        "templates/other.html": "<script>parts = path.split('/'); go('/item/' + name);</script>\n",
+        "templates/home.html": "<a href=\"/\">Home</a>\n",
         "static/css/site.css": "p {}",
+        "static/app.js": "fetch('/translate'); fetch('/twice'); x.split('/');\n",
+        "static/lib.min.js": "fetch('/translate');\n",
+        "static/logo.png": b"\x89PNG\x00\xff",
     }
+
+    def test_a_slash_alone_is_an_address_only_as_a_links_value(self):
+        _, units = read(self.FILES)
+        self.assertEqual([], units["app.template.other"]["uses"])
+        self.assertNotIn("by_address", units["app.template.other"]["facts"])
+        self.assertEqual((["/"], ["app.route.index"]), (units["app.template.home"]["facts"]["by_address"], units["app.template.home"]["uses"]))
+
+    def test_a_script_under_static_is_read_for_addresses_too(self):
+        inventory, units = read(self.FILES)
+        script = units["app.static.app.js"]
+        self.assertEqual({"name": "app.js", "by_address": ["/translate"], "by_address_unclear": ["/twice"]}, script["facts"])
+        self.assertEqual(["app.route.translate"], script["uses"])
+
+    def test_a_packed_script_and_a_file_that_is_no_script_are_not_read_for_addresses(self):
+        inventory, units = read(self.FILES)
+        self.assertEqual(({"name": "lib.min.js"}, []), (units["app.static.lib.min.js"]["facts"], units["app.static.lib.min.js"]["uses"]))
+        self.assertEqual({"name": "logo.png"}, units["app.static.logo.png"]["facts"])
+        self.assertEqual([], inventory["warnings"])
 
     def test_a_template_uses_the_static_file_it_links_to(self):
         _, units = read(self.FILES)
@@ -309,7 +368,8 @@ class ClassTests(unittest.TestCase):
     def test_an_abstract_model_is_no_table_and_a_class_made_from_it_is_one(self):
         _, units = read({"models.py": self.MODELS})
         self.assertEqual(["table.cart", "table.shelf"], sorted(unit_id for unit_id in units if unit_id.startswith("table.")))
-        self.assertEqual({"class": "Base"}, units["models.function.Base.touch"]["facts"])
+        self.assertEqual({"of": "models.class.Base", "class": "Base"}, units["models.function.Base.touch"]["facts"])
+        self.assertEqual({"abstract": True, "columns": [{"name": "id", "type": "Integer", "nullable": False, "key": True}]}, units["models.class.Base"]["facts"])
 
     def test_a_class_method_and_a_property_say_so(self):
         _, units = read({"models.py": self.MODELS})

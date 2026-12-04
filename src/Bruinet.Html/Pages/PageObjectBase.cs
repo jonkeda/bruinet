@@ -348,6 +348,23 @@ public abstract class PageObjectBase<TSelf> : ObjectBase, IHtmlPage<TSelf>, Brui
         return Self;
     }
 
+    /// <summary>
+    /// Asks the app for its pages in <paramref name="language"/> from the next request on (the <c>Accept-Language</c>
+    /// it sees), on every page of this context; null puts back the language the context started with. A suite that
+    /// sets one for a scenario puts it back when the scenario ends.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The head cannot change the language it asks for.</exception>
+    public TSelf AskIn(string? language)
+    {
+        if (_context is not IHtmlLanguage languages)
+        {
+            throw new InvalidOperationException($"{Name}: this head ({_context.GetType().Name}) cannot change the language it asks pages in.");
+        }
+
+        languages.SetLanguage(language);
+        return Self;
+    }
+
     /// <summary>Asserts the HTTP status the server answered the open page with.</summary>
     /// <exception cref="ControlAssertionException">The page was answered with another status.</exception>
     /// <exception cref="InvalidOperationException">The head does not know the status.</exception>

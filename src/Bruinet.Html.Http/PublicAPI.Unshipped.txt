@@ -36,3 +36,4 @@ Bruinet.Html.Http.HttpTestContextOptions.DefaultHeaders.get -> System.Collection
 Bruinet.Html.Http.HttpTestContextOptions.HttpTestContextOptions() -> void
 Bruinet.Html.Http.HttpTestContextOptions.MaxRedirects.get -> int
 Bruinet.Html.Http.HttpTestContextOptions.MaxRedirects.set -> void
+Bruinet.Html.Http.HttpTestContext.SetLanguage(string? language) -> void

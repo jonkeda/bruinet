@@ -23,11 +23,16 @@ app as it runs. The pack's rule book is [AGENTS.md](../../AGENTS.md).
    in the inventory's `warnings`: a skipped file, a file it could not read, a route with `unread`. Then the limits in
    the pack's AGENTS.md: blueprints registered in a loop, a guess under `by_name` or `by_name_unclear`, a form from a
    library's macro (it has no `method`), a table's composite key. For each one found, a friction row.
-5. **Hand on** to `migration-inventory`, which fills the ledger.
+5. **Stop at `unread`.** An inventory with a unit that says `unread` is not handed on: a route without an address
+   cannot get a row in the route table. `verify_routes.py` printed what the running app serves for it. Extend the
+   reader first, test first, from that evidence (a name the same file sets once to a text, `+` and an f-string of
+   such names, the same for `url_prefix` and `methods`), and read again.
+6. **Hand on** to `migration-inventory`, which fills the ledger.
 
 ## Done when
 
-The form check has no finding, and the route comparison says the inventory and the app have the same routes.
+The form check has no finding, no unit says `unread`, and the route comparison says the inventory and the app have
+the same routes.
 
 ## Never
 

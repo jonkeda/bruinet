@@ -662,3 +662,48 @@ virtual Bruinet.Html.Testing.HtmlTestFixtureBase.CreateOptions(Bruinet.Html.Cont
 virtual Bruinet.Html.Testing.HtmlTestFixtureBase.DisposeAsync() -> System.Threading.Tasks.Task!
 virtual Bruinet.Html.Testing.HtmlTestFixtureBase.GetArtifactPathProvider() -> Bruinet.Core.Artifacts.ITestArtifactPathProvider!
 virtual Bruinet.Html.Testing.HtmlTestFixtureBase.InitializeAsync() -> System.Threading.Tasks.Task!
+Bruinet.Html.Interfaces.IHtmlLanguage
+Bruinet.Html.Interfaces.IHtmlLanguage.SetLanguage(string? language) -> void
+Bruinet.Html.Pages.PageObjectBase<TSelf>.AskIn(string? language) -> TSelf!
+Bruinet.Html.Testing.MailAttachment
+Bruinet.Html.Testing.MailAttachment.Content.get -> System.ReadOnlyMemory<byte>
+Bruinet.Html.Testing.MailAttachment.Content.init -> void
+Bruinet.Html.Testing.MailAttachment.MailAttachment(string? Name, string! Type, System.ReadOnlyMemory<byte> Content) -> void
+Bruinet.Html.Testing.MailAttachment.Name.get -> string?
+Bruinet.Html.Testing.MailAttachment.Name.init -> void
+Bruinet.Html.Testing.MailAttachment.Type.get -> string!
+Bruinet.Html.Testing.MailAttachment.Type.init -> void
+Bruinet.Html.Testing.MailRecorder
+Bruinet.Html.Testing.MailRecorder.Clear() -> void
+Bruinet.Html.Testing.MailRecorder.Dispose() -> void
+Bruinet.Html.Testing.MailRecorder.Host.get -> string!
+Bruinet.Html.Testing.MailRecorder.Mails.get -> System.Collections.Generic.IReadOnlyList<Bruinet.Html.Testing.RecordedMail!>!
+Bruinet.Html.Testing.MailRecorder.Port.get -> int
+Bruinet.Html.Testing.MailRecorder.WaitForMail(string! recipient, System.TimeSpan? timeout = null) -> Bruinet.Html.Testing.RecordedMail!
+Bruinet.Html.Testing.RecordedMail
+Bruinet.Html.Testing.RecordedMail.RecordedMail() -> void
+static Bruinet.Html.Testing.MailRecorder.Start() -> Bruinet.Html.Testing.MailRecorder!
+Bruinet.Html.Testing.RecordedMail.Attachments.get -> System.Collections.Generic.IReadOnlyList<Bruinet.Html.Testing.MailAttachment!>!
+Bruinet.Html.Testing.RecordedMail.Attachments.init -> void
+Bruinet.Html.Testing.RecordedMail.Cc.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Bruinet.Html.Testing.RecordedMail.Cc.init -> void
+Bruinet.Html.Testing.RecordedMail.EnvelopeRecipients.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Bruinet.Html.Testing.RecordedMail.EnvelopeRecipients.init -> void
+Bruinet.Html.Testing.RecordedMail.EnvelopeSender.get -> string!
+Bruinet.Html.Testing.RecordedMail.EnvelopeSender.init -> void
+Bruinet.Html.Testing.RecordedMail.From.get -> string!
+Bruinet.Html.Testing.RecordedMail.From.init -> void
+Bruinet.Html.Testing.RecordedMail.Html.get -> string?
+Bruinet.Html.Testing.RecordedMail.Html.init -> void
+Bruinet.Html.Testing.RecordedMail.Raw.get -> System.ReadOnlyMemory<byte>
+Bruinet.Html.Testing.RecordedMail.Raw.init -> void
+Bruinet.Html.Testing.RecordedMail.ReplyTo.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Bruinet.Html.Testing.RecordedMail.ReplyTo.init -> void
+Bruinet.Html.Testing.RecordedMail.Subject.get -> string!
+Bruinet.Html.Testing.RecordedMail.Subject.init -> void
+Bruinet.Html.Testing.RecordedMail.Text.get -> string?
+Bruinet.Html.Testing.RecordedMail.Text.init -> void
+Bruinet.Html.Testing.RecordedMail.To.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Bruinet.Html.Testing.RecordedMail.To.init -> void
+Bruinet.Html.Testing.RecordedMail.Unread.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Bruinet.Html.Testing.RecordedMail.Unread.init -> void

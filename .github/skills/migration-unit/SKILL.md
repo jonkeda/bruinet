@@ -14,7 +14,10 @@ yet: what is below is that pass, cut to one unit. What was only seen once says s
 
 ## Before
 
-- The unit's row: `bruinet migrate status <unit> --why`. What it uses must be at least Proven.
+- The unit's row: `bruinet migrate status <unit> --why`. What it uses must be at least Proven. A unit that is
+  `out of scope by` a decision is not built and gets no row in the units table; a unit that uses one names in its own
+  `Described by` a decision that stands and names both units in `Touches`, once what describes it says what it does
+  without it.
 - Its spec, or the transform rule that covers it. No spec and no rule: that comes first (`migration-rule`, or a spec).
 - The migration's target state: its rules, and its table of known differences.
 

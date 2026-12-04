@@ -21,6 +21,8 @@ way back below was only tried once, by hand, before the first switch.
 3. **Both apps share what the address needs**: the database, the session. A cookie of either app is read by the
    other.
 4. **Order:** reading before writing, an address before the ones that need it (accounts before what needs a login).
+5. **The address is in scope.** A route that a decision puts out of scope is never switched: its row stays `old`,
+   or leaves the table by the record's word. The check has a finding for an out route on `new`.
 
 ## The switch
 
@@ -33,7 +35,8 @@ way back below was only tried once, by hand, before the first switch.
 ## Back
 
 The same word back to `old`, and the same suite run. `bruinet migrate check` then takes the Switched tick away
-and says so; that is a recorded reason, not a failure of the check.
+and says so; that is a recorded reason, not a failure of the check. It is also the only way to put a switched
+unit out of scope: the check does not take a unit out while it has Switched.
 
 ## A whole module
 

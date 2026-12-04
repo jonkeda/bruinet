@@ -22,7 +22,7 @@ for one app. A first version: it has the reader and the two parts of the app bri
 | In the app | Unit kind | Its module |
 |---|---|---|
 | A function with `@bp.route`, `@app.get` and the other method shortcuts, or named by `add_url_rule(..., view_func=f)`; also inside the factory or under an `if` | `route` | Its blueprint's name; else its file's |
-| A view class (`MethodView`, `View`), with the address of the rule that names it | `route`, named as the class | Its file's |
+| A view class (`MethodView`, `View`), with the address of the rule that names it: one unit for the class, not one per verb | `route`, named as the class | Its file's |
 | A `CREATE TABLE`, a model class, an association table (`Table(...)`) | `table` | `db` |
 | A file under `templates/` | `template` | Its first folder; `app` for those at the top |
 | A `<form>` in a template, outside a macro | `form` | Its template's |
@@ -32,9 +32,9 @@ for one app. A first version: it has the reader and the two parts of the app bri
 | A function with `@click.command`, `@app.cli.command`, `@group.command` or `.group`, also inside a function | `command` | Its file's |
 | Any other top-level function, also under an `if` or a `try` | `function` | Its file's |
 | A method of a class, unless the language (`__repr__`), a form library (`validate_<field>`) or a view class (`get`, `post`) calls it | `function`, named `Class.method` | Its file's |
-| A top-level class that is no table, no form and no view | `class` | Its file's |
+| A top-level class that is no table, no form and no view; an abstract model (`__abstract__ = True`) and a mixin are such classes | `class` | Its file's |
 | A file's top-level statements that are no import, no definition, no `Blueprint(...)` and no `Table(...)`: one unit for the file | `setup`, named as the file (a package's `__init__.py` as the package) | Its file's |
-| A file under `static/` | `static` | `app` |
+| A file under `static/`; a script among them (`.js`, not `.min.js`) is read for addresses | `static` | `app` |
 
 A file's module is its own first blueprint's name, or else the name of the blueprint of the nearest package around it
 (`auth/routes.py` is in `auth`), or else the file's name. The first package's `__init__.py` is `app`; a deeper one has
@@ -62,14 +62,15 @@ What a unit's facts say beyond the plain ones:
 
 | Unit | Fact | Meaning |
 |---|---|---|
-| A route | `also_at`, `unread`, `methods_written`, `view`, `handlers` | A second `@route` or rule; which facts hold an expression as written; `view: class` with the methods a view class answers with |
-| A table | `columns`, `references`, and for a model `class`, `relations`, `methods` | A column has one shape ([the format](../../docs/migrate/inventory-format.md)). A table uses only what its keys point to; a relation is a fact, and the code that reads it (`self.following`, `User.posts`) uses the tables behind it |
+| A route | `also_at`, `unread`, `methods_written`, `view`, `handlers` | A second `@route` or rule; which facts hold an expression as written; `view: class` with the methods a view class answers with. Per address, `methods` is what the rule names, or else the class's verbs. A view class's `decorators` are its `guards`, with a warning: only a declared guard among them is followed |
+| A table | `columns`, `references`, and for a model `class`, `relations`, `methods` | A column has one shape ([the format](../../docs/migrate/inventory-format.md)). A column a model has from an abstract model or a mixin is there too, with `from` (the class's name), and the table uses that class. A table uses only what its keys point to; a relation is a fact, and the code that reads it (`self.following`, `User.posts`) uses the tables behind it |
 | A form class | `fields` (`kind`, `label`, `validators`), `validate_methods`, `messages`, `methods`, `inherits` | What is sent and checked; the methods the language calls; the form class of the app it is made from |
 | A template form | `method`, `action`, `fields`, `submits`, `script`, `draws`, `of`, `posts_to`, `by_address` | What its own HTML writes. `draws`: the calls on a variable inside it (`form.submit`; `form.*` for a loop over the form). `of`: the id of the form class, when the routes that render the template give that variable exactly one. With `draws`, an empty `fields` or `submits` is left out. `posts_to`: for a form that posts to its own page, the routes that render it and take POST |
 | A form from a macro call | `macro`, and the same facts | Method and address from the call's arguments, or else the macro's defaults as written; `fields`, `submits` and `script` are what the macro's HTML writes. A library's macro, whose file is not in the app, is a form when it is given a form class, and has only `macro` and `of` |
-| A template | `macros`, `form_macros`, `by_address`, `by_address_unclear` | A `<form>` in a macro is no form of that template. An address written as text (`fetch('/translate')`) is an edge when it is exactly one route's |
+| A template, a script under `static/` | `by_address`, `by_address_unclear` | A text between quotes that is exactly one route's address is an edge, wherever it is written (`fetch('/translate')`); two routes with that address: no edge. `/` alone counts only as the value of `href`, `action` or `src` |
+| A template | `macros`, `form_macros` | A `<form>` in a macro is no form of that template |
 | A method | `of`, `class`, `static` / `classmethod` / `property` | `of` is its class's unit; `class` is always a name in the code, never an id |
-| A plain class | `values`, `methods` | What its body sets: the name, the value (`{?}` when computed), and `env` when it is read from the environment |
+| A plain class | `values`, `methods`, `abstract`, `columns`, `relations` | What its body sets: the name, the value (`{?}` when computed), and `env` when it is read from the environment. An abstract model says `abstract`; it and a mixin have their `columns` in a table's shape |
 | A file's setup | `sets` | Each statement as written. A unit that reads a name it made (`db`, `login`) uses it |
 | A caller | `by_name`, `by_name_unclear` | Method names it calls on an object the reader knows nothing of: an edge when one method of the app has the name, none when two classes share it. It is a guess, and says so |
 | A caller | `as_value` | Functions of the app it names without calling them (`Thread(target=f)`): an edge too |
@@ -89,8 +90,9 @@ unless it is declared there:
 
 How the reader knows a receiver (`x.name(...)`), in this order: made from a class of the app in the same function,
 `self`, or a declared name: traced. Made only as a plain value or by a call of a name from outside, in the same
-function or at the top of a file (`names = []`, `db = SQLAlchemy()`), or a relation of its own class: no edge. Anything
-else: the guess under `by_name`.
+function or at the top of a file (`names = []`, `db = SQLAlchemy()`), or a relation of a class of the app
+(`self.following.add(...)`, `User.following.add(...)`): no edge. Anything else: the guess under `by_name`. A method a
+class has from a class of the app it is made from is found through it (`self.touch()`).
 
 ## The app bridge
 
@@ -126,11 +128,15 @@ there is no Python or no Rust.
 
 - Routes, blueprints and commands that are made at run time are not seen. `verify_routes.py` finds missing routes.
 - An address, methods or a blueprint's prefix that is no literal is not worked out, also when it is a constant of the
-  file: it is kept as written, with `unread` and a warning.
-- A view class's `decorators` and a rule whose view is neither a function nor a class of the app are not read; the
-  second gets a warning.
-- A model's table is read from the class, not from the migrations: whether both agree is not checked. An abstract
-  model is no table and no unit; its methods are functions without `of`.
+  file: it is kept as written, with `unread` and a warning. `verify_routes.py` prints what the running app serves for
+  such a route; the reader is extended from that, when an app has one.
+- A view class's `decorators` other than a declared guard are named and not followed. A rule whose view is neither a
+  function nor a class of the app is not read, and gets a warning. A `View` with `dispatch_request` only has the
+  methods its `methods` names.
+- A model's table is read from the class, not from the migrations: whether both agree is not checked.
+- A model made from another model that is a table of its own (joined or single-table inheritance) does not get that
+  model's columns. A relation a class inherits, or one made by `backref=` on the other class, is not known as its own.
+- A relation called on a plain variable (`user.following.add(x)`) stays a guess under `by_name`.
 - A composite key or a `UNIQUE (a, b)` line of a table is not in a column's shape and is not kept.
 - An edge by name (`by_name`) is a guess: the receiver's type is known only from how its name was made nearby. In a
   template nothing is known of a variable, so every such edge there is a guess.
@@ -144,5 +150,6 @@ there is no Python or no Rust.
   through another macro is covered only by the loop (`form.*`).
 - A form class given to a template through `**context` or an include is not followed.
 - An address written as text is matched only when it is exactly a route's address: one with a parameter
-  (`'/user/' + name`) is not.
+  (`'/user/' + name`) is not. A packed script (`.min.js`) is not read for addresses, nor is a text in Python
+  (`redirect('/login')`).
 - A message built from parts keeps its literal parts; the rest is `{?}`.

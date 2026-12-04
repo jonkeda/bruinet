@@ -53,17 +53,31 @@ section: a heading with its id (`D-001`, or `M02-D-01` for a module's), a table 
 | `Sure` | `low`, `medium`, `high`: how sure the one who decided is |
 | `Cost to undo` | `low`, `medium`, `high`: what changing it later would cost |
 | `Decided by` | A role, or `person: <name>` |
-| `Touches` | The parts, rules and units built on it. Overturning it reopens these and nothing else. |
+| `Touches` | The parts, rules and units built on it. Overturning the record asks for a look at these; nothing reopens them by itself. |
+| `Out of scope` | Optional. The ids of the units this record leaves out of the migration, with commas. Each unit is also in `Touches`. A unit is listed by one record. |
+| `Rests on` | Needed for a unit to be out: for each listed unit the record that this rests on, as `D-004: a.unit; D-012: b.unit, c.unit`. The entry is on the listing record, where it may name the record itself; for a list made before, it is on a later record. One entry per unit. |
 
 `bruinet migrate decisions check` checks the form, and one rule of substance: a decision that is `Sure | low` and
 `Cost to undo | high` may not be `decided` by an agent. It waits for a person.
+
+That a unit is out of scope is said in a record and nowhere else: not in the ledger by hand, not in the units table.
+A unit is out while a record that stands lists it and one `Rests on` entry names for it a record that stands; then
+`bruinet migrate check` sets the ledger's `out` to the listing record's id, and the unit gets no ticks and no row in
+the units table. `Touches` cannot say what a record rests on: it holds what is built on the record, and a record
+that replaces an overturned one names it there for a good reason. A record with a finding of
+`bruinet migrate decisions check` puts nothing out. What the check asks of the lists is in
+[the five ticks](ticks.md#out-of-scope).
 
 ## The digest
 
 `bruinet migrate digest` writes the week's page for the person, `010-plan/910-Digests/<year>-W<week>.md`: what waits
 for them, and what was decided, the dearest to undo first and among those the least sure. It also writes
-`010-plan/900-OpenQuestions.md`. Silence means agreement. To overturn a decision a person sets its `Status` to
-`overturned` and says why in the record; the units in `Touches` are then reopened.
+`010-plan/900-OpenQuestions.md`. Under "Out of scope" it lists every unit that a record lists, with what the check
+made of it: `out`, or `not out` and why, so a unit that came back is seen. Silence means agreement. To overturn a
+decision a person sets its `Status` to `overturned` and says why in the record. Overturning asks for a look at what
+`Touches` names: the digest lists that under "To look at again", and nothing reopens it by itself. What a check can
+hold, it holds: a unit that rested on the record, or that it listed, is in scope again at the next
+`bruinet migrate check`, which says so, and a unit whose `Described by` names the record loses Described.
 
 ## The roles
 

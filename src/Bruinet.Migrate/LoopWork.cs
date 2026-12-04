@@ -40,13 +40,18 @@ internal static class LoopQueue
     // is a unit that is not proven, a route that reaches it is not switched, or its loop gave up on it and the row
     // is not closed (a loop does not try again what it gave up on). A unit with every tick and something open is a
     // person's, and so is every other open row of the exception queue: nothing that is open is left unsaid.
-    public static IReadOnlyList<LoopWork> Next(IReadOnlyList<LedgerUnit> units, IReadOnlyList<UnitRow> rows, IReadOnlyList<LoopException> exceptions)
+    public static IReadOnlyList<LoopWork> Next(IReadOnlyList<LedgerUnit> units, IReadOnlyList<UnitRow> rows, IReadOnlyList<LoopException> exceptions, IReadOnlyList<Decision>? decisions = null)
     {
+        // A unit that is out of scope is no work, and no route that another unit waits on. What is open on it is
+        // still open: it stays a row for a person.
+        var all = units;
+        units = [.. units.Where(unit => unit.Out is null)];
         var byId = units.ToDictionary(unit => unit.Id, StringComparer.Ordinal);
-        var routes = units.Where(unit => unit.Kind == "route").ToList();
         var work = new List<LoopWork>();
+        work.AddRange(all.Where(unit => unit.Out is not null && unit.Open.Count > 0).OrderBy(unit => unit.Id, StringComparer.Ordinal)
+            .Select(unit => new LoopWork(Person, unit.Id, null, $"open: {string.Join(", ", unit.Open)}, out by {unit.Out}")));
         var said = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var unit in units.Where(unit => unit.State is not (UnitState.Done or UnitState.Out)).OrderBy(unit => unit.Id, StringComparer.Ordinal))
+        foreach (var unit in units.Where(unit => unit.State is not UnitState.Done).OrderBy(unit => unit.Id, StringComparer.Ordinal))
         {
             if (Enum.GetValues<Tick>().Where(tick => !unit.Has(tick)).Cast<Tick?>().FirstOrDefault() is not { } tick)
             {
@@ -60,14 +65,12 @@ internal static class LoopQueue
             var unproven = tick == Tick.Proven
                 ? rows.FirstOrDefault(row => row.Unit == unit.Id)?.ProvenBy.FirstOrDefault(token => byId.TryGetValue(token, out var other) && !other.Has(Tick.Proven))
                 : null;
-            // A unit without an address of its own is switched when the routes that reach it are.
-            var unswitched = tick == Tick.Switched && unit.Kind != "route"
-                ? Reaching(unit, units, routes).FirstOrDefault(route => !route.Has(Tick.Switched))?.Id
-                : null;
+            // A unit without an address of its own is switched when the routes in scope that reach it are.
+            var unswitched = tick == Tick.Switched && unit.Kind != "route" ? Unswitched(unit, all, rows, decisions ?? []) : null;
             work.Add(new LoopWork(loop, unit.Id, tick,
                 gaveUp.Count > 0 ? string.Join("; ", gaveUp.Select(Said))
                 : unproven is not null ? $"{unproven} to be proven"
-                : unswitched is not null ? $"the route {unswitched} to be switched"
+                : unswitched is not null ? unswitched
                 : null));
         }
 
@@ -76,29 +79,34 @@ internal static class LoopQueue
         return work;
     }
 
-    public static IReadOnlyList<string> Lines(IReadOnlyList<LoopWork> work, string? loop)
+    public static IReadOnlyList<string> Lines(IReadOnlyList<LoopWork> work, string? loop, string? outOfScope = null, string? outRoutes = null)
     {
         var order = Loops.Append(Person).ToList();
         var shown = work.Where(item => loop is null || item.Loop == loop).OrderBy(item => order.IndexOf(item.Loop)).ThenBy(item => item.Unit, StringComparer.Ordinal).ToList();
         var width = Math.Max(4, shown.Select(item => item.Unit.Length).DefaultIfEmpty(0).Max());
         var lines = shown.Select(item => $"{item.Loop,-12} {item.Unit.PadRight(width)}  {item.Tick?.ToString() ?? "-",-9} {(item.Ready ? "not blocked" : item.Loop == Person ? item.WaitsOn : "waits on " + item.WaitsOn)}").ToList();
+        // The units that are out are named by their count: "nothing is left" is not said of them in silence.
+        var apart = outOfScope is null ? string.Empty : $"; {outOfScope}";
         lines.Add(shown.Count == 0
-            ? loop is null ? "Nothing is left for any loop, and nothing is open." : $"Nothing is left for the {loop} loop."
-            : string.Create(CultureInfo.InvariantCulture, $"{shown.Count(item => item.Ready)} not blocked, {shown.Count(item => !item.Ready && item.Loop != Person)} waiting, {shown.Count(item => item.Loop == Person)} for a person"));
+            ? (loop is null ? "Nothing is left for any loop, and nothing is open" : $"Nothing is left for the {loop} loop") + apart + "."
+            : string.Create(CultureInfo.InvariantCulture, $"{shown.Count(item => item.Ready)} not blocked, {shown.Count(item => !item.Ready && item.Loop != Person)} waiting, {shown.Count(item => item.Loop == Person)} for a person") + apart);
+        if (outRoutes is not null)
+        {
+            lines.Add(outRoutes);
+        }
+
         return lines;
     }
 
     private static string Said(LoopException exception) => $"{exception.Id}: {exception.Kind}, {(exception.Status.Length > 0 ? exception.Status : "no status")}";
 
-    private static IReadOnlyList<LedgerUnit> Reaching(LedgerUnit unit, IReadOnlyList<LedgerUnit> units, IReadOnlyList<LedgerUnit> routes)
+    private static string? Unswitched(LedgerUnit unit, IReadOnlyList<LedgerUnit> all, IReadOnlyList<UnitRow> rows, IReadOnlyList<Decision> decisions)
     {
-        var reaching = TickCheck.Reaching(unit, units).Where(user => user.Kind == "route").ToList();
-        if (reaching.Count == 0)
-        {
-            reaching = [.. routes.Where(route => route.Parent == unit.Parent)];
-        }
-
-        return reaching.Count == 0 ? routes : reaching;
+        var (routes, allOut) = Scope.RoutesFor(unit, all, rows.FirstOrDefault(row => row.Unit == unit.Id)?.DescribedBy ?? [], decisions);
+        return allOut is not null ? $"a route in scope: every route that reaches it is out of scope ({allOut})"
+            : routes.Count == 0 ? "a route in scope: there is none"
+            : routes.FirstOrDefault(route => !route.Has(Tick.Switched)) is { } route ? $"the route {route.Id} to be switched"
+            : null;
     }
 }
 

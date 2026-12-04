@@ -26,7 +26,11 @@ public class HtmlTestContextOptions : Bruinet.Core.Configuration.TestContextOpti
     /// </summary>
     public string? StorageStatePath { get; set; }
 
-    /// <summary>The browser's language, such as <c>en-US</c>, or null for the browser's own. Browser heads only.</summary>
+    /// <summary>
+    /// The language the pages are asked in, such as <c>en-US</c>: the browser's language, and the
+    /// <c>Accept-Language</c> the app sees on the browser head and the plain HTML head. Null is the browser's own, and
+    /// no such header on the plain HTML head. <c>IHtmlLanguage</c> changes it while the context runs.
+    /// </summary>
     public string? Locale { get; set; }
 
     /// <summary>The page's width in CSS pixels, or null for the browser's default. Browser heads only.</summary>

@@ -8,6 +8,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- **Migrate: a unit is out of scope by a decision record.** A record that stands lists the units it leaves out in
+  its field `Out of scope` and names in `Rests on` the record each rests on; `bruinet migrate check` sets and
+  removes the ledger's `out` from that. A record with a finding of the decisions' check puts nothing out, a unit
+  that has Switched is not put out, and an out route is never switched. A unit that is out has no ticks and no row
+  and is counted apart and never as done (`70 of 70 units done, 5 out of scope (D-021)`) by `migrate check`,
+  `status`, `next`, the status files and the digest; one that is back in scope is said and fails the check.
+  Switched needs a route in scope: routes that are out, or none, set no tick. Described needs its decision to
+  stand. `migrate next --json` is now an object with `work` and `outOfScope`
+  ([the five ticks](docs/migrate/ticks.md#out-of-scope), [decisions](docs/migrate/decisions-and-roles.md), AD-053).
+
 - **The Flask reader reads a second shape of app.** Blueprints as packages, model classes and association tables,
   form classes, methods as functions (`Class.method`) with edges by name, error handlers and other hooks, commands
   in groups, and migrations and translations as top-level `facts` of the inventory. A column has one shape whatever
@@ -17,7 +27,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The Flask reader says what it could not read, and guesses less.** The inventory has `warnings` (skipped files,
   files that are no text, an address that is no literal with `unread`); a plain class and a file's top-level
   statements are units (`class`, `setup`); a function named as a value, a declared guard and a declared proxy give
-  edges; an edge by name is traced where the receiver is known; a table uses only what its keys point to
+  edges; an edge by name is traced where the receiver is known; a table uses only what its keys point to. An
+  abstract model and a mixin are `class` units, and a model has their columns with `from`; a view class's rule keeps
+  its own methods; a script under `static/` is read for addresses; `verify_routes.py` prints what the running app
+  serves for a route it leaves out
   (`packs/flask-to-axum/reader`, the pack's `AGENTS.md`).
 
 - **Migrate: holding the line.** The builder stops and asks the decider when a record lacks what it needs; a unit
@@ -30,6 +43,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`improvement-review`).
 
 ### Added
+- **A mail recorder for an app under test.** `MailRecorder.Start()` (`Bruinet.Html.Testing`, beside `WebAppHost`)
+  is an SMTP server on a free port of this machine that sends nothing on and keeps every mail it gets:
+  `WaitForMail(recipient)` gives the next one, with the envelope, the addresses of its headers, its subject, text
+  part and HTML part decoded, its attachments and its bytes as sent; no mail in time fails and names the recipient.
+  Every mail is kept and nothing is guessed: what could not be read is said on the mail (`Unread`). No package:
+  standard .NET ([the mail recorder](docs/guides/mail-recorder.md)).
+
+- **A language for one scenario, on both web heads.** A page object's `AskIn("es")` changes the `Accept-Language`
+  the app sees from the next request on, in a browser and on the plain HTML head (`IHtmlLanguage`); `AskIn(null)`
+  puts it back. The plain HTML head now sends the options' `Locale` as `Accept-Language`; before, only the browser
+  head read it ([the plain HTML head](docs/guides/plain-html-head.md)).
+
 - **Migrate: random walks on two apps.** `TwoAppWalk.Run` does random sequences of a suite's own actions
   (`WalkAction<TApp>`) on the old app and on the new one from the same start and compares after every action what
   it shows and, when asked, the data it left. A walk on which the apps differ is made as short as it can be and

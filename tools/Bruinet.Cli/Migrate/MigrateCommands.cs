@@ -231,7 +231,7 @@ internal static class MigrateCommands
         var why = new Option<bool>("--why") { Description = "Say for each unit that is not done which tick it waits for and what is open." };
         var check = new Option<bool>("--check") { Description = "For the build: change nothing, and exit 1 when a generated status file is missing, edited by hand or behind the ledger." };
         var migration = MigrationOption();
-        var command = new Command("status", "What is done, from the ledger: every module, the units of one module, or why a unit is not done. Writes the generated status files again. A tick is set by a check and never here.")
+        var command = new Command("status", "What is done, from the ledger: every module, the units of one module, or why a unit is not done. The units that a decision puts out of scope are counted apart and never as done. Writes the generated status files again. A tick is set by a check and never here.")
         {
             what, why, check, migration,
         };
@@ -251,7 +251,7 @@ internal static class MigrateCommands
 
             folder.WriteViews();
             var modules = folder.ReadModules();
-            foreach (var line in StatusReport.Lines(modules, parsed.GetValue(what), parsed.GetValue(why)))
+            foreach (var line in StatusReport.Lines(modules, parsed.GetValue(what), parsed.GetValue(why), folder.OutRoutes().Line))
             {
                 io.Out.WriteLine(line);
             }

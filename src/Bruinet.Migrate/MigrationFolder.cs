@@ -7,12 +7,18 @@ namespace Bruinet.Migrate;
 // One module of a migration: its folder and its rows.
 internal sealed record MigrationModule(string Name, string Folder, IReadOnlyList<LedgerUnit> Units)
 {
-    // A module has no ticks of its own: it is done when every unit in it is done or out.
+    // A module has no ticks of its own: it is done when every unit in it is done or out, also when all are out.
+    // A unit that is out says nothing of whether the others were started.
     public UnitState State => Units.Count > 0 && Units.All(unit => unit.State is UnitState.Done or UnitState.Out) ? UnitState.Done
-        : Units.Any(unit => unit.State is not UnitState.Todo) ? UnitState.Doing
+        : Units.Any(unit => unit.State is UnitState.Doing or UnitState.Done) ? UnitState.Doing
         : UnitState.Todo;
 
-    public int Done => Units.Count(unit => unit.State is UnitState.Done or UnitState.Out);
+    // Out is never inside done: the units that are out of scope are counted apart.
+    public int Done => Units.Count(unit => unit.State is UnitState.Done);
+
+    public int Out => Units.Count(unit => unit.State is UnitState.Out);
+
+    public int InScope => Units.Count - Out;
 }
 
 // A migration's record: the `.migration` folder, numbered so it reads in order (plan, architecture, modules,
@@ -124,16 +130,18 @@ internal sealed partial class MigrationFolder
     public IReadOnlyDictionary<string, string> Views()
     {
         var modules = ReadModules();
+        IReadOnlyList<LedgerUnit> all = [.. modules.SelectMany(module => module.Units)];
         var views = new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            [$"{Modules}/000-INDEX.md"] = Index(modules),
-            ["050-remaining/000-RemainingWork.md"] = Remaining(modules, "# Remaining work", "Every unit of every module that is not done."),
+            [$"{Modules}/000-INDEX.md"] = Index(modules) + OutRoutesOf(all, all),
+            ["050-remaining/000-RemainingWork.md"] = Remaining(modules, "# Remaining work", "Every unit of every module that is not done.") + OutRoutesOf(all, all),
         };
         foreach (var module in modules)
         {
             var folder = $"{Modules}/{Path.GetFileName(module.Folder)}";
-            views[$"{folder}/310-Status.md"] = Status(module);
-            views[$"{folder}/930-RemainingWork.md"] = Remaining([module], $"# {module.Name}: remaining work", "The units of this module that are not done.");
+            var routes = OutRoutesOf(all, module.Units);
+            views[$"{folder}/310-Status.md"] = Status(module) + routes;
+            views[$"{folder}/930-RemainingWork.md"] = Remaining([module], $"# {module.Name}: remaining work", "The units of this module that are not done.") + routes;
         }
 
         return views;
@@ -183,13 +191,39 @@ internal sealed partial class MigrationFolder
         return (decisions, findings);
     }
 
+    // The routes that are out of scope and that the route table still has, from the files as they are: what is
+    // wrong with them, and the line that names those the old app answers.
+    public (IReadOnlyList<string> Findings, string? Line) OutRoutes() => OutRoutes([.. ReadModules().SelectMany(module => module.Units)]);
+
+    private (IReadOnlyList<string> Findings, string? Line) OutRoutes(IReadOnlyList<LedgerUnit> units)
+    {
+        var unitsFile = Path.Combine(Root, "020-architecture", TickCheck.UnitsFile);
+        if (!units.Any(unit => unit.Out is not null) || !File.Exists(unitsFile))
+        {
+            return ([], null);
+        }
+
+        var fields = TickCheck.ReadUnits(unitsFile, []).Fields;
+        var routes = fields.TryGetValue("Routes", out var value) && value.Trim('`', ' ') is { Length: > 0 } path ? Path.GetFullPath(path, Root) : null;
+        return Scope.OutRoutes(units, routes is not null && File.Exists(routes) ? TickCheck.ReadRouteRows(routes) : null, TickCheck.KeptBy(fields, ReadDecisions().Decisions).Decision is not null);
+    }
+
+    // The line of the out routes that the old app answers, for the routes of these units only.
+    private string OutRoutesOf(IReadOnlyList<LedgerUnit> all, IEnumerable<LedgerUnit> own)
+    {
+        var ids = own.Select(unit => unit.Id).ToHashSet(StringComparer.Ordinal);
+        var line = OutRoutes([.. all.Select(unit => ids.Contains(unit.Id) ? unit : unit with { Out = null })]).Line;
+        return line is null ? string.Empty : $"\n{line}.\n";
+    }
+
     // Writes the week's digest and the list of what waits for a person; returns the digest's path in the folder.
     public string WriteDigest(int year, int week)
     {
         var (decisions, _) = ReadDecisions();
+        IReadOnlyList<LedgerUnit> units = [.. ReadModules().SelectMany(module => module.Units)];
         var digest = string.Create(CultureInfo.InvariantCulture, $"010-plan/910-Digests/{year}-W{week:00}.md");
         Directory.CreateDirectory(Path.Combine(Root, "010-plan", "910-Digests"));
-        File.WriteAllText(Path.Combine(Root, digest), DecisionFiles.Digest(decisions, year, week, Root));
+        File.WriteAllText(Path.Combine(Root, digest), DecisionFiles.Digest(decisions, year, week, Root, units));
         File.WriteAllText(Path.Combine(Root, "010-plan", "900-OpenQuestions.md"), DecisionFiles.OpenQuestions(decisions, Root));
         return digest;
     }
@@ -209,40 +243,57 @@ internal sealed partial class MigrationFolder
 
     private static string Index(IReadOnlyList<MigrationModule> modules)
     {
+        // The column Out is there only when a unit is out of scope.
+        var apart = modules.Any(module => module.Out > 0);
         var text = new StringBuilder()
             .Append(Generated).Append("\n\n# Modules: index and status\n\n")
-            .Append("| Module | State | Done | Units | Status |\n|---|---|---:|---:|---|\n");
+            .Append(apart ? "| Module | State | Done | Units | Out | Status |\n|---|---|---:|---:|---:|---|\n" : "| Module | State | Done | Units | Status |\n|---|---|---:|---:|---|\n");
         foreach (var module in modules)
         {
             var folder = Path.GetFileName(module.Folder);
-            text.Append(CultureInfo.InvariantCulture, $"| {folder} | {Word(module.State)} | {module.Done} | {module.Units.Count} | [310-Status.md](./{folder}/310-Status.md) |\n");
+            text.Append(CultureInfo.InvariantCulture, $"| {folder} | {Word(module.State)} | {module.Done} | {module.InScope} | {(apart ? $"{module.Out} | " : string.Empty)}[310-Status.md](./{folder}/310-Status.md) |\n");
         }
 
-        var units = modules.Sum(module => module.Units.Count);
-        text.Append(CultureInfo.InvariantCulture, $"\n{modules.Count(module => module.State == UnitState.Done)} of {modules.Count} modules done; {modules.Sum(module => module.Done)} of {units} units done.\n");
+        text.Append(CultureInfo.InvariantCulture, $"\n{modules.Count(module => module.State == UnitState.Done)} of {modules.Count} modules done; {Scope.Totals([.. modules.SelectMany(module => module.Units)])}.\n");
         return text.ToString();
     }
 
     private static string Status(MigrationModule module)
     {
         var text = new StringBuilder()
-            .Append(Generated).Append(CultureInfo.InvariantCulture, $"\n\n# {module.Name}: status\n\n{module.Done} of {module.Units.Count} units done.\n\n")
+            .Append(Generated).Append(CultureInfo.InvariantCulture, $"\n\n# {module.Name}: status\n\n{Scope.Totals(module.Units)}.\n\n")
             .Append("| Unit | Kind | Described | Built | Proven | Switched | Retired | Open | State | In the old code |\n|---|---|:-:|:-:|:-:|:-:|:-:|---:|---|---|\n");
-        foreach (var unit in module.Units.OrderBy(unit => unit.Kind, StringComparer.Ordinal).ThenBy(unit => unit.Id, StringComparer.Ordinal))
+        foreach (var unit in module.Units.Where(unit => unit.Out is null).OrderBy(unit => unit.Kind, StringComparer.Ordinal).ThenBy(unit => unit.Id, StringComparer.Ordinal))
         {
             text.Append(CultureInfo.InvariantCulture, $"| {unit.Id} | {unit.Kind} | {string.Join(" | ", Enum.GetValues<Tick>().Select(tick => Mark(unit, tick)))} | {unit.Open.Count} | {Word(unit.State)} | `{unit.Source.File}:{unit.Source.Line}` |\n");
         }
 
-        return text.Append(NotApplying(module.Units)).ToString();
+        text.Append(NotApplying(module.Units));
+
+        // A unit that is out of scope has no ticks to show: it is listed under the table, with the decision.
+        if (module.Out > 0)
+        {
+            text.Append("\n## Out of scope\n\n| Unit | Decision |\n|---|---|\n");
+            foreach (var unit in module.Units.Where(unit => unit.Out is not null).OrderBy(unit => unit.Id, StringComparer.Ordinal))
+            {
+                text.Append(CultureInfo.InvariantCulture, $"| {unit.Id} | {unit.Out} |\n");
+            }
+        }
+
+        return text.ToString();
     }
 
     private static string Remaining(IReadOnlyList<MigrationModule> modules, string title, string what)
     {
         var text = new StringBuilder().Append(Generated).Append(CultureInfo.InvariantCulture, $"\n\n{title}\n\n{what}\n\n");
         var open = modules.SelectMany(module => module.Units).Where(unit => unit.State is not (UnitState.Done or UnitState.Out)).OrderBy(unit => unit.Id, StringComparer.Ordinal).ToList();
+        // Never "nothing" beside units that are out: they are listed, with the decisions.
+        var apart = modules.SelectMany(module => module.Units).Where(unit => unit.Out is not null).OrderBy(unit => unit.Id, StringComparer.Ordinal).ToList();
+        var outOfScope = apart.Count == 0 ? string.Empty
+            : "\n## Out of scope\n\n| Unit | Decision |\n|---|---|\n" + string.Concat(apart.Select(unit => $"| {unit.Id} | {unit.Out} |\n"));
         if (open.Count == 0)
         {
-            return text.Append("Nothing remains.\n").Append(NotApplying(modules.SelectMany(module => module.Units))).ToString();
+            return text.Append(apart.Count == 0 ? "Nothing remains.\n" : "Nothing remains in scope.\n").Append(NotApplying(modules.SelectMany(module => module.Units))).Append(outOfScope).ToString();
         }
 
         text.Append("| Unit | Kind | Next tick | Open |\n|---|---|---|---|\n");
@@ -252,7 +303,7 @@ internal sealed partial class MigrationFolder
             text.Append(CultureInfo.InvariantCulture, $"| {unit.Id} | {unit.Kind} | {next} | {string.Join(", ", unit.Open)} |\n");
         }
 
-        return text.ToString();
+        return text.Append(outOfScope).ToString();
     }
 
     private static IEnumerable<(string Path, string Text)> Skeleton(string name) =>

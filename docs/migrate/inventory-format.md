@@ -45,7 +45,7 @@ One JSON file, by convention `.migration/020-architecture/100-Inventory.json`.
 | `units[].module` | The module it belongs to: the unit of planning, and a folder name (letters, digits, `-`, `_`) |
 | `units[].name` | Its name in the code |
 | `units[].file`, `line` | Where it is, from the source's root with forward slashes, and its first line from 1 |
-| `units[].uses` | The ids of the units it needs. An edge is traced by the reader unless the unit's facts name it as a guess, in the pack's words (`by_name`). Bruinet reads no fact. |
+| `units[].uses` | The ids of the units it needs. An edge is traced by the reader unless the unit's facts mark it, in the pack's words: a guess by a method's name (`by_name`), an address read from a text (`by_address`). Bruinet reads no fact. |
 | `units[].facts` | What the reader saw of it, in the pack's own words. Bruinet keeps it and does not read it. |
 
 `bruinet migrate inventory check` finds: an id used twice, a unit without a kind, a module, a file or a line, a
@@ -67,6 +67,7 @@ model class, another language), every pack's reader writes a column in one shape
 | `app_default` | A default the app's code gives when it writes a row, and the database does not have: a constant as its value, anything computed as it was written |
 | `refers` | `table.column` of the column it refers to |
 | `rules` | Only from SQL: the words after the type as they were read, since the reading can miss one |
+| `from` | The class a model has the column from, when it is not its own (an abstract model, a mixin) |
 
 The table's `references` lists each reference as `column` and `table`. A table uses only the tables its keys point
 to: a relation between classes is a fact of the table (`relations`), and the code that reads it uses the other table.
@@ -87,11 +88,12 @@ A fact named `class` is a class's name in the code. A unit's id is under `of`.
 | `id`, `kind`, `parent`, `uses`, `source` | From the inventory; `parent` is the module |
 | `ticks` | The ticks the unit has, each with the check that set it (`by`), its run and a fingerprint of what it depended on |
 | `open` | The ids of open questions, pending decisions and friction rows that name the unit |
-| `out` | When the unit is out of scope: the decision that says so |
+| `out` | When the unit is out of scope: the id of the decision that lists it. Set and removed by `bruinet migrate check` from the decision records' fields `Out of scope` and `Rests on`, never by hand ([the five ticks](ticks.md#out-of-scope)) |
 
 A unit needs five ticks to be done: **Described**, **Built**, **Proven**, **Switched**, **Retired**. A tick is set
 by a check and never by hand; no command sets one. A unit is done with every tick and nothing open; a module is done
-when every unit in it is done or out.
+when every unit in it is done or out, also when all of them are out. A unit that is out is counted apart and never
+as done: `70 of 70 units done, 5 out of scope (D-021)`.
 
 Opening again after the old code changed keeps what a unit has: its ticks and what is open. A new unit gets a row.
 A unit the reader no longer finds keeps its row and is named, since only its Retired tick or a decision ends a row.
@@ -103,9 +105,9 @@ A unit the reader no longer finds keeps its row and is named, since only its Ret
 
 | File | Content |
 | --- | --- |
-| `030-modules/000-INDEX.md` | Every module with its state and its count |
-| `030-modules/M<nn>-<name>/310-Status.md` | The module's units with their ticks |
-| `030-modules/M<nn>-<name>/930-RemainingWork.md` | The module's units that are not done, with their next tick |
+| `030-modules/000-INDEX.md` | Every module with its state and its count; a column `Out` when a unit is out of scope |
+| `030-modules/M<nn>-<name>/310-Status.md` | The module's units with their ticks; under the table the units that are out of scope, each with its decision |
+| `030-modules/M<nn>-<name>/930-RemainingWork.md` | The module's units that are not done, with their next tick; "Nothing remains in scope." and the units that are out, with their decisions, when only those are left |
 | `050-remaining/000-RemainingWork.md` | The same for every module |
 
 ## A pack

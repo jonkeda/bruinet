@@ -99,6 +99,8 @@ The host waits until `ReadyPath` answers, and stops the app when disposed. With 
 app's input and gives it that long to stop by itself, for an app that writes something as it stops (coverage data);
 without one the app is killed.
 
+An app that sends mail gets a mail server of the run's own: [the mail recorder](../guides/mail-recorder.md).
+
 ## Run
 
 See [Playwright Run Guide](../run/Playwright.md).

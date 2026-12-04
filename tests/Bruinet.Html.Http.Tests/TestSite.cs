@@ -45,6 +45,8 @@ public sealed class TestSite : IAsyncLifetime
         _app.MapGet("/text", () => Results.Text("Hello, <World>!", "text/plain"));
         _app.MapGet("/missing", () => Results.Content(Document("Missing", """<h1 data-testid="heading">Not Found</h1>"""), "text/html", statusCode: 404));
         _app.MapGet("/loop", () => Results.Redirect("/loop"));
+        _app.MapGet("/language", (HttpRequest request) => Page("Language", $"<p data-testid=\"language\">{(request.Headers.AcceptLanguage.ToString() is { Length: > 0 } asked ? asked : "(none)")}</p>"));
+        _app.MapGet("/to-language", () => Results.Redirect("/language"));
 
         _app.MapGet("/form", () => Page("Form", """
             <form method="post" action="/echo">

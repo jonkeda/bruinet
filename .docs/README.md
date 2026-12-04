@@ -71,6 +71,7 @@ How this differs from the other trees:
 - [AD-050: A server-rendered site runs over HTTP without a browser, and the browser judges the gate](decisions/ad-050-a-server-rendered-site-runs-over-http-without-a-browser.md)
 - [AD-051: A web app under test has one bridge protocol, and the old and the new app are one suite](decisions/ad-051-a-web-app-under-test-has-one-bridge-protocol-and-the-old-and-new-app-are-one-suite.md)
 - [AD-052: Recorded HTTP has one format, and a whole exchange is its second kind](decisions/ad-052-recorded-http-has-one-format-and-a-whole-exchange-is-its-second-kind.md)
+- [AD-053: A unit of a migration is out of scope by a decision record, and by nothing else](decisions/ad-053-a-unit-of-a-migration-is-out-of-scope-by-a-decision-record.md)
 
 ## Contracts
 

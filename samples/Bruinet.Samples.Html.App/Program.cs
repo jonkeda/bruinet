@@ -35,6 +35,10 @@ app.MapRazorPages();
 
 app.MapGet("/", () => Results.Redirect("/notes"));
 app.MapGet("/health", () => Results.Text("Healthy", "text/plain"));
+// The language the request asked for, as the app got it: what a head sends as Accept-Language.
+app.MapGet("/language", (HttpRequest request) => Results.Content(
+    $"<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Language</title></head><body data-busy=\"false\"><p data-testid=\"asked\">{System.Net.WebUtility.HtmlEncode(request.Headers.AcceptLanguage.ToString() is { Length: > 0 } asked ? asked : "(none)")}</p></body></html>",
+    "text/html"));
 app.MapGet("/fail", string () => throw new InvalidOperationException("The sample fails here on purpose."));
 app.MapGet("/old-notes", () => Results.Redirect("/notes", permanent: true));
 app.MapPost("/notes/import", () => Results.Redirect("/contracts/echo", permanent: false, preserveMethod: true)).DisableAntiforgery();

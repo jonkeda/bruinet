@@ -55,6 +55,7 @@ invariants behind it - what must stay true when *changing* Bruinet - are in
   runs without a screen, its suite and step definitions
 - [The bUnit Head](guides/bunit.md) - a Blazor suite's page objects and scenarios without a browser
 - [The Plain HTML Head](guides/plain-html-head.md) - a server-rendered site's page objects and scenarios over HTTP, without a browser
+- [The Mail Recorder](guides/mail-recorder.md) - a mail server on a free port that keeps what the app under test sends, for a test to read
 - [The MauiHeadless Head](guides/maui-headless.md) - a MAUI suite's page objects and scenarios without a device
   (`BRUINET_HEAD=bunit`), what needs one (`[BrowserFact]`, `@browser`), and what behaves differently
 - [Test Selection](guides/test-selection.md) - the tests a change reaches: the touch map from a full

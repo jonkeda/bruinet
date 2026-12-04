@@ -71,6 +71,22 @@ Every test has data of its own: the sample keeps one set per value of the header
 `AllowedHosts` in the options are the hosts a request may go to; without them, the base address's own
 host. `HttpTestContextOptions.DefaultHeaders` are sent with every request.
 
+## The Language
+
+The options' `Locale` is the language the pages are asked in: both heads send it as `Accept-Language`. A page
+object changes it while the run goes on, for an app that has its pages in several languages:
+
+```csharp
+[BddGiven("I read in Spanish")]
+public void ReadInSpanish() => new SignInPage(_context).AskIn("es");
+```
+
+`AskIn` holds for every request of the context from then on, on this head and in a browser; `AskIn(null)` puts back
+what the context started with. A suite that sets a language for a scenario puts it back when the scenario ends. A
+page that is open stays as it was asked: open it again. In a browser only the header changes, not what the page's
+script reads as the browser's language, and requests are rewritten while a language is set, so nothing is cached
+then. The sample's `/language` shows the header the app got, and its `LanguageTests` run on both heads.
+
 Nothing changes between two requests, so the head does not wait: a control that is not there fails in
 about 50 ms.
 

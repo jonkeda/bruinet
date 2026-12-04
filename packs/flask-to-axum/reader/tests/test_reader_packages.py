@@ -72,7 +72,7 @@ class PackageShapeTests(unittest.TestCase):
     # ---- tables
 
     def test_a_model_class_is_a_table(self):
-        self.assertEqual(["table.basket", "table.member", "table.member_note", "table.team_members", "table.teams", "table.visit"], self.kinds("table"))
+        self.assertEqual(["table.basket", "table.crate", "table.member", "table.member_note", "table.team_members", "table.teams", "table.visit"], self.kinds("table"))
         member = self.units["table.member"]
         self.assertEqual(("db", "member", "club/models.py", 17), (member["module"], member["name"], member["file"], member["line"]))
         self.assertEqual("Member", member["facts"]["class"])
@@ -128,6 +128,32 @@ class PackageShapeTests(unittest.TestCase):
         visit = self.units["table.visit"]
         self.assertEqual(("db", "club/members/models.py"), (visit["module"], visit["file"]))
 
+    def test_an_abstract_model_is_a_class_with_its_columns_and_a_mixin_reads_the_same(self):
+        stamped, noted = self.units["stock.class.Stamped"], self.units["stock.class.Noted"]
+        self.assertEqual(("class", "stock", "Stamped", 4), (stamped["kind"], stamped["module"], stamped["name"], stamped["line"]))
+        self.assertEqual({"abstract": True, "columns": [{"name": "id", "type": "Integer", "nullable": False, "key": True}]}, stamped["facts"])
+        self.assertEqual({"columns": [{"name": "note", "type": "String(30)", "nullable": True}]}, noted["facts"])
+        self.assertNotIn("table.stamped", self.units)
+        self.assertNotIn("table.noted", self.units)
+
+    def test_a_method_of_an_abstract_model_is_of_its_class(self):
+        self.assertEqual({"of": "stock.class.Stamped", "class": "Stamped"}, self.units["stock.function.Stamped.touch"]["facts"])
+        self.assertEqual(["stock.class.Stamped"], self.units["stock.function.Stamped.touch"]["uses"])
+
+    def test_a_model_made_from_a_class_uses_it_and_has_the_columns_it_inherits(self):
+        crate = self.units["table.crate"]
+        self.assertEqual([
+            {"name": "note", "type": "String(30)", "nullable": True, "from": "Noted"},
+            {"name": "id", "type": "Integer", "nullable": False, "key": True, "from": "Stamped"},
+            {"name": "label", "type": "String(20)", "nullable": False},
+        ], crate["facts"]["columns"])
+        self.assertEqual(["stock.class.Noted", "stock.class.Stamped"], crate["uses"])
+
+    def test_a_call_on_the_own_object_is_traced_to_the_class_it_is_made_from(self):
+        refresh = self.units["stock.function.Crate.refresh"]
+        self.assertEqual(["stock.function.Noted.clear", "stock.function.Stamped.touch", "table.crate"], refresh["uses"])
+        self.assertFalse({"by_name", "by_name_unclear"} & set(refresh["facts"]))
+
     # ---- methods
 
     def test_a_method_is_a_function_of_its_files_module_named_with_its_class(self):
@@ -180,7 +206,7 @@ class PackageShapeTests(unittest.TestCase):
         self.assertEqual((["members.function.Basket.append"], ["append"]), (refill["uses"], refill["facts"]["by_name"]))
 
     def test_a_table_uses_only_what_its_keys_point_to(self):
-        self.assertEqual({"table.basket": [], "table.member": [], "table.member_note": ["table.member"], "table.team_members": ["table.member", "table.teams"],
+        self.assertEqual({"table.basket": [], "table.crate": ["stock.class.Noted", "stock.class.Stamped"], "table.member": [], "table.member_note": ["table.member"], "table.team_members": ["table.member", "table.teams"],
                           "table.teams": [], "table.visit": []}, {unit_id: self.units[unit_id]["uses"] for unit_id in self.kinds("table")})
 
     def test_a_name_two_classes_share_gives_no_edge(self):
@@ -318,7 +344,8 @@ class PackageShapeTests(unittest.TestCase):
         self.assertEqual(["app.function.create_app", "cli.function.register", "mail.function.send", "members.function.Basket.add", "members.function.Basket.append",
                           "members.function.Basket.count", "members.function.Basket.get", "members.function.Visit.rename", "members.function.refill",
                           "members.function.send_welcome", "models.function.Member.find", "models.function.Member.join",
-                          "models.function.Team.rename"], self.kinds("function"))
+                          "models.function.Team.rename", "stock.function.Crate.refresh", "stock.function.Noted.clear", "stock.function.Stamped.touch"],
+                         self.kinds("function"))
 
     # ---- what is not a unit
 

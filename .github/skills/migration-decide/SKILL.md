@@ -16,7 +16,12 @@ in [decisions and roles](../../../docs/migrate/decisions-and-roles.md). The one 
    `320-Decisions.md`), then the pack's, then Bruinet's. An answer that fits is used, with its id. Stop.
 3. **Decide.** The asker writes the question, the evidence and the options with what each costs, and its own leaning.
    The decider, a separate agent with the charter and without the asker's context, chooses and writes the record:
-   choice, reason, `Sure`, `Cost to undo`, and `Touches` (the parts, rules and units built on it).
+   choice, reason, `Sure`, `Cost to undo`, and `Touches` (the parts, rules and units built on it). A record that
+   leaves units out of the migration lists their ids in `Out of scope`, and in `Touches` too, and says in `Rests on`
+   for each unit which record that rests on (`D-031: a.unit, b.unit`, the record itself or an earlier one): these
+   fields, and no sentence of the record, are what `bruinet migrate check` reads to set the ledger's `out`. A unit
+   that has Switched is not put out: its route goes back to the old app first. A record that puts a route out says
+   what becomes of its address when the old app goes.
 4. **For a person?** A matter the charter keeps for one, or a decision that is `Sure | low` and `Cost to undo | high`:
    its status is `waiting for a person`, with the decider's proposal as its choice. Work that does not depend on it
    goes on.
@@ -25,7 +30,10 @@ in [decisions and roles](../../../docs/migrate/decisions-and-roles.md). The one 
 
 ## When a decision is overturned
 
-The person sets its `Status` to `overturned` and says why. The units in its `Touches` are reopened, and nothing else.
+The person sets its `Status` to `overturned` and says why. What its `Touches` names is looked at again: the digest
+lists it under "To look at again", and nothing reopens it by itself. The units it listed under `Out of scope`, and
+the units that rest on it in a `Rests on` entry, are in scope again: the next `bruinet migrate check` prints each as
+`back in scope` and exits 1. A unit whose `Described by` names it loses Described.
 The question gets a new record; the old one stays.
 
 ## Done when

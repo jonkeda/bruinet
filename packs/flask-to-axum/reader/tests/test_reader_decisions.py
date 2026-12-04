@@ -236,6 +236,18 @@ class TableTests(unittest.TestCase):
         self.assertEqual(["table.followers", "table.user"], units["models.function.User.follow"]["uses"])
         self.assertEqual(["table.post", "table.user"], units["models.function.User.latest"]["uses"])
 
+    def test_a_call_on_a_relation_of_a_class_is_no_call_by_name(self):
+        files = dict(self.FILES, **{"shop/more.py": "from shop import db\nfrom shop.models import User\n"
+                                    "class Basket(db.Model):\n    id = db.Column(db.Integer, primary_key=True)\n    def add(self, item):\n        pass\n"
+                                    "def pair(a, b):\n    User.following.add(b)\n"
+                                    "def loose(user, b):\n    user.following.add(b)\n"})
+        _, units = read(files)
+        self.assertEqual(["table.followers", "table.user"], units["more.function.pair"]["uses"])
+        self.assertNotIn("by_name", units["more.function.pair"]["facts"])
+        self.assertNotIn("by_name", units["models.function.User.follow"]["facts"])
+        self.assertEqual(["table.followers", "table.user"], units["models.function.User.follow"]["uses"])
+        self.assertEqual((["add"], ["more.function.Basket.add"]), (units["more.function.loose"]["facts"]["by_name"], units["more.function.loose"]["uses"]))
+
     def test_a_default_of_the_code_is_kept_as_written_and_is_not_the_databases(self):
         _, units = read(self.FILES)
         columns = {column["name"]: column for column in units["table.user"]["facts"]["columns"]}

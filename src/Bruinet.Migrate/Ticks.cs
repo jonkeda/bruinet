@@ -20,7 +20,11 @@ internal sealed record TickEvidence(
     IReadOnlyList<ParityRow> Parity,
     IReadOnlyDictionary<string, string>? RouteApps,
     Func<string, bool>? SourceHas,
-    string? OldCodeKeptBy = null);
+    string? OldCodeKeptBy = null,
+    IReadOnlyList<Decision>? Records = null);
+
+// A row of the proxy's route table: the address, the app that answers it and the unit that owns it.
+internal sealed record RouteRow(string Address, string App, string Unit);
 
 // Why a unit has or lacks a tick.
 internal sealed record TickVerdict(string Unit, Tick Tick, bool Holds, string Why);
@@ -34,7 +38,7 @@ internal static partial class TickCheck
     // A cell that says the tick does not apply to this unit, such as "retired" for a table both apps keep.
     public const string DoesNotApply = "—";
 
-    public static (IReadOnlyList<UnitRow> Rows, IReadOnlyDictionary<string, string> Fields, IReadOnlyList<string> Findings) ReadUnits(string path, IReadOnlyCollection<string> unitIds)
+    public static (IReadOnlyList<UnitRow> Rows, IReadOnlyDictionary<string, string> Fields, IReadOnlyList<string> Findings) ReadUnits(string path, IReadOnlyCollection<string> unitIds, IReadOnlyCollection<string>? outOfScope = null)
     {
         var findings = new List<string>();
         var sections = MarkdownFile.Sections(File.ReadAllText(path));
@@ -59,12 +63,16 @@ internal static partial class TickCheck
             rows.Add(new UnitRow(unit, Tokens(row.GetValueOrDefault("Described by")), Tokens(row.GetValueOrDefault("Built in")), Tokens(row.GetValueOrDefault("Proven by"))));
         }
 
-        findings.AddRange(unitIds.Where(id => rows.All(row => row.Unit != id)).Order(StringComparer.Ordinal).Select(id => $"{Path.GetFileName(path)}: the unit {id} has no row."));
+        // A unit that is out of scope has no row, and none is asked of it.
+        findings.AddRange(unitIds.Where(id => rows.All(row => row.Unit != id) && outOfScope?.Contains(id) != true).Order(StringComparer.Ordinal).Select(id => $"{Path.GetFileName(path)}: the unit {id} has no row."));
         return (rows, fields, findings);
     }
 
     public static IReadOnlyList<TickVerdict> Evaluate(IReadOnlyList<LedgerUnit> units, IReadOnlyList<UnitRow> rows, TickEvidence evidence)
     {
+        // A unit that is out of scope gets no tick, and its switch is nobody's: it would hold a tick for ever.
+        var all = units;
+        units = [.. units.Where(unit => unit.Out is null)];
         var byUnit = rows.ToDictionary(row => row.Unit, StringComparer.Ordinal);
         var verdicts = new Dictionary<(string, Tick), TickVerdict>();
         void Say(string unit, Tick tick, bool holds, string why) => verdicts[(unit, tick)] = new TickVerdict(unit, tick, holds, why);
@@ -91,16 +99,15 @@ internal static partial class TickCheck
             changed = false;
             foreach (var unit in units.Where(unit => Holds(unit.Id, Tick.Built) && !Holds(unit.Id, Tick.Proven)))
             {
-                var (proven, why) = Proven(byUnit[unit.Id], evidence, id => Holds(id, Tick.Proven), units);
+                var (proven, why) = Proven(byUnit[unit.Id], evidence, id => Holds(id, Tick.Proven), all);
                 changed |= proven;
                 Say(unit.Id, Tick.Proven, proven, why);
             }
         }
 
-        var routes = units.Where(unit => unit.Kind == "route").ToList();
         foreach (var unit in units)
         {
-            var (switched, why) = !Holds(unit.Id, Tick.Proven) ? (false, "waits for Proven") : Switched(unit, units, routes, evidence);
+            var (switched, why) = !Holds(unit.Id, Tick.Proven) ? (false, "waits for Proven") : Switched(unit, all, byUnit[unit.Id], evidence);
             Say(unit.Id, Tick.Switched, switched, why);
         }
 
@@ -196,6 +203,12 @@ internal static partial class TickCheck
                 {
                     return (false, $"there is no decision {token}");
                 }
+
+                // What a unit is described by must stand: an overturned record describes nothing.
+                if (evidence.Records?.FirstOrDefault(record => record.Id == token) is { } record && record.Status != DecisionFiles.Decided)
+                {
+                    return (false, $"the decision {token} is '{record.Status}'");
+                }
             }
             else
             {
@@ -256,8 +269,13 @@ internal static partial class TickCheck
                     }
                 }
             }
-            else if (units.Any(unit => unit.Id == token))
+            else if (units.FirstOrDefault(unit => unit.Id == token) is { } named)
             {
+                if (named.Out is not null)
+                {
+                    return (false, $"{token} is out of scope by {named.Out}: it proves nothing");
+                }
+
                 if (!isProven(token))
                 {
                     return (false, $"waits for {token} to be proven");
@@ -272,7 +290,7 @@ internal static partial class TickCheck
         return (true, $"parity of {string.Join(", ", row.ProvenBy)}");
     }
 
-    private static (bool, string) Switched(LedgerUnit unit, IReadOnlyList<LedgerUnit> units, List<LedgerUnit> routes, TickEvidence evidence)
+    private static (bool, string) Switched(LedgerUnit unit, IReadOnlyList<LedgerUnit> units, UnitRow row, TickEvidence evidence)
     {
         if (evidence.RouteApps is not { } apps)
         {
@@ -287,17 +305,18 @@ internal static partial class TickCheck
                 : (false, "it has no row in the route table");
         }
 
-        // A unit without an address of its own is in use on the new side when every route that reaches it is; one
-        // that no route reaches follows the routes of its module, or all of them.
-        var reaching = Reaching(unit, units).Where(user => user.Kind == "route").ToList();
-        if (reaching.Count == 0)
+        // A unit without an address of its own is in use on the new side when every route in scope that reaches it
+        // is; one that no route reaches follows the routes of its module, or all of them. Switched means that an
+        // address in scope runs the unit on the new app: routes that are out, or no routes, are no proof.
+        var (reaching, allOut) = Scope.RoutesFor(unit, units, row.DescribedBy, evidence.Records ?? []);
+        if (allOut is not null)
         {
-            reaching = routes.Where(route => route.Parent == unit.Parent).ToList();
+            return (false, $"every route that reaches it is out of scope ({allOut})");
         }
 
         if (reaching.Count == 0)
         {
-            reaching = routes;
+            return (false, "no route in scope runs it");
         }
 
         return reaching.FirstOrDefault(route => !OnNew(route)) is { } old
@@ -385,15 +404,21 @@ internal static partial class TickCheck
 
     // The route table of a proxy: which app answers each unit's address. A table with the columns App and Unit; a
     // row without a unit is an address no unit owns.
-    public static IReadOnlyDictionary<string, string> ReadRoutes(string path)
+    public static IReadOnlyDictionary<string, string> ReadRoutes(string path) => Apps(ReadRouteRows(path));
+
+    // The rows of the route table that a unit owns, each with its address.
+    public static IReadOnlyList<RouteRow> ReadRouteRows(string path)
     {
         var table = MarkdownFile.Sections(File.ReadAllText(path)).Select(section => section.Table())
             .FirstOrDefault(rows => rows.Count > 0 && rows[0].ContainsKey("App") && rows[0].ContainsKey("Unit")) ?? [];
-        return table.Where(row => row["Unit"].Trim('`', ' ').Length > 0)
-            .GroupBy(row => row["Unit"].Trim('`', ' '), StringComparer.Ordinal)
-            // A unit with two addresses is on the new app when both are.
-            .ToDictionary(group => group.Key, group => group.All(row => row["App"].Trim('`', ' ') == "new") ? "new" : group.First(row => row["App"].Trim('`', ' ') != "new")["App"].Trim('`', ' '), StringComparer.Ordinal);
+        return [.. table.Where(row => row["Unit"].Trim('`', ' ').Length > 0)
+            .Select(row => new RouteRow(row.GetValueOrDefault("Address", string.Empty).Trim('`', ' '), row["App"].Trim('`', ' '), row["Unit"].Trim('`', ' ')))];
     }
+
+    public static IReadOnlyDictionary<string, string> Apps(IReadOnlyList<RouteRow> rows)
+        => rows.GroupBy(row => row.Unit, StringComparer.Ordinal)
+            // A unit with two addresses is on the new app when both are.
+            .ToDictionary(group => group.Key, group => group.All(row => row.App == "new") ? "new" : group.First(row => row.App != "new").App, StringComparer.Ordinal);
 
     // Every unit that uses this one, directly or through others.
     internal static List<LedgerUnit> Reaching(LedgerUnit unit, IReadOnlyList<LedgerUnit> units)

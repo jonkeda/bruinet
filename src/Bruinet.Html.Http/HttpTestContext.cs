@@ -22,8 +22,10 @@ namespace Bruinet.Html.Http;
 /// are sent, redirects and cookies are kept, as a browser does; nothing runs script, lays a page out or waits.
 /// A member only a browser can answer ends its call with <see cref="NeedsBrowserException"/>.
 /// </summary>
-public sealed class HttpTestContext : IHtmlTestContext, IHtmlPageProbe, IHtmlFormChecks, IHtmlResponses, Bruinet.Core.Interfaces.IScreenshotSource
+public sealed class HttpTestContext : IHtmlTestContext, IHtmlPageProbe, IHtmlFormChecks, IHtmlResponses, IHtmlLanguage, Bruinet.Core.Interfaces.IScreenshotSource
 {
+    private const string AcceptLanguage = "Accept-Language";
+
     private readonly HtmlTestContextOptions _options;
     private readonly ITestLogger _logger;
     private readonly TimeoutSettings _timeouts;
@@ -37,11 +39,13 @@ public sealed class HttpTestContext : IHtmlTestContext, IHtmlPageProbe, IHtmlFor
     private readonly List<Visit> _history = [];
     private int _at = -1;
     private bool _skipChecks;
+    private string? _language;
     private bool _disposed;
 
     /// <param name="options">
     /// The Html options: <c>BaseUrl</c> is the site, <c>AllowedHosts</c> the hosts a request may go to (the base
-    /// address's own host when not set). An <see cref="HttpTestContextOptions"/> adds headers for every request.
+    /// address's own host when not set), <c>Locale</c> the language asked for (<c>Accept-Language</c>). An
+    /// <see cref="HttpTestContextOptions"/> adds headers for every request.
     /// </param>
     public HttpTestContext(HtmlTestContextOptions options)
     {
@@ -181,6 +185,9 @@ public sealed class HttpTestContext : IHtmlTestContext, IHtmlPageProbe, IHtmlFor
     /// <inheritdoc />
     public void SkipNextFormChecks() => _skipChecks = true;
 
+    /// <inheritdoc />
+    public void SetLanguage(string? language) => _language = string.IsNullOrWhiteSpace(language) ? null : language.Trim();
+
     public void Dispose()
     {
         if (!_disposed)
@@ -261,9 +268,19 @@ public sealed class HttpTestContext : IHtmlTestContext, IHtmlPageProbe, IHtmlFor
         {
             _hosts?.Check(address);
             using var request = new HttpRequestMessage(method, address);
+            // The language set for now, else a header the suite wrote itself, else the options' locale.
+            var language = _language ?? (_headers.ContainsKey(AcceptLanguage) ? null : _options.Locale);
             foreach (var (name, value) in _headers)
             {
-                request.Headers.TryAddWithoutValidation(name, value);
+                if (_language is null || !string.Equals(name, AcceptLanguage, StringComparison.OrdinalIgnoreCase))
+                {
+                    request.Headers.TryAddWithoutValidation(name, value);
+                }
+            }
+
+            if (!string.IsNullOrWhiteSpace(language))
+            {
+                request.Headers.TryAddWithoutValidation(AcceptLanguage, language);
             }
 
             if (_cookies.GetCookieHeader(address) is { Length: > 0 } cookies)
