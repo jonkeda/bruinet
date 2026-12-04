@@ -4,24 +4,24 @@ using Bruinet.Migrate;
 
 namespace Bruinet.Cli.Migrate;
 
-// bruinet migrate next: the work that is ready for each loop. bruinet migrate exceptions: what the loops handed on.
+// bruinet migrate next: the work that is left, and whose it is. bruinet migrate exceptions: what the loops handed on.
 internal static class NextCommand
 {
     private const string Architecture = "020-architecture";
 
     public static Command Next(CliIo io)
     {
-        var loop = new Option<string?>("--loop") { Description = $"Only this loop's work: {string.Join(", ", LoopQueue.Loops)}. A loop is the work that sets one tick." };
+        var loop = new Option<string?>("--loop") { Description = $"Only this loop's work: {string.Join(", ", LoopQueue.Loops)}, or {LoopQueue.Person} for what no loop can take. A loop is the work that sets one tick." };
         var json = new Option<bool>("--json") { Description = "As JSON: loop, unit, tick, ready, waitsOn." };
         var migration = MigrateCommands.MigrationOption();
-        var command = new Command("next", $"What is left to do and which loop it is for, from the ledger as the last 'bruinet migrate check' left it: every unit that is not done, with the first tick it lacks. A unit is ready, or it waits: on a unit that must be proven first, or on an open row of the exception queue ({ExceptionQueue.FileName}), because a loop does not try again what it gave up on. It sets no tick and starts nothing.")
+        var command = new Command("next", $"What is left and whose it is, from the ledger as the last 'bruinet migrate check' left it: every unit that lacks a tick, with the loop of the first one, not blocked or waiting on a unit that must be proven first, a route that is not switched, or a row of the exception queue ({ExceptionQueue.FileName}) that is not closed, because a loop does not try again what it gave up on; and for a person what no loop can take. It sets no tick and starts nothing. Exit 1 when the queue has a finding.")
         {
             loop, json, migration,
         };
         command.Action(io, parsed =>
         {
             var named = parsed.GetValue(loop);
-            if (named is not null && !LoopQueue.Loops.Contains(named, StringComparer.Ordinal))
+            if (named is not null && named != LoopQueue.Person && !LoopQueue.Loops.Contains(named, StringComparer.Ordinal))
             {
                 throw new ArgumentException($"'{named}' is no loop. The loops are {string.Join(", ", LoopQueue.Loops)}.");
             }
@@ -35,8 +35,8 @@ internal static class NextCommand
             var work = LoopQueue.Next(units, rows, exceptions);
             if (parsed.GetValue(json))
             {
-                io.Out.WriteLine(JsonSerializer.Serialize(work.Where(item => named is null || item.Loop == named)
-                    .Select(item => new { loop = item.Loop, unit = item.Unit, tick = item.Tick.ToString(), ready = item.Ready, waitsOn = item.WaitsOn })));
+                io.Out.WriteLine(JsonSerializer.Serialize(work.Where(item => named is null || item.Loop == named).OrderBy(item => LoopQueue.Loops.Append(LoopQueue.Person).ToList().IndexOf(item.Loop)).ThenBy(item => item.Unit, StringComparer.Ordinal)
+                    .Select(item => new { loop = item.Loop, unit = item.Unit, tick = item.Tick?.ToString(), ready = item.Ready, waitsOn = item.WaitsOn })));
             }
             else
             {

@@ -16,7 +16,7 @@ internal static partial class TickCommand
         var why = new Option<bool>("--why") { Description = "Say for every tick that does not hold why not." };
         var dry = new Option<bool>("--dry-run") { Description = "Work the ticks out and say what would change; write nothing." };
         var migration = MigrateCommands.MigrationOption();
-        var command = new Command("check", $"Sets the five ticks of every unit from evidence: the units table ({Architecture}/{TickCheck.UnitsFile}) names for each unit what describes it (a spec, a transform rule, a decision), where it is built in the target, and what proves it (a spec's rules in the parity run, or other units). Described needs an accepted spec that passes the format check and has a scenario for every rule; Built needs the target's files and its tests' results; Proven needs the parity run; Switched needs the route table; Retired needs the old code to be gone. A tick that no longer holds is taken away, and said. Writes the ledgers and the status files. Exit 1 on a finding of the units table or a tick that was taken away.")
+        var command = new Command("check", $"Sets the five ticks of every unit from evidence: the units table ({Architecture}/{TickCheck.UnitsFile}) names for each unit what describes it (a spec, a transform rule, a decision), where it is built in the target, and what proves it (a spec's rules in the parity run, or other units). Described needs an accepted spec that passes the format check and has a scenario for every rule; Built needs the target's files and its tests' results; Proven needs the parity run; Switched needs the route table; Retired needs the old code to be gone, or does not apply when the units table says the old code is kept by a decision. A tick that no longer holds is taken away, and said. Writes the ledgers and the status files. Exit 1 on a finding of the units table or a tick that was taken away.")
         {
             why, dry, migration,
         };
@@ -45,7 +45,7 @@ internal static partial class TickCommand
                 ? Directory.GetFiles(Path.Combine(folder.Root, Architecture), "T-*.md", SearchOption.AllDirectories).Select(file => Path.GetFileNameWithoutExtension(file)).ToHashSet(StringComparer.Ordinal)
                 : [];
             var decisions = folder.ReadDecisions().Decisions;
-            var kept = TickCheck.KeptBy(fields, decisions.ToDictionary(decision => decision.Id, decision => decision.Status, StringComparer.Ordinal));
+            var kept = TickCheck.KeptBy(fields, decisions);
             var evidence = new TickEvidence(
                 Specs(folder.Root, suites),
                 rules,

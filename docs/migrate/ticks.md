@@ -11,7 +11,8 @@ bruinet migrate check [--why] [--dry-run] [--migration <folder>]
 ## The units table
 
 `020-architecture/090-Units.md` is written by an agent. It has one row per unit of the ledger, and says where the
-evidence is. A wrong row cannot set a tick: it shows as a tick that does not hold.
+evidence is. A wrong row cannot set a tick: it shows as a tick that does not hold. One field can say that a tick
+does not apply, `Old code`, and it is held to a decision.
 
 | Field | Holds |
 |---|---|
@@ -21,6 +22,7 @@ evidence is. A wrong row cannot set a tick: it shows as a tick that does not hol
 | Parity | The parity reports, one per head (`040-log/050-Parity.md`, `040-log/050-Parity.http.md`) |
 | Routes | The proxy's route table, with the columns App and Unit |
 | Source | The folder of the old code |
+| Old code | Optional: `kept by D-017`, when the old app stays on purpose. The decision must stand and say so itself: its `Touches` holds `old-code`. Then the Retired tick does not apply to any unit |
 
 Paths are from the `.migration` folder.
 
@@ -28,7 +30,7 @@ Paths are from the `.migration` folder.
 |---|---|
 | Unit | The unit's id |
 | Described by | A spec's journey id (`AUT.01`), a transform rule (`T-003`) for a unit without behaviour of its own, or a decision (`D-011`) |
-| Built in | The files of the target that hold its new version. `file#name` is a file that holds that name as a word: units that share a file are told apart by a function each has in it, so a unit whose handler was taken out is not built although its file is there |
+| Built in | The files of the target that hold its new version. `file#name` is a file whose code holds that name as a word: not in a comment (`//`, `#`, `*`, `--`, `<!--` at the start of a line) and not in a text between quotes. Units that share a file are told apart by a function each has in it, so a unit whose handler was taken out is not built although its file is there. Pick a name that is the unit's own |
 | Proven by | A spec, or other units for a unit that is proven when what uses it is |
 
 ## What each tick needs
@@ -41,7 +43,7 @@ A tick holds only when the one before it holds.
 | Built | Every file named is in the target, and the target's own tests all passed |
 | Proven | For every spec named: each rule has a scenario that is `same` in a parity report, and no scenario that names it has another verdict than `same` or `not run`. For every unit named: that unit is proven |
 | Switched | A route: the route table sends its unit to the new app. Any other unit: every route that reaches it, through what uses it, is on the new app; a unit no route reaches follows the routes of its module, or all routes |
-| Retired | The old code no longer has the unit's file. A table that both apps use stays, and counts as retired. When the units table's fields say `Old code \| kept by D-017`, and that decision stands, the tick does not apply to any unit: a migration whose old app stays is done when every unit is switched |
+| Retired | The old code no longer has the unit's file. A table that both apps use stays: the tick does not apply. With `Old code \| kept by D-017` in the fields it applies to no unit, and a migration whose old app stays is done when every unit is switched. A tick that does not apply shows as `—` in the status files, with the reason under the table, and counts as set |
 
 A scenario that needs a browser is `not run` on the head without one, and the other way round: so a rule is proven by
 the reports of both heads together.
@@ -66,9 +68,17 @@ bruinet migrate next --migration <folder>                    # every unit that i
 bruinet migrate next --loop migration --migration <folder>   # one loop's work
 ```
 
-It reads the ledger as the last `bruinet migrate check` left it, sets no tick and starts nothing. A unit is `ready`,
-or it waits: on a unit that must be proven first (the units table's `Proven by`), or on an open row of the exception
-queue for its loop. A loop does not try again what it gave up on until someone closed that row.
+It reads the ledger as the last `bruinet migrate check` left it, sets no tick and starts nothing. Run the check
+first: a ledger that was copied or is old says what was true then.
+
+A unit is `not blocked`, or it waits on what is known to hold it: a unit that must be proven first (the units table's
+`Proven by`), a route that reaches it and is not switched, or a row of the exception queue for its loop that is not
+closed (`open` or `taken`). A loop does not try again what it gave up on until someone closed that row. `not
+blocked` is not a promise that the tick can be set: whether a spec's scenarios pass shows when the loop runs.
+
+What no loop can take is listed for a `person`: a unit with every tick and something open, and every other row of
+the queue that is not closed, also one about a unit that is done. So the last line says "nothing is open" only when
+that is so. The command exits 1 when the queue has a finding, and still prints the work.
 
 ## The exception queue
 
@@ -85,6 +95,10 @@ What a loop cannot do itself is an event and not a state, so it is written down:
 | What was tried | So that the next reader does not try it again |
 | Asks | What is asked, and of whom |
 | Status | `open`, `taken` (someone works on it), `closed` |
+
+The file may hold more than one such table (open rows and closed ones, say), in any column order. A file that is
+there and holds no table with these eight columns is a finding, not an empty queue; and a row whose status cannot be
+read counts as open.
 
 ```bash
 bruinet migrate exceptions --migration <folder>   # the form of every row, and the open ones; exit 1 on a finding

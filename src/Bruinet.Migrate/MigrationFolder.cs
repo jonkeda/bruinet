@@ -194,7 +194,16 @@ internal sealed partial class MigrationFolder
         return digest;
     }
 
-    internal static string Mark(LedgerUnit unit, Tick tick) => unit.Has(tick) ? "✔" : "·";
+    // A tick that holds, one that does not, and one that does not apply to the unit.
+    internal static string Mark(LedgerUnit unit, Tick tick)
+        => unit.Ticks.TryGetValue(LedgerUnit.Name(tick), out var proof) ? TickCheck.NotApplying(proof.By) ? TickCheck.DoesNotApply : "✔" : "·";
+
+    // Why a tick does not apply, a line for each reason: a `—` in the table is explained under it.
+    private static string NotApplying(IEnumerable<LedgerUnit> units)
+        => string.Concat(units.SelectMany(unit => Enum.GetValues<Tick>().Select(tick => (tick, proof: unit.Ticks.GetValueOrDefault(LedgerUnit.Name(tick)))))
+            .Where(pair => pair.proof is not null && TickCheck.NotApplying(pair.proof.By))
+            .GroupBy(pair => $"{pair.tick} {pair.proof!.By}", StringComparer.Ordinal).OrderBy(group => group.Key, StringComparer.Ordinal)
+            .Select(group => string.Create(CultureInfo.InvariantCulture, $"\n`{TickCheck.DoesNotApply}` {group.Key}, for {group.Count()} units.\n")));
 
     internal static string Word(UnitState state) => state.ToString().ToLowerInvariant();
 
@@ -224,7 +233,7 @@ internal sealed partial class MigrationFolder
             text.Append(CultureInfo.InvariantCulture, $"| {unit.Id} | {unit.Kind} | {string.Join(" | ", Enum.GetValues<Tick>().Select(tick => Mark(unit, tick)))} | {unit.Open.Count} | {Word(unit.State)} | `{unit.Source.File}:{unit.Source.Line}` |\n");
         }
 
-        return text.ToString();
+        return text.Append(NotApplying(module.Units)).ToString();
     }
 
     private static string Remaining(IReadOnlyList<MigrationModule> modules, string title, string what)
@@ -233,7 +242,7 @@ internal sealed partial class MigrationFolder
         var open = modules.SelectMany(module => module.Units).Where(unit => unit.State is not (UnitState.Done or UnitState.Out)).OrderBy(unit => unit.Id, StringComparer.Ordinal).ToList();
         if (open.Count == 0)
         {
-            return text.Append("Nothing remains.\n").ToString();
+            return text.Append("Nothing remains.\n").Append(NotApplying(modules.SelectMany(module => module.Units))).ToString();
         }
 
         text.Append("| Unit | Kind | Next tick | Open |\n|---|---|---|---|\n");

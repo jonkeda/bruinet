@@ -36,6 +36,27 @@ internal sealed record MarkdownSection(string Title, int Level, int Line, IReadO
         return rows;
     }
 
+    // Every table of the section, each as rows by column name.
+    public IReadOnlyList<IReadOnlyList<IReadOnlyDictionary<string, string>>> Tables()
+    {
+        var tables = new List<IReadOnlyList<IReadOnlyDictionary<string, string>>>();
+        var block = new List<string>();
+        foreach (var line in Lines.Append(string.Empty))
+        {
+            if (line.Trim().StartsWith('|'))
+            {
+                block.Add(line);
+            }
+            else if (block.Count > 0)
+            {
+                tables.Add((this with { Lines = [.. block] }).Table());
+                block = [];
+            }
+        }
+
+        return tables;
+    }
+
     // A two-column table read as fields: | Field | Value |.
     public IReadOnlyDictionary<string, string> Fields()
         => Table().Where(row => row.Count >= 2)
@@ -109,6 +130,10 @@ internal static class MarkdownFile
         sections.Add(new MarkdownSection(title, level, start, lines));
         return sections;
     }
+
+    // Every table of the file, in order.
+    public static IReadOnlyList<IReadOnlyList<IReadOnlyDictionary<string, string>>> Tables(string text)
+        => [.. Sections(text).SelectMany(section => section.Tables())];
 
     // The ids a cell names: "T-001, T-002" or "S1 and S2".
     public static IReadOnlyList<string> Ids(string? cell)

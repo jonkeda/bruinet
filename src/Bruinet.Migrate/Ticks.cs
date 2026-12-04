@@ -128,7 +128,10 @@ internal static partial class TickCheck
                 var name = LedgerUnit.Name(verdict.Tick);
                 if (verdict.Holds)
                 {
-                    ticks[name] = unit.Ticks.GetValueOrDefault(name) ?? new TickProof(verdict.Why, run);
+                    // A tick that still holds keeps its first proof, but for one case: between "does not apply" and
+                    // real evidence the proof is another thing, and the ledger says which it is now.
+                    var first = unit.Ticks.GetValueOrDefault(name);
+                    ticks[name] = first is null || NotApplying(first.By) != NotApplying(verdict.Why) ? new TickProof(verdict.Why, run) : first;
                     if (!unit.Has(verdict.Tick))
                     {
                         set.Add($"{unit.Id}: {verdict.Tick}, by {verdict.Why}");
@@ -145,6 +148,9 @@ internal static partial class TickCheck
 
         return (result, set, dropped);
     }
+
+    // A proof that says the tick does not apply to the unit, and is not evidence that it holds.
+    public static bool NotApplying(string proof) => proof.StartsWith("does not apply", StringComparison.Ordinal);
 
     private static (bool, string) Described(UnitRow row, TickEvidence evidence)
     {
@@ -323,21 +329,40 @@ internal static partial class TickCheck
             : (true, $"the old code no longer has {unit.Source.File}");
     }
 
-    // Whether the target has what a "Built in" names: a file or a folder, or `file#name` for a file that holds that
-    // name as a word. Units that share a file are told apart by what each has in it: the file of a handler that was
-    // taken out is still there.
+    // Whether the target has what a "Built in" names: a file or a folder, or `file#name` for a file whose code holds
+    // that name as a word. Units that share a file are told apart by what each has in it: the file of a handler that
+    // was taken out is still there. A name in a comment or in a text between quotes is not the code's: the words of a
+    // page ("the index") or an address ("/auth/logout") stay when the function goes.
     public static bool TargetHas(string target, string token)
     {
-        var (file, symbol) = token.Split('#', 2) is [var path, var name] ? (path, name) : (token, null);
+        var mark = token.LastIndexOf('#');
+        var (file, symbol) = mark < 0 ? (token, null) : (token[..mark], token[(mark + 1)..]);
         var full = Path.Combine(target, file);
-        return symbol is null
-            ? File.Exists(full) || Directory.Exists(full)
-            : File.Exists(full) && Regex.IsMatch(File.ReadAllText(full), $@"(?<![\w]){Regex.Escape(symbol)}(?![\w])");
+        if (symbol is null)
+        {
+            return File.Exists(full) || Directory.Exists(full);
+        }
+
+        return symbol.Length > 0 && File.Exists(full) && File.ReadLines(full).Any(line => IsCode(line) && Regex.IsMatch(QuotedText().Replace(line, "\"\""), $@"(?<![\w]){Regex.Escape(symbol)}(?![\w])"));
     }
 
+    // A line that is not a comment in one of the usual forms: //, #, *, --, <!--.
+    private static bool IsCode(string line)
+    {
+        var start = line.TrimStart();
+        return !(start.StartsWith("//", StringComparison.Ordinal) || start.StartsWith('#') || start.StartsWith('*') || start.StartsWith("/*", StringComparison.Ordinal)
+                 || start.StartsWith("--", StringComparison.Ordinal) || start.StartsWith("<!--", StringComparison.Ordinal));
+    }
+
+    [GeneratedRegex("\"(?:[^\"\\\\]|\\\\.)*\"")]
+    private static partial Regex QuotedText();
+
     // The decision the units file names as keeping the old code ("Old code | kept by D-017"), when it is one that
-    // stands; and what is wrong with the field otherwise.
-    public static (string? Decision, string? Finding) KeptBy(IReadOnlyDictionary<string, string> fields, IReadOnlyDictionary<string, string> decisions)
+    // stands and says so itself: its Touches holds `old-code`. One field takes Retired from every unit, so not any
+    // decision will do. And what is wrong with the field otherwise.
+    public const string OldCode = "old-code";
+
+    public static (string? Decision, string? Finding) KeptBy(IReadOnlyDictionary<string, string> fields, IReadOnlyList<Decision> decisions)
     {
         if (!fields.TryGetValue("Old code", out var value) || value.Trim().Length == 0)
         {
@@ -351,8 +376,10 @@ internal static partial class TickCheck
         }
 
         var id = named.Groups[1].Value;
-        return !decisions.TryGetValue(id, out var status) ? (null, $"{UnitsFile}: 'Old code' is kept by {id}, and there is no such decision.")
-            : status != DecisionFiles.Decided ? (null, $"{UnitsFile}: 'Old code' is kept by {id}, and that decision is '{status}'.")
+        var decision = decisions.FirstOrDefault(known => known.Id == id);
+        return decision is null ? (null, $"{UnitsFile}: 'Old code' is kept by {id}, and there is no such decision.")
+            : decision.Status != DecisionFiles.Decided ? (null, $"{UnitsFile}: 'Old code' is kept by {id}, and that decision is '{decision.Status}'.")
+            : !decision.Touches.Contains(OldCode, StringComparer.OrdinalIgnoreCase) ? (null, $"{UnitsFile}: 'Old code' is kept by {id}, and that decision does not say so: its Touches does not hold `{OldCode}`.")
             : (id, null);
     }
 
@@ -369,7 +396,7 @@ internal static partial class TickCheck
     }
 
     // Every unit that uses this one, directly or through others.
-    private static List<LedgerUnit> Reaching(LedgerUnit unit, IReadOnlyList<LedgerUnit> units)
+    internal static List<LedgerUnit> Reaching(LedgerUnit unit, IReadOnlyList<LedgerUnit> units)
     {
         var found = new Dictionary<string, LedgerUnit>(StringComparer.Ordinal);
         var todo = new Queue<string>([unit.Id]);

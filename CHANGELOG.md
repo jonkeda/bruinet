@@ -9,11 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - **Migrate: what is left by loop, the exception queue, and old code that stays.** `bruinet migrate next` lists every
-  unit that is not done with the loop of the first tick it lacks, ready or waiting; `bruinet migrate exceptions`
-  checks the exception queue (`040-log/020-Exceptions.md`), where a loop writes down a give-up, a novelty or a
-  request to change a contract, and a unit with an open row is not ready for that loop. In the units table, `Old
-  code | kept by D-017` makes the Retired tick not apply when that decision stands, and `file#name` in `Built in`
-  tells units that share a file apart ([the five ticks](docs/migrate/ticks.md)).
+  unit that lacks a tick with the loop of the first one, not blocked or waiting, and for a person what no loop
+  can take; `bruinet migrate exceptions` checks the exception queue (`040-log/020-Exceptions.md`), where a loop
+  writes down a give-up, a novelty or a request to change a contract, and a row that is not closed holds its unit
+  back. In the units table, `Old code | kept by D-017` makes the Retired tick not apply when that decision stands
+  and says so (`Touches` holds `old-code`); it shows as `—`. `file#name` in `Built in` tells units that share a
+  file apart by a name in the file's code ([the five ticks](docs/migrate/ticks.md)).
 - **HTTP replay: whole exchanges, and a migration's recorded exchanges** (AD-052). A recording has a second kind of
   exchange: a request to the app itself and all of its answer, kept so that another app can be asked the same.
   `HttpWholeExchange.Send` sends a request over a socket as it is written down (the target with its escapes, every

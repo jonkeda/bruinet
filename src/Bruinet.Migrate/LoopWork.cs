@@ -3,8 +3,9 @@ using System.Text.RegularExpressions;
 
 namespace Bruinet.Migrate;
 
-// One piece of work a loop can take: a unit, the tick it waits for, and what it waits on when that is not ready.
-internal sealed record LoopWork(string Loop, string Unit, Tick Tick, string? WaitsOn)
+// One piece of work that is left: a unit, whose it is (a loop, or a person), the tick it waits for when it is a
+// loop's, and what it waits on when it cannot be taken up now.
+internal sealed record LoopWork(string Loop, string Unit, Tick? Tick, string? WaitsOn)
 {
     public bool Ready => WaitsOn is null;
 }
@@ -12,13 +13,17 @@ internal sealed record LoopWork(string Loop, string Unit, Tick Tick, string? Wai
 // A row of the exception queue: what a loop could not do itself and hands to a person or to another loop.
 internal sealed record LoopException(string Id, DateOnly? Date, string Loop, string Unit, string Kind, string Tried, string Asks, string Status)
 {
-    public bool Open => Status is ExceptionQueue.StatusOpen or ExceptionQueue.StatusTaken;
+    // Open until it is closed. A status that cannot be read is not "closed": the row holds until someone looks.
+    public bool Open => Status != ExceptionQueue.StatusClosed;
 }
 
-// `bruinet migrate next`: the work that is ready for each loop, worked out from the ledger. A loop is the kind of
+// `bruinet migrate next`: the work that is left and whose it is, worked out from the ledger. A loop is the kind of
 // work that sets one tick; nothing here is a message between loops: a tick that is missing is the signal.
 internal static class LoopQueue
 {
+    // What no loop can take: something open on a unit, or a row of the exception queue.
+    public const string Person = "person";
+
     // The loop that sets each tick.
     public static string LoopOf(Tick tick) => tick switch
     {
@@ -31,48 +36,73 @@ internal static class LoopQueue
 
     public static IReadOnlyList<string> Loops => [.. Enum.GetValues<Tick>().Select(LoopOf)];
 
-    // Every unit that is not done, with the loop of the first tick it lacks. A unit waits when what proves it is
-    // another unit that is not proven yet, or when its loop gave up on it and nothing was done about that: a loop
-    // does not try again what it gave up on.
+    // Everything that is left. A unit that lacks a tick is its loop's, and waits when it is known to: what proves it
+    // is a unit that is not proven, a route that reaches it is not switched, or its loop gave up on it and the row
+    // is not closed (a loop does not try again what it gave up on). A unit with every tick and something open is a
+    // person's, and so is every other open row of the exception queue: nothing that is open is left unsaid.
     public static IReadOnlyList<LoopWork> Next(IReadOnlyList<LedgerUnit> units, IReadOnlyList<UnitRow> rows, IReadOnlyList<LoopException> exceptions)
     {
         var byId = units.ToDictionary(unit => unit.Id, StringComparer.Ordinal);
+        var routes = units.Where(unit => unit.Kind == "route").ToList();
         var work = new List<LoopWork>();
+        var said = new HashSet<string>(StringComparer.Ordinal);
         foreach (var unit in units.Where(unit => unit.State is not (UnitState.Done or UnitState.Out)).OrderBy(unit => unit.Id, StringComparer.Ordinal))
         {
             if (Enum.GetValues<Tick>().Where(tick => !unit.Has(tick)).Cast<Tick?>().FirstOrDefault() is not { } tick)
             {
-                // Every tick, and something open: that is a person's, and no loop's.
+                work.Add(new LoopWork(Person, unit.Id, null, $"open: {string.Join(", ", unit.Open)}"));
                 continue;
             }
 
             var loop = LoopOf(tick);
-            var gaveUp = exceptions.FirstOrDefault(exception => exception.Open && exception.Unit == unit.Id && exception.Loop == loop);
+            var gaveUp = exceptions.Where(exception => exception.Open && exception.Unit == unit.Id && exception.Loop == loop).ToList();
+            said.UnionWith(gaveUp.Select(exception => exception.Id));
             var unproven = tick == Tick.Proven
                 ? rows.FirstOrDefault(row => row.Unit == unit.Id)?.ProvenBy.FirstOrDefault(token => byId.TryGetValue(token, out var other) && !other.Has(Tick.Proven))
                 : null;
+            // A unit without an address of its own is switched when the routes that reach it are.
+            var unswitched = tick == Tick.Switched && unit.Kind != "route"
+                ? Reaching(unit, units, routes).FirstOrDefault(route => !route.Has(Tick.Switched))?.Id
+                : null;
             work.Add(new LoopWork(loop, unit.Id, tick,
-                gaveUp is not null ? $"{gaveUp.Id}: {gaveUp.Kind}, {gaveUp.Status}"
+                gaveUp.Count > 0 ? string.Join("; ", gaveUp.Select(Said))
                 : unproven is not null ? $"{unproven} to be proven"
+                : unswitched is not null ? $"the route {unswitched} to be switched"
                 : null));
         }
 
+        work.AddRange(exceptions.Where(exception => exception.Open && !said.Contains(exception.Id)).OrderBy(exception => exception.Id, StringComparer.Ordinal)
+            .Select(exception => new LoopWork(Person, exception.Unit, null, Said(exception))));
         return work;
     }
 
     public static IReadOnlyList<string> Lines(IReadOnlyList<LoopWork> work, string? loop)
     {
-        var shown = work.Where(item => loop is null || item.Loop == loop).OrderBy(item => Loops.ToList().IndexOf(item.Loop)).ThenBy(item => item.Unit, StringComparer.Ordinal).ToList();
+        var order = Loops.Append(Person).ToList();
+        var shown = work.Where(item => loop is null || item.Loop == loop).OrderBy(item => order.IndexOf(item.Loop)).ThenBy(item => item.Unit, StringComparer.Ordinal).ToList();
         var width = Math.Max(4, shown.Select(item => item.Unit.Length).DefaultIfEmpty(0).Max());
-        var lines = shown.Select(item => $"{item.Loop,-12} {item.Unit.PadRight(width)}  {item.Tick,-9} {(item.Ready ? "ready" : "waits on " + item.WaitsOn)}").ToList();
+        var lines = shown.Select(item => $"{item.Loop,-12} {item.Unit.PadRight(width)}  {item.Tick?.ToString() ?? "-",-9} {(item.Ready ? "not blocked" : item.Loop == Person ? item.WaitsOn : "waits on " + item.WaitsOn)}").ToList();
         lines.Add(shown.Count == 0
-            ? loop is null ? "Nothing is left for any loop." : $"Nothing is left for the {loop} loop."
-            : string.Create(CultureInfo.InvariantCulture, $"{shown.Count(item => item.Ready)} ready, {shown.Count(item => !item.Ready)} waiting"));
+            ? loop is null ? "Nothing is left for any loop, and nothing is open." : $"Nothing is left for the {loop} loop."
+            : string.Create(CultureInfo.InvariantCulture, $"{shown.Count(item => item.Ready)} not blocked, {shown.Count(item => !item.Ready && item.Loop != Person)} waiting, {shown.Count(item => item.Loop == Person)} for a person"));
         return lines;
+    }
+
+    private static string Said(LoopException exception) => $"{exception.Id}: {exception.Kind}, {(exception.Status.Length > 0 ? exception.Status : "no status")}";
+
+    private static IReadOnlyList<LedgerUnit> Reaching(LedgerUnit unit, IReadOnlyList<LedgerUnit> units, IReadOnlyList<LedgerUnit> routes)
+    {
+        var reaching = TickCheck.Reaching(unit, units).Where(user => user.Kind == "route").ToList();
+        if (reaching.Count == 0)
+        {
+            reaching = [.. routes.Where(route => route.Parent == unit.Parent)];
+        }
+
+        return reaching.Count == 0 ? routes : reaching;
     }
 }
 
-// The exception queue of a migration (040-log/020-Exceptions.md): one table, a row per thing a loop hands on. A
+// The exception queue of a migration (040-log/020-Exceptions.md): tables with a row per thing a loop hands on. A
 // give-up, a novelty or a request to change a contract is an event and not a state, so it is written down; every
 // other signal between loops is a tick.
 internal static partial class ExceptionQueue
@@ -84,7 +114,10 @@ internal static partial class ExceptionQueue
 
     public static readonly IReadOnlyList<string> Kinds = ["gave-up", "novelty", "contract-change", "pattern", "diverged"];
 
-    // The rows, and what is wrong with their form. A file that is not there is an empty queue.
+    private static readonly string[] Columns = ["Id", "Date", "Loop", "Unit", "Kind", "What was tried", "Asks", "Status"];
+
+    // The rows of every queue table in the file, and what is wrong with their form. A file that is not there is an
+    // empty queue; a file that is there and holds no table that can be read as the queue is a finding, not an empty one.
     public static (IReadOnlyList<LoopException> Rows, IReadOnlyList<string> Findings) Read(string path, IReadOnlyCollection<string> unitIds)
     {
         if (!File.Exists(path))
@@ -93,10 +126,16 @@ internal static partial class ExceptionQueue
         }
 
         var name = Path.GetFileName(path);
-        var table = MarkdownFile.Sections(File.ReadAllText(path)).Select(section => section.Table()).FirstOrDefault(rows => rows.Count > 0 && rows[0].ContainsKey("Id")) ?? [];
         var rows = new List<LoopException>();
         var findings = new List<string>();
-        foreach (var row in table)
+        var tables = MarkdownFile.Tables(File.ReadAllText(path)).Where(table => table.Count > 0).ToList();
+        var queues = tables.Where(table => Columns.All(table[0].ContainsKey)).ToList();
+        if (queues.Count == 0)
+        {
+            findings.Add($"{name}: it holds no table with the columns {string.Join(", ", Columns)}. What a loop handed on cannot be read, so nothing is taken as closed.");
+        }
+
+        foreach (var row in queues.SelectMany(table => table))
         {
             string Cell(string column) => row.GetValueOrDefault(column, string.Empty).Trim().Trim('`');
             var id = Cell("Id");
@@ -136,7 +175,7 @@ internal static partial class ExceptionQueue
 
             if (Cell("Status") is not (StatusOpen or StatusTaken or StatusClosed))
             {
-                Finding($"its Status is '{Cell("Status")}'; it is {StatusOpen}, {StatusTaken} or {StatusClosed}.");
+                Finding($"its Status is '{Cell("Status")}'; it is {StatusOpen}, {StatusTaken} or {StatusClosed}. Until it is, the row counts as open.");
             }
 
             // What was tried and what is asked: a row without them hands on nothing a person can act on.

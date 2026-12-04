@@ -43,7 +43,8 @@ internal static class StatusReport
     }
 
     // Plain letters: a console need not know the marks the generated files use.
-    private static string Mark(LedgerUnit unit, Tick tick) => unit.Has(tick) ? "x" : ".";
+    private static string Mark(LedgerUnit unit, Tick tick)
+        => unit.Ticks.TryGetValue(LedgerUnit.Name(tick), out var proof) ? TickCheck.NotApplying(proof.By) ? "-" : "x" : ".";
 
     private static bool NotDone(LedgerUnit unit) => unit.State is not (UnitState.Done or UnitState.Out);
 
