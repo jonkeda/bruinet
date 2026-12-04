@@ -12,6 +12,7 @@ internal sealed class BddVideoScriptPreviewWriter(string text, string filePath, 
     private readonly StringBuilder _html = new();
     private readonly HashSet<BddDiagnostic> _shown = [];
     private BddVideoScriptCheck _check = null!;
+    private IReadOnlyList<BddPartLength> _lengths = [];
 
     public BddPreviewResult Write()
     {
@@ -34,6 +35,13 @@ internal sealed class BddVideoScriptPreviewWriter(string text, string filePath, 
         if (script.Beat is { } beat)
         {
             fields.Add(("Beat", $"{beat.TotalMilliseconds:0} ms"));
+        }
+
+        // How long the video will be, said before anything is recorded: a scene's steps take their own time on top.
+        _lengths = BddVideoLength.Of(script);
+        if (_lengths.Count > 0)
+        {
+            fields.Add(("Length", BddVideoLength.Show(BddVideoLength.Total(_lengths)) + (_lengths.Any(part => part.AtLeast) ? " at least" : string.Empty)));
         }
 
         if (fields.Count > 0)
@@ -62,7 +70,14 @@ internal sealed class BddVideoScriptPreviewWriter(string text, string filePath, 
     private void WriteScene(BddVideoScene scene, int number, BddVideoScenePlan? plan)
     {
         var kind = scene.Slide is { } slide ? $"Slide {number}</span> <span class=\"uat-kw\">{slide.Layout}" : $"Scene {number}";
-        _html.Append(CultureInfo.InvariantCulture, $"<h2 class=\"uat-scenario\" data-line=\"{scene.Line}\"><span class=\"uat-kw\">{kind}</span> {Encode(scene.Name)}</h2>\n");
+        _html.Append(CultureInfo.InvariantCulture, $"<h2 class=\"uat-scenario\" data-line=\"{scene.Line}\"><span class=\"uat-kw\">{kind}</span> {Encode(scene.Name)}{Length(number)}</h2>\n");
+        if (scene.Slide is { } shown && (shown.Source ?? shown.Output) is { } file)
+        {
+            // What the slide reads when the video is made: the file, and the part of it.
+            var part = shown.Section is { } section ? $" · <span class=\"uat-kw\">Section</span> {Encode(section)}" : string.Empty;
+            _html.Append(CultureInfo.InvariantCulture, $"<p class=\"uat-video-fields\" data-line=\"{scene.Line}\"><span class=\"uat-kw\">{(shown.Output is null ? "Source" : "Output")}</span> {Encode(file)}{part}</p>\n");
+        }
+
         if (scene.Scenario is { } address)
         {
             var name = plan is null ? address : $"{plan.Scenario.Name} ({Path.GetFileName(plan.FeatureFile)})";
@@ -95,6 +110,12 @@ internal sealed class BddVideoScriptPreviewWriter(string text, string filePath, 
             _html.Append(CultureInfo.InvariantCulture, $"<p class=\"uat-video-say\" data-line=\"{scene.Line}\">{Said(outro)}</p>\n");
         }
     }
+
+    // A part's length beside its name; a scene's is the least it takes.
+    private string Length(int number)
+        => _lengths.Count >= number
+            ? $" <span class=\"uat-video-silent\">{BddVideoLength.Show(_lengths[number - 1].Length)}{(_lengths[number - 1].AtLeast ? "+" : string.Empty)}</span>"
+            : string.Empty;
 
     private void Diagnostics(Func<int, bool> atLine, bool all = false)
     {

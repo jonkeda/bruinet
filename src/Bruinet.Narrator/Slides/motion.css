@@ -36,3 +36,10 @@
 .slide tbody tr:nth-child(n+6) { animation-delay: 2s; }
 
 .slide .caption { animation-delay: 1.9s; }
+
+/* A command is typed, and its output comes in line by line; a file's lines come in together. The times
+   are written on the elements, since they follow the command's length. */
+@keyframes bruinet-type { from { width: 0; } }
+@keyframes bruinet-show { from { opacity: 0; } }
+.slide .terminal, .slide .file { animation: bruinet-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) 0.3s both; }
+.slide .terminal .command { display: inline-block; overflow: hidden; vertical-align: bottom; }

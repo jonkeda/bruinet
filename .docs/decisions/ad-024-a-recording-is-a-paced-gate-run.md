@@ -22,6 +22,11 @@ hand drift from the speech and slow every test run. Evidence (at 9f27d29d):
 [screen-capture.md](https://github.com/exact-mobile-apps/test-tooling/blob/9f27d29d/.my/narrator/screen-capture.md),
 [the Narrator mode](https://github.com/exact-mobile-apps/test-tooling/blob/a8b3fc75/.my/narrator/presenter/design.md) (at a8b3fc75).
 
+**A compared scene has the left recording's clock (2026-12-04).** A reel's `Beside` shows two recordings of one
+scene in one picture (AD-047). Each was a paced gate run of its own, so there are two clocks. The scene keeps the
+left one: its step times, lines and captions. The right recording starts with it and is neither sped nor cut; the
+scene lasts as long as the longer, and the shorter one's last picture is held. Touch marks are not drawn.
+
 **Ruled out:**
 - a host recording the screen itself, or a separate runner for videos;
 - waits or `Say:` lines in feature files for narration, and a spoken template for steps a script

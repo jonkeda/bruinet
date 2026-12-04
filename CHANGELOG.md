@@ -8,6 +8,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Video: slides that show a file, a draft, lengths, and two recordings side by side.** A `Table` slide reads its
+  table from a Markdown file (`Source`, `Section`), up to eight columns; `Layout | File` shows lines of a file with
+  their numbers; `Mark` keeps a row, a column, a cell or lines bright and dims the rest (`VID044` when it names
+  nothing); `Layout | Terminal` shows a command and its output from a file a step of the run wrote (`Output`), typed
+  with `Motion | on`; a number of a `Numbers` slide is read from a JUnit or a JSON file (`file#key`). `bruinet video
+  slides --skip-scenes` makes a draft with a card for each scene, `bruinet video check` and the preview say how long
+  each part will be, and a reel's `Beside` and `Labels` show one scene as recorded on two apps in one picture
+  ([Narrated Recordings](docs/guides/narrated-recordings.md#slides-from-a-file), AD-047, AD-024). The CLI writes
+  UTF-8 whatever the console's code page is.
 - **The step language says what a migration's specs could not** (task 12.36 of Python2Rust, 03d changes 2, 3, 4 and
   7). `When I open the {page} page at {path}` (and `Given I am on the {page} page at {path}`) opens an address and
   names the page there, so the steps after it bind on that page with no Then between; `IOpenablePage.OpenAt`. The

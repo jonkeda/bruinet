@@ -35,6 +35,15 @@ public sealed record BddReelPart(int Line)
 
     /// <summary>The suite's Recordings folder when not its default (<see cref="BddRecordings.DefaultFolder"/>); null for the default.</summary>
     public string? Recordings { get; init; }
+
+    /// <summary>
+    /// Another Recordings folder with the same script's kept scenes (<c>Beside</c>): each scene is shown beside
+    /// its namesake there, the part's own recording on the left. Null for the scenes alone.
+    /// </summary>
+    public string? Beside { get; init; }
+
+    /// <summary>What stands above the two pictures (<c>Labels</c>, two names with a comma between); null for none.</summary>
+    public string? Labels { get; init; }
 }
 
 /// <summary>A parsed reel and what is wrong with its form.</summary>
@@ -226,9 +235,24 @@ public static class BddReelParser
             return scenes with { Recordings = cells[1].Length > 0 ? cells[1] : null };
         }
 
+        if (cells.Count >= 2 && cells[0].Equals("Beside", StringComparison.OrdinalIgnoreCase))
+        {
+            return scenes with { Beside = cells[1].Length > 0 ? cells[1] : null };
+        }
+
+        if (cells.Count >= 2 && cells[0].Equals("Labels", StringComparison.OrdinalIgnoreCase))
+        {
+            if (cells[1].Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Length != 2)
+            {
+                report(BddDiagnosticSeverity.Error, BddVideoScriptParser.BadValueCode, $"Labels is two names with a comma between, for the left and the right picture: not '{cells[1]}'.", number);
+            }
+
+            return scenes with { Labels = cells[1] };
+        }
+
         if (!cells[0].Equals("Field", StringComparison.OrdinalIgnoreCase))
         {
-            report(BddDiagnosticSeverity.Warning, BddVideoScriptParser.UnknownFieldCode, $"'{cells[0]}' is not a Scenes field: Recordings is.", number);
+            report(BddDiagnosticSeverity.Warning, BddVideoScriptParser.UnknownFieldCode, $"'{cells[0]}' is not a Scenes field: Recordings, Beside and Labels are.", number);
         }
 
         return scenes;

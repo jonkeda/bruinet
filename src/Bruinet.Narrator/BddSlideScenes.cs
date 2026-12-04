@@ -128,9 +128,7 @@ public static class BddSlideScenes
             css += "\n" + Resource("motion.css");
         }
 
-        var columns = data?.Columns ?? (data?.Rows is null ? slide.Columns : []);
-        var rows = data?.Rows ?? slide.Rows;
-        var numbers = data?.Numbers ?? slide.Numbers;
+        var shown = BddSlideContent.Of(slide, baseFolder, data);
         var image = slide.Image is { } path ? new Uri(Path.GetFullPath(Path.Combine(baseFolder, path))).AbsoluteUri : string.Empty;
         return Resource(slide.Layout.ToString().ToLowerInvariant() + ".html")
             .Replace("<body class=\"slide ", slide.AvatarBeside ? "<body class=\"slide with-avatar " : "<body class=\"slide ", StringComparison.Ordinal)
@@ -140,8 +138,38 @@ public static class BddSlideScenes
             .Replace("{{caption}}", Encode(data?.Note ?? slide.Caption), StringComparison.Ordinal)
             .Replace("{{image}}", Encode(image), StringComparison.Ordinal)
             .Replace("{{lines}}", string.Concat(slide.Lines.Take(BddVideoSlide.MaxLines).Select(line => $"<li>{Encode(line)}</li>")), StringComparison.Ordinal)
-            .Replace("{{table}}", Table(columns, rows), StringComparison.Ordinal)
-            .Replace("{{numbers}}", string.Concat(numbers.Take(BddVideoSlide.MaxNumbers).Select(number => $"<div class=\"number\"><span class=\"value\">{Encode(number.Value)}</span><span class=\"label\">{Encode(number.Label)}</span></div>")), StringComparison.Ordinal);
+            .Replace("<table>", TableTag(shown), StringComparison.Ordinal)
+            .Replace("{{table}}", Table(shown.Columns, shown.Rows, shown.MaxColumns, slide.Mark), StringComparison.Ordinal)
+            .Replace("{{size}}", shown.FontSize, StringComparison.Ordinal)
+            .Replace("{{file}}", FileLines(shown.Lines, slide.Mark), StringComparison.Ordinal)
+            .Replace("{{terminal}}", Terminal(shown, slide), StringComparison.Ordinal)
+            .Replace("{{numbers}}", string.Concat(shown.Numbers.Take(BddVideoSlide.MaxNumbers).Select(number => $"<div class=\"number\"><span class=\"value\">{Encode(number.Value)}</span><span class=\"label\">{Encode(number.Label)}</span></div>")), StringComparison.Ordinal);
+    }
+
+    // A table read from a file is drawn smaller as it gets wider, and denser past six rows: its cells are as
+    // long as the file has them, and wrap.
+    private static string TableTag(BddSlideContent shown)
+    {
+        var wide = shown.Columns.Count > BddVideoSlide.MaxColumns ? $"cols-{Math.Min(shown.Columns.Count, shown.MaxColumns)}" : null;
+        var dense = shown.MaxColumns == BddVideoSlide.MaxSourceColumns && shown.Rows.Count > 6 ? "dense" : null;
+        return wide is null && dense is null ? "<table>" : $"<table class=\"{string.Join(' ', new[] { wide, dense }.Where(name => name is not null))}\">";
+    }
+
+    // The picture behind a reel's compared scene: its name and the two labels, with the boxes the recordings are laid over.
+    internal static string ComparePage(string title, string? left, string? right, string baseFolder)
+    {
+        var css = Resource("slides.css");
+        var custom = Path.Combine(baseFolder, StylesheetName);
+        if (File.Exists(custom))
+        {
+            css += "\n" + File.ReadAllText(custom);
+        }
+
+        return Resource("compare.html")
+            .Replace("{{style}}", css.Replace("</", "<\\/", StringComparison.Ordinal), StringComparison.Ordinal)
+            .Replace("{{title}}", Encode(title), StringComparison.Ordinal)
+            .Replace("{{left}}", Encode(left), StringComparison.Ordinal)
+            .Replace("{{right}}", Encode(right), StringComparison.Ordinal);
     }
 
     /// <summary>
@@ -206,13 +234,21 @@ public static class BddSlideScenes
             }
         }
 
-        var hash = data is null ? Hash(scene, request.BaseFolder, request.Voice, request.Beat, request.Instructions) : null;
+        // What the slide reads from files of the run. A file that is not there leaves the slide out, as a Data file does.
+        var shown = BddSlideContent.Of(slide, request.BaseFolder, data);
+        if (shown.Problem is { } unread)
+        {
+            return Failed(unread);
+        }
+
+        var kept = data is null && slide.Output is null && !BddSlideContent.ReadsNumbers(slide);
+        var hash = kept ? Hash(scene, request.BaseFolder, request.Voice, request.Beat, request.Instructions) : null;
         if (request.Reuse && hash is not null && File.Exists(timelinePath))
         {
-            var kept = BddSceneTimeline.Load(timelinePath);
-            if (kept.Hash == hash && kept.Video is { } keptVideo && File.Exists(Path.Combine(request.Folder, keptVideo)))
+            var earlier = BddSceneTimeline.Load(timelinePath);
+            if (earlier.Hash == hash && earlier.Video is { } keptVideo && File.Exists(Path.Combine(request.Folder, keptVideo)))
             {
-                return kept with { Number = request.Number };
+                return earlier with { Number = request.Number };
             }
         }
 
@@ -226,6 +262,12 @@ public static class BddSlideScenes
         }
 
         var duration = Duration(speech, request.Beat, slide.Hold);
+        if (slide is { Layout: BddSlideLayout.Terminal, Motion: true } && shown.MotionLength > duration)
+        {
+            // A command that is typed and answered takes its time, whatever the line's length.
+            duration = shown.MotionLength;
+        }
+
         var page = Path.Combine(request.Folder, "slide.html");
         var picture = Path.Combine(request.Folder, "slide.png");
         var video = Path.Combine(request.Folder, "video.mp4");
@@ -236,15 +278,7 @@ public static class BddSlideScenes
             warnings.Add(drawnStill);
         }
 
-        if (data?.Rows is { } rows && (rows.Count > BddVideoSlide.MaxRows || (data.Columns?.Count ?? 0) > BddVideoSlide.MaxColumns))
-        {
-            warnings.Add($"The slide '{slide.Title}' has {rows.Count} rows of data; the table shows the first {BddVideoSlide.MaxRows} and {BddVideoSlide.MaxColumns} columns.");
-        }
-
-        if (data?.Numbers is { Count: > BddVideoSlide.MaxNumbers } many)
-        {
-            warnings.Add($"The slide '{slide.Title}' has {many.Count} numbers in its data; it shows the first {BddVideoSlide.MaxNumbers}.");
-        }
+        Warn(slide, shown, data, warnings);
 
         var timeline = new BddSceneTimeline(request.Number, scene.Name, null, "video.mp4", duration.TotalSeconds, BddStepResultStatus.Passed, [], clips, warnings, Width, Height, hash)
         {
@@ -258,6 +292,29 @@ public static class BddSlideScenes
             var failed = new BddSceneTimeline(request.Number, scene.Name, null, null, 0, BddStepResultStatus.Failed, [], [], [reason]) { Voice = request.Voice };
             failed.Save(timelinePath);
             return failed;
+        }
+    }
+
+    private static void Warn(BddVideoSlide slide, BddSlideContent shown, BddSlideData? data, List<string> warnings)
+    {
+        if (shown.MarkProblem(slide) is { } unmarked)
+        {
+            warnings.Add(unmarked);
+        }
+
+        if (shown.LeftOut is { } leftOut)
+        {
+            warnings.Add(leftOut);
+        }
+
+        if (data?.Rows is { } rows && (rows.Count > BddVideoSlide.MaxRows || (data.Columns?.Count ?? 0) > BddVideoSlide.MaxColumns))
+        {
+            warnings.Add($"The slide '{slide.Title}' has {rows.Count} rows of data; the table shows the first {BddVideoSlide.MaxRows} and {BddVideoSlide.MaxColumns} columns.");
+        }
+
+        if (data?.Numbers is { Count: > BddVideoSlide.MaxNumbers } many)
+        {
+            warnings.Add($"The slide '{slide.Title}' has {many.Count} numbers in its data; it shows the first {BddVideoSlide.MaxNumbers}.");
         }
     }
 
@@ -285,21 +342,66 @@ public static class BddSlideScenes
         return slide.Moves ? $"The slide '{slide.Title}' is drawn still: {FrameRenderers.HowToGet}" : null;
     }
 
-    private static string Table(IReadOnlyList<string> columns, IReadOnlyList<IReadOnlyList<string>> rows)
+    private static string Table(IReadOnlyList<string> columns, IReadOnlyList<IReadOnlyList<string>> rows, int maxColumns, BddSlideMark? mark)
     {
+        // What is marked keeps its look and the rest dims; a mark that names nothing dims nothing.
+        var markedRow = mark is { OfTable: true } ? mark.RowIn(rows) : null;
+        var markedColumn = mark is { OfTable: true } ? mark.ColumnIn(columns) : null;
+        var marks = markedRow is not null && markedColumn is not null;
+        string Class(int row, int column) => !marks ? string.Empty
+            : (markedRow == -1 || markedRow == row) && (markedColumn == -1 || markedColumn == column) ? " class=\"mark\"" : " class=\"dim\"";
+
         var html = new StringBuilder();
         if (columns.Count > 0)
         {
-            html.Append("<thead><tr>").AppendJoin(string.Empty, columns.Take(BddVideoSlide.MaxColumns).Select(column => $"<th>{Encode(column)}</th>")).Append("</tr></thead>");
+            html.Append("<thead><tr>").AppendJoin(string.Empty, columns.Take(maxColumns).Select((column, index) => $"<th{(marks && markedColumn >= 0 ? Class(markedRow ?? -1, index) : string.Empty)}>{Encode(column)}</th>")).Append("</tr></thead>");
         }
 
         html.Append("<tbody>");
-        foreach (var row in rows.Take(BddVideoSlide.MaxRows))
+        for (var index = 0; index < rows.Count && index < BddVideoSlide.MaxRows; index++)
         {
-            html.Append("<tr>").AppendJoin(string.Empty, row.Take(BddVideoSlide.MaxColumns).Select(cell => $"<td>{Encode(cell)}</td>")).Append("</tr>");
+            var row = index;
+            html.Append("<tr>").AppendJoin(string.Empty, rows[index].Take(maxColumns).Select((cell, column) => $"<td{Class(row, column)}>{Encode(cell)}</td>")).Append("</tr>");
         }
 
         return rows.Count == 0 && columns.Count == 0 ? string.Empty : html.Append("</tbody>").ToString();
+    }
+
+    // The lines of a file, each with its number; a marked line keeps its look and the rest dims.
+    private static string FileLines(IReadOnlyList<BddSlideLine> lines, BddSlideMark? mark)
+    {
+        var marks = mark is { OfTable: false } && lines.Any(mark.Marks);
+        return string.Concat(lines.Select(line =>
+            $"<div class=\"line{(marks ? mark!.Marks(line) ? " mark" : " dim" : string.Empty)}\"><span class=\"no\">{line.Number}</span>{Encode(BddSlideContent.Cut(line.Text))}</div>"));
+    }
+
+    // A command and its output. With Motion the command is typed and the output comes in line by line,
+    // at times written on each element: they follow the command's length.
+    private static string Terminal(BddSlideContent shown, BddVideoSlide slide)
+    {
+        if (slide.Layout != BddSlideLayout.Terminal)
+        {
+            return string.Empty;
+        }
+
+        var command = BddSlideContent.Cut(shown.Command ?? string.Empty);
+        var typed = BddSlideContent.TypingTime(command);
+        var marks = slide.Mark is { OfTable: false } mark && shown.Lines.Any(mark.Marks);
+        var html = new StringBuilder("<div class=\"prompt\"><span class=\"sign\">&gt;</span><span class=\"command\"");
+        if (slide.Motion && command.Length > 0)
+        {
+            html.Append(CultureInfo.InvariantCulture, $" style=\"width:{command.Length}ch;animation:bruinet-type {typed.TotalSeconds:0.##}s steps({command.Length}) {BddSlideContent.TypingStart.TotalSeconds:0.##}s both\"");
+        }
+
+        html.Append('>').Append(Encode(command)).Append("</span></div>");
+        for (var index = 0; index < shown.Lines.Count; index++)
+        {
+            var line = shown.Lines[index];
+            var delay = BddSlideContent.TypingStart + typed + BddSlideContent.OutputStart + (index * BddSlideContent.OutputStep);
+            html.Append(CultureInfo.InvariantCulture, $"<div class=\"out{(marks ? slide.Mark!.Marks(line) ? " mark" : " dim" : string.Empty)}\"{(slide.Motion ? $" style=\"animation:bruinet-show 0.2s {delay.TotalSeconds:0.##}s both\"" : string.Empty)}>{Encode(BddSlideContent.Cut(line.Text))}</div>");
+        }
+
+        return html.ToString();
     }
 
     private static string Encode(string? text) => WebUtility.HtmlEncode(text ?? string.Empty);

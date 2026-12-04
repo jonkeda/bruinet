@@ -9,6 +9,9 @@
 | **A data slide is drawn when the video is made, never kept** | `Data` names a JSON file a test writes during the run. It is not checked with the script; when it is missing, that slide is left out with a warning. A slide without data is kept and reused by its hash. |
 | **Slides and scenes are numbered together** | A slide is a scene without a scenario: it has a `scene-NN` folder and a timeline, so the composer, the chapters and the clip library need nothing new. |
 | **A reel joins kept scene folders of several suites** | `*.reel.md` lists slides and `## Scenes: <suite> › <script>` parts. It runs nothing: it reads each script's kept `scene-NN` folders and stitches them, renumbered, into one video (`bruinet video reel`). |
+| **A slide can show a file as it is** (2026-12-04) | Two more layouts: `File` (lines of a file, numbered) and `Terminal` (a command and its output). `Source` names a file of the repository, for `File` and for a `Table`; it is checked with the script, its content is in the slide's hash, and `Mark` (a row, a column, lines) is an error when it names nothing (`VID044`). `Html` (a page of the suite's own) is the eighth layout. |
+| **What a run writes is read when the video is made, never kept** (2026-12-04) | As `Data`: a Terminal slide's `Output` file and a number written as `file#key` (a JUnit or a JSON file) are not checked with the script. When the file is missing the slide is left out with a warning; when it is there the slide is drawn again every time. |
+| **A reel can show one scene from two Recordings folders in one picture** (2026-12-04) | `Beside` and `Labels` on a `## Scenes:` part. Nothing is run: two kept recordings of the same scene are laid in one drawn page. The left one owns the clock (AD-024). A script says nothing about the app it is recorded on: one script, recorded once per app into its own folder, and the reel joins them. |
 | **A reel has one voice** | A scene's timeline says the voice it was recorded in. A scene of another voice, or not kept, stops the reel. |
 
 **Why:** a showcase of Construction's live tests needs a title, what the run proved and a screenshot between
@@ -22,11 +25,17 @@ environments at once; kept scenes are already the unit a person re-records.
 - drawing with ImageSharp, SkiaSharp or ffmpeg's `drawtext`: text layout, wrapping and tables are what a browser does;
 - a Playwright reference from `Bruinet.Narrator`: a suite that never draws a slide would carry Chromium;
 - keeping a data slide: its file changes every run, so a kept one would show an earlier run's numbers;
-- a reel that runs its suites, or mixes voices: the joins would be heard.
+- a reel that runs its suites, or mixes voices: the joins would be heard;
+- a `Command` field on a Terminal slide: the command would be typed twice, in the script and in the step that
+  runs it, and the two would drift. The step writes it as the first line of its output;
+- a field in the video script that names the app or a second recording: the script would know its hosts.
 
 **Broken when:**
 - `BddSlideTests` fail: a layout without its part checks clean, a value reaches the page unencoded, `slides.css` is
   not applied, or a missing Data file stops the video instead of its slide;
 - `BddReelTests` fail: a reel joins a scene that is not kept or was recorded in another voice, or numbers its
   parts out of order;
-- `Bruinet.Narrator` references `Microsoft.Playwright`.
+- `Bruinet.Narrator` references `Microsoft.Playwright`;
+- `BddSourceSlideTests` fail: a changed source file gives the same slide, a mark that names nothing checks clean,
+  or a missing Output or results file stops the video instead of its slide;
+- a compared scene is cut to the shorter recording, or a missing namesake is skipped instead of stopping the reel.

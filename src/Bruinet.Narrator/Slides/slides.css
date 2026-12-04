@@ -59,3 +59,40 @@ table:has(tbody tr:nth-child(7)) :is(th, td) { padding: 6px 28px; }
 .layout-split main { flex-direction: row; align-items: center; gap: 80px; }
 .layout-split .lines { flex: 1; }
 .layout-split figure { flex: 1; height: 100%; }
+
+/* A table read from a file (Source) may be wider than five columns: it is drawn smaller as it gets wider. */
+table.cols-6 { font-size: 30px; }
+table.cols-7 { font-size: 26px; }
+table.cols-8 { font-size: 23px; }
+table:is(.cols-6, .cols-7, .cols-8) :is(th, td) { padding: 12px 16px; }
+/* A long table read from a file: its cells wrap, so it is drawn smaller than a long table written in the slide. */
+table.dense:has(tbody tr) { font-size: 24px; line-height: 1.25; }
+table.dense:has(tbody tr) :is(th, td) { padding: 6px 20px; }
+
+/* Mark: what is marked stays as it is, with a line round it; the rest dims. */
+.dim { opacity: 0.4; }
+td.mark, th.mark { color: var(--slide-foreground); }
+td.mark { outline: 4px solid var(--slide-accent); outline-offset: -4px; font-weight: 600; }
+.line.mark, .out.mark { background: var(--slide-panel); box-shadow: -10px 0 0 var(--slide-accent); }
+
+/* File: lines of a text file, with their numbers. Terminal: a command and its output. */
+.file, .terminal { font-family: "Cascadia Mono", Consolas, "Courier New", monospace; font-size: 30px; line-height: 1.5; white-space: pre; }
+.file { background: var(--slide-panel); border-radius: 16px; padding: 28px 36px; overflow: hidden; }
+.file .no { display: inline-block; width: 4ch; margin-right: 2ch; text-align: right; color: var(--slide-muted); opacity: 0.6; }
+.terminal { background: #0b1220; border-radius: 16px; overflow: hidden; border: 2px solid var(--slide-panel); }
+.terminal .bar { display: flex; gap: 12px; padding: 16px 20px; background: var(--slide-panel); }
+.terminal .bar i { width: 18px; height: 18px; border-radius: 50%; background: var(--slide-muted); opacity: 0.5; }
+.terminal .screen { padding: 24px 36px 32px; }
+.terminal .sign { color: var(--slide-accent); font-weight: 700; margin-right: 1ch; }
+.terminal .command { color: var(--slide-foreground); font-weight: 600; }
+.terminal .out { color: var(--slide-muted); min-height: 1.5em; }
+.terminal .out.mark { color: var(--slide-foreground); }
+
+/* Two recordings of one scene, side by side (a reel's Beside): the pictures are laid over the two boxes. */
+.layout-compare { padding: 64px 48px; }
+.layout-compare header { margin-bottom: 0; }
+.layout-compare .side { position: absolute; top: 300px; width: 896px; }
+.layout-compare .side.left { left: 48px; }
+.layout-compare .side.right { left: 976px; }
+.layout-compare .label { font-size: 44px; font-weight: 600; height: 72px; padding-left: 20px; border-left: 8px solid var(--slide-accent); line-height: 56px; }
+.layout-compare .picture { display: block; width: 896px; height: 504px; margin-top: 12px; background: #182840; border-radius: 4px; }
