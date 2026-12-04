@@ -6,16 +6,18 @@ namespace Bruinet.Cli.Spec;
 /// <summary><c>bruinet spec</c>: the Spec module's commands, on spec files (<c>*.spec.md</c>).</summary>
 internal static class SpecCommands
 {
-    public static Command Build(CliIo io) => new("spec", "Spec files (*.spec.md): check them against the format (docs/spec/spec-format.md), and trace every rule to the tests that prove it.")
+    public static Command Build(CliIo io) => new("spec", "Spec files (*.spec.md) and typed tables (*.screen.md, *.messages.md, *.rights.md, *.tables.md): check them against their format (docs/spec), and trace every rule to the tests that prove it.")
     {
         Check(io),
         Trace(io),
+        SpecTableCommands.Draft(io),
+        SpecTableCommands.Ask(io),
     };
 
     private static Command Check(CliIo io)
     {
-        var paths = new Argument<string[]>("paths") { Description = "Spec files, or folders searched for *.spec.md.", Arity = ArgumentArity.OneOrMore };
-        var command = new Command("check", "Check every spec against the format. Exit 1 when a spec has a finding.") { paths };
+        var paths = new Argument<string[]>("paths") { Description = "Spec files and typed tables, or folders searched for them (*.spec.md, *.screen.md, *.messages.md, *.rights.md, *.tables.md).", Arity = ArgumentArity.OneOrMore };
+        var command = new Command("check", "Check every spec and typed table against its format; the typed tables given together are checked as one app. Exit 1 when a file has a finding.") { paths };
         command.Action(io, parsed =>
         {
             var files = parsed.GetValue(paths)!
@@ -23,10 +25,12 @@ internal static class SpecCommands
                 .ToList();
             if (files.Count == 0)
             {
-                io.Error.WriteLine("No *.spec.md found.");
+                io.Error.WriteLine("No spec or typed table found.");
                 return 2;
             }
 
+            // The typed tables that were given are one app: a message of a screen is looked up in the messages given with it.
+            var tables = TableCheck.CheckFiles(files.Select(file => file.Full).Where(full => File.Exists(full) && TableCheck.Reads(full)));
             var failed = 0;
             foreach (var (shown, full) in files)
             {
@@ -37,7 +41,7 @@ internal static class SpecCommands
                     continue;
                 }
 
-                var findings = SpecCheck.CheckFile(full);
+                var findings = tables.TryGetValue(full, out var found) ? found : SpecCheck.CheckFile(full);
                 io.Out.WriteLine(findings.Count == 0 ? $"{shown}: follows the format" : $"{shown}: {findings.Count} finding(s)");
                 foreach (var finding in findings)
                     io.Out.WriteLine($"  {finding}");
@@ -101,15 +105,16 @@ internal static class SpecCommands
     }
 
     // A folder gives its specs in order; a file is itself. Each is shown as given, read from its full path.
-    private static IEnumerable<(string Shown, string Full)> Files(CliIo io, string given)
+    internal static IEnumerable<(string Shown, string Full)> Files(CliIo io, string given)
     {
         var full = Full(io, given);
         if (!Directory.Exists(full))
             return [(given, full)];
-        return Directory.EnumerateFiles(full, "*.spec.md", SearchOption.AllDirectories)
+        return Directory.EnumerateFiles(full, "*.md", SearchOption.AllDirectories)
+            .Where(file => file.EndsWith(".spec.md", StringComparison.OrdinalIgnoreCase) || TableCheck.Reads(file))
             .Order(StringComparer.Ordinal)
             .Select(file => (Path.Join(given, Path.GetRelativePath(full, file)), file));
     }
 
-    private static string Full(CliIo io, string path) => Path.GetFullPath(path, io.CurrentDirectory);
+    internal static string Full(CliIo io, string path) => Path.GetFullPath(path, io.CurrentDirectory);
 }

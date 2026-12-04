@@ -1,4 +1,5 @@
 using System.Globalization;
+using Bruinet.Spec.Xunit;
 
 namespace Bruinet.Samples.Todo.UnitTests.Rules;
 
@@ -14,24 +15,38 @@ public sealed class TodoStatusRulesTests
     public void Next_CyclesThroughTheStatuses(TodoStatus from, TodoStatus to)
         => Assert.Equal(to, TodoStatusRules.Next(from));
 
-    // The rule table for TOD.05.2: status x due date x today (2026-03-10).
+    // The rule table for TOD.05.2 is the spec's own: specs/app/todo.tables.md, "Overdue". Today is 2026-03-10.
     [Theory]
     [Trait("Journey", "TOD.05.2")]
-    [InlineData(TodoStatus.Open, null, DisplayStatus.Open)]
-    [InlineData(TodoStatus.Open, "2026-03-09", DisplayStatus.Overdue)]
-    [InlineData(TodoStatus.Open, "2026-03-10", DisplayStatus.Open)]
-    [InlineData(TodoStatus.Open, "2026-03-11", DisplayStatus.Open)]
-    [InlineData(TodoStatus.InProgress, null, DisplayStatus.InProgress)]
-    [InlineData(TodoStatus.InProgress, "2026-01-01", DisplayStatus.Overdue)]
-    [InlineData(TodoStatus.InProgress, "2026-03-10", DisplayStatus.InProgress)]
-    [InlineData(TodoStatus.Done, null, DisplayStatus.Done)]
-    [InlineData(TodoStatus.Done, "2026-01-01", DisplayStatus.Done)]
-    [InlineData(TodoStatus.Done, "2026-03-11", DisplayStatus.Done)]
-    public void Display_IsOverdueOnlyWhenNotDoneAndPastDue(TodoStatus status, string? due, DisplayStatus expected)
+    [SpecTable("specs/app/todo.tables.md", "Overdue")]
+    public void Display_FollowsTheOverdueTable(string statusKept, string dueDate, string shows)
     {
-        DateOnly? dueDate = due is null ? null : DateOnly.Parse(due, CultureInfo.InvariantCulture);
+        var status = statusKept switch
+        {
+            "Open" => TodoStatus.Open,
+            "In progress" => TodoStatus.InProgress,
+            "Done" => TodoStatus.Done,
+            _ => throw new ArgumentException($"The table has a status this test does not know: {statusKept}.", nameof(statusKept)),
+        };
+        // A word of the table is every date it stands for: the nearest one and a far one.
+        DateOnly?[] dues = dueDate switch
+        {
+            "before today" => [Build.Today.AddDays(-1), Build.Today.AddYears(-1)],
+            "today" => [Build.Today],
+            "after today" => [Build.Today.AddDays(1), Build.Today.AddYears(1)],
+            "none" => [null],
+            _ => throw new ArgumentException($"The table has a due date this test does not know: {dueDate}.", nameof(dueDate)),
+        };
+        var expected = shows switch
+        {
+            "Open" => DisplayStatus.Open,
+            "In progress" => DisplayStatus.InProgress,
+            "Done" => DisplayStatus.Done,
+            "Overdue" => DisplayStatus.Overdue,
+            _ => throw new ArgumentException($"The table shows something this test does not know: {shows}.", nameof(shows)),
+        };
 
-        Assert.Equal(expected, TodoStatusRules.Display(status, dueDate, Build.Today));
+        Assert.All(dues, due => Assert.Equal(expected, TodoStatusRules.Display(status, due, Build.Today)));
     }
 
     [Theory]

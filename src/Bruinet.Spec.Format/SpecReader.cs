@@ -52,8 +52,42 @@ public static partial class SpecReader
     /// <param name="lines">Lines of a spec.</param>
     public static IReadOnlyList<SpecRow> TableRows(IEnumerable<SpecLine> lines) => [.. lines
         .Where(line => line.Text.TrimStart().StartsWith('|'))
-        .Select(line => new SpecRow(line.Number, [.. line.Text.Trim().Trim('|').Split('|').Select(cell => cell.Trim())]))
+        .Select(line => new SpecRow(line.Number, Cells(line.Text)))
         .Where(row => !row.Cells.All(cell => cell.Length > 0 && cell.All(c => c is '-' or ':')))];
+
+    /// <summary>The cells of a table row, trimmed, left to right; <c>\|</c> is a bar inside a cell.</summary>
+    /// <param name="row">A line that is a row of a Markdown table.</param>
+    public static IReadOnlyList<string> Cells(string row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        var inner = row.Trim();
+        if (inner.StartsWith('|'))
+            inner = inner[1..];
+        if (inner.EndsWith('|') && !inner.EndsWith("\\|", StringComparison.Ordinal))
+            inner = inner[..^1];
+        List<string> cells = [];
+        var current = new System.Text.StringBuilder();
+        for (var index = 0; index < inner.Length; index++)
+        {
+            if (inner[index] == '\\' && index + 1 < inner.Length && inner[index + 1] == '|')
+            {
+                current.Append('|');
+                index++;
+            }
+            else if (inner[index] == '|')
+            {
+                cells.Add(current.ToString().Trim());
+                current.Clear();
+            }
+            else
+            {
+                current.Append(inner[index]);
+            }
+        }
+
+        cells.Add(current.ToString().Trim());
+        return cells;
+    }
 
     private static List<SpecBlock> Blocks(IReadOnlyList<SpecLine> body)
     {

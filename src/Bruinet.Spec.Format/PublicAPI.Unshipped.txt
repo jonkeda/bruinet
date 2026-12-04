@@ -65,3 +65,36 @@ const Bruinet.Spec.Format.SpecReader.Extension = ".spec.md" -> string!
 static Bruinet.Spec.Format.SpecReader.IsSpecFile(string? path) -> bool
 static Bruinet.Spec.Format.SpecReader.Read(string! text) -> Bruinet.Spec.Format.SpecDocument!
 static Bruinet.Spec.Format.SpecReader.TableRows(System.Collections.Generic.IEnumerable<Bruinet.Spec.Format.SpecLine!>! lines) -> System.Collections.Generic.IReadOnlyList<Bruinet.Spec.Format.SpecRow!>!
+Bruinet.Spec.Format.SpecTable
+Bruinet.Spec.Format.SpecTable.Columns.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Bruinet.Spec.Format.SpecTable.Has(string! column) -> bool
+Bruinet.Spec.Format.SpecTable.Line.get -> int
+Bruinet.Spec.Format.SpecTable.Rows.get -> System.Collections.Generic.IReadOnlyList<Bruinet.Spec.Format.SpecTableRow!>!
+Bruinet.Spec.Format.SpecTableRow
+Bruinet.Spec.Format.SpecTableRow.Cells.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Bruinet.Spec.Format.SpecTableRow.Line.get -> int
+Bruinet.Spec.Format.SpecTableRow.this[string! column].get -> string!
+Bruinet.Spec.Format.TableDocument
+Bruinet.Spec.Format.TableDocument.Kind.get -> string?
+Bruinet.Spec.Format.TableDocument.Name.get -> string!
+Bruinet.Spec.Format.TableDocument.Section(string! name) -> Bruinet.Spec.Format.TableSection?
+Bruinet.Spec.Format.TableDocument.Sections.get -> System.Collections.Generic.IReadOnlyList<Bruinet.Spec.Format.TableSection!>!
+Bruinet.Spec.Format.TableDocument.Top.get -> System.Collections.Generic.IReadOnlyList<Bruinet.Spec.Format.SpecTable!>!
+Bruinet.Spec.Format.TableSection
+Bruinet.Spec.Format.TableSection.Line.get -> int
+Bruinet.Spec.Format.TableSection.Name.get -> string!
+Bruinet.Spec.Format.TableSection.Tables.get -> System.Collections.Generic.IReadOnlyList<Bruinet.Spec.Format.SpecTable!>!
+const Bruinet.Spec.Format.TableDocument.Messages = "Messages" -> string!
+const Bruinet.Spec.Format.TableDocument.Rights = "Rights" -> string!
+const Bruinet.Spec.Format.TableDocument.Screen = "Screen" -> string!
+const Bruinet.Spec.Format.TableDocument.Tables = "Tables" -> string!
+static Bruinet.Spec.Format.SpecReader.Cells(string! row) -> System.Collections.Generic.IReadOnlyList<string!>!
+static Bruinet.Spec.Format.SpecTable.In(System.Collections.Generic.IEnumerable<Bruinet.Spec.Format.SpecLine!>! lines) -> System.Collections.Generic.IReadOnlyList<Bruinet.Spec.Format.SpecTable!>!
+static Bruinet.Spec.Format.TableDocument.KindOf(string? path) -> string?
+static Bruinet.Spec.Format.TableDocument.Read(string! text) -> Bruinet.Spec.Format.TableDocument!
+Bruinet.Spec.Format.SpecTableCases
+const Bruinet.Spec.Format.SpecTableCases.Any = "—" -> string!
+const Bruinet.Spec.Format.SpecTableCases.NumberColumn = "#" -> string!
+static Bruinet.Spec.Format.SpecTableCases.Columns(Bruinet.Spec.Format.SpecTable! table) -> System.Collections.Generic.IReadOnlyList<string!>!
+static Bruinet.Spec.Format.SpecTableCases.Listed(string! cell) -> System.Collections.Generic.IReadOnlyList<string!>!
+static Bruinet.Spec.Format.SpecTableCases.Of(Bruinet.Spec.Format.SpecTable! table) -> System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<string!>!>!

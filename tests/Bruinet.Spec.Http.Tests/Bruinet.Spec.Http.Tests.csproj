@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Bruinet.Spec.Http.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <!-- The app the tables are asked of runs in the test process (NotesSite). -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Bruinet.Spec.Http\Bruinet.Spec.Http.csproj" />
+  </ItemGroup>
+
+</Project>

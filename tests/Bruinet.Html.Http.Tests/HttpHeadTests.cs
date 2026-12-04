@@ -143,6 +143,37 @@ public sealed class HttpHeadTests(TestSite site) : IClassFixture<TestSite>, IDis
     }
 
     [Fact]
+    public void AFieldLeftOut_IsNotInTheNextFormOnly()
+    {
+        _context.NavigateTo("/form");
+        Element("name").Fill("Ada");
+        _context.LeaveOutOfNextForm("name");
+        _context.SkipNextFormChecks();
+        Element("save").Click();
+        Assert.Equal("(not sent)", Field("name"));
+        Assert.Equal("token=t0ken", Field("token"));
+
+        _context.NavigateTo("/form");
+        Element("name").Fill("Ada");
+        Element("save").Click();
+        Assert.Equal("name=Ada", Field("name"));
+    }
+
+    [Fact]
+    public void Loads_TellAFormThatWasSentFromOneThatWasStopped()
+    {
+        _context.NavigateTo("/form");
+        var opened = _context.Loads;
+
+        Element("save").Click();
+        Assert.Equal(opened, _context.Loads);
+
+        Element("name").Fill("Ada");
+        Element("save").Click();
+        Assert.Equal(opened + 1, _context.Loads);
+    }
+
+    [Fact]
     public void AButtonThatSaysNotToCheck_SendsTheForm()
     {
         _context.NavigateTo("/form");

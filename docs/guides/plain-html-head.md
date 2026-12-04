@@ -107,3 +107,9 @@ public NewPostPage SendUnchecked()
 ```
 
 Tag the scenario `@http`: it is skipped with the reason on every other head.
+
+Two more things are this head's alone, on `HttpTestContext` itself. `LeaveOutOfNextForm("title")` sends the next
+form without that field, as a request written by hand would: the app gets no value for it, not an empty one.
+`Loads` counts the pages loaded so far, so a form that was sent is told from one the browser's own check stopped:
+the number is the same after a click that sent nothing. `bruinet spec ask` uses both to ask an app the cells of a
+screen ([typed tables](../spec/table-formats.md)).

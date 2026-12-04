@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <PackageTags>$(PackageTags);specs;requirements;xunit</PackageTags>
+    <RootNamespace>Bruinet.Spec.Xunit</RootNamespace>
+    <Description>Bruinet Spec for xUnit: a theory takes its cases from a rule table of a spec (*.tables.md), so the table people read is the table the test runs.</Description>
+    <PackageId>Bruinet.Spec.Xunit</PackageId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Bruinet.Spec.Format\Bruinet.Spec.Format.csproj" />
+    <!-- SpecTableAttribute derives from xUnit's DataAttribute. -->
+    <PackageReference Include="xunit.extensibility.core" />
+  </ItemGroup>
+
+</Project>

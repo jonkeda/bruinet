@@ -4,6 +4,11 @@
     <RootNamespace>Bruinet.Spec.Tests</RootNamespace>
   </PropertyGroup>
 
+  <!-- The typed tables the table check's tests read and break. -->
+  <ItemGroup>
+    <None Include="Tables\**\*.md" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bruinet.Spec\Bruinet.Spec.csproj" />
   </ItemGroup>

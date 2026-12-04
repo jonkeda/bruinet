@@ -1,0 +1,6 @@
+#nullable enable
+Bruinet.Spec.Xunit.SpecTableAttribute
+Bruinet.Spec.Xunit.SpecTableAttribute.File.get -> string!
+Bruinet.Spec.Xunit.SpecTableAttribute.SpecTableAttribute(string! file, string! table) -> void
+Bruinet.Spec.Xunit.SpecTableAttribute.Table.get -> string!
+override Bruinet.Spec.Xunit.SpecTableAttribute.GetData(System.Reflection.MethodInfo! testMethod) -> System.Collections.Generic.IEnumerable<object![]!>!

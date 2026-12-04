@@ -66,6 +66,9 @@ section and becomes a rule, an example or a choice. A spec is `accepted` only wi
 
 ## The check
 
+What a screen, an app's messages, its rights or a rule *is* can be written beside a spec as a typed table, which
+has a format of its own: [typed tables](table-formats.md).
+
 `bruinet spec check <spec or folder>` checks all of the above that can be checked without a model: the
 title and table, the sections and their order, the rule ids, a sentence per rule, an example per
 rule with a paragraph and Given, When and Then in order, a proposal per open question, and the

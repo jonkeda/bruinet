@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <PackageTags>$(PackageTags);specs;requirements;web;http</PackageTags>
+    <TargetFrameworks>net10.0</TargetFrameworks>
+    <RootNamespace>Bruinet.Spec.Http</RootNamespace>
+    <Description>Bruinet Spec's table check for web apps: asks a running app every cell of its screen files (*.screen.md) on the plain HTML head, to draft the cells from an app or to check an app against them.</Description>
+    <PackageId>Bruinet.Spec.Http</PackageId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Bruinet.Spec\Bruinet.Spec.csproj" />
+    <ProjectReference Include="..\Bruinet.Html.Http\Bruinet.Html.Http.csproj" />
+  </ItemGroup>
+
+</Project>
