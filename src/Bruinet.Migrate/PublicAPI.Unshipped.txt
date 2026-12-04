@@ -42,3 +42,25 @@ Bruinet.Migrate.SqliteSnapshot
 static Bruinet.Migrate.SqliteSnapshot.FileFor(string! folder, string! scenario) -> string!
 static Bruinet.Migrate.SqliteSnapshot.Folder.get -> string?
 static Bruinet.Migrate.SqliteSnapshot.Take(string! database, string! snapshot) -> void
+Bruinet.Migrate.TwoAppWalk
+Bruinet.Migrate.WalkAction<TApp>
+Bruinet.Migrate.WalkAction<TApp>.Do.get -> System.Func<TApp, string!>!
+Bruinet.Migrate.WalkAction<TApp>.Name.get -> string!
+Bruinet.Migrate.WalkAction<TApp>.WalkAction(string! name, System.Func<TApp, string!>! do) -> void
+Bruinet.Migrate.WalkOptions
+Bruinet.Migrate.WalkOptions.MaxLength.get -> int
+Bruinet.Migrate.WalkOptions.MaxLength.set -> void
+Bruinet.Migrate.WalkOptions.Seed.get -> string?
+Bruinet.Migrate.WalkOptions.Seed.set -> void
+Bruinet.Migrate.WalkOptions.WalkOptions() -> void
+Bruinet.Migrate.WalkOptions.Walks.get -> int
+Bruinet.Migrate.WalkOptions.Walks.set -> void
+Bruinet.Migrate.WalkResult
+Bruinet.Migrate.WalkResult.Difference.get -> string?
+Bruinet.Migrate.WalkResult.Failing.get -> System.Collections.Generic.IReadOnlyList<string!>?
+Bruinet.Migrate.WalkResult.Same.get -> bool
+Bruinet.Migrate.WalkResult.Seed.get -> string?
+Bruinet.Migrate.WalkResult.Walks.get -> int
+Bruinet.Migrate.WalkResult.WalkResult(int walks, System.Collections.Generic.IReadOnlyList<string!>? failing, string? difference, string? seed) -> void
+override Bruinet.Migrate.WalkResult.ToString() -> string!
+static Bruinet.Migrate.TwoAppWalk.Run<TApp>(System.Collections.Generic.IReadOnlyList<Bruinet.Migrate.WalkAction<TApp>!>! actions, TApp old, TApp new, System.Action<TApp>! start, System.Func<TApp, string!>? data = null, Bruinet.Migrate.WalkOptions? options = null) -> Bruinet.Migrate.WalkResult!
