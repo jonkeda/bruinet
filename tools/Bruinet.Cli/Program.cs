@@ -6,4 +6,14 @@ using Bruinet.Scraper.Host;
 if (args is ["scrape", .. var scrape] && ScraperAppProject.Find(Environment.CurrentDirectory) is { } app)
     return await ScraperAppProject.RunAsync(app, scrape);
 
+// What is written is UTF-8, also into a file or a pipe: a middle dot or an arrow is itself on any code page.
+try
+{
+    Console.OutputEncoding = new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
+}
+catch (IOException)
+{
+    // No console to set it on; the output is written as the host reads it.
+}
+
 return await BruinetCommand.RunAsync(args, CliIo.Console());

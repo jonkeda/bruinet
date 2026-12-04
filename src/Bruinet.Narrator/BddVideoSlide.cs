@@ -25,6 +25,12 @@ public enum BddSlideLayout
 
     /// <summary>A page of the suite's own (<c>Page</c>), drawn frame by frame: it may move.</summary>
     Html,
+
+    /// <summary>A title and the lines of a text file (<c>Source</c>), all of it or a part, with their line numbers.</summary>
+    File,
+
+    /// <summary>A title, a command and its output, both read from the file a run wrote (<c>Output</c>).</summary>
+    Terminal,
 }
 
 /// <summary>A slide in a video script or a reel (<c>## Slide: title</c>): a still page, drawn from a standard layout, with a spoken line.</summary>
@@ -43,6 +49,15 @@ public sealed record BddVideoSlide(string Title, BddSlideLayout Layout)
 
     /// <summary>The most columns a table shows.</summary>
     public const int MaxColumns = 5;
+
+    /// <summary>The most columns a table read from a file (<c>Source</c>) shows: it is drawn smaller as it gets wider.</summary>
+    public const int MaxSourceColumns = 8;
+
+    /// <summary>The most lines of a file a File slide shows.</summary>
+    public const int MaxFileLines = 18;
+
+    /// <summary>The most lines of output a Terminal slide shows.</summary>
+    public const int MaxOutputLines = 14;
 
     /// <summary>The smaller line under the title; null for none.</summary>
     public string? Subtitle { get; init; }
@@ -73,6 +88,33 @@ public sealed record BddVideoSlide(string Title, BddSlideLayout Layout)
 
     /// <summary>The suite's own page for an <see cref="BddSlideLayout.Html"/> slide, relative to the script (<c>Page</c>).</summary>
     public string? Page { get; init; }
+
+    /// <summary>
+    /// A text file the slide shows, relative to the script and found as <c>Data</c> is (<c>Source</c>): the lines
+    /// of a File slide, or the Markdown table of a Table slide. It is read when the video is made.
+    /// </summary>
+    public string? Source { get; init; }
+
+    /// <summary>The <c>Source</c> row's line; the heading's when there is none.</summary>
+    public int SourceLine { get; init; }
+
+    /// <summary>The heading in <see cref="Source"/> whose part is shown (<c>Section</c>); null for the whole file.</summary>
+    public string? Section { get; init; }
+
+    /// <summary>The line numbers of <see cref="Source"/> or of the output that are shown (<c>Lines</c>, such as <c>12-20</c>); null for all.</summary>
+    public (int From, int To)? LineRange { get; init; }
+
+    /// <summary>What the slide marks (<c>Mark</c>): a row, column or cell of its table, or lines; null for nothing.</summary>
+    internal BddSlideMark? Mark { get; init; }
+
+    /// <summary>The <c>Mark</c> row's line; the heading's when there is none.</summary>
+    internal int MarkLine { get; init; }
+
+    /// <summary>
+    /// The file a run wrote a command and its output to (<c>Output</c>), found as <c>Data</c> is. A first line
+    /// that starts with <c>&gt; </c> or <c>$ </c> is the command. It is not there when the script is checked.
+    /// </summary>
+    public string? Output { get; init; }
 
     /// <summary>Whether the slide is drawn as frames, not as one picture: it moves, or is a page of the suite's own.</summary>
     public bool Moves => Motion || Layout == BddSlideLayout.Html;
@@ -122,6 +164,13 @@ internal sealed class BddSlideSection(string title, int line)
     private string? _avatar;
     private bool _motion;
     private string? _page;
+    private string? _source;
+    private int _sourceLine;
+    private string? _section;
+    private (int From, int To)? _range;
+    private BddSlideMark? _mark;
+    private int _markLine;
+    private string? _output;
     private int _tableLine;
     private TableKind _current;
     private bool _fieldsRead;
@@ -202,6 +251,13 @@ internal sealed class BddSlideSection(string title, int line)
             Avatar = _avatar,
             Motion = _motion,
             Page = _page,
+            Source = _source,
+            SourceLine = _sourceLine == 0 ? Line : _sourceLine,
+            Section = _section,
+            LineRange = _range,
+            Mark = _mark,
+            MarkLine = _markLine == 0 ? Line : _markLine,
+            Output = _output,
             Lines = _lines,
             Columns = _table.Count > 0 ? _table[0] : [],
             Rows = [.. _table.Skip(1)],
@@ -268,14 +324,52 @@ internal sealed class BddSlideSection(string title, int line)
                 report(BddDiagnosticSeverity.Error, BddVideoScriptParser.BadValueCode, $"A slide's Avatar is off, beside (large, beside the slide's content) or a corner (bottom-right, bottom-left, top-right, top-left): not '{cells[1]}'.", number);
                 break;
             default:
+                if (SourceField(cells, value, number, report))
+                {
+                    break;
+                }
+
                 if (Allowed.Contains(cells[0]))
                 {
                     _extra[cells[0]] = cells[1];
                     break;
                 }
 
-                report(BddDiagnosticSeverity.Warning, BddVideoScriptParser.UnknownFieldCode, $"'{cells[0]}' is not a slide field: Layout, Subtitle, Image, Caption, Data, Hold, Motion, Avatar and Page are.", number);
+                report(BddDiagnosticSeverity.Warning, BddVideoScriptParser.UnknownFieldCode, $"'{cells[0]}' is not a slide field: Layout, Subtitle, Image, Caption, Data, Hold, Motion, Avatar, Page, Source, Section, Lines, Mark and Output are.", number);
                 break;
+        }
+    }
+
+    // The fields that say what a slide reads from a file, and what it marks. False for a field that is none of them.
+    private bool SourceField(IReadOnlyList<string> cells, string? value, int number, Action<BddDiagnosticSeverity, string, string, int> report)
+    {
+        switch (cells[0].ToLowerInvariant())
+        {
+            case "source":
+                _source = value;
+                _sourceLine = number;
+                return true;
+            case "section":
+                _section = value;
+                return true;
+            case "output":
+                _output = value;
+                return true;
+            case "lines" when BddSlideSource.Range(cells[1]) is { } range:
+                _range = range;
+                return true;
+            case "lines":
+                report(BddDiagnosticSeverity.Error, BddVideoScriptParser.BadValueCode, $"Lines is the line numbers that are shown, e.g. 12-20 or 7: not '{cells[1]}'.", number);
+                return true;
+            case "mark" when BddSlideMark.Parse(cells[1]) is { } mark:
+                _mark = mark;
+                _markLine = number;
+                return true;
+            case "mark":
+                report(BddDiagnosticSeverity.Error, BddVideoScriptParser.BadValueCode, $"Mark is a part of the table (row \"name\", column \"header\", or both; a number works too) or lines (line 14, lines 3-5, text \"words\"): not '{cells[1]}'.", number);
+                return true;
+            default:
+                return false;
         }
     }
 }

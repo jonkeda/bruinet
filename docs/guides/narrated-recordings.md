@@ -104,6 +104,11 @@ A todo moves through three statuses.
 | `Hold` | the seconds the slide shows; never shorter than its line |
 | `Motion` | `on`: the slide's parts come in one after the other ([Slides That Move](#slides-that-move)) |
 | `Page` | for `Layout \| Html`: a page of the suite's own, relative to the script |
+| `Source` | a file of the repository the slide shows as it is: for `Table` the first table in it, for `File` its lines ([Slides From A File](#slides-from-a-file)) |
+| `Section` | with `Source`: only what is under the heading of that name |
+| `Lines` | with `Source` or `Output`: only these lines, as `3-12` or `7` |
+| `Mark` | what stays bright while the rest is dimmed: `row "password"`, `column "Left out"`, both with a comma between, `line 14`, `lines 3-5` or `text "words"` |
+| `Output` | for `Layout \| Terminal`: a text file a step of the run writes, with a command and what it printed |
 
 The body: `- ` lines are the slide's lines; the first table after the fields is its table (for
 `Numbers`, a `Label | Value` table, a row per number); any other paragraph is said.
@@ -116,6 +121,10 @@ The body: `- ` lines are the slide's lines; the first table after the fields is 
 | `Table` | a table or `Data` | 10 rows and 5 columns |
 | `Numbers` | a table or `Data` | 4 numbers |
 | `Split` | lines and `Image` | 5 lines |
+| `File` | `Source` | 18 lines |
+| `Terminal` | `Output` | 14 lines of output |
+
+A `Table` slide with a `Source` holds 8 columns; its letters get smaller from the sixth.
 
 A slide lasts half a second, its line and the beat; with `Hold`, the longer of `Hold` and its line.
 Without a line it shows for `Hold`, or 3 seconds. Its line is said in the script's voice and has a
@@ -172,6 +181,60 @@ stylesheet, line, voice and beat stay the same.
 
 A script's slides are drawn when its last scenario has run, before the scenes are joined. A
 script of slides only has no scenario to run, so it is not recorded: put such slides in a reel.
+
+### Slides From A File
+
+A slide can show a file as it is, so what the video shows is what the repository holds and not a copy of it.
+
+```markdown
+## Slide: The register screen, as a table
+
+| Field | Value |
+| --- | --- |
+| Layout | Table |
+| Source | ../Specs/register.screen.md |
+| Section | Fields |
+| Mark | row "password", column "Left out" |
+
+## Slide: The line that was broken
+
+| Field | Value |
+| --- | --- |
+| Layout | File |
+| Source | ../../target/src/auth.rs |
+| Lines | 40-52 |
+| Mark | text "is required" |
+```
+
+`Source` is found as a picture is: relative to the script, then in each folder above it. `Table` takes the first
+Markdown table of the file, or of the `Section`; `File` shows the lines with their numbers in the file. A file
+that is not there, a section without a table and a mark that names nothing are errors of the check (`VID041`,
+`VID042`, `VID044`): the file is in the repository, so the check can read it. The slide is kept like any other,
+and a change in the file makes it another slide.
+
+`Mark` names a row by the text of its first cell or its number, a column by its heading or its number, and lines
+by their number in the file or by words they hold. What is marked stays bright; the rest is dimmed.
+
+`Layout | Terminal` shows a command and what it printed. `Output` names a text file a step of the run writes;
+when its first line starts with `> ` or `$ `, that line is the command and the rest is the output. With
+`Motion | on` the command is typed and the output comes line by line. Colour codes are taken out. The file is
+not there when the script is checked, so, as with `Data`, it is not checked: when the video is made and the file
+is missing, that slide is left out with a warning. A Terminal slide is never kept.
+
+A number of a `Numbers` slide can be read from a results file of the run: write `file#key` as its value.
+
+```markdown
+| Label | Value |
+| --- | --- |
+| Cells asked | results/ask-new.xml#tests |
+| The same | results/ask-new.xml#passed |
+| Different | results/ask-new.xml#failed |
+| Builds caught | results/broken.json#caught |
+```
+
+For a JUnit file (`.xml`) the keys are `tests`, `passed`, `failed`, `failures`, `errors` and `skipped`, added up
+over its test suites; for a JSON file (`.json`) the key is a property of its object. Such a slide is drawn again
+each time the video is made, and left out with a warning when a file or a key is missing.
 
 ## Pacing
 
@@ -395,6 +458,14 @@ voice).
 A script with no `## Scene:` runs nothing, so no test run makes it. `bruinet video slides <script> [--out <folder>]`
 does: it draws and speaks the slides and composes the video with the script's look, its avatar included. No app,
 no desktop, and it works on a locked screen.
+
+`bruinet video slides <script> --skip-scenes` does the same for a script that has scenes too, as a draft: where a
+scene will be stands a card with its name, for as long as the scene takes at least. The draft is
+`<script>.draft.mp4`, with its own kept folder; the script's kept scenes are not touched.
+
+`bruinet video check <script>` says how long each part will be before anything is recorded, and the preview shows
+it beside each part's name. A slide's length is close. A scene's is the least it can be, shown with a `+`: its
+steps take their own time on top of its lines.
 
 ## Languages
 
@@ -753,6 +824,8 @@ its script first with `BRUINET_RECORD_KEEP=1`, and the reel joins what they kept
 | `## Slide:` | a slide as in a video script; its picture, data and `slides.css` relative to the reel |
 | `## Scenes: <suite> › <script>` | every scene of that script, as kept (`>` works for `›`). The suite folder is found beside the reel, else at the repository's root; the script is its path in the suite, else the first file of that name in it outside `bin` and `obj` |
 | `Recordings` | under a `Scenes` part: the suite's Recordings folder, relative to the reel, environment variables expanded |
+| `Beside` | under a `Scenes` part: another Recordings folder with the same script's kept scenes; each scene is shown next to its namesake from there ([One Scenario On Two Apps](#one-scenario-on-two-apps)) |
+| `Labels` | with `Beside`: two names with a comma between, above the left and the right picture |
 
 A `Scenes` part takes its scenes from `<Recordings>\<script>.scenes\scene-NN`. Recordings is the
 part's field, else `BRUINET_RECORD_DIR`, else `TestResults\recordings` at the suite's repository
@@ -769,6 +842,46 @@ The video, `.srt` and `.timeline.json` are made as for a script, a chapter per s
 numbered in reel order; the reel's slides are drawn into `<video>.reel` beside it. Without
 `--out` the video is `<reel>.mp4` in `TestResults\recordings` of the reel's repository. Scenes are
 scaled to the size of the first; start with a slide for 1080p.
+
+### One Scenario On Two Apps
+
+A script says nothing about which app it is recorded on. To show one scenario on two apps, an old one and its
+replacement, record the same script once for each, each run with its own `BRUINET_RECORD_DIR` and
+`BRUINET_RECORD_KEEP=1`. A reel then takes the script from both folders.
+
+One after the other, with two `Scenes` parts of the same script:
+
+```markdown
+## Scenes: Flaskr.UITests › register.video.md
+
+| Field | Value |
+| --- | --- |
+| Recordings | recordings/old |
+
+## Scenes: Flaskr.UITests › register.video.md
+
+| Field | Value |
+| --- | --- |
+| Recordings | recordings/new |
+```
+
+Or in one picture, with `Beside`:
+
+```markdown
+## Scenes: Flaskr.UITests › register.video.md
+
+| Field | Value |
+| --- | --- |
+| Recordings | recordings/old |
+| Beside | recordings/new |
+| Labels | The old app, The new app |
+```
+
+The recording from `Recordings` is on the left and owns the clock: its lines, captions and chapters are the
+scene's. Both start together and neither is cut: the scene lasts as long as the longer one, and the shorter one's
+last picture is held. Touch marks are not drawn in a compared scene. A slide of the script is not compared. A
+scene that is not kept in the `Beside` folder stops the reel (`VID055`). Drawing the picture needs the slide
+drawer, as a slide does.
 
 ## Recorders
 

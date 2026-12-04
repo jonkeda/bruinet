@@ -20,9 +20,14 @@ internal static class VideoCommands
     {
         var file = new Argument<string>("file") { Description = "A video script (*.video.md) of slides alone." };
         var output = new Option<string?>("--out", "-o") { Description = "The folder the video goes in. Default: the Recordings folder of the script's repository (TestResults/recordings)." };
-        var command = new Command("slides", "Make the video of a script that has only slides: drawn, spoken and composed with the script's look (its avatar too), with no app and no test run.") { file, output };
+        var skip = new Option<bool>("--skip-scenes") { Description = "For a script that also has scenes: make its slides alone, with a card where each scene will be, as <name>.draft.mp4. Nothing is run and no kept scene is touched." };
+        var command = new Command("slides", "Make the video of a script that has only slides: drawn, spoken and composed with the script's look (its avatar too), with no app and no test run. With --skip-scenes, the slides of a script that has scenes too.") { file, output, skip };
         command.Action(io, (parsed, cancellationToken) => SlidesAsync(
-            io, Path.GetFullPath(parsed.GetValue(file)!, io.CurrentDirectory), parsed.GetValue(output) is { } given ? Path.GetFullPath(given, io.CurrentDirectory) : null, Environment.GetEnvironmentVariable, cancellationToken));
+            io,
+            Path.GetFullPath(parsed.GetValue(file)!, io.CurrentDirectory),
+            parsed.GetValue(output) is { } given ? Path.GetFullPath(given, io.CurrentDirectory) : null,
+            parsed.GetValue(skip) ? name => name == BddVideoDraft.Variable ? "1" : name == BddRecordingSession.KeepVariable ? null : Environment.GetEnvironmentVariable(name) : Environment.GetEnvironmentVariable,
+            cancellationToken));
         return command;
     }
 
@@ -144,10 +149,18 @@ internal static class VideoCommands
         command.Action(io, parsed =>
         {
             var path = Path.GetFullPath(parsed.GetValue(file)!, io.CurrentDirectory);
-            var diagnostics = IsReel(path)
-                ? BddReelComposer.Plan(File.ReadAllText(path), path).Diagnostics
-                : BddVideoScriptCheck.Check(File.ReadAllText(path), path).Diagnostics;
-            return Report(io, diagnostics);
+            if (IsReel(path))
+            {
+                return Report(io, BddReelComposer.Plan(File.ReadAllText(path), path).Diagnostics);
+            }
+
+            var check = BddVideoScriptCheck.Check(File.ReadAllText(path), path);
+            if (check.Script is { } script)
+            {
+                Lengths(io, script);
+            }
+
+            return Report(io, check.Diagnostics);
         });
         return command;
     }
@@ -176,7 +189,7 @@ internal static class VideoCommands
         var config = BddVideoScriptCheck.FindConfigDirectory(folder) ?? folder;
         var library = ClipLibrary.Find(config, read);
         var synthesizer = Speech.Find(reel.Voice, reel.Instructions, config, read, library: library);
-        var renderer = plan.Items.Any(item => item.Slide is not null) ? SlideRenderers.Discover() ?? throw new InvalidOperationException(SlideRenderers.HowToGet) : null;
+        var renderer = plan.Items.Any(item => item.Slide is not null || item.BesideFolder is not null) ? SlideRenderers.Discover() ?? throw new InvalidOperationException(SlideRenderers.HowToGet) : null;
         var composed = await BddReelComposer.ComposeAsync(plan, video ?? BddReelComposer.DefaultVideo(path), renderer, synthesizer, cancellationToken).ConfigureAwait(false);
         foreach (var warning in composed.Warnings)
         {
@@ -185,6 +198,18 @@ internal static class VideoCommands
 
         await io.Out.WriteLineAsync(composed.Video).ConfigureAwait(false);
         return 0;
+    }
+
+    // How long the video will be, before it is recorded: a slide's length is close, a scene's is the least it takes.
+    private static void Lengths(CliIo io, BddVideoScript script)
+    {
+        var parts = BddVideoLength.Of(script);
+        foreach (var part in parts)
+        {
+            io.Out.WriteLine($"{part.Number,3}  {BddVideoLength.Show(part.Length),5}{(part.AtLeast ? "+" : " ")}  {part.Name}");
+        }
+
+        io.Out.WriteLine($"     {BddVideoLength.Show(BddVideoLength.Total(parts)),5}{(parts.Any(part => part.AtLeast) ? "+" : " ")}  in all{(parts.Any(part => part.AtLeast) ? " (+: a recorded scene takes at least this long)" : string.Empty)}");
     }
 
     private static bool IsReel(string path) => path.EndsWith(BddReel.Extension, StringComparison.OrdinalIgnoreCase);

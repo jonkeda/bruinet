@@ -1042,3 +1042,47 @@ static readonly Bruinet.Narrator.SsmlSupport.AzureSpeech -> System.Collections.G
 static readonly Bruinet.Narrator.SsmlSupport.AzureSpeechMai -> System.Collections.Generic.IReadOnlySet<string!>!
 static readonly Bruinet.Narrator.SsmlSupport.None -> System.Collections.Generic.IReadOnlySet<string!>!
 static readonly Bruinet.Narrator.SsmlSupport.Windows -> System.Collections.Generic.IReadOnlySet<string!>!
+Bruinet.Narrator.BddSlideLayout.File = 7 -> Bruinet.Narrator.BddSlideLayout
+Bruinet.Narrator.BddSlideLayout.Terminal = 8 -> Bruinet.Narrator.BddSlideLayout
+Bruinet.Narrator.BddVideoSlide.LineRange.get -> (int From, int To)?
+Bruinet.Narrator.BddVideoSlide.LineRange.init -> void
+Bruinet.Narrator.BddVideoSlide.Output.get -> string?
+Bruinet.Narrator.BddVideoSlide.Output.init -> void
+Bruinet.Narrator.BddVideoSlide.Section.get -> string?
+Bruinet.Narrator.BddVideoSlide.Section.init -> void
+Bruinet.Narrator.BddVideoSlide.Source.get -> string?
+Bruinet.Narrator.BddVideoSlide.Source.init -> void
+Bruinet.Narrator.BddVideoSlide.SourceLine.get -> int
+Bruinet.Narrator.BddVideoSlide.SourceLine.init -> void
+const Bruinet.Narrator.BddSlideCheck.NoMarkCode = "VID044" -> string!
+const Bruinet.Narrator.BddVideoSlide.MaxFileLines = 18 -> int
+const Bruinet.Narrator.BddVideoSlide.MaxOutputLines = 14 -> int
+const Bruinet.Narrator.BddVideoSlide.MaxSourceColumns = 8 -> int
+Bruinet.Narrator.BddPartLength
+Bruinet.Narrator.BddPartLength.AtLeast.get -> bool
+Bruinet.Narrator.BddPartLength.AtLeast.init -> void
+Bruinet.Narrator.BddPartLength.BddPartLength(int Number, string! Name, System.TimeSpan Length, bool AtLeast) -> void
+Bruinet.Narrator.BddPartLength.Length.get -> System.TimeSpan
+Bruinet.Narrator.BddPartLength.Length.init -> void
+Bruinet.Narrator.BddPartLength.Name.get -> string!
+Bruinet.Narrator.BddPartLength.Name.init -> void
+Bruinet.Narrator.BddPartLength.Number.get -> int
+Bruinet.Narrator.BddPartLength.Number.init -> void
+Bruinet.Narrator.BddVideoDraft
+Bruinet.Narrator.BddVideoLength
+const Bruinet.Narrator.BddVideoDraft.Suffix = ".draft" -> string!
+const Bruinet.Narrator.BddVideoDraft.Variable = "BRUINET_RECORD_DRAFT" -> string!
+static Bruinet.Narrator.BddVideoDraft.WithoutScenes(string! text, string! filePath) -> string!
+static Bruinet.Narrator.BddVideoLength.Of(Bruinet.Narrator.BddVideoScript! script, System.TimeSpan? beat = null) -> System.Collections.Generic.IReadOnlyList<Bruinet.Narrator.BddPartLength!>!
+static Bruinet.Narrator.BddVideoLength.Show(System.TimeSpan length) -> string!
+static Bruinet.Narrator.BddVideoLength.Total(System.Collections.Generic.IEnumerable<Bruinet.Narrator.BddPartLength!>! parts) -> System.TimeSpan
+Bruinet.Narrator.BddReelItem.BesideFolder.get -> string?
+Bruinet.Narrator.BddReelItem.BesideFolder.init -> void
+Bruinet.Narrator.BddReelItem.BesideTimeline.get -> Bruinet.Narrator.BddSceneTimeline?
+Bruinet.Narrator.BddReelItem.BesideTimeline.init -> void
+Bruinet.Narrator.BddReelItem.Labels.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Bruinet.Narrator.BddReelItem.Labels.init -> void
+Bruinet.Narrator.BddReelPart.Beside.get -> string?
+Bruinet.Narrator.BddReelPart.Beside.init -> void
+Bruinet.Narrator.BddReelPart.Labels.get -> string?
+Bruinet.Narrator.BddReelPart.Labels.init -> void

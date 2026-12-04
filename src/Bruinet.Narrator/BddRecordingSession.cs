@@ -133,18 +133,23 @@ public sealed class BddRecordingSession
         if (record is not ("1" or "true" or "TRUE" or "True"))
         {
             var path = Path.IsPathRooted(record) ? record : Path.GetFullPath(Path.Combine(configDirectory, record));
-            script = BddVideoScriptCheck.Check(File.ReadAllText(path), path);
+            // A draft has a card where each scene will be, so its slides are made without a run.
+            var draft = read(BddVideoDraft.Variable)?.Trim() is { Length: > 0 } drafted && drafted is not "0";
+            var text = File.ReadAllText(path);
+            script = BddVideoScriptCheck.Check(draft ? BddVideoDraft.WithoutScenes(text, path) : text, path);
             if (!script.Success)
             {
                 throw new InvalidOperationException(
                     $"The video script {path} has errors:{Environment.NewLine}{string.Join(Environment.NewLine, script.Diagnostics)}");
             }
 
-            name = Path.GetFileName(path)[..^BddVideoScript.Extension.Length];
+            name = Path.GetFileName(path)[..^BddVideoScript.Extension.Length] + (draft ? BddVideoDraft.Suffix : string.Empty);
         }
 
         var folder = read(FolderVariable) is { Length: > 0 } named ? named : DefaultTestArtifactPathProvider.Create().RunDirectory;
-        var keep = script is not null && read(KeepVariable)?.Trim() is { Length: > 0 } kept && kept is not "0" && !kept.Equals("false", StringComparison.OrdinalIgnoreCase);
+        // A draft never goes where scenes are kept: a card must not stand in a recorded scene's place.
+        var keep = script is not null && !name.EndsWith(BddVideoDraft.Suffix, StringComparison.Ordinal)
+            && read(KeepVariable)?.Trim() is { Length: > 0 } kept && kept is not "0" && !kept.Equals("false", StringComparison.OrdinalIgnoreCase);
         var scenes = read(OutputVariable) is { Length: > 0 } output
             ? output
             : script is null ? folder

@@ -8,6 +8,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Video: slides that show a file, a draft, lengths, and two recordings side by side.** A `Table` slide reads its
+  table from a Markdown file (`Source`, `Section`), up to eight columns; `Layout | File` shows lines of a file with
+  their numbers; `Mark` keeps a row, a column, a cell or lines bright and dims the rest (`VID044` when it names
+  nothing); `Layout | Terminal` shows a command and its output from a file a step of the run wrote (`Output`), typed
+  with `Motion | on`; a number of a `Numbers` slide is read from a JUnit or a JSON file (`file#key`). `bruinet video
+  slides --skip-scenes` makes a draft with a card for each scene, `bruinet video check` and the preview say how long
+  each part will be, and a reel's `Beside` and `Labels` show one scene as recorded on two apps in one picture
+  ([Narrated Recordings](docs/guides/narrated-recordings.md#slides-from-a-file), AD-047, AD-024). The CLI writes
+  UTF-8 whatever the console's code page is.
 - **Migrate: what is left by loop, the exception queue, and old code that stays.** `bruinet migrate next` lists every
   unit that is not done with the loop of the first tick it lacks, ready or waiting; `bruinet migrate exceptions`
   checks the exception queue (`040-log/020-Exceptions.md`), where a loop writes down a give-up, a novelty or a
