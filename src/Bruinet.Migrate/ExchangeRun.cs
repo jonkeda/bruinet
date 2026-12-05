@@ -483,9 +483,11 @@ internal static class ExchangeRun
 
         Turns(settings, app, bridge, mail, strict: false, wait: true, () => 0, Asked(), tally, newApp: true);
 
-        // A known difference about an exchange that is not there is one nothing holds.
+        // A known difference about an exchange that is not there is one nothing holds. With `only`, the gate of one
+        // unit, the exchanges of the other units are not asked and are no finding of it.
         var compared = results.OfType<ExchangeResult>().ToList();
-        compared.AddRange(settings.DecidedExchanges.Keys.Except(compared.Select(result => result.Name), StringComparer.Ordinal).Order(StringComparer.Ordinal)
+        var there = Names(settings.Folder).ToHashSet(StringComparer.Ordinal);
+        compared.AddRange(settings.DecidedExchanges.Keys.Where(name => only is null || !there.Contains(name)).Except(compared.Select(result => result.Name), StringComparer.Ordinal).Order(StringComparer.Ordinal)
             .Select(name => new ExchangeResult(name, [$"{settings.DecidedExchanges[name].Id} names it, and there is no such exchange"])));
         return compared;
     }

@@ -14,6 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   app's own error page, and that page could not be recorded as a decided answer. `record --decided --unit <id>` records
   only the exchanges filed under those units, so a page the new app does not have yet gets no decided answer
   ([the recorded exchanges](docs/migrate/exchanges.md)).
+- **Migrate: the gate of one unit asks its own exchanges alone.** `compare --unit` said every exchange that a known
+  difference names and that is filed under another unit was "no such exchange", so the gate of a unit failed while
+  another unit's row named an exchange. An exchange that is not there at all is still said.
 - **Migrate: a C# target's test results count.** The new app's test results, for a known difference and for the
   Built tick, are read as TRX too, as `dotnet test --logger trx` writes them, beside JUnit XML. A C# test is matched
   by its class and its method, so a method of the same name in another class does not hold a row, and the cases of

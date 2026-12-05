@@ -247,6 +247,9 @@ public sealed class ExchangeRunTests : IDisposable
         Assert.False(File.Exists(ExchangeRun.FileOf(settings.Decided!, "b")));
         var refused = Assert.Throws<InvalidOperationException>(() => ExchangeRun.Decide(settings, _app.Address, _bridge.Client(), check: false, ["b"], only: new HashSet<string>(["a"], StringComparer.Ordinal)));
         Assert.Contains("'b' is not one of the exchanges asked for", refused.Message, StringComparison.Ordinal);
+
+        // The gate of the one unit asks its exchanges alone: `b`, of another unit, is no finding of it.
+        Assert.Equal(["a: as decided"], ExchangeRun.Compare(settings, _app.Address, _bridge.Client(), only: new HashSet<string>(["a"], StringComparer.Ordinal)).Select(result => $"{result.Name}: {result.Verdict}"));
     }
 
     private const string Decides = "| Known differences | `known.md` |\n| Decided | `decided` |";
