@@ -104,8 +104,8 @@ internal static partial class ParityRun
         return (result, compared);
     }
 
-    // The snapshot a suite took for a scenario. A name that xunit cut short is found by its start, when only one
-    // snapshot starts so.
+    // The snapshot a suite took for a scenario: a SQLite file or a SQL Server backup. A name that xunit cut short is
+    // found by its start, when only one snapshot starts so.
     private static string? Snapshot(string folder, string scenario)
     {
         if (!Directory.Exists(folder))
@@ -113,13 +113,14 @@ internal static partial class ParityRun
             return null;
         }
 
-        var name = DatabaseComparison.FileName(scenario.TrimEnd('…'));
+        var stem = DatabaseComparison.FileStem(scenario.TrimEnd('…'));
+        string[] kinds = [".sqlite", ".bak"];
         if (!scenario.EndsWith('…'))
         {
-            return File.Exists(Path.Combine(folder, name)) ? Path.Combine(folder, name) : null;
+            return kinds.Select(kind => Path.Combine(folder, stem + kind)).FirstOrDefault(File.Exists);
         }
 
-        var starting = Directory.GetFiles(folder, Path.GetFileNameWithoutExtension(name) + "*.sqlite");
+        var starting = kinds.SelectMany(kind => Directory.GetFiles(folder, stem + "*" + kind)).ToArray();
         return starting.Length == 1 ? starting[0] : null;
     }
 

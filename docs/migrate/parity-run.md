@@ -66,14 +66,25 @@ protected override void AfterScenario(BddBoundScenario scenario)
 }
 ```
 
-For every scenario that passes on both apps, the two snapshots are compared row by row. A scenario without both
+For an app on SQL Server the snapshot is a backup, taken by the server: `SqlServerSnapshot.Take(connectionString,
+SqlServerSnapshot.FileFor(folder, name))`. For every scenario that passes on both apps, the two snapshots are compared
+row by row. A scenario without both
 snapshots is not compared, and the report says for how many it was done.
 
 ## Database comparison from outside
 
 ```text
 bruinet migrate dbcompare old.sqlite new.sqlite --ignore post.created user.password
+bruinet migrate dbcompare old.bak new.bak --ignore __MigrationHistory
+bruinet migrate dbcompare old.bak "Server=(localdb)\MSSQLLocalDB;Database=Shop;Integrated Security=true"
 ```
+
+A database is a SQLite file, a SQL Server backup (`.bak`) or a SQL Server connection string. A backup is restored for
+the comparison under a name of its own (`bruinet_compare_…`), on the server `--server` names, else `BRUINET_SQLSERVER`,
+else LocalDB, and dropped afterwards. A table of SQL Server's schema `dbo` is named as it is, one of another schema as
+`schema.table`. The two sides are read the same way, so compare SQLite with SQLite and SQL Server with SQL Server: a
+value is written as SQL writes it (a bit is `1` or `0`, a time `'2026-12-05T10:00:00'`), and SQLite keeps a time as
+text.
 
 Bruinet opens both databases itself, so nothing is needed in the app and the language of the app does not matter. It
 reports, a sentence each:
@@ -89,10 +100,11 @@ A table without a key is compared by whole rows. At most five differences are sh
 rest.
 
 `--ignore table.column` leaves a column out whose values are never the same in two runs: a time the database's clock
-wrote, a password hash with a random salt. Keep the list short: a column that is left out is not compared at all, so a difference in how the two apps write
+wrote, a password hash with a random salt. `--ignore table` leaves out a whole table that is the framework's and not the
+app's data, such as Entity Framework's migrations history. Keep the list short: a column that is left out is not compared at all, so a difference in how the two apps write
 it is never seen here. A name that no table has is a finding, not a silent nothing.
 
-SQLite only, for now. Another database is another reader of rows; nothing else changes.
+SQLite and SQL Server. Another database is another reader of rows (`DatabaseRows`); nothing else changes.
 
 ## One run, one report
 

@@ -12,22 +12,26 @@ internal static class ParityCommand
     // bruinet migrate dbcompare: two databases, row by row, from outside.
     public static Command DatabaseCompare(CliIo io)
     {
-        var old = new Argument<string>("old") { Description = "The database the old app left (a SQLite file)." };
-        var @new = new Argument<string>("new") { Description = "The database the new app left." };
-        var ignore = new Option<string[]>("--ignore") { Description = "A column whose values are never the same in two runs, as table.column: a clock's time, a hash with a random salt.", AllowMultipleArgumentsPerToken = true };
-        var command = new Command("dbcompare", "Compares two SQLite databases from outside, row by row by their keys: tables and columns that are only on one side, rows that are only on one side, and values that differ. It needs nothing in the app. Exit 1 on a difference.")
+        var old = new Argument<string>("old") { Description = "The database the old app left: a SQLite file, a SQL Server backup (.bak), or a SQL Server connection string." };
+        var @new = new Argument<string>("new") { Description = "The database the new app left, named the same ways." };
+        var ignore = new Option<string[]>("--ignore") { Description = "A column whose values are never the same in two runs, as table.column (a clock's time, a hash with a random salt); or a table that is the framework's, not the app's data (a migrations history).", AllowMultipleArgumentsPerToken = true };
+        var server = new Option<string?>("--server") { Description = $"The SQL Server a backup is restored on for the comparison. Default: {SqlServerSnapshot.ServerVariable}, or LocalDB." };
+        var command = new Command("dbcompare", "Compares two databases from outside, row by row by their keys: tables and columns that are only on one side, rows that are only on one side, and values that differ. SQLite and SQL Server; a SQL Server backup is restored under a name of its own and dropped afterwards. It needs nothing in the app. Exit 1 on a difference.")
         {
-            old, @new, ignore,
+            old, @new, ignore, server,
         };
         command.Action(io, parsed =>
         {
-            var files = new[] { parsed.GetValue(old)!, parsed.GetValue(@new)! }.Select(file => Path.GetFullPath(file, io.CurrentDirectory)).ToArray();
-            if (files.FirstOrDefault(file => !File.Exists(file)) is { } missing)
+            // A connection string is not a file; a file is found from the folder the command runs in.
+            var databases = new[] { parsed.GetValue(old)!, parsed.GetValue(@new)! }
+                .Select(database => database.Contains('=', StringComparison.Ordinal) && !File.Exists(Path.GetFullPath(database, io.CurrentDirectory)) ? database : Path.GetFullPath(database, io.CurrentDirectory))
+                .ToArray();
+            if (databases.FirstOrDefault(database => !database.Contains('=', StringComparison.Ordinal) && !File.Exists(database)) is { } missing)
             {
                 throw new ArgumentException($"There is no database at {missing}.");
             }
 
-            var differences = DatabaseComparison.Compare(files[0], files[1], (parsed.GetValue(ignore) ?? []).ToHashSet(StringComparer.Ordinal));
+            var differences = DatabaseComparison.Compare(databases[0], databases[1], (parsed.GetValue(ignore) ?? []).ToHashSet(StringComparer.Ordinal), parsed.GetValue(server));
             foreach (var difference in differences)
             {
                 io.Out.WriteLine(difference);

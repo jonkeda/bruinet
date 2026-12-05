@@ -66,3 +66,9 @@ Bruinet.Migrate.WalkResult.Walks.get -> int
 Bruinet.Migrate.WalkResult.WalkResult(int walks, System.Collections.Generic.IReadOnlyList<string!>? failing, string? difference, string? seed) -> void
 override Bruinet.Migrate.WalkResult.ToString() -> string!
 static Bruinet.Migrate.TwoAppWalk.Run<TApp>(System.Collections.Generic.IReadOnlyList<Bruinet.Migrate.WalkAction<TApp>!>! actions, TApp old, TApp new, System.Action<TApp>! start, System.Func<TApp, string!>? data = null, Bruinet.Migrate.WalkOptions? options = null) -> Bruinet.Migrate.WalkResult!
+Bruinet.Migrate.SqlServerSnapshot
+const Bruinet.Migrate.SqlServerSnapshot.ServerVariable = "BRUINET_SQLSERVER" -> string!
+static Bruinet.Migrate.SqlServerSnapshot.FileFor(string! folder, string! scenario) -> string!
+static Bruinet.Migrate.SqlServerSnapshot.Folder.get -> string?
+static Bruinet.Migrate.SqlServerSnapshot.Server.get -> string!
+static Bruinet.Migrate.SqlServerSnapshot.Take(string! connectionString, string! snapshot) -> void

@@ -71,7 +71,18 @@ public sealed class DatabaseComparisonTests : IDisposable
     {
         var findings = DatabaseComparison.Compare(Database("old", Schema), Database("new", Schema), new HashSet<string> { "post.created", "post.creatd", "users.password" });
 
-        Assert.Equal(["post.creatd: there is no such column to leave out.", "users.password: there is no such column to leave out."], findings);
+        Assert.Equal(["post.creatd: there is no such table or column to leave out.", "users.password: there is no such table or column to leave out."], findings);
+    }
+
+    [Fact]
+    public void A_table_to_leave_out_is_not_compared_on_either_side()
+    {
+        var old = Database("old", Schema, "CREATE TABLE history (id INTEGER PRIMARY KEY, model TEXT)", "INSERT INTO history (model) VALUES ('old')");
+        var @new = Database("new", Schema, "UPDATE user SET username = 'changed' WHERE id = 1");
+
+        var findings = DatabaseComparison.Compare(old, @new, new HashSet<string> { "history", "user" });
+
+        Assert.Empty(findings);
     }
 
     [Fact]

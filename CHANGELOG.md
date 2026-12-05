@@ -65,6 +65,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`improvement-review`).
 
 ### Added
+- **Migrate: the database comparison reads SQL Server.** `bruinet migrate dbcompare` and the parity run's `--data`
+  take a SQL Server backup (`.bak`) or a connection string as well as a SQLite file. A backup is restored under a name
+  of its own on `--server` (else `BRUINET_SQLSERVER`, else LocalDB) and dropped after the compare.
+  `SqlServerSnapshot.Take` is the suite's snapshot for an app on SQL Server, as `SqliteSnapshot.Take` is for SQLite.
+  `--ignore` also takes a table, for one that is the framework's and not the app's data, such as a migrations
+  history. A bit is written `1` or `0` and a time in full, whatever the culture
+  ([database comparison](docs/migrate/parity-run.md#database-comparison-from-outside)).
 - **Pack Web Forms to Blazor: the app bridge.** `packs/webforms-to-blazor/bridges` has one core of the protocol
   ([the app bridge](docs/migrate/app-bridge.md)) and two parts that compile it: an `IHttpModule` for the old app
   (System.Web, .NET Framework 4.7.2), put in by Web.config, whose seeds are SQL scripts and which can restart the
