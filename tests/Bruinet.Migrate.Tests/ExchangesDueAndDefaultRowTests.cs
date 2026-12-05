@@ -373,7 +373,7 @@ public sealed class ExchangesDueAndDefaultRowTests : IDisposable
                 "KD-01: there is no exchange 'update.gone'.",
                 "KD-02: it is due with 'no.such.unit', which is no unit of the ledger.",
                 "KD-02: it is due with 'cli.command.sync', which is out of scope by D-021.",
-                "KD-02: 'Held by' says tests, and no test names it. In Rust: #[rule(\"KD-02\")] above the test.",
+                "KD-02: 'Held by' says tests, and no test names it. A C# test names it with [Trait(\"Rule\", \"KD-02\")], a scenario with the tag @KD-02, a Rust test with #[rule(\"KD-02\")] above it.",
             ],
             check.Findings);
         Assert.Empty(check.DueLater);

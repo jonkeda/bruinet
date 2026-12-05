@@ -266,7 +266,7 @@ internal static partial class KnownDifferences
         var named = naming.Count(test => test.Rule == row.Id);
         if (row.Tests && named == 0)
         {
-            lacks.Add(($"{row.Id}: 'Held by' says tests, and no test names it. In Rust: #[rule(\"{row.Id}\")] above the test.", "no test names it"));
+            lacks.Add(($"{row.Id}: 'Held by' says tests, and no test names it. A C# test names it with [Trait(\"Rule\", \"{row.Id}\")], a scenario with the tag @{row.Id}, a Rust test with #[rule(\"{row.Id}\")] above it.", "no test names it"));
         }
         else if (row.Tests && (results is null || evidence.NoResults is not null))
         {
