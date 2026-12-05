@@ -1,8 +1,10 @@
 using System.Globalization;
+using System.Text;
 using System.Text.Json;
 using Bruinet.Api.Replay;
 using Bruinet.Html.Testing;
 using Bruinet.Migrate.Bridges;
+using Microsoft.Data.SqlClient;
 using Microsoft.Data.Sqlite;
 
 namespace Bruinet.Migrate;
@@ -32,6 +34,14 @@ internal sealed record ExchangeSettings(
     public IReadOnlyList<NamedOnlyRow> MailNamedOnly { get; init; } = [];
 
     public TimeSpan MailWait { get; init; } = TimeSpan.FromSeconds(10);
+
+    // Whether a form's hidden fields are taken from the app that is asked, when it is asked (the field "Hidden
+    // fields", `asked`), and not written into the request file when it is made (`written`, the default).
+    public bool HiddenFieldsAsked { get; init; }
+
+    // A form field's name in the new app, by its name in the old one (the section "Field names"): a form's body is
+    // sent to the new app under the new names.
+    public IReadOnlyDictionary<string, string> FieldNames { get; init; } = new Dictionary<string, string>(StringComparer.Ordinal);
 
     // What a compare reads beside what the new app is built from: the recorded exchanges and the decided answers.
     public IReadOnlyList<string> Compared => [Folder, .. Decided is null ? Array.Empty<string>() : [Decided]];
@@ -85,6 +95,10 @@ internal sealed record ExchangeSettings(
             options.TextFileTargets.Add(target);
         }
 
+        var database = DatabaseOf(Field("Database"), Place("Database"), name, findings);
+        var hiddenAsked = AskedOrWritten(Field("Hidden fields"), name, findings);
+        var fieldNames = FieldNamesOf(sections, name, findings);
+
         var queries = Table(sections, "Rows").Select(row => row.GetValueOrDefault("Query", string.Empty).Trim().Trim('`')).Where(query => query.Length > 0).ToList();
         if (queries.Count > 0 && Field("Database") is null)
         {
@@ -126,7 +140,73 @@ internal sealed record ExchangeSettings(
         var tests = Listed("Tests").Select(folder => Path.GetFullPath(folder, Path.GetDirectoryName(Path.GetFullPath(path))!)).ToList();
         return findings.Count > 0
             ? (null, findings)
-            : (new ExchangeSettings(Place("Folder")!, Field("Seed")!, clock, Place("Database"), queries, options, Place("Known differences"), Place("Decided"), tests, Place("Test results"), decided) { LeftOut = leftOut, Mail = mail, MailNamedOnly = namedOnly }, findings);
+            : (new ExchangeSettings(Place("Folder")!, Field("Seed")!, clock, database, queries, options, Place("Known differences"), Place("Decided"), tests, Place("Test results"), decided)
+            {
+                LeftOut = leftOut,
+                Mail = mail,
+                MailNamedOnly = namedOnly,
+                HiddenFieldsAsked = hiddenAsked,
+                FieldNames = fieldNames,
+            }, findings);
+    }
+
+    // A SQL Server database is named by its connection string, which is kept in the record: never one with a
+    // password. A SQLite file is a path from the settings (`place`).
+    private static string? DatabaseOf(string? named, string? place, string name, List<string> findings)
+    {
+        if (named is null || !named.Contains('=', StringComparison.Ordinal))
+        {
+            return place;
+        }
+
+        if (Secret(named))
+        {
+            findings.Add($"{name}: its 'Database' is a connection string with a password; the record keeps no secret: sign in as the user who runs the exchanges (Integrated Security).");
+        }
+
+        return named;
+    }
+
+    private static bool AskedOrWritten(string? how, string name, List<string> findings)
+    {
+        if (how is not (null or "asked" or "written"))
+        {
+            findings.Add($"{name}: Hidden fields is '{how}'; it is 'written' (taken when a request file is made) or 'asked' (taken from the app that is asked, when it is asked).");
+        }
+
+        return how == "asked";
+    }
+
+    private static Dictionary<string, string> FieldNamesOf(IReadOnlyList<MarkdownSection> sections, string name, List<string> findings)
+    {
+        var fieldNames = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var row in Table(sections, "Field names"))
+        {
+            var (old, @new) = (row.GetValueOrDefault("Old", string.Empty).Trim().Trim('`'), row.GetValueOrDefault("New", string.Empty).Trim().Trim('`'));
+            if (old.Length == 0 || @new.Length == 0)
+            {
+                findings.Add($"{name}: a row of 'Field names' has no {(old.Length == 0 ? "Old" : "New")}: a field's name in the old app and in the new one.");
+            }
+            else if (!fieldNames.TryAdd(old, @new))
+            {
+                findings.Add($"{name}: '{old}' is named twice under 'Field names'.");
+            }
+        }
+
+        return fieldNames;
+    }
+
+    // Whether a connection string holds a password.
+    private static bool Secret(string connectionString)
+    {
+        try
+        {
+            return new SqlConnectionStringBuilder(connectionString).Password.Length > 0;
+        }
+        catch (ArgumentException)
+        {
+            return false;
+        }
     }
 
     private static IReadOnlyList<IReadOnlyDictionary<string, string>> Table(IReadOnlyList<MarkdownSection> sections, string title)
@@ -194,15 +274,24 @@ internal static class ExchangeRun
 
     // `sending` is told when the request is about to go out. `unfit` takes what a row of "Left out" does not fit;
     // without it such a row stops the run.
-    private static HttpExchange Answer(ExchangeSettings settings, Uri app, AppBridgeClient bridge, HttpExchange recorded, string? name, Action? sending = null, List<string>? unfit = null, LeftOutTally? tally = null)
+    // `newApp`: the app asked is the new one, which takes a form's fields under their new names.
+    private static HttpExchange Answer(ExchangeSettings settings, Uri app, AppBridgeClient bridge, HttpExchange recorded, string? name, Action? sending = null, List<string>? unfit = null, LeftOutTally? tally = null, bool newApp = false)
     {
         if (settings.Clock is { } second)
         {
             bridge.Clock(second);
         }
 
+        var sent = Sendable(settings, app, bridge, recorded, newApp, name ?? recorded.Target ?? recorded.PathAndQuery);
         sending?.Invoke();
-        var answer = HttpWholeExchange.Send(app, recorded, settings.Options);
+        var answer = HttpWholeExchange.Send(app, sent, settings.Options);
+
+        // What is kept is the request as it is written down, whatever hidden fields and names were sent.
+        answer.Url = recorded.Url;
+        answer.RequestHeaderList = recorded.RequestHeaderList is null ? null : [.. recorded.RequestHeaderList.Select(header => (string[])header.Clone())];
+        answer.RequestBody = recorded.RequestBody;
+        answer.RequestBodyEncoding = recorded.RequestBodyEncoding;
+        answer.HiddenFieldsFrom = recorded.HiddenFieldsFrom;
         answer.MailCount = recorded.MailCount;
         if (settings.Database is { } database && settings.Queries.Count > 0)
         {
@@ -222,11 +311,79 @@ internal static class ExchangeRun
         return answer;
     }
 
+    // The request as it goes to the app: as it is written down, but for a form that takes its hidden fields from the
+    // app that is asked, and for a form's fields under the new app's names. The form's page is asked as a browser
+    // would, with the request's headers and cookies; the cookies it sets go with the request.
+    private static HttpExchange Sendable(ExchangeSettings settings, Uri app, AppBridgeClient bridge, HttpExchange recorded, bool newApp, string name)
+    {
+        var renamed = newApp && settings.FieldNames.Count > 0 && recorded.RequestBodyEncoding is null && IsForm(recorded);
+        if (recorded.HiddenFieldsFrom is not { } source && !renamed)
+        {
+            return recorded;
+        }
+
+        var headers = (recorded.RequestHeaderList ?? []).Select(header => (Name: header[0], Value: header[1])).Where(header => !Is(header.Name, "Content-Length")).ToList();
+        var body = Encoding.UTF8.GetString(HttpWholeExchange.RequestBytes(recorded));
+        if (renamed)
+        {
+            body = Forms.Renamed(body, settings.FieldNames);
+        }
+
+        if (recorded.HiddenFieldsFrom is { } from)
+        {
+            var cookies = headers.Where(header => Is(header.Name, "Cookie")).Select(header => header.Value).FirstOrDefault() ?? string.Empty;
+            var asking = headers.Where(header => !Is(header.Name, "Cookie") && !Is(header.Name, "Content-Type")).ToList();
+            if ((from.Cookies ?? cookies) is { Length: > 0 } session)
+            {
+                asking.Add(("Cookie", session));
+            }
+
+            if (from.Second is { } earlier)
+            {
+                bridge.Clock(earlier);
+            }
+
+            var page = HttpWholeExchange.Send(app, HttpWholeExchange.Request("GET", from.Page, asking), settings.Options);
+            if (from.Second is not null && settings.Clock is { } now)
+            {
+                bridge.Clock(now);
+            }
+
+            var form = Forms.Pick(page, from.Page, from.Form, recorded.Method, from.AnyTarget ? null : recorded.Target ?? recorded.PathAndQuery, Forms.Names(body), $"'{name}'", from.AnyTarget ? "Token" : "Form on");
+            body = Forms.WithHidden(form.Fields, body);
+
+            // The cookies the page set, as a browser holds them: a token may be half in a cookie. Not when the page was
+            // asked as another session.
+            if (from.Cookies is null)
+            {
+                var jar = new CookieJar(cookies);
+                jar.Take(page, from.Second ?? settings.Clock);
+                var at = headers.FindIndex(header => Is(header.Name, "Cookie"));
+                if (at >= 0)
+                {
+                    headers[at] = ("Cookie", jar.Header);
+                }
+                else if (jar.Header.Length > 0)
+                {
+                    var before = headers.FindIndex(header => Is(header.Name, "Content-Type"));
+                    headers.Insert(before >= 0 ? before : headers.Count, ("Cookie", jar.Header));
+                }
+            }
+        }
+
+        return HttpWholeExchange.Request(recorded.Method, recorded.Target ?? recorded.PathAndQuery, headers, Encoding.UTF8.GetBytes(body));
+    }
+
+    private static bool IsForm(HttpExchange request)
+        => (request.RequestHeaderList ?? []).Any(header => Is(header[0], "Content-Type") && header[1].StartsWith(Forms.FormType, StringComparison.OrdinalIgnoreCase));
+
+    private static bool Is(string name, string wanted) => string.Equals(name, wanted, StringComparison.OrdinalIgnoreCase);
+
     // Records every exchange again from the app, which is the old one. Gives the names whose file changed, or with
     // `check` would change: then nothing is written. `reverse` asks them in the other order: an exchange that leans on
     // the one before it then changes.
     public static IReadOnlyList<string> Record(ExchangeSettings settings, Uri app, AppBridgeClient bridge, bool check, MailRecorder? mail = null, bool reverse = false, LeftOutTally? tally = null)
-        => Write(settings, app, bridge, check, settings.Folder, reverse ? [.. Names(settings.Folder).Reverse()] : Names(settings.Folder), null, mail, tally);
+        => Write(settings, app, bridge, check, settings.Folder, reverse ? [.. Names(settings.Folder).Reverse()] : Names(settings.Folder), null, mail, tally, newApp: false);
 
     // Records what the new app answers to the exchanges that differ by a decision: those that have no decided answer
     // yet, and those named in `again`. A decided answer that is there is never written over unasked: a new app that
@@ -241,10 +398,10 @@ internal static class ExchangeRun
         }
 
         var names = settings.DecidedExchanges.Keys.Where(name => again.Contains(name) || !File.Exists(FileOf(folder, name))).Order(StringComparer.Ordinal).ToList();
-        return Write(settings, app, bridge, check, folder, names, changed, mail, null);
+        return Write(settings, app, bridge, check, folder, names, changed, mail, null, newApp: true);
     }
 
-    private static List<string> Write(ExchangeSettings settings, Uri app, AppBridgeClient bridge, bool check, string folder, IReadOnlyList<string> names, Action<string, IReadOnlyList<string>>? changed, MailRecorder? mail, LeftOutTally? tally)
+    private static List<string> Write(ExchangeSettings settings, Uri app, AppBridgeClient bridge, bool check, string folder, IReadOnlyList<string> names, Action<string, IReadOnlyList<string>>? changed, MailRecorder? mail, LeftOutTally? tally, bool newApp)
     {
         var written = new List<string>();
         void Store(string name, HttpExchange answer)
@@ -278,7 +435,7 @@ internal static class ExchangeRun
         // The request is the recorded exchange's own, whichever app is asked. A check does not wait for a mail: the
         // reset is then the only wait, which is what the bridge promises.
         Turns(settings, app, bridge, mail, strict: true, wait: !check, () => check ? 0 : written.Count,
-            names.Select(name => new Turn(name, Load(settings.Folder, name), (answer, _) => Store(name, answer))), tally);
+            names.Select(name => new Turn(name, Load(settings.Folder, name), (answer, _) => Store(name, answer))), tally, newApp);
         return written;
     }
 
@@ -318,7 +475,7 @@ internal static class ExchangeRun
             }
         }
 
-        Turns(settings, app, bridge, mail, strict: false, wait: true, () => 0, Asked(), tally);
+        Turns(settings, app, bridge, mail, strict: false, wait: true, () => 0, Asked(), tally, newApp: true);
 
         // A known difference about an exchange that is not there is one nothing holds.
         var compared = results.OfType<ExchangeResult>().ToList();
@@ -338,7 +495,7 @@ internal static class ExchangeRun
     // out came after that reset, and is the exchange before's fault too: so an answer is told a turn later. `strict`
     // is a recording: a mail too many, too few, late or unreadable, and a row of "Left out" that does not fit, stop
     // it by the name of the exchange. Without `wait` the count is not waited for: the reset is the only wait.
-    private static void Turns(ExchangeSettings settings, Uri app, AppBridgeClient bridge, MailRecorder? mail, bool strict, bool wait, Func<int> written, IEnumerable<Turn> turns, LeftOutTally? tally)
+    private static void Turns(ExchangeSettings settings, Uri app, AppBridgeClient bridge, MailRecorder? mail, bool strict, bool wait, Func<int> written, IEnumerable<Turn> turns, LeftOutTally? tally, bool newApp)
     {
         if (settings.Mail && mail is null)
         {
@@ -412,7 +569,7 @@ internal static class ExchangeRun
                     Read();
                     recorder?.Clear();
                     var said = new List<string>();
-                    var answer = Answer(settings, app, bridge, turn.Request, turn.Name, Sending, strict ? null : said, tally);
+                    var answer = Answer(settings, app, bridge, turn.Request, turn.Name, Sending, strict ? null : said, tally, newApp);
                     if (recorder is null)
                     {
                         turn.Done(answer, said);
@@ -460,6 +617,11 @@ internal static class ExchangeRun
     // What the queries give, a row each as a JSON array of its columns.
     public static IReadOnlyList<JsonElement> Rows(string database, IReadOnlyList<string> queries)
     {
+        if (database.Contains('=', StringComparison.Ordinal) && !File.Exists(database))
+        {
+            return SqlServerRows(database, queries);
+        }
+
         if (!File.Exists(database))
         {
             throw new FileNotFoundException($"There is no database at {database}: the settings' 'Database' names the file the app writes.", database);
@@ -492,6 +654,41 @@ internal static class ExchangeRun
 
         // Or the file stays held on Windows, and the app's next reset cannot replace it.
         SqliteConnection.ClearAllPools();
+        return rows;
+    }
+
+    // The same of a SQL Server database, by its connection string. A time is written in full and a number as it is.
+    private static List<JsonElement> SqlServerRows(string connectionString, IReadOnlyList<string> queries)
+    {
+        var rows = new List<JsonElement>();
+        using var connection = new SqlConnection(connectionString);
+        connection.Open();
+        foreach (var query in queries)
+        {
+            using var command = connection.CreateCommand();
+#pragma warning disable CA2100 // the queries are the migration's own settings
+            command.CommandText = query;
+#pragma warning restore CA2100
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                var values = new object?[reader.FieldCount];
+                for (var column = 0; column < values.Length; column++)
+                {
+                    values[column] = reader.IsDBNull(column) ? null : reader.GetValue(column) switch
+                    {
+                        byte[] bytes => Convert.ToBase64String(bytes),
+                        DateTime time => time.ToString("yyyy-MM-dd'T'HH:mm:ss.FFFFFFF", CultureInfo.InvariantCulture),
+                        var value => value,
+                    };
+                }
+
+                rows.Add(JsonSerializer.SerializeToElement(values));
+            }
+        }
+
+        // The pool would keep the database in use, and the bridge's reset may need it alone.
+        SqlConnection.ClearPool(connection);
         return rows;
     }
 

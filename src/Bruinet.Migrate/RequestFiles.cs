@@ -2,8 +2,6 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using AngleSharp.Html.Dom;
-using AngleSharp.Html.Parser;
 using Bruinet.Api.Replay;
 using Bruinet.Html.Testing;
 using Bruinet.Migrate.Bridges;
@@ -29,8 +27,6 @@ internal sealed record RequestsMade(int Rows, IReadOnlyList<string> Changed, IRe
 // hidden fields are taken from its page, whatever their names are.
 internal sealed partial class RequestFiles
 {
-    private const string FormType = "application/x-www-form-urlencoded";
-
     private readonly ExchangeSettings _settings;
     private readonly RequestTable _table;
     private readonly Uri _app;
@@ -164,21 +160,38 @@ internal sealed partial class RequestFiles
             var cookies = Cookies(row);
             var target = row.MailOf is { } mailed ? LinkInMailOf(mailed, name) : row.Address;
             var body = row.Fields ?? string.Empty;
+            HttpFormSource? source = null;
             if (row.Token)
             {
                 var session = row.TokenOf is { } other ? Session(other, 0) : cookies;
+                var second = Second(row.TokenBefore ?? 0);
+
                 // The page that offers the row's address; or, by the row's word, another page: then the form is one of
-                // the row's method, whatever address it is sent to.
+                // the row's method, whatever address it is sent to. It is looked for now in either way, so that a row
+                // whose page has no such form is said when its file is made.
                 var form = row.TokenFrom is { } from
-                    ? Hidden(from, row.TokenForm, row.Method, null, Names(body), session, row, Second(row.TokenBefore ?? 0), column: "Token")
-                    : Hidden(row.FormOn ?? target, row.Form, row.Method, target, Names(body), session, row, Second(row.TokenBefore ?? 0));
-                var hidden = form.Fields
-                    .Where(field => !Names(body).Contains(field.Name, StringComparer.Ordinal)).Select(field => Encoded(field.Name) + "=" + Encoded(field.Value));
-                body = string.Join('&', hidden.Concat(body.Length > 0 ? [body] : []));
+                    ? Hidden(from, row.TokenForm, row.Method, null, Forms.Names(body), session, row, second, column: "Token")
+                    : Hidden(row.FormOn ?? target, row.Form, row.Method, target, Forms.Names(body), session, row, second);
+                if (_settings.HiddenFieldsAsked)
+                {
+                    source = new HttpFormSource
+                    {
+                        Page = row.TokenFrom ?? row.FormOn ?? target,
+                        Form = row.TokenFrom is null ? row.Form : row.TokenForm,
+                        AnyTarget = row.TokenFrom is not null,
+                        Cookies = row.TokenOf is null ? null : session,
+                        Second = row.TokenBefore is null ? null : second,
+                    };
+                }
+                else
+                {
+                    body = Forms.WithHidden(form.Fields, body);
+                }
             }
 
             var exchange = Request(row.Method, target, row.Language, row.Headers, cookies, body);
             exchange.MailCount = row.Mail;
+            exchange.HiddenFieldsFrom = source;
             _building.Remove(name);
             return _built[name] = exchange;
         }
@@ -200,7 +213,7 @@ internal sealed partial class RequestFiles
                 return kept;
             }
 
-            var jar = new Jar(Header(request, "Cookie"));
+            var jar = new CookieJar(Header(request, "Cookie"));
             jar.Take(Asked(request, Second(0)), Second(0));
             return Made(key, jar.Header);
         }
@@ -230,7 +243,7 @@ internal sealed partial class RequestFiles
             _sessions.Remove(key);
         }
 
-        var jar = new Jar(string.Empty);
+        var jar = new CookieJar(string.Empty);
         var second = Second(before);
         var first = true;
         foreach (var step in role.Steps)
@@ -242,8 +255,8 @@ internal sealed partial class RequestFiles
             }
             else
             {
-                var form = Hidden(step.Page, step.Form, "POST", null, Names(step.Fields), jar.Header, null, second, role, reset: first, jar);
-                var body = string.Join('&', form.Fields.Where(field => !Names(step.Fields).Contains(field.Name, StringComparer.Ordinal)).Select(field => Encoded(field.Name) + "=" + Encoded(field.Value)).Append(step.Fields));
+                var form = Hidden(step.Page, step.Form, "POST", null, Forms.Names(step.Fields), jar.Header, null, second, role, reset: first, jar);
+                var body = Forms.WithHidden(form.Fields, step.Fields);
                 answer = Asked(Request("POST", form.Action, role.Language, [], jar.Header, body), second, reset: false);
             }
 
@@ -272,47 +285,15 @@ internal sealed partial class RequestFiles
         return _sessions[key] = cookies;
     }
 
-    // The form on a page that is sent with a method to a target, and its hidden fields with what the page gave them.
-    // Without a target it is the form that has a field of the given names. With a number it is that form of the
-    // page, among those of the method and the target, from 1. A choice between forms that would change the request
-    // is never made in silence: forms that are level and whose hidden fields differ stop the command.
-    private (string Action, IReadOnlyList<(string Name, string Value)> Fields) Hidden(string page, int? number, string method, string? target, IReadOnlyList<string> names, string cookies, RequestRow? row, long? second, RequestRole? role = null, bool reset = true, Jar? jar = null, string? column = null)
+    // The form on a page that is sent with a method to a target, and its hidden fields with what the page gave them
+    // (Forms.Pick), the page asked with the cookies at the second.
+    private (string Action, IReadOnlyList<(string Name, string Value)> Fields) Hidden(string page, int? number, string method, string? target, IReadOnlyList<string> names, string cookies, RequestRow? row, long? second, RequestRole? role = null, bool reset = true, CookieJar? jar = null, string? column = null)
     {
         var answer = Asked(Request("GET", page, row?.Language ?? role?.Language, row?.Headers ?? [], cookies, string.Empty), second, reset);
         jar?.Take(answer, second);
-        using var document = new HtmlParser().ParseDocument(Encoding.UTF8.GetString(HttpWholeExchange.ResponseBytes(answer)));
-        var forms = document.Forms.Where(form => string.Equals(form.GetAttribute("method") ?? "GET", method, StringComparison.OrdinalIgnoreCase))
-            .Select(form => (Form: form, Action: Action(page, form.GetAttribute("action"))))
-            .Where(form => target is null || form.Action == target || Path(form.Action) == Path(target))
-            .Select(form => (form.Action, Exact: form.Action == target, Named: form.Form.Elements.Any(element => names.Contains(element.GetAttribute("name") ?? string.Empty, StringComparer.Ordinal)), Fields: HiddenOf(form.Form)))
-            .ToList();
         var who = row is null ? $"The session of the role '{role?.Name}' was not made" : $"'{row.Name}'";
-        var sent = $"sent with {method}{(target is null ? string.Empty : " to " + target)}";
-        column ??= row is null ? "Page" : "Form on";
-        if (forms.Count == 0)
-        {
-            throw new InvalidOperationException($"{who}: the page {page} (answered {answer.Status.ToString(CultureInfo.InvariantCulture)}) has no form that is {sent}."
-                + " 'Form on' names the page a form is on when it is not the address it is sent to; a request that carries no hidden field has 'none' under 'Token'.");
-        }
-
-        if (number is { } asked)
-        {
-            return asked <= forms.Count
-                ? (forms[asked - 1].Action, forms[asked - 1].Fields)
-                : throw new InvalidOperationException($"{who}: the page {page} has {forms.Count.ToString(CultureInfo.InvariantCulture)} forms that are {sent}, and '{column}' asks for form {asked.ToString(CultureInfo.InvariantCulture)}.");
-        }
-
-        var ranked = forms.OrderByDescending(form => form.Exact).ThenByDescending(form => form.Named).ToList();
-        var level = ranked.Where(form => form.Exact == ranked[0].Exact && form.Named == ranked[0].Named).ToList();
-        return level.TrueForAll(form => form.Fields.SequenceEqual(level[0].Fields))
-            ? (ranked[0].Action, ranked[0].Fields)
-            : throw new InvalidOperationException($"{who}: the page {page} has {level.Count.ToString(CultureInfo.InvariantCulture)} forms that are {sent}, and their hidden fields differ: '{column}' says which, as in '{page} form 2'.");
+        return Forms.Pick(answer, page, number, method, target, names, who, column ?? (row is null ? "Page" : "Form on"));
     }
-
-    private static List<(string Name, string Value)> HiddenOf(IHtmlFormElement form)
-        => [.. form.Elements.OfType<IHtmlInputElement>()
-            .Where(input => string.Equals(input.GetAttribute("type"), "hidden", StringComparison.OrdinalIgnoreCase) && input.GetAttribute("name") is { Length: > 0 })
-            .Select(input => (input.GetAttribute("name")!, input.GetAttribute("value") ?? string.Empty))];
 
     // The address in the first mail a row's request sends: its first link, as the mail wrote it.
     private string LinkInMailOf(string name, string asking)
@@ -399,7 +380,7 @@ internal sealed partial class RequestFiles
 
         if (body.Length > 0 && !headers.Exists(header => string.Equals(header.Name, "Content-Type", StringComparison.OrdinalIgnoreCase)))
         {
-            headers.Add(("Content-Type", FormType));
+            headers.Add(("Content-Type", Forms.FormType));
         }
 
         return HttpWholeExchange.Request(method, target, headers, body.Length > 0 ? Encoding.UTF8.GetBytes(body) : null);
@@ -411,45 +392,15 @@ internal sealed partial class RequestFiles
     // Whether a file holds this request: then it is left as it is, with its answer.
     private static bool Same(HttpExchange made, HttpExchange? file)
         => file is not null && made.Method == file.Method && made.Target == file.Target && made.RequestBody == file.RequestBody && made.RequestBodyEncoding == file.RequestBodyEncoding
-           && made.MailCount == file.MailCount
+           && made.MailCount == file.MailCount && SameSource(made.HiddenFieldsFrom, file.HiddenFieldsFrom)
            && (made.RequestHeaderList ?? []).Select(header => header[0] + ": " + header[1]).SequenceEqual((file.RequestHeaderList ?? []).Select(header => header[0] + ": " + header[1]), StringComparer.Ordinal);
+
+    private static bool SameSource(HttpFormSource? made, HttpFormSource? file)
+        => made is null ? file is null
+            : file is not null && made.Page == file.Page && made.Form == file.Form && made.AnyTarget == file.AnyTarget && made.Cookies == file.Cookies && made.Second == file.Second;
 
     private static string Header(HttpExchange request, string name)
         => (request.RequestHeaderList ?? []).Where(header => string.Equals(header[0], name, StringComparison.OrdinalIgnoreCase)).Select(header => header[1]).FirstOrDefault() ?? string.Empty;
-
-    // Where a form is sent: its action, read from the page it is on.
-    private static string Action(string page, string? action)
-        => string.IsNullOrEmpty(action) ? page : new Uri(new Uri("http://localhost" + page), action).PathAndQuery;
-
-    private static string Path(string target) => target.Split('?')[0];
-
-    // The names of the fields of a body as it is written.
-    private static List<string> Names(string body)
-        => [.. body.Split('&', StringSplitOptions.RemoveEmptyEntries).Select(pair => Uri.UnescapeDataString(pair.Split('=')[0].Replace('+', ' ')))];
-
-    // A form's value as a browser writes it.
-    private static string Encoded(string text)
-    {
-        var encoded = new StringBuilder();
-        foreach (var value in Encoding.UTF8.GetBytes(text))
-        {
-            var character = (char)value;
-            if (char.IsAsciiLetterOrDigit(character) || character is '*' or '-' or '.' or '_')
-            {
-                encoded.Append(character);
-            }
-            else if (character == ' ')
-            {
-                encoded.Append('+');
-            }
-            else
-            {
-                encoded.Append(CultureInfo.InvariantCulture, $"%{value:X2}");
-            }
-        }
-
-        return encoded.ToString();
-    }
 
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
@@ -485,44 +436,5 @@ internal sealed partial class RequestFiles
         public int Format { get; set; } = 1;
 
         public Dictionary<string, string> Sessions { get; set; } = new(StringComparer.Ordinal);
-    }
-
-    // The cookies a browser would hold: what it sent, changed by what an answer set.
-    private sealed class Jar
-    {
-        private readonly List<(string Name, string Value)> _cookies;
-
-        public Jar(string header)
-            => _cookies = [.. header.Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Select(cookie => cookie.Split('=', 2)).Select(pair => (pair[0], pair.Length > 1 ? pair[1] : string.Empty))];
-
-        public string Header => string.Join("; ", _cookies.Select(cookie => cookie.Name + "=" + cookie.Value));
-
-        // `second`: what the app's clock says, for a cookie that ends at a date.
-        public void Take(HttpExchange answer, long? second)
-        {
-            foreach (var set in (answer.ResponseHeaderList ?? []).Where(header => string.Equals(header[0], "Set-Cookie", StringComparison.OrdinalIgnoreCase)).Select(header => header[1]))
-            {
-                var parts = set.Split(';', StringSplitOptions.TrimEntries);
-                var pair = parts[0].Split('=', 2);
-                var name = pair[0];
-                string? Attribute(string wanted) => parts.Skip(1).Select(part => part.Split('=', 2)).Where(part => string.Equals(part[0], wanted, StringComparison.OrdinalIgnoreCase)).Select(part => part.Length > 1 ? part[1] : string.Empty).FirstOrDefault();
-                var now = second is { } fixedAt ? DateTimeOffset.FromUnixTimeSeconds(fixedAt) : DateTimeOffset.UtcNow;
-                var ended = (Attribute("Max-Age") is { } age && long.TryParse(age, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var seconds) && seconds <= 0)
-                    || (Attribute("Max-Age") is null && Attribute("Expires") is { } expires && DateTimeOffset.TryParse(expires, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var until) && until <= now);
-                var at = _cookies.FindIndex(cookie => cookie.Name == name);
-                if (ended)
-                {
-                    _cookies.RemoveAll(cookie => cookie.Name == name);
-                }
-                else if (at >= 0)
-                {
-                    _cookies[at] = (name, pair.Length > 1 ? pair[1] : string.Empty);
-                }
-                else
-                {
-                    _cookies.Add((name, pair.Length > 1 ? pair[1] : string.Empty));
-                }
-            }
-        }
     }
 }

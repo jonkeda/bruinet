@@ -65,6 +65,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`improvement-review`).
 
 ### Added
+- **Migrate: hidden fields taken from the app that is asked.** With `Hidden fields | asked` in an exchange's settings,
+  a request file keeps where its form's hidden fields come from (`HttpExchange.HiddenFieldsFrom`, an
+  `HttpFormSource`) instead of their values, and `record` and `compare` ask that page of the app they send to just
+  before the request. A token drawn for each page, as Web Forms and Blazor draw one, is then the same request after a
+  restart, in the other order and on the new app. A section `Field names` renames form fields for the new app. The
+  settings' `Database` may be a SQL Server connection string; one with a password is a finding.
 - **Migrate: the database comparison reads SQL Server.** `bruinet migrate dbcompare` and the parity run's `--data`
   take a SQL Server backup (`.bak`) or a connection string as well as a SQLite file. A backup is restored under a name
   of its own on `--server` (else `BRUINET_SQLSERVER`, else LocalDB) and dropped after the compare.

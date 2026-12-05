@@ -203,3 +203,17 @@ Bruinet.Api.Replay.HttpExchangeMail.Text.get -> string?
 Bruinet.Api.Replay.HttpExchangeMail.Text.set -> void
 Bruinet.Api.Replay.HttpExchangeMail.To.get -> System.Collections.Generic.List<string!>!
 Bruinet.Api.Replay.HttpExchangeMail.To.set -> void
+Bruinet.Api.Replay.HttpExchange.HiddenFieldsFrom.get -> Bruinet.Api.Replay.HttpFormSource?
+Bruinet.Api.Replay.HttpExchange.HiddenFieldsFrom.set -> void
+Bruinet.Api.Replay.HttpFormSource
+Bruinet.Api.Replay.HttpFormSource.AnyTarget.get -> bool
+Bruinet.Api.Replay.HttpFormSource.AnyTarget.set -> void
+Bruinet.Api.Replay.HttpFormSource.Cookies.get -> string?
+Bruinet.Api.Replay.HttpFormSource.Cookies.set -> void
+Bruinet.Api.Replay.HttpFormSource.Form.get -> int?
+Bruinet.Api.Replay.HttpFormSource.Form.set -> void
+Bruinet.Api.Replay.HttpFormSource.HttpFormSource() -> void
+Bruinet.Api.Replay.HttpFormSource.Page.get -> string!
+Bruinet.Api.Replay.HttpFormSource.Page.set -> void
+Bruinet.Api.Replay.HttpFormSource.Second.get -> long?
+Bruinet.Api.Replay.HttpFormSource.Second.set -> void

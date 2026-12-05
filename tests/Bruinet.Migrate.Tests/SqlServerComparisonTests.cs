@@ -77,6 +77,18 @@ public sealed class SqlServerComparisonTests : IDisposable
         Assert.Empty(DatabaseComparison.Compare(first, second, new HashSet<string> { "__MigrationHistory" }));
     }
 
+    [LocalDbFact]
+    public void The_rows_an_exchange_left_are_read_of_a_sql_server_database_by_its_connection_string()
+    {
+        var live = Database("live");
+
+        var rows = ExchangeRun.Rows(live, ["SELECT Id, Name, Price, OnReorder, Added FROM dbo.Item ORDER BY Id", "SELECT COUNT(*) FROM sales.Note"]);
+
+        Assert.Equal(
+            ["[1,\"Mug\",12.50,false,\"2026-12-05T10:00:00\"]", "[2,\"Cap\",8.00,true,\"2026-12-05T10:00:00.5\"]", "[2]"],
+            rows.Select(row => row.GetRawText()));
+    }
+
     public void Dispose()
     {
         SqlConnection.ClearAllPools();

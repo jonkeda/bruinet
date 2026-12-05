@@ -56,6 +56,9 @@ internal sealed class SampleApp : IDisposable
     /// <summary>The mail goes out after the next reset was answered, when the clock is set.</summary>
     public bool MailAtClock { get; set; }
 
+    /// <summary>The name of the title field of the form at /antiforgery: another app names its fields otherwise.</summary>
+    public string TitleField { get; set; } = "title";
+
     /// <summary>A second mail with every reset link.</summary>
     public bool TwoMails { get; set; }
 
@@ -160,6 +163,8 @@ internal sealed class SampleApp : IDisposable
             (Header(headers, "Accept-Language") ?? string.Empty).StartsWith("es", StringComparison.Ordinal), fields);
         return (method, call.Path) switch
         {
+            ("GET", "/antiforgery") => Antiforgery(),
+            ("POST", "/antiforgery") => Antiforgery(call, Header(headers, "Cookie")),
             ("GET", "/random") => Page(200, $"<p>draw {Random()}</p><p>{Fixed}</p>", [("Set-Cookie", $"sid={Random()}; Path=/"), ("Set-Cookie", "theme=dark; Path=/")]),
             ("GET", "/lines") => Page(200, $"<p>a</p>\n<p>draw {Random()}</p>\n<p>b</p>", []),
             ("GET", "/picture") => Bytes("200 OK", [("Content-Type", "image/gif")], [0x47, 0x49, 0x46, 0x00, 0xFF]),
@@ -177,6 +182,21 @@ internal sealed class SampleApp : IDisposable
             ("GET", _) when call.Path.StartsWith("/reset/", StringComparison.Ordinal) => Page(200, $"<p>A new password for {call.Path["/reset/".Length..]}</p>", []),
             _ => Page(404, "<p>none</p>", []),
         };
+    }
+
+    // A form as Blazor makes one: a token drawn at random for each page, half in a hidden field and half in a cookie.
+    private byte[] Antiforgery()
+    {
+        var token = Random();
+        return Page(200, $"<form method=\"post\" action=\"/antiforgery\"><input type=\"hidden\" name=\"__token\" value=\"{token}\"><input name=\"{TitleField}\"><input type=\"submit\" name=\"send\" value=\"Send\"></form>", [("Set-Cookie", $"af={token}; Path=/")]);
+    }
+
+    private byte[] Antiforgery(Call call, string? cookies)
+    {
+        var half = (cookies ?? string.Empty).Split(';', StringSplitOptions.TrimEntries).FirstOrDefault(cookie => cookie.StartsWith("af=", StringComparison.Ordinal))?["af=".Length..];
+        return half is null || call.Fields.GetValueOrDefault("__token") != half
+            ? Page(400, "<p>The antiforgery token does not fit.</p>", [])
+            : Page(200, $"<p>made {call.Fields.GetValueOrDefault(TitleField) ?? "nothing"}</p>", []);
     }
 
     private static string Kind(string kind) => $"<input type=\"hidden\" name=\"kind\" value=\"{kind}\">";

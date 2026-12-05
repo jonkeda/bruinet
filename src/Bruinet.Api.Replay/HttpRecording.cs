@@ -109,12 +109,40 @@ public sealed class HttpExchange
     /// </summary>
     public List<HttpExchangeMail>? Mails { get; set; }
 
+    /// <summary>
+    /// Where a whole exchange's form takes its hidden fields when it is sent: from a page of the app that is asked, at
+    /// that moment, and not from the body as it is written. Null when the body is sent as it is.
+    /// </summary>
+    public HttpFormSource? HiddenFieldsFrom { get; set; }
+
     /// <summary>Whether this is a whole exchange (<see cref="HttpWholeExchange"/>): its answer's headers are a list.</summary>
     [JsonIgnore]
     public bool IsWhole => ResponseHeaderList is not null;
 
     [JsonIgnore]
     public string PathAndQuery => HttpMatching.PathAndQuery(Url);
+}
+
+/// <summary>
+/// The page whose form gives a request its hidden fields when it is sent (a token drawn per page, a view state): the
+/// form of the request's method sent to the request's target, unless <see cref="AnyTarget"/>.
+/// </summary>
+public sealed class HttpFormSource
+{
+    /// <summary>The page the form is on, as it goes on the request line.</summary>
+    public string Page { get; set; } = "/";
+
+    /// <summary>Which form: the n-th of the page's forms that fit, from 1; null for the one that fits.</summary>
+    public int? Form { get; set; }
+
+    /// <summary>Whether the form is the page's form of the request's method, whatever address it is sent to.</summary>
+    public bool AnyTarget { get; set; }
+
+    /// <summary>The cookies the page is asked with, when they are not the request's own: another session's.</summary>
+    public string? Cookies { get; set; }
+
+    /// <summary>The second of the app's clock the page is asked at, when it is not the request's: a form made earlier.</summary>
+    public long? Second { get; set; }
 }
 
 /// <summary>A mail a whole exchange's request made the app send: what a reader gets, and not the bytes that carried it.</summary>

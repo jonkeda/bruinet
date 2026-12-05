@@ -27,10 +27,11 @@ bruinet migrate exchanges coverage --migration <folder>                         
 | Folder | Where the exchanges are: one `<name>.json` each |
 | Seed | The seed the [app bridge](app-bridge.md) loads before every exchange (`state.reset`), so that each starts from the same data |
 | Clock | Optional. The second the bridge fixes the app's clock at (`state.clock`), so that what an app signs with the time is the same in two recordings and in both apps. The real clock is put back afterwards |
-| Database | Optional. The SQLite file the app writes, read from outside after every exchange |
+| Database | Optional. The database the app writes, read from outside after every exchange: a SQLite file, or a SQL Server connection string. A connection string with a password is a finding: the record is kept in the repository, so sign in as the user who runs the command (`Integrated Security=true`) |
 | Named only | Optional. Answer headers compared by name only: a value that depends on the machine |
 | Text files | Optional. The beginnings of targets that send a text file of a checkout: of a 200 answer with a text content type the line ends are stored as line feeds and the length by name |
 | Mail | Optional, `yes`. An exchange then holds the mails its request sent ([Mail](#mail)), and `record` and `compare` need `--mail-port` |
+| Hidden fields | Optional. `written` (the default): the hidden fields of a form are taken when the request file is made, from the old app, and are in the file. `asked`: they are taken each time the request is sent, from the app that is asked ([hidden fields when asked](#hidden-fields-when-asked)) |
 
 | Known differences | Optional. The file whose section `Known differences` says where the new app answers differently on purpose |
 | Decided | With it: the folder with the new app's own answer to each exchange a known difference names |
@@ -39,6 +40,10 @@ bruinet migrate exchanges coverage --migration <folder>                         
 
 A section `Rows` holds a table with a column `Query`: what is read of the database after each exchange, a row each.
 Leave out what cannot be the same twice, such as a hash with a random salt.
+
+A section `Field names` holds a table with the columns `Old` and `New`: a form field the new app names otherwise
+(`ctl00$MainContent$Name` and `Model.Name`). A request to the new app has its form fields renamed; its values stay
+as written. A name twice, or a row without `New`, is a finding.
 
 A section `Left out` holds the rows of [what is left out](#what-is-left-out) of an answer, and a section
 `Mail, named only` the mails whose text is [not compared](#a-mail-that-is-named-only).
@@ -249,6 +254,18 @@ taken.
   that no page offers with that session. The command asks that page with that session and takes the hidden fields of
   a form of the row's method on it, whatever address that form is sent to. `Form on` keeps its check that a page
   offers the row's address; only this word gives it up, and both in one row is a finding.
+
+### Hidden Fields When Asked
+
+A hidden field that the app draws anew for each page, such as the antiforgery token of Blazor and ASP.NET Core or the
+`__VIEWSTATE` and `__EVENTVALIDATION` of Web Forms, cannot be written into a file: sent again after a restart, or to
+the other app, it does not fit. With `Hidden fields | asked` the file keeps where the hidden fields come from instead
+of their values (`HiddenFieldsFrom`: the page, the form and the session), and the body is the row's own fields.
+
+`record` and `compare` then ask that page of the app they send to, just before the request, with the same session,
+take the form's hidden fields and the cookies the page set, and send. What is kept in the exchange is the request as
+written, so a recording made again has the same request, and the drawn values are in no file. The form is still
+looked for when the file is made, so a row that names a form the page does not have is a finding then, not later.
 
 ### The Kept Sessions
 
