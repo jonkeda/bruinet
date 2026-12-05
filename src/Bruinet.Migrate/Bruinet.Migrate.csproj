@@ -28,6 +28,8 @@
   <ItemGroup>
     <InternalsVisibleTo Include="bruinet" />
     <InternalsVisibleTo Include="Bruinet.Migrate.Tests" />
+    <!-- The Web Forms pack's reader holds its inventory to the same check (packs/webforms-to-blazor). -->
+    <InternalsVisibleTo Include="Bruinet.WebForms.Reader.Tests" />
   </ItemGroup>
 
 </Project>

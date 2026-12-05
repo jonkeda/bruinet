@@ -119,4 +119,6 @@ A unit the reader no longer finds keeps its row and is named, since only its Ret
 `packs/<from>-to-<to>/` holds what is true for one pair of technologies: its reader, and later its transform rules
 and bridge parts. Its `AGENTS.md` is its rule book. A pack's code is in the language that fits it, and Bruinet's test
 run runs the pack's own tests with that language's tool (`tests/Bruinet.Migrate.Tests`, `PackTests`), skipping them
-with the reason where the tool is not installed. The first pack is [Flask to axum](../../packs/flask-to-axum/AGENTS.md).
+with the reason where the tool is not installed. The packs are [Flask to axum](../../packs/flask-to-axum/AGENTS.md), with a reader in Python, and
+[Web Forms to Blazor](../../packs/webforms-to-blazor/AGENTS.md), with a reader in C# (Roslyn), whose projects are in
+`Bruinet.sln` and are tested by its own test run.

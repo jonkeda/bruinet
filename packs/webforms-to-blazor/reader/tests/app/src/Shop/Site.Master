@@ -1,0 +1,25 @@
+<%@ Master Language="C#" AutoEventWireup="true" CodeBehind="Site.Master.cs" Inherits="Shop.SiteMaster" %>
+<%@ Register Src="~/Banner.ascx" TagPrefix="shop" TagName="Banner" %>
+<!DOCTYPE html>
+<html>
+<head runat="server">
+    <title><%: Page.Title %></title>
+    <%: Scripts.Render("~/bundles/app") %>
+    <webopt:BundleReference runat="server" Path="~/Content/css" />
+    <link href="~/favicon.ico" rel="shortcut icon" />
+</head>
+<body>
+    <form runat="server">
+        <asp:ScriptManager runat="server">
+            <Scripts>
+                <asp:ScriptReference Name="jquery" />
+                <asp:ScriptReference Name="shop" />
+            </Scripts>
+        </asp:ScriptManager>
+        <shop:Banner runat="server" />
+        <a href="~/" runat="server">Home</a>
+        <%-- <a href="/Gone.aspx">an old link, in a comment</a> --%>
+        <asp:ContentPlaceHolder ID="MainContent" runat="server" />
+    </form>
+</body>
+</html>

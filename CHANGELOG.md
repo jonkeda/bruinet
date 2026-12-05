@@ -65,6 +65,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`improvement-review`).
 
 ### Added
+- **Migrate: the Web Forms to Blazor pack and its reader.** `packs/webforms-to-blazor/` holds `webforms-reader`, which
+  reads an ASP.NET Web Forms app (.NET Framework) into the inventory (format 1): pages with their routes, master pages,
+  user controls, Global.asax, Entity Framework tables, sequences, bundles, the files IIS serves, the configuration and
+  the other classes, each with what it uses and the addresses it answers at. Its `verify` holds an inventory to the
+  running app. The pack's `AGENTS.md` says what each part of an app becomes.
 - **Html: `WebCommandOptions.Host`.** An app started by its command is asked at `127.0.0.1` unless `Host` names
   another host name, such as `localhost` for IIS Express, which answers 400 "Invalid Hostname" to any other.
 - **Migrate: the modules of the loops, and what each module uses.** `bruinet migrate status` says which modules a
