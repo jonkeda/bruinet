@@ -65,6 +65,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`improvement-review`).
 
 ### Added
+- **Html: `WebCommandOptions.Host`.** An app started by its command is asked at `127.0.0.1` unless `Host` names
+  another host name, such as `localhost` for IIS Express, which answers 400 "Invalid Hostname" to any other.
 - **Migrate: the modules of the loops, and what each module uses.** `bruinet migrate status` says which modules a
   module uses, from the `uses` of its units. A migration may say in `020-architecture/095-LoopModules.md` which
   modules and units go through the loops together, and with which loop module a shared unit goes; then status

@@ -31,12 +31,18 @@ public sealed record WebCommandOptions
 
     /// <summary>
     /// Its arguments. <c>{port}</c> and <c>{url}</c> in an argument become the free port the host picked and the
-    /// address on it (<c>http://127.0.0.1:port</c>).
+    /// address on it (<c>http://127.0.0.1:port</c>, or with <see cref="Host"/> in place of <c>127.0.0.1</c>).
     /// </summary>
     public IReadOnlyList<string> Arguments { get; init; } = [];
 
     /// <summary>The folder the program starts in; the test's own when not set.</summary>
     public string? WorkingDirectory { get; init; }
+
+    /// <summary>
+    /// The host name the app is asked at: <c>127.0.0.1</c> when not set. <c>localhost</c> for an app that answers
+    /// only to that name, such as IIS Express. The port is free on the loopback address either way.
+    /// </summary>
+    public string Host { get; init; } = "127.0.0.1";
 
     /// <summary>Environment variables for the app's process; <c>{port}</c> and <c>{url}</c> in a value are replaced too.</summary>
     public IReadOnlyDictionary<string, string> Environment { get; init; } = new Dictionary<string, string>();
@@ -171,9 +177,10 @@ public sealed class WebAppHost : IDisposable
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentException.ThrowIfNullOrWhiteSpace(options.FileName);
+        ArgumentException.ThrowIfNullOrWhiteSpace(options.Host);
 
         var port = FreePort();
-        var baseUrl = $"http://127.0.0.1:{port}";
+        var baseUrl = $"http://{options.Host}:{port}";
         string Filled(string text) => text
             .Replace("{port}", port.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal)
             .Replace("{url}", baseUrl, StringComparison.Ordinal);

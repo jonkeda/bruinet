@@ -517,6 +517,8 @@ Bruinet.Html.Testing.WebCommandOptions.Environment.get -> System.Collections.Gen
 Bruinet.Html.Testing.WebCommandOptions.Environment.init -> void
 Bruinet.Html.Testing.WebCommandOptions.FileName.get -> string!
 Bruinet.Html.Testing.WebCommandOptions.FileName.init -> void
+Bruinet.Html.Testing.WebCommandOptions.Host.get -> string!
+Bruinet.Html.Testing.WebCommandOptions.Host.init -> void
 Bruinet.Html.Testing.WebCommandOptions.Name.get -> string?
 Bruinet.Html.Testing.WebCommandOptions.Name.init -> void
 Bruinet.Html.Testing.WebCommandOptions.ReadyPath.get -> string!
