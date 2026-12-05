@@ -1,6 +1,8 @@
-"""The proxy, on two small apps made for the test. Standard library only:
+"""The proxy, on two small apps made for the test, with a form of addresses of the tests' own:
+`<n>` is a number and `<rest>` the rest of the path. A pack's own form is tested in the pack.
+Standard library only:
 
-    python -m unittest discover -s packs/flask-to-axum/proxy/tests
+    python -m unittest discover -s packs/_shared/proxy/tests
 
 from Bruinet's root.
 """
@@ -10,6 +12,7 @@ from __future__ import annotations
 import http.client
 import json
 import os
+import re
 import sys
 import tempfile
 import threading
@@ -21,6 +24,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import proxy  # noqa: E402
 
+
+def form(address: str) -> re.Pattern[str]:
+    """The tests' own form of an address, as a pack would give one."""
+    return re.compile(re.escape(address).replace(re.escape("<n>"), r"\d+").replace(re.escape("<rest>"), r".+") + r"\Z")
+
+
+def without_case(address: str) -> re.Pattern[str]:
+    """The same form, matched without regard to case, as a pack for such apps gives it."""
+    return re.compile(form(address).pattern, re.IGNORECASE)
+
 TABLE = """# Routes
 
 Some words first.
@@ -29,8 +42,8 @@ Some words first.
 |---|---|---|
 | `/` | old | index |
 | `/hello` | new | hello |
-| `/<int:id>/update` | new | update |
-| `/static/<path:filename>` | old | static |
+| `/<n>/update` | new | update |
+| `/static/<rest>` | old | static |
 """
 
 # The one row a table may have for every address no other row matches.
@@ -89,7 +102,7 @@ class ProxyTests(unittest.TestCase):
         self.routes = Path(self.folder.name) / "routes.md"
         self.routes.write_text(TABLE, encoding="utf-8")
         apps = {name: f"http://127.0.0.1:{server.server_address[1]}" for name, server in (("old", self.old), ("new", self.new))}
-        self.proxy = proxy.make_server(0, apps, self.routes)
+        self.proxy = proxy.make_server(0, apps, self.routes, pattern=form)
         threading.Thread(target=self.proxy.serve_forever, daemon=True).start()
 
     def tearDown(self) -> None:
@@ -115,7 +128,7 @@ class ProxyTests(unittest.TestCase):
 
     def test_the_answer_says_which_app_and_which_row(self) -> None:
         _, headers, _ = self.ask("GET", "/7/update?next=1")
-        self.assertEqual(("new", "/<int:id>/update"), (headers["X-Migration-App"], headers["X-Migration-Route"]))
+        self.assertEqual(("new", "/<n>/update"), (headers["X-Migration-App"], headers["X-Migration-Route"]))
 
     def test_an_address_that_is_not_in_the_table_goes_to_the_old_app(self) -> None:
         status, headers, text = self.ask("GET", "/missing")
@@ -184,7 +197,7 @@ class ProxyTests(unittest.TestCase):
         self.assertTrue(self.ask("GET", "/_migration")[2].startswith("old "))
 
         apps = {"old": "http://127.0.0.1:1", "new": "http://127.0.0.1:2"}
-        telling = proxy.make_server(0, apps, self.routes, tell=True)
+        telling = proxy.make_server(0, apps, self.routes, tell=True, pattern=form)
         threading.Thread(target=telling.serve_forever, daemon=True).start()
         try:
             connection = http.client.HTTPConnection("127.0.0.1", telling.server_address[1], timeout=10)
@@ -283,6 +296,28 @@ class ProxyTests(unittest.TestCase):
         self.assertEqual((502, "new"), (status, headers["X-Migration-App"]))
         self.assertIn("did not answer", text)
 
+    def test_the_test_bridge_is_not_reachable_in_another_case_either(self) -> None:
+        for path in ("/_BRUINET", "/_Bruinet/state/reset", "/%5FBRUINET/requests"):
+            status, headers, _ = self.ask("POST", path, body="{}")
+            self.assertEqual((404, "proxy"), (status, headers["X-Migration-App"]), path)
+
+    def test_the_case_counts_unless_the_pack_says_it_does_not(self) -> None:
+        self.assertEqual(("old", "-"), self.said("/HELLO"))
+        apps = {name: f"http://127.0.0.1:{server.server_address[1]}" for name, server in (("old", self.old), ("new", self.new))}
+        caseless = proxy.make_server(0, apps, self.routes, pattern=without_case)
+        threading.Thread(target=caseless.serve_forever, daemon=True).start()
+        try:
+            for path in ("/HELLO", "/%48ello", "/12/UPDATE", "//Hello"):
+                connection = http.client.HTTPConnection("127.0.0.1", caseless.server_address[1], timeout=10)
+                connection.request("GET", path)
+                answer = connection.getresponse()
+                answer.read()
+                self.assertEqual("new", answer.getheader("X-Migration-App"), path)
+                connection.close()
+        finally:
+            caseless.shutdown()
+            caseless.server_close()
+
     def said(self, path: str) -> tuple[str, str]:
         """The app that answered a path, and the row that sent it there."""
         headers = self.ask("GET", path)[1]
@@ -297,8 +332,8 @@ class ProxyTests(unittest.TestCase):
 
 class RouteTableTests(unittest.TestCase):
     def test_the_rows_are_read_in_order(self) -> None:
-        routes = proxy.read_routes(TABLE, {"old", "new"})
-        self.assertEqual([("/", "old"), ("/hello", "new"), ("/<int:id>/update", "new"), ("/static/<path:filename>", "old")],
+        routes = proxy.read_routes(TABLE, {"old", "new"}, form)
+        self.assertEqual([("/", "old"), ("/hello", "new"), ("/<n>/update", "new"), ("/static/<rest>", "old")],
                          [(address, app) for address, _, app in routes])
 
     def test_what_is_wrong_is_named_with_its_line(self) -> None:
@@ -308,7 +343,7 @@ class RouteTableTests(unittest.TestCase):
             (("| `/hello` | new |", "| `/` | new |"), "line 8: the address '/' is in the table twice"),
         ):
             with self.assertRaises(proxy.RouteTableError) as raised:
-                proxy.read_routes(TABLE.replace(*change), {"old", "new"})
+                proxy.read_routes(TABLE.replace(*change), {"old", "new"}, form)
             self.assertIn(message, str(raised.exception))
 
     def test_a_file_without_a_table_is_refused(self) -> None:
@@ -317,7 +352,7 @@ class RouteTableTests(unittest.TestCase):
 
     def test_the_row_with_a_star_is_read_and_comes_last(self) -> None:
         routes = proxy.read_routes(TABLE.replace("| `/hello` | new | hello |\n", STAR + "| `/hello` | new | hello |\n"), {"old", "new"})
-        self.assertEqual([("/", "old"), ("/hello", "new"), ("/<int:id>/update", "new"), ("/static/<path:filename>", "old"), ("*", "new")],
+        self.assertEqual([("/", "old"), ("/hello", "new"), ("/<n>/update", "new"), ("/static/<rest>", "old"), ("*", "new")],
                          [(address, app) for address, _, app in routes])
         # Alone it is a table too: every address to one app.
         only = proxy.read_routes("| Address | App |\n|---|---|\n| * | new |\n", {"old", "new"})
@@ -325,7 +360,7 @@ class RouteTableTests(unittest.TestCase):
 
     def test_two_rows_with_a_star_are_refused(self) -> None:
         with self.assertRaises(proxy.RouteTableError) as raised:
-            proxy.read_routes(TABLE + STAR + STAR.replace("new", "old"), {"old", "new"})
+            proxy.read_routes(TABLE + STAR + STAR.replace("new", "old"), {"old", "new"}, form)
         self.assertIn("line 12: the address '*' is in the table twice", str(raised.exception))
 
     def test_only_a_star_alone_is_that_row(self) -> None:
@@ -335,13 +370,31 @@ class RouteTableTests(unittest.TestCase):
             self.assertIn("line 11", str(raised.exception))
 
 
+class FormTests(unittest.TestCase):
+    def test_without_a_pack_an_address_is_matched_as_it_is_written(self) -> None:
+        routes = proxy.read_routes(TABLE, {"old", "new"})
+        matches = {address: pattern for address, pattern, _ in routes}
+        self.assertTrue(matches["/<n>/update"].match("/<n>/update"))
+        self.assertFalse(matches["/<n>/update"].match("/12/update"))
+        self.assertFalse(matches["/hello"].match("/Hello"))
+
+    def test_a_packs_patterns_file_is_loaded(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            file = Path(folder) / "patterns.py"
+            file.write_text("import re\n\ndef pattern(address):\n    return re.compile('x' + re.escape(address))\n", encoding="utf-8")
+            self.assertEqual("x/a", proxy.load_patterns(file)("/a").pattern)
+
+
 class LineTests(unittest.TestCase):
     def test_the_line_it_prints_names_the_app_it_was_given(self) -> None:
         self.assertEqual(" * Flaskr (proxy) on http://127.0.0.1:5002", proxy.line(5002, "Flaskr"))
         self.assertEqual(" * proxy on http://127.0.0.1:5002", proxy.line(5002))
+        self.assertEqual(" * eShop (proxy) on http://localhost:5002", proxy.line(5002, "eShop", "localhost"))
 
-    def test_nothing_in_the_proxy_names_an_example(self) -> None:
-        self.assertNotIn("flaskr", Path(proxy.__file__).read_text(encoding="utf-8").lower())
+    def test_nothing_in_the_proxy_names_an_example_or_a_packs_form(self) -> None:
+        text = Path(proxy.__file__).read_text(encoding="utf-8").lower()
+        for word in ("flaskr", "eshop", "flask", "<int:", "{id"):
+            self.assertNotIn(word, text)
         self.assertFalse(hasattr(proxy, "ROUTES"))
 
 

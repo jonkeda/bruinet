@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- **Migrate: the proxy is every pack's.** It moved from `packs/flask-to-axum/proxy` to `packs/_shared/proxy` and
+  knows no form of address: the old app's pack gives it, `proxy/patterns.py` with `pattern(address)`, loaded with
+  `--patterns` or passed to `make_server(..., pattern=...)`. The Flask pack's matches `<int:id>` by case, as before;
+  the Web Forms pack's matches `{id}`, `{id:int}` and `{*rest}` without regard to case, as IIS does. `/_bruinet` is
+  refused in any case. `line(port, name, host)` prints an app that answers only to a name by that name. `PackTests`
+  runs the proxy's tests and each pack's form tests (AD-058, [packs/_shared](packs/_shared/AGENTS.md)).
 - **Migrate: what holds a known difference, and what sets Built.** A row held by `tests` is held only when the
   exchange settings name `Test results` and a test that names the row passed in them; before, a test that only
   named the row held it when no results were named. A row held by an exchange is held only when the compare report

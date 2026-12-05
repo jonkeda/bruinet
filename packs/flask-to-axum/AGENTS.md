@@ -2,7 +2,7 @@
 
 What holds for every migration of a Flask app to axum. It is one of the three levels of a migration: Bruinet holds
 what is true for every migration, this pack what is true for the pair, and a migration's own folder what is true
-for one app. A first version: it has the reader, the two parts of the app bridge and the proxy.
+for one app. A first version: it has the reader, the two parts of the app bridge and the form of the proxy's addresses.
 
 ## What is here
 
@@ -16,8 +16,8 @@ for one app. A first version: it has the reader, the two parts of the app bridge
 | [bridges/axum/](bridges/axum/) | The same bridge for the new app: a crate that a test build of the app depends on |
 | [skills/flask-unit/](skills/flask-unit/SKILL.md) | The Flask-to-axum part of converting one unit: which rule, how to record the old app, and what Flask does by itself |
 | [skills/app-bridge/](skills/app-bridge/SKILL.md) | How to put the bridge in both apps, add a seed or a verb, and pass the conformance suite |
-| [proxy/proxy.py](proxy/proxy.py) | The proxy in front of both apps: it sends each address to the app the migration's route table names. Standard library only |
-| [proxy/tests/](proxy/tests/) | The proxy's tests, on two small apps made for them |
+| [proxy/patterns.py](proxy/patterns.py) | How the proxy matches a Flask address of the route table: `<int:id>`, `<path:filename>`, `<name>`, by case. The proxy is every pack's: [../_shared](../_shared/AGENTS.md) |
+| [proxy/tests/](proxy/tests/) | The form's tests |
 
 ## Where things are in a Flask app, and what the reader makes of them
 
@@ -130,27 +130,13 @@ The old app's code is not changed for the bridge. The new app's crate does not n
 
 ## The proxy
 
-One address for the user, and the migration's route table says which app answers which address. The table stays
-in the migration; whoever starts the proxy says where it is and what the app is called:
+The proxy in front of both apps is every pack's ([../_shared/AGENTS.md](../_shared/AGENTS.md)). This pack gives it
+the Flask form of an address, `proxy/patterns.py`: a row is written as the old app's rule writes it (`<int:id>`,
+`<path:filename>`), and matched by case, as Flask matches:
 
 ```text
-python packs/flask-to-axum/proxy/proxy.py --routes <routes.md> --name <app> --port 5002 --old <address> --new <address>
+python packs/_shared/proxy/proxy.py --routes <routes.md> --name <app> --patterns packs/flask-to-axum/proxy/patterns.py --port 5002 --old <address> --new <address>
 ```
-
-A script that starts both apps imports it instead: `make_server(port, apps, routes)`, and `line(port, name)` for
-the line it prints.
-
-- A row's address is written as the old app's route writes it (`<int:id>`, `<path:filename>`), which is why the
-  proxy is the pair's and not Bruinet's generic part.
-- One row may have the address `*`: the app for every address no other row matches. It is asked last, wherever it
-  is written. Without it such an address goes to the old app. Two such rows are an error of the table.
-- The table is read again when it changes. One that cannot be read keeps the last good one in use.
-- An address is matched as an app will read it (`/%63reate` is `/create`, `//create` too), and `/_bruinet` is never
-  passed on.
-- The answer says who gave it: `X-Migration-App`, and the row in `X-Migration-Route` (`*` for that row, `-` for
-  none).
-
-It is no production proxy: one request per thread, and every body read whole.
 
 ## Running the tests
 
@@ -160,11 +146,12 @@ From Bruinet's root, with any Python 3.10 or later, and Rust for the last:
 python -m unittest discover -s packs/flask-to-axum/reader/tests
 python -m unittest discover -s packs/flask-to-axum/bridges/flask/tests
 python -m unittest discover -s packs/flask-to-axum/proxy/tests
+python -m unittest discover -s packs/_shared/proxy/tests
 cargo test --manifest-path packs/flask-to-axum/bridges/axum/Cargo.toml
 ```
 
-Bruinet's own test run does the same for the reader and the bridges (`tests/Bruinet.Migrate.Tests`, `PackTests`),
-and skips it with the reason when there is no Python or no Rust. The proxy's tests are not in it yet.
+Bruinet's own test run does the same (`tests/Bruinet.Migrate.Tests`, `PackTests`), and skips it with the reason
+when there is no Python or no Rust.
 
 ## Known limits
 

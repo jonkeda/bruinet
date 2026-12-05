@@ -16,6 +16,8 @@ migration's own folder what is true for one app. A first version: it has the rea
 | [bridges/Bruinet.Bridge.SystemWeb/](bridges/Bruinet.Bridge.SystemWeb/) | The old app's part: an `IHttpModule`, .NET Framework 4.7.2 |
 | [bridges/Bruinet.Bridge.AspNetCore/](bridges/Bruinet.Bridge.AspNetCore/) | The new app's part: `app.UseBruinetBridge(...)`, first in the pipeline |
 | [bridges/tests/Bruinet.Bridge.Tests/](bridges/tests/Bruinet.Bridge.Tests/) | The core's tests, and the ASP.NET Core part on Kestrel held to Bruinet's conformance check |
+| [proxy/patterns.py](proxy/patterns.py) | How the proxy ([../_shared](../_shared/AGENTS.md)) matches an ASP.NET address of the route table: `{id}` one part, `{id:int}` digits, `{*rest}` the rest; without regard to case, as IIS matches. Python, standard library only |
+| [proxy/tests/](proxy/tests/) | The form's tests, and a switch in the proxy that a changed case or an escape does not walk around (`python -m unittest discover -s packs/webforms-to-blazor/proxy/tests`) |
 
 The reader, the ASP.NET Core part and the tests are in `Bruinet.sln` (folder `7 Packs`), so Bruinet's own build and
 test run build and test them. The System.Web part is not: it builds for .NET Framework, like

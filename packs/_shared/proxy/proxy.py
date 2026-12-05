@@ -5,11 +5,16 @@ A switch is one line in the route table, and undoing it is the same line. The ta
 again when it changes, so a switch needs no restart. Standard library only.
 
     python proxy.py --routes <the migration's routes.md> --name <the app's name>
+                    --patterns <the pack's proxy/patterns.py>
                     --port 5002 --old http://127.0.0.1:5000 --new http://127.0.0.1:5001
 
 The route table is the migration's own, and whoever starts the proxy says where it is. An
-address is written in it as the old app's route writes it. One row may have the address `*`:
-the app for every address no other row matches. Without that row it is the old app.
+address is written in it as the old app's route writes it, and the pack of the old app's
+technology says how such an address is matched: its `proxy/patterns.py` has a function
+`pattern(address)` that gives the pattern, and with it whether case counts. Without one, an
+address is matched as it is written. The proxy knows no technology's form itself. One row may
+have the address `*`: the app for every address no other row matches. Without that row it is
+the old app.
 
 What it is not: a production proxy. It holds one request per thread and reads every body whole.
 It is here so that a migration's steps can be taken and undone.
@@ -19,12 +24,14 @@ from __future__ import annotations
 
 import argparse
 import http.client
+import importlib.util
 import json
 import re
 import sys
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import Callable
 from urllib.parse import unquote, urlsplit
 
 # The address of the one row for every address no other row matches.
@@ -41,25 +48,37 @@ RESERVED = "/_bruinet"
 OWN = "/_migration"
 
 
+# How a pack turns an address of the table into the pattern a path is matched with.
+Pattern = Callable[[str], "re.Pattern[str]"]
+
+
 class RouteTableError(Exception):
     """The table cannot be read as a route table."""
 
 
-def pattern(address: str) -> re.Pattern[str]:
-    """A Flask rule as a pattern: `<int:id>` is digits, `<path:name>` is anything, `<name>` is
-    one part of the path."""
-    parts = re.split(r"(<[^>]+>)", address)
-    out = []
-    for part in parts:
-        if part.startswith("<") and part.endswith(">"):
-            kind = part[1:-1].split(":")[0] if ":" in part else "string"
-            out.append({"int": r"\d+", "path": r".+"}.get(kind, r"[^/]+"))
-        else:
-            out.append(re.escape(part))
-    return re.compile("".join(out) + r"\Z")
+def literal(address: str) -> re.Pattern[str]:
+    """An address matched as it is written, case and all: the form when no pack gives one."""
+    return re.compile(re.escape(address) + r"\Z")
 
 
-def read_routes(text: str, apps: set[str]) -> list[tuple[str, re.Pattern[str], str]]:
+def load_patterns(file: Path) -> Pattern:
+    """The function `pattern` of a pack's `proxy/patterns.py`."""
+    spec = importlib.util.spec_from_file_location(f"patterns_{abs(hash(str(file)))}", file)
+    if spec is None or spec.loader is None:
+        raise RouteTableError(f"{file} cannot be loaded")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.pattern
+
+
+def is_reserved(path: str) -> bool:
+    """A path under `/_bruinet`, in any case: an app that matches without regard to case would
+    take `/_BRUINET` as its bridge's path."""
+    lower = path.lower()
+    return lower == RESERVED or lower.startswith(RESERVED + "/")
+
+
+def read_routes(text: str, apps: set[str], pattern: Pattern = literal) -> list[tuple[str, re.Pattern[str], str]]:
     """The rows of the first table with the columns Address and App. A row names an address as
     the old app's route does and the app that answers it. The row `*`, of which there is at
     most one, comes last wherever it is written: it is asked when no other row matches."""
@@ -105,11 +124,11 @@ class Table:
     """The route table of a file, read again when the file changed. A table that cannot be read
     keeps the last good one in use, and says so."""
 
-    def __init__(self, path: Path, apps: set[str], default: str) -> None:
-        self.path, self.apps, self.default = path, apps, default
+    def __init__(self, path: Path, apps: set[str], default: str, pattern: Pattern = literal) -> None:
+        self.path, self.apps, self.default, self.pattern = path, apps, default, pattern
         self.lock = threading.Lock()
         self.stamp = None
-        self.routes = read_routes(path.read_text(encoding="utf-8"), apps)
+        self.routes = read_routes(path.read_text(encoding="utf-8"), apps, pattern)
         self.stamp = path.stat().st_mtime_ns
 
     def app_for(self, path: str) -> tuple[str, str]:
@@ -119,7 +138,7 @@ class Table:
                 stamp = self.path.stat().st_mtime_ns
                 if stamp != self.stamp:
                     self.stamp = stamp
-                    self.routes = read_routes(self.path.read_text(encoding="utf-8"), self.apps)
+                    self.routes = read_routes(self.path.read_text(encoding="utf-8"), self.apps, self.pattern)
                     print(f" * proxy: read {self.path.name} again", flush=True)
             except (RouteTableError, OSError) as error:
                 # Also a file that is gone for a moment while an editor saves it.
@@ -144,7 +163,7 @@ def make_handler(table: Table, apps: dict[str, str], tell: bool = False):
             # A run of slashes is one slash to both apps (the new app by D-013): `//create` is
             # `/create`, and `/auth//login` is sent on to `/auth/login` by whichever app has it.
             path = re.sub(r"/{2,}", "/", path)
-            if path == RESERVED or path.startswith(RESERVED + "/"):
+            if is_reserved(path):
                 self.answer(404, "text/plain; charset=utf-8", b"Not found.\n", "proxy", "-")
                 return
 
@@ -239,19 +258,21 @@ def make_handler(table: Table, apps: dict[str, str], tell: bool = False):
     return Handler
 
 
-def make_server(port: int, apps: dict[str, str], routes: Path, default: str = "old", tell: bool = False) -> ThreadingHTTPServer:
-    """The proxy on a port, not yet serving. `apps` gives each app's name its address, and
-    `routes` is the migration's route table. With `tell`, for a test run, it says at /_migration
-    where the apps are."""
-    table = Table(routes, set(apps), default)
+def make_server(port: int, apps: dict[str, str], routes: Path, default: str = "old", tell: bool = False,
+                pattern: Pattern = literal) -> ThreadingHTTPServer:
+    """The proxy on a port of 127.0.0.1, not yet serving. `apps` gives each app's name its
+    address, `routes` is the migration's route table, and `pattern` is the pack's form of its
+    addresses. With `tell`, for a test run, it says at /_migration where the apps are."""
+    table = Table(routes, set(apps), default, pattern)
     server = ThreadingHTTPServer(("127.0.0.1", port), make_handler(table, apps, tell))
     server.daemon_threads = True
     return server
 
 
-def line(port: int, name: str | None = None) -> str:
-    """The line that says the proxy serves, with the name of the app it stands in front of."""
-    return f" * {name + ' (proxy)' if name else 'proxy'} on http://127.0.0.1:{port}"
+def line(port: int, name: str | None = None, host: str = "127.0.0.1") -> str:
+    """The line that says the proxy serves, with the name of the app it stands in front of. An
+    app that answers only to a name is reached by that name: `host`."""
+    return f" * {name + ' (proxy)' if name else 'proxy'} on http://{host}:{port}"
 
 
 def main() -> None:
@@ -261,9 +282,11 @@ def main() -> None:
     parser.add_argument("--new", default="http://127.0.0.1:5001")
     parser.add_argument("--routes", type=Path, required=True, help="the migration's route table")
     parser.add_argument("--name", help="the app's name, for the line the proxy prints")
+    parser.add_argument("--patterns", type=Path, help="the pack's proxy/patterns.py: how an address of the table is matched")
     args = parser.parse_args()
     try:
-        server = make_server(args.port, {"old": args.old, "new": args.new}, args.routes)
+        pattern = load_patterns(args.patterns) if args.patterns else literal
+        server = make_server(args.port, {"old": args.old, "new": args.new}, args.routes, pattern=pattern)
     except RouteTableError as error:
         sys.exit(f"{args.routes}: {error}")
     print(line(args.port, args.name), flush=True)

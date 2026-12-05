@@ -12,8 +12,8 @@ The table is the migration's own file, with the columns Address, App (`old` or `
 of the ledger at an address the inventory gives that unit (the ledger's `at`): the check has a finding for any
 other row, and while the table has a finding it switches nothing. One row may have the address `*`: every address
 no other row matches. Its unit is the one a decision that stands names in `Touches` together with `route-table`.
-It is switched as any row. Without it such an address goes to the old app. For a Flask app the proxy is the
-pack's, `packs/flask-to-axum/proxy/proxy.py`.
+It is switched as any row. Without it such an address goes to the old app. The proxy is every pack's,
+`packs/_shared/proxy/proxy.py`; the old app's pack gives the form of its addresses (`proxy/patterns.py`).
 
 Written after Flaskr's nine addresses were switched in three stages. None of them had to be taken back, so the
 way back below was only tried once, by hand, before the first switch.

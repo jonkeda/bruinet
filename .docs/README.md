@@ -76,6 +76,7 @@ How this differs from the other trees:
 - [AD-055: A language for a scenario is the header of its requests, not the browser's locale](decisions/ad-055-a-language-for-a-scenario-is-the-header-of-its-requests.md)
 - [AD-056: The modules of the loops are a table over the ledger, and a border is read from its uses](decisions/ad-056-the-modules-of-the-loops-are-a-table-over-the-ledger.md)
 - [AD-057: The recorded exchanges prove a unit through a report that says what it compared, and whose answers they were](decisions/ad-057-the-recorded-exchanges-prove-a-unit-through-a-report-that-says-what-it-compared.md)
+- [AD-058: The proxy is every pack's, and a pack gives the form of its addresses](decisions/ad-058-the-proxy-is-every-packs-and-a-pack-gives-the-form-of-its-addresses.md)
 
 ## Contracts
 

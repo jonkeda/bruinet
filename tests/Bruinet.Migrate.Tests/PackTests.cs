@@ -29,11 +29,27 @@ public sealed class PackTests
         Assert.True(exit == 0, output);
     }
 
-    // Half a minute: the proxy is asked through real sockets.
+    // Half a minute: the proxy is asked through real sockets. It is every pack's, and knows no form of address.
     [PythonFact]
     public void The_proxys_own_tests_pass()
     {
-        var tests = Path.Combine(Repository.Root, "packs", "flask-to-axum", "proxy", "tests");
+        var tests = Path.Combine(Repository.Root, "packs", "_shared", "proxy", "tests");
+
+        var (exit, output) = Python.Run(Repository.Root, "-m", "unittest", "discover", "-s", tests);
+
+        Assert.True(exit == 0, output);
+    }
+
+    // Each pack's form of a route table's address: Flask's by case, ASP.NET's without.
+    [PythonFact]
+    public void The_Flask_form_of_addresses_passes_its_own_tests() => PackPythonTests("flask-to-axum", "proxy", "tests");
+
+    [PythonFact]
+    public void The_Web_Forms_form_of_addresses_passes_its_own_tests() => PackPythonTests("webforms-to-blazor", "proxy", "tests");
+
+    private static void PackPythonTests(params string[] folder)
+    {
+        var tests = Path.Combine([Repository.Root, "packs", .. folder]);
 
         var (exit, output) = Python.Run(Repository.Root, "-m", "unittest", "discover", "-s", tests);
 
