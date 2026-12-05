@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The app bridge's parts held to Bruinet's conformance check. The ASP.NET Core part runs on a host of its own here;
+       the System.Web part needs IIS Express and is checked by the example's run.py check-bridges. The protocol core
+       is the same file in both, so its own tests here cover both. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <RootNamespace>Bruinet.Bridges.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Bruinet.Bridge.AspNetCore\Bruinet.Bridge.AspNetCore.csproj" />
+    <ProjectReference Include="..\..\..\..\..\src\Bruinet.Migrate\Bruinet.Migrate.csproj" />
+  </ItemGroup>
+
+</Project>

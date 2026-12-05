@@ -376,6 +376,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Bruinet.WebForms.Reader", "
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Bruinet.WebForms.Reader.Tests", "packs\webforms-to-blazor\reader\tests\Bruinet.WebForms.Reader.Tests\Bruinet.WebForms.Reader.Tests.csproj", "{E42740A1-6F03-4D68-9861-EC060D9517F5}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Bruinet.Bridge.AspNetCore", "packs\webforms-to-blazor\bridges\Bruinet.Bridge.AspNetCore\Bruinet.Bridge.AspNetCore.csproj", "{32AE0558-86C2-4AAC-9DD9-66707EC15313}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Bruinet.Bridge.Tests", "packs\webforms-to-blazor\bridges\tests\Bruinet.Bridge.Tests\Bruinet.Bridge.Tests.csproj", "{4A70B429-C475-4289-9086-71A9C9763F42}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -2174,6 +2178,30 @@ Global
 		{E42740A1-6F03-4D68-9861-EC060D9517F5}.Release|x64.Build.0 = Release|Any CPU
 		{E42740A1-6F03-4D68-9861-EC060D9517F5}.Release|x86.ActiveCfg = Release|Any CPU
 		{E42740A1-6F03-4D68-9861-EC060D9517F5}.Release|x86.Build.0 = Release|Any CPU
+		{32AE0558-86C2-4AAC-9DD9-66707EC15313}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{32AE0558-86C2-4AAC-9DD9-66707EC15313}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{32AE0558-86C2-4AAC-9DD9-66707EC15313}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{32AE0558-86C2-4AAC-9DD9-66707EC15313}.Debug|x64.Build.0 = Debug|Any CPU
+		{32AE0558-86C2-4AAC-9DD9-66707EC15313}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{32AE0558-86C2-4AAC-9DD9-66707EC15313}.Debug|x86.Build.0 = Debug|Any CPU
+		{32AE0558-86C2-4AAC-9DD9-66707EC15313}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{32AE0558-86C2-4AAC-9DD9-66707EC15313}.Release|Any CPU.Build.0 = Release|Any CPU
+		{32AE0558-86C2-4AAC-9DD9-66707EC15313}.Release|x64.ActiveCfg = Release|Any CPU
+		{32AE0558-86C2-4AAC-9DD9-66707EC15313}.Release|x64.Build.0 = Release|Any CPU
+		{32AE0558-86C2-4AAC-9DD9-66707EC15313}.Release|x86.ActiveCfg = Release|Any CPU
+		{32AE0558-86C2-4AAC-9DD9-66707EC15313}.Release|x86.Build.0 = Release|Any CPU
+		{4A70B429-C475-4289-9086-71A9C9763F42}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4A70B429-C475-4289-9086-71A9C9763F42}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{4A70B429-C475-4289-9086-71A9C9763F42}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{4A70B429-C475-4289-9086-71A9C9763F42}.Debug|x64.Build.0 = Debug|Any CPU
+		{4A70B429-C475-4289-9086-71A9C9763F42}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{4A70B429-C475-4289-9086-71A9C9763F42}.Debug|x86.Build.0 = Debug|Any CPU
+		{4A70B429-C475-4289-9086-71A9C9763F42}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{4A70B429-C475-4289-9086-71A9C9763F42}.Release|Any CPU.Build.0 = Release|Any CPU
+		{4A70B429-C475-4289-9086-71A9C9763F42}.Release|x64.ActiveCfg = Release|Any CPU
+		{4A70B429-C475-4289-9086-71A9C9763F42}.Release|x64.Build.0 = Release|Any CPU
+		{4A70B429-C475-4289-9086-71A9C9763F42}.Release|x86.ActiveCfg = Release|Any CPU
+		{4A70B429-C475-4289-9086-71A9C9763F42}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -2342,6 +2370,8 @@ Global
 		{C726D4DF-FDA1-4867-A5DA-DE7C9D5B2315} = {3DF49434-D586-9BBE-CB8C-326B0E8DCAD5}
 		{06BB993A-DC5D-4B17-88CF-B4FA8D57D297} = {606910E2-1EDD-DB27-D57F-CA6AADC12A24}
 		{E42740A1-6F03-4D68-9861-EC060D9517F5} = {606910E2-1EDD-DB27-D57F-CA6AADC12A24}
+		{32AE0558-86C2-4AAC-9DD9-66707EC15313} = {606910E2-1EDD-DB27-D57F-CA6AADC12A24}
+		{4A70B429-C475-4289-9086-71A9C9763F42} = {606910E2-1EDD-DB27-D57F-CA6AADC12A24}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {BA30356B-516B-4AA8-A3AF-BB4DF94D3013}

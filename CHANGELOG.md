@@ -65,6 +65,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`improvement-review`).
 
 ### Added
+- **Pack Web Forms to Blazor: the app bridge.** `packs/webforms-to-blazor/bridges` has one core of the protocol
+  ([the app bridge](docs/migrate/app-bridge.md)) and two parts that compile it: an `IHttpModule` for the old app
+  (System.Web, .NET Framework 4.7.2), put in by Web.config, whose seeds are SQL scripts and which can restart the
+  app after one; and `app.UseBruinetBridge(...)` for the new app (ASP.NET Core), whose seeds and clock get the
+  app's services. The ASP.NET Core part passes the conformance check on Kestrel in `Bruinet.Bridge.Tests`; the
+  System.Web part passes it on eShop's old app (the pack's `AGENTS.md`).
 - **Migrate: the Web Forms to Blazor pack and its reader.** `packs/webforms-to-blazor/` holds `webforms-reader`, which
   reads an ASP.NET Web Forms app (.NET Framework) into the inventory (format 1): pages with their routes, master pages,
   user controls, Global.asax, Entity Framework tables, sequences, bundles, the files IIS serves, the configuration and

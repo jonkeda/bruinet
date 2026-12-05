@@ -152,4 +152,6 @@ bridge.Clock(null);                            // and the real clock is back
 var asked = bridge.Requests("my-scenario");    // which addresses this app answered
 ```
 
-The parts for Flask and axum are in the pack `packs/flask-to-axum/bridges`, each with how to put it in an app.
+The parts for Flask and axum are in the pack `packs/flask-to-axum/bridges`, each with how to put it in an app. The
+parts for System.Web and ASP.NET Core are in the pack `packs/webforms-to-blazor/bridges`, with one protocol core for
+both; its `AGENTS.md` says how to put them in an app.

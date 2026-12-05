@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The app bridge's part for the old app: an IHttpModule for System.Web (Web Forms, MVC 5) on IIS. System.Web runs
+       on .NET Framework only, on Windows, so it is outside Bruinet.sln like Bruinet.Mocking.Data.SystemWeb: dotnet
+       build this project. A test start puts the built file in the app's bin and names the module in the app's
+       Web.config; the app's own code never names it. -->
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RootNamespace>Bruinet.Bridges.SystemWeb</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Core\*.cs" Link="Core\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="System.Web" />
+    <Reference Include="System.Configuration" />
+  </ItemGroup>
+
+</Project>

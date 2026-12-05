@@ -2,7 +2,7 @@
 
 What holds for every migration of an ASP.NET Web Forms app (.NET Framework) to Blazor (.NET). It is one of the three
 levels of a migration: Bruinet holds what is true for every migration, this pack what is true for the pair, and a
-migration's own folder what is true for one app. A first version: it has the reader.
+migration's own folder what is true for one app. A first version: it has the reader and the app bridge.
 
 ## What is here
 
@@ -12,8 +12,14 @@ migration's own folder what is true for one app. A first version: it has the rea
 | [reader/Bruinet.WebForms.Reader/iis-express.txt](reader/Bruinet.WebForms.Reader/iis-express.txt) | What IIS Express 10 serves by itself (MIME types, denied extensions, hidden folders, default documents), from its own template |
 | [reader/tests/app/](reader/tests/app/) | A small Web Forms app, written for the tests: each file is there for one |
 | [reader/tests/Bruinet.WebForms.Reader.Tests/](reader/tests/Bruinet.WebForms.Reader.Tests/) | The reader's tests; one holds its inventory to `bruinet migrate inventory check` |
+| [bridges/Core/](bridges/Core/) | The app bridge's protocol ([app-bridge.md](../../docs/migrate/app-bridge.md)), once: both parts compile these files, so both answer alike. Its JSON is written by hand, so the old app loads no JSON package of the bridge's |
+| [bridges/Bruinet.Bridge.SystemWeb/](bridges/Bruinet.Bridge.SystemWeb/) | The old app's part: an `IHttpModule`, .NET Framework 4.7.2 |
+| [bridges/Bruinet.Bridge.AspNetCore/](bridges/Bruinet.Bridge.AspNetCore/) | The new app's part: `app.UseBruinetBridge(...)`, first in the pipeline |
+| [bridges/tests/Bruinet.Bridge.Tests/](bridges/tests/Bruinet.Bridge.Tests/) | The core's tests, and the ASP.NET Core part on Kestrel held to Bruinet's conformance check |
 
-Both projects are in `Bruinet.sln` (folder `7 Packs`), so Bruinet's own build and test run build and test them.
+The reader, the ASP.NET Core part and the tests are in `Bruinet.sln` (folder `7 Packs`), so Bruinet's own build and
+test run build and test them. The System.Web part is not: it builds for .NET Framework, like
+`Bruinet.Mocking.Data.SystemWeb`; a migration builds it when it puts it in the old app.
 
 ## Commands
 
@@ -29,6 +35,49 @@ are paths from that folder; the files in the inventory are paths from the root. 
 old app while it runs: every address a unit has answers (anything but 404, a route's parameters asked with `1`), every
 file the reader says IIS does not serve answers 404, and every address the app's pages link to is a unit's. Exit 1
 when one does not hold. It is the reader's proof on a real app; run it when the reader or the app changed.
+
+## The app bridge
+
+Both parts do nothing unless the app was started with exactly `BRUINET_BRIDGE=1`, and with `BRUINET_BRIDGE_KEY` they
+ask every request for the key. Neither is in the app's source.
+
+**The old app.** The migration's set-up builds `Bruinet.Bridge.SystemWeb`, copies the file into the build copy's
+`bin`, and adds to that copy's Web.config:
+
+```xml
+<system.webServer><modules>
+  <add name="BruinetBridge" type="Bruinet.Bridges.SystemWeb.BridgeModule, Bruinet.Bridge.SystemWeb" />
+</modules></system.webServer>
+<appSettings>
+  <add key="bruinet:bridge:seeds" value="default" />
+  <add key="bruinet:bridge:seed:default" value="<full path, or ~/ from the app's root>.sql" />
+  <add key="bruinet:bridge:connection" value="<the name of one of the app's connection strings>" />
+  <add key="bruinet:bridge:restart" value="true" />
+</appSettings>
+```
+
+The module has no `preCondition`, so it sees every request, also one for an address the app does not have. A seed is
+a SQL script, cut at its `GO` lines and run in one transaction on the named connection; the script, not the
+Web.config, holds what is put back. `restart` starts the app again after the seed, so nothing it held in memory is
+left: an id block, a cache, the sessions. The bridge's records of requests go with them; read them before a reset.
+There is no clock: a Web Forms app reads `DateTime.Now` where it likes, and none needed one yet.
+
+Two things of IIS the module works around. IIS runs the managed pipeline again for a request it makes inside one (the
+default document, an error page): a recorded request is marked with the header `X-Bruinet-Recorded`, which the inner
+request carries, so it is recorded once. And `RawUrl` is decoded: the path is taken from `UNENCODED_URL`.
+
+**The new app.** Its test start puts the part first in the pipeline:
+
+```csharp
+app.UseBruinetBridge(bridge => bridge
+    .Seed("default", services => /* put back the seed; empty what the app holds in memory */ Task.CompletedTask)
+    .SetClock((services, unix) => /* the app's TimeProvider */ Task.CompletedTask));
+```
+
+The seed has the app's services, so it can empty an id block or a cache without a restart. Without `SetClock` there
+is no `state.clock`.
+
+**Proof.** `bruinet bridge check <app> --off <the same build, not switched on> --key <key>` finds nothing, on each app.
 
 ## Where things are in a Web Forms app, and what the reader makes of them
 

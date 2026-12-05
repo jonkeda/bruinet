@@ -30,6 +30,8 @@
     <InternalsVisibleTo Include="Bruinet.Migrate.Tests" />
     <!-- The Web Forms pack's reader holds its inventory to the same check (packs/webforms-to-blazor). -->
     <InternalsVisibleTo Include="Bruinet.WebForms.Reader.Tests" />
+    <!-- And its app bridges are held to the conformance check. -->
+    <InternalsVisibleTo Include="Bruinet.Bridge.Tests" />
   </ItemGroup>
 
 </Project>
