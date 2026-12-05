@@ -158,6 +158,12 @@ internal static partial class MailText
             return null;
         }
 
+        // Nothing is guessed in silence: without a charset the rule says ASCII, and a mail program may read such a byte otherwise.
+        if (string.IsNullOrWhiteSpace(charset) && Array.Exists(bytes, value => value > 127))
+        {
+            found.Unread.Add($"{what} names no charset and has a byte above 127: it is read as UTF-8, and a mail program may read it otherwise.");
+        }
+
         return text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n').TrimEnd('\n');
     }
 

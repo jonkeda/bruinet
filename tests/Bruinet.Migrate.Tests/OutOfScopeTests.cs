@@ -441,7 +441,9 @@ public sealed class OutOfScopeTests : IDisposable
 
         Assert.Equal(line, said);
         Assert.StartsWith(line + ": every unit in scope is done and the migration is not.", Assert.Single(findings), StringComparison.Ordinal);
-        Assert.EndsWith($"1 of 1 modules done; 1 of 1 units done, 1 out of scope (D-007).\n\n{line}.\n", File.ReadAllText(Path.Combine(migration.Root, "030-modules", "000-INDEX.md")), StringComparison.Ordinal);
+        // The index is where a person reads the app's state: every unit in scope is done, and the migration is not.
+        Assert.EndsWith($"1 of 1 modules done; 1 of 1 units done, 1 out of scope (D-007); the migration is not finished.\n\n{line}.\n", File.ReadAllText(Path.Combine(migration.Root, "030-modules", "000-INDEX.md")), StringComparison.Ordinal);
+        Assert.Contains("| M01-shop | done | 1 | 1 | 1 |", File.ReadAllText(Path.Combine(migration.Root, "030-modules", "000-INDEX.md")), StringComparison.Ordinal);
         Assert.EndsWith($"| shop.route.export | D-007 |\n\n{line}.\n", File.ReadAllText(Path.Combine(migration.Root, "030-modules", "M01-shop", "310-Status.md")), StringComparison.Ordinal);
         Assert.EndsWith($"| shop.route.export | D-007 |\n\n{line}.\n", File.ReadAllText(Path.Combine(migration.Root, "050-remaining", "000-RemainingWork.md")), StringComparison.Ordinal);
         Assert.Empty(migration.StaleViews());
@@ -452,6 +454,8 @@ public sealed class OutOfScopeTests : IDisposable
         File.WriteAllText(Path.Combine(_folder, "routes.md"), "# Routes\n\n| Address | App | Unit |\n|---|---|---|\n| `/` | new | shop.route.index |\n");
         Assert.Equal((string.Empty, null), Flat(migration.OutRoutes()));
         Assert.Contains("030-modules/000-INDEX.md", migration.StaleViews());
+        migration.WriteViews();
+        Assert.EndsWith("1 of 1 modules done; 1 of 1 units done, 1 out of scope (D-007).\n", File.ReadAllText(Path.Combine(migration.Root, "030-modules", "000-INDEX.md")), StringComparison.Ordinal);
     }
 
     [Fact]

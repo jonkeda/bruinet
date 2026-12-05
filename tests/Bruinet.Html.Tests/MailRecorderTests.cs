@@ -30,6 +30,40 @@ public sealed class MailRecorderTests
     }
 
     [Fact]
+    public void A_recorder_listens_on_the_port_it_is_given_and_says_when_the_port_is_taken()
+    {
+        int port;
+        using (var free = MailRecorder.Start())
+        {
+            port = free.Port;
+        }
+
+        using var recorder = MailRecorder.Start(port);
+
+        Assert.Equal(port, recorder.Port);
+        Send(recorder, TwoParts("ada@example.com", "On a port", "Text.", "<p>Text.</p>"));
+        Assert.Equal("On a port", recorder.WaitForMail("ada@example.com", Soon).Subject);
+        var taken = Assert.Throws<InvalidOperationException>(() => MailRecorder.Start(port));
+        Assert.Contains($"port {port}", taken.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_wait_for_a_count_ends_when_that_many_mails_came_or_the_time_is_over()
+    {
+        using var recorder = MailRecorder.Start();
+
+        Assert.True(recorder.WaitForCount(0, NotLong));
+        Assert.False(recorder.WaitForCount(1, NotLong));
+        Send(recorder, TwoParts("ada@example.com", "One", "Text.", "<p>Text.</p>"));
+        Send(recorder, TwoParts("bob@example.com", "Two", "Text.", "<p>Text.</p>"));
+
+        Assert.True(recorder.WaitForCount(2, Soon));
+        Assert.False(recorder.WaitForCount(3, NotLong));
+        // A count does not take a mail away from a wait by recipient.
+        Assert.Equal("One", recorder.WaitForMail("ada@example.com", Soon).Subject);
+    }
+
+    [Fact]
     public void A_mail_with_two_parts_is_read_back()
     {
         using var recorder = MailRecorder.Start();
@@ -165,6 +199,24 @@ public sealed class MailRecorderTests
         Assert.Contains(mail.Unread, note => note.Contains("text/plain", StringComparison.Ordinal));
         Assert.Contains(mail.Unread, note => note.Contains("Subject", StringComparison.Ordinal));
         Assert.Equal("next", recorder.WaitForMail("ada@example.com", Soon).Subject);
+    }
+
+    [Fact]
+    public void A_part_that_names_no_charset_and_has_a_byte_above_127_is_read_and_noted()
+    {
+        using var recorder = MailRecorder.Start();
+        var head = "Subject: no charset\r\nContent-Type: text/plain\r\nContent-Transfer-Encoding: 8bit\r\n\r\n"u8;
+
+        SendRaw(recorder, "app@example.com", ["ada@example.com"], [.. head, .. Encoding.UTF8.GetBytes("mañana"), .. "\r\n"u8]);
+        SendRaw(recorder, "app@example.com", ["bob@example.com"], [.. head, .. "tomorrow\r\n"u8]);
+
+        // The text is given as it is read; that a mail program may read it otherwise is said, and only then.
+        var noted = recorder.WaitForMail("ada@example.com", Soon);
+        Assert.Equal("mañana", noted.Text);
+        Assert.Equal(["The text/plain part names no charset and has a byte above 127: it is read as UTF-8, and a mail program may read it otherwise."], noted.Unread);
+        var plain = recorder.WaitForMail("bob@example.com", Soon);
+        Assert.Equal("tomorrow", plain.Text);
+        Assert.Empty(plain.Unread);
     }
 
     [Fact]

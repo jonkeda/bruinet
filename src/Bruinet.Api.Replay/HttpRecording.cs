@@ -97,12 +97,64 @@ public sealed class HttpExchange
     [JsonConverter(typeof(OneLineEach<JsonElement>))]
     public List<JsonElement>? StateAfter { get; set; }
 
+    /// <summary>
+    /// How many mails a whole exchange's request makes the app send: whoever records it waits for that many. Null when
+    /// the request says nothing of mail.
+    /// </summary>
+    public int? MailCount { get; set; }
+
+    /// <summary>
+    /// The mails a whole exchange's request made the app send, as whoever recorded it read them from a mail server of
+    /// the run: decoded, in one order. Empty when it sent none; null when nobody looked.
+    /// </summary>
+    public List<HttpExchangeMail>? Mails { get; set; }
+
     /// <summary>Whether this is a whole exchange (<see cref="HttpWholeExchange"/>): its answer's headers are a list.</summary>
     [JsonIgnore]
     public bool IsWhole => ResponseHeaderList is not null;
 
     [JsonIgnore]
     public string PathAndQuery => HttpMatching.PathAndQuery(Url);
+}
+
+/// <summary>A mail a whole exchange's request made the app send: what a reader gets, and not the bytes that carried it.</summary>
+public sealed class HttpExchangeMail
+{
+    /// <summary>The sender the mail server was told.</summary>
+    public string EnvelopeSender { get; set; } = string.Empty;
+
+    /// <summary>The addresses the mail server was told to deliver to.</summary>
+    public List<string> EnvelopeRecipients { get; set; } = [];
+
+    public string From { get; set; } = string.Empty;
+
+    public List<string> To { get; set; } = [];
+
+    public List<string> Cc { get; set; } = [];
+
+    public List<string> ReplyTo { get; set; } = [];
+
+    public string Subject { get; set; } = string.Empty;
+
+    /// <summary>The plain text, decoded, with line feeds; null when the mail has none.</summary>
+    public string? Text { get; set; }
+
+    /// <summary>The HTML, decoded, with line feeds; null when the mail has none.</summary>
+    public string? Html { get; set; }
+
+    public List<HttpExchangeAttachment> Attachments { get; set; } = [];
+}
+
+/// <summary>A file sent with a mail of a whole exchange.</summary>
+public sealed class HttpExchangeAttachment
+{
+    public string? Name { get; set; }
+
+    /// <summary>The media type, such as <c>application/pdf</c>.</summary>
+    public string Type { get; set; } = string.Empty;
+
+    /// <summary>The file's bytes, as base64.</summary>
+    public string Content { get; set; } = string.Empty;
 }
 
 // A list written with each item on a line of its own: a header or a row is read as one line in a review.

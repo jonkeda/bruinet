@@ -133,7 +133,7 @@ internal sealed partial class MigrationFolder
         IReadOnlyList<LedgerUnit> all = [.. modules.SelectMany(module => module.Units)];
         var views = new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            [$"{Modules}/000-INDEX.md"] = Index(modules) + OutRoutesOf(all, all),
+            [$"{Modules}/000-INDEX.md"] = Index(modules, OutRoutesState(all).NotFinished) + OutRoutesOf(all, all),
             ["050-remaining/000-RemainingWork.md"] = Remaining(modules, "# Remaining work", "Every unit of every module that is not done.") + OutRoutesOf(all, all),
         };
         foreach (var module in modules)
@@ -197,15 +197,21 @@ internal sealed partial class MigrationFolder
 
     private (IReadOnlyList<string> Findings, string? Line) OutRoutes(IReadOnlyList<LedgerUnit> units)
     {
+        var (findings, line, _) = OutRoutesState(units);
+        return (findings, line);
+    }
+
+    private (IReadOnlyList<string> Findings, string? Line, bool NotFinished) OutRoutesState(IReadOnlyList<LedgerUnit> units)
+    {
         var unitsFile = Path.Combine(Root, "020-architecture", TickCheck.UnitsFile);
         if (!units.Any(unit => unit.Out is not null) || !File.Exists(unitsFile))
         {
-            return ([], null);
+            return ([], null, false);
         }
 
         var fields = TickCheck.ReadUnits(unitsFile, []).Fields;
         var routes = fields.TryGetValue("Routes", out var value) && value.Trim('`', ' ') is { Length: > 0 } path ? Path.GetFullPath(path, Root) : null;
-        return Scope.OutRoutes(units, routes is not null && File.Exists(routes) ? TickCheck.ReadRouteRows(routes) : null, TickCheck.KeptBy(fields, ReadDecisions().Decisions).Decision is not null);
+        return Scope.OutRoutesAndState(units, routes is not null && File.Exists(routes) ? TickCheck.ReadRouteRows(routes) : null, TickCheck.KeptBy(fields, ReadDecisions().Decisions).Decision is not null);
     }
 
     // The line of the out routes that the old app answers, for the routes of these units only.
@@ -241,7 +247,9 @@ internal sealed partial class MigrationFolder
 
     internal static string Word(UnitState state) => state.ToString().ToLowerInvariant();
 
-    private static string Index(IReadOnlyList<MigrationModule> modules)
+    // `notFinished`: the app's state is not done though every module is (an out route that the old app answers).
+    // A module's state stays from its units; the index is where a person reads the app's.
+    private static string Index(IReadOnlyList<MigrationModule> modules, bool notFinished)
     {
         // The column Out is there only when a unit is out of scope.
         var apart = modules.Any(module => module.Out > 0);
@@ -254,7 +262,7 @@ internal sealed partial class MigrationFolder
             text.Append(CultureInfo.InvariantCulture, $"| {folder} | {Word(module.State)} | {module.Done} | {module.InScope} | {(apart ? $"{module.Out} | " : string.Empty)}[310-Status.md](./{folder}/310-Status.md) |\n");
         }
 
-        text.Append(CultureInfo.InvariantCulture, $"\n{modules.Count(module => module.State == UnitState.Done)} of {modules.Count} modules done; {Scope.Totals([.. modules.SelectMany(module => module.Units)])}.\n");
+        text.Append(CultureInfo.InvariantCulture, $"\n{modules.Count(module => module.State == UnitState.Done)} of {modules.Count} modules done; {Scope.Totals([.. modules.SelectMany(module => module.Units)])}{(notFinished ? "; the migration is not finished" : string.Empty)}.\n");
         return text.ToString();
     }
 

@@ -72,7 +72,8 @@ Out is never got or kept by accident:
 - Out means for a route that its address is never switched. An out route that the route table sends to the new app
   is a finding. One that the old app answers is named in every last line and in the status files (``1 out route is
   answered by the old app: `/x` (D-031)``). When every unit in scope is done and `Old code` is not `kept by` a
-  decision, that is a finding: the row leaves the route table, or the old app is kept.
+  decision, that is a finding: the row leaves the route table, or the old app is kept. The index of the status files
+  then ends its line with `the migration is not finished`: every module may be done while the app is not.
 
 What the check finds, each a `finding`:
 
@@ -80,14 +81,14 @@ What the check finds, each a `finding`:
 |---|---|
 | A record that lists units or has `Rests on`, and has a finding of the decisions' check | A record that a check would stop does not act |
 | An id under `Out of scope` that is no unit of the ledger | A unit that was misspelled is not out |
-| A unit listed by two records that stand | It is out by one decision. The first counts |
+| A unit listed by two records that stand | It is out by one decision. The first counts, where one `Rests on` entry names the unit; with two entries it is not out, whoever carries them |
 | A listed unit that the same record's `Touches` does not name | A person who looks at what the record touches must find it. It is out all the same |
 | A listed unit with no `Rests on` entry, with two, or with one that names no decision | The unit is not out |
-| A `Rests on` entry for a unit that no record lists | It says nothing |
+| A `Rests on` entry for a unit that no record lists | It says nothing. "No record" is no record at all, standing or not: an entry for a unit that only a record that no longer stands lists is no finding, since an entry on a standing record cannot be taken away. The `back in scope` line says it |
 | A unit that has Switched and is listed | See above |
 | A unit that is out and has a row in the units table | Two places would say what it is |
 | A unit in scope that uses a unit that is out | The finding goes when its own row names in `Described by` a decision that stands, has no finding, and names both units in `Touches`: the listing record or a later one. Whether the description says the right thing stays with the reviewer |
-| A unit in scope whose reaching routes are all out | No address in scope runs it. It is listed out too, or kept in by a decision as in the row above, naming it and those routes; then it follows its module's routes |
+| A unit in scope whose reaching routes are all out | No address in scope runs it. It is listed out too, or kept in by a decision as in the row above, naming it and those routes, every one of them: a route that is put out later brings the finding back, and that is the look the record needs. Then it follows its module's routes |
 | An out route on the new app; an out route on the old app when all else is done and the old code is not kept | See above |
 
 ## What it prints

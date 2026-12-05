@@ -23,6 +23,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- migrate exchanges: the small app the commands record, the one the Migrate tests use. -->
+    <Compile Include="../Bruinet.Migrate.Tests/SampleApp.cs" Link="Migrate/SampleApp.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Using Include="Xunit" />
     <Using Include="Bruinet.Bdd" />
     <Using Include="Bruinet.Uat" />

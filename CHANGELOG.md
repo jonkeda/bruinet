@@ -43,6 +43,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`improvement-review`).
 
 ### Added
+- **Migrate: the baseline of exchanges is made from a table.** `bruinet migrate exchanges requests` makes a
+  migration's request files from `020-architecture/071-Requests.md` (headers, roles, a row per file): a role's session
+  is got by asking the old app at the settings' clock and kept beside the table, a form's hidden fields are taken
+  from its page, and `--check` fails when a file would change. The exchange settings get `Left out` (a named row
+  leaves a random part out of the exchanges it names, and says what holds it; `migrate differences` checks the rows)
+  and `Mail` (an exchange holds the mails its request sent, decoded; `record` and `compare` take `--mail-port`; a
+  late mail or one too many fails the exchange that sent it). `record --check --reverse` asks in the other order, and
+  `bruinet migrate exchanges coverage` prints what is recorded: the exchanges, and the routes and route-and-method
+  pairs of the inventory that a recorded row names, with their addresses and statuses
+  ([the recorded exchanges](docs/migrate/exchanges.md), AD-052). The table is checked before anything is made: an
+  unknown column, a name that is no file name on every machine, a case word of no kind (the kinds, or the table's own
+  `Cases`), a file of the folder no row names (`By hand` names those written by hand), `Fields` or an `Address` a
+  browser would not send as written, and a choice between forms whose hidden fields differ (`form <n>`, and
+  `Token: …, from <page>`, say which). A kept session is asked a page of its role before it is used, and one the app
+  no longer takes fails `requests --check` and `record` by name; a role that signs in and names no such page is said
+  in every run, and a session of a role the table no longer has fails `requests --check`. A `Left out` row that does not fit stops `record`
+  and is a `differs` in `compare`; three kinds of pattern that eat too much are refused, and what each row left out
+  is printed. With `Mail`, the recorder must be empty when a request is sent and `record --check` does not wait; a
+  mail whose text cannot be compared is counted and named by a row of `Mail, named only`.
+- **Migrate: the index of the status files says `the migration is not finished`** when every unit in scope is done
+  and an out route is still answered by the old app whose code is not kept ([ticks](docs/migrate/ticks.md)).
+- **Mail recorder: a part that names no charset and has a byte above 127 gets a line in `Unread`**; its text is still
+  given ([the mail recorder](docs/guides/mail-recorder.md)).
+- **A whole exchange holds its mails.** `HttpExchange.MailCount` and `Mails` (`HttpExchangeMail`,
+  `HttpExchangeAttachment`); `HttpWholeExchange.Differences` and a review compare them
+  ([HTTP replay](docs/guides/http-replay.md#whole-exchanges)).
+- **The mail recorder starts on a port the caller chose** (`MailRecorder.Start(port)`) and waits for a count
+  (`WaitForCount`) ([the mail recorder](docs/guides/mail-recorder.md)).
 - **A mail recorder for an app under test.** `MailRecorder.Start()` (`Bruinet.Html.Testing`, beside `WebAppHost`)
   is an SMTP server on a free port of this machine that sends nothing on and keeps every mail it gets:
   `WaitForMail(recipient)` gives the next one, with the envelope, the addresses of its headers, its subject, text

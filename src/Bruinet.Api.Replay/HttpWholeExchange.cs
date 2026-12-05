@@ -179,6 +179,82 @@ public static class HttpWholeExchange
             found.Add($"the data holds {(first < after.Count ? after[first] : "no row " + Number(first + 1))} and not {(first < before.Count ? before[first] : "no row " + Number(first + 1))}");
         }
 
+        found.AddRange(MailDifferences(recorded.Mails, observed.Mails));
+        return found;
+    }
+
+    // What differs in the mails a request sent: all of each mail is compared, the link in its text included.
+    private static IEnumerable<string> MailDifferences(List<HttpExchangeMail>? recorded, List<HttpExchangeMail>? observed)
+    {
+        if (recorded is null || observed is null)
+        {
+            // Mails that were read on one side only are not "the same": nothing was compared.
+            return (recorded is null) == (observed is null) ? [] : [recorded is null ? "the mails were read now and were not recorded" : "the mails were recorded and were not read now"];
+        }
+
+        if (recorded.Count != observed.Count)
+        {
+            return [$"{Number(observed.Count)} mails and not {Number(recorded.Count)}{(observed.Count == 0 ? string.Empty : ": " + string.Join("; ", observed.Select(mail => $"'{mail.Subject}' to {string.Join(", ", mail.EnvelopeRecipients)}")))}"];
+        }
+
+        return recorded.SelectMany((mail, index) => MailDifferences(mail, observed[index]).Select(line => $"mail {Number(index + 1)}: {line}"));
+    }
+
+    private static IEnumerable<string> MailDifferences(HttpExchangeMail recorded, HttpExchangeMail observed)
+    {
+        static string Addresses(List<string> addresses) => addresses.Count == 0 ? "nobody" : string.Join(", ", addresses.Select(address => "'" + address + "'"));
+        var found = new List<string>();
+        void Compare(string what, string expected, string got)
+        {
+            if (!string.Equals(expected, got, StringComparison.Ordinal))
+            {
+                found.Add($"{what} {got} and not {expected}");
+            }
+        }
+
+        void Part(string name, string? expected, string? got)
+        {
+            if (expected is null || got is null)
+            {
+                if ((expected is null) != (got is null))
+                {
+                    found.Add(got is null ? $"it has no {name}, and one was recorded" : $"it has {(name == "text" ? "a text" : "an HTML")}, and none was recorded");
+                }
+            }
+            else if (!string.Equals(expected, got, StringComparison.Ordinal))
+            {
+                var at = 0;
+                while (at < expected.Length && at < got.Length && expected[at] == got[at])
+                {
+                    at++;
+                }
+
+                string Around(string text) => text[Math.Min(Math.Max(0, at - 20), text.Length)..][..Math.Min(60, text.Length - Math.Min(Math.Max(0, at - 20), text.Length))].ReplaceLineEndings("\\n");
+                found.Add($"its {name} differs at character {Number(at)}: '{Around(got)}' and not '{Around(expected)}'");
+            }
+        }
+
+        Compare("its sender is", "'" + recorded.EnvelopeSender + "'", "'" + observed.EnvelopeSender + "'");
+        Compare("it was delivered to", Addresses(recorded.EnvelopeRecipients), Addresses(observed.EnvelopeRecipients));
+        Compare("its From is", "'" + recorded.From + "'", "'" + observed.From + "'");
+        Compare("its To is", Addresses(recorded.To), Addresses(observed.To));
+        Compare("its Cc is", Addresses(recorded.Cc), Addresses(observed.Cc));
+        Compare("its Reply-To is", Addresses(recorded.ReplyTo), Addresses(observed.ReplyTo));
+        Compare("its subject is", "'" + recorded.Subject + "'", "'" + observed.Subject + "'");
+        Part("text", recorded.Text, observed.Text);
+        Part("HTML", recorded.Html, observed.Html);
+        if (recorded.Attachments.Count != observed.Attachments.Count)
+        {
+            found.Add($"it has {Number(observed.Attachments.Count)} attachments and not {Number(recorded.Attachments.Count)}");
+        }
+        else
+        {
+            static string Said(HttpExchangeAttachment file) => $"'{file.Name}' ({file.Type}, {Number(Bytes(file.Content, "base64").Length)} bytes)";
+            found.AddRange(recorded.Attachments.Select((file, index) => (file, now: observed.Attachments[index], index))
+                .Where(pair => pair.file.Name != pair.now.Name || pair.file.Type != pair.now.Type || pair.file.Content != pair.now.Content)
+                .Select(pair => $"its attachment {Number(pair.index + 1)} is {Said(pair.now)} and differs from the recorded {Said(pair.file)}"));
+        }
+
         return found;
     }
 
@@ -203,7 +279,10 @@ public static class HttpWholeExchange
             .Concat((exchange.ResponseHeaderList ?? []).Select(header => "< " + string.Join(": ", header)))
             .Append("| " + exchange.ResponseBodyEncoding)
             .Append(exchange.StateAfter is null ? "no rows" : string.Empty)
-            .Concat((exchange.StateAfter ?? []).Select(row => "= " + Row(row))));
+            .Concat((exchange.StateAfter ?? []).Select(row => "= " + Row(row)))
+            // Only where there is one: an exchange without mail hashes as it always did.
+            .Concat(exchange.MailCount is { } count ? ["@ " + Number(count)] : [])
+            .Concat((exchange.Mails ?? []).Select(mail => "@ " + JsonSerializer.Serialize(mail, RowJson))));
 
     // What changed in the request between two recordings of a whole exchange: a review's diff says it, as its hash sees it.
     internal static IReadOnlyList<string> RequestDifferences(HttpExchange before, HttpExchange after)
@@ -223,6 +302,12 @@ public static class HttpWholeExchange
         if (!RequestBytes(before).AsSpan().SequenceEqual(RequestBytes(after)))
         {
             found.Add("the request's body differs");
+        }
+
+        if (before.MailCount != after.MailCount)
+        {
+            static string Waits(int? count) => count is { } mails ? Number(mails) + " mails" : "none";
+            found.Add($"the request waits for {Waits(after.MailCount)} and not for {Waits(before.MailCount)}");
         }
 
         return found;

@@ -10,6 +10,8 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Data.Sqlite" />
+    <!-- A form's hidden fields are read from its page, with the parser the plain HTML head reads pages with. -->
+    <PackageReference Include="AngleSharp" />
   </ItemGroup>
 
   <!-- A migration's recorded exchanges are whole recordings of HTTP replay: one format for recorded HTTP (AD-052). -->
@@ -17,6 +19,8 @@
     <ProjectReference Include="..\Bruinet.Api.Replay\Bruinet.Api.Replay.csproj" />
     <!-- A known difference is named by a test as a rule of a spec is: the same marker, read by the same trace. -->
     <ProjectReference Include="..\Bruinet.Spec\Bruinet.Spec.csproj" />
+    <!-- The mails a recorded request sent are read from the mail recorder, which is Test's (AD-044: the lower module). -->
+    <ProjectReference Include="..\Bruinet.Html\Bruinet.Html.csproj" />
   </ItemGroup>
 
   <!-- A first version, used through the command line only: its types are internal until a second user shows what the

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using Bruinet.Api.Replay;
+using Bruinet.Html.Testing;
 using Bruinet.Migrate.Bridges;
 using Microsoft.Data.Sqlite;
 
@@ -21,6 +22,17 @@ internal sealed record ExchangeSettings(
     string? TestResults,
     IReadOnlyDictionary<string, KnownDifference> DecidedExchanges)
 {
+    // What an answer draws at random, by named rows (the section "Left out").
+    public IReadOnlyList<LeftOutRow> LeftOut { get; init; } = [];
+
+    // Whether an exchange holds the mails its request sent (the field "Mail"), and how long a mail may take to come.
+    public bool Mail { get; init; }
+
+    // The mails that are counted and named and whose text is not compared (the section "Mail, named only").
+    public IReadOnlyList<NamedOnlyRow> MailNamedOnly { get; init; } = [];
+
+    public TimeSpan MailWait { get; init; } = TimeSpan.FromSeconds(10);
+
     public const string FileName = "020-architecture/070-Exchanges.md";
 
     // The settings, and what is wrong with their form. Paths are relative to the folder the settings file is in.
@@ -89,10 +101,29 @@ internal sealed record ExchangeSettings(
             }
         }
 
+        var mail = false;
+        if (Field("Mail") is { } word)
+        {
+            mail = word.ToUpperInvariant() is "YES" or "ON" or "TRUE";
+            if (!mail && word.ToUpperInvariant() is not ("NO" or "OFF" or "FALSE"))
+            {
+                findings.Add($"{name}: Mail is '{word}'; it is 'yes' when an exchange holds the mails its request sent, or 'no'.");
+            }
+        }
+
+        var (leftOut, unusable) = Migrate.LeftOut.Read(sections);
+        findings.AddRange(unusable.Select(finding => $"{name}: {finding}"));
+        var (namedOnly, unnamed) = Migrate.MailNamedOnly.Read(sections);
+        findings.AddRange(unnamed.Select(finding => $"{name}: {finding}"));
+        if (namedOnly.Count > 0 && !mail)
+        {
+            findings.Add($"{name}: it has rows under '{Migrate.MailNamedOnly.Section}' and no 'Mail | yes': no mail is held.");
+        }
+
         var tests = Listed("Tests").Select(folder => Path.GetFullPath(folder, Path.GetDirectoryName(Path.GetFullPath(path))!)).ToList();
         return findings.Count > 0
             ? (null, findings)
-            : (new ExchangeSettings(Place("Folder")!, Field("Seed")!, clock, Place("Database"), queries, options, Place("Known differences"), Place("Decided"), tests, Place("Test results"), decided), findings);
+            : (new ExchangeSettings(Place("Folder")!, Field("Seed")!, clock, Place("Database"), queries, options, Place("Known differences"), Place("Decided"), tests, Place("Test results"), decided) { LeftOut = leftOut, Mail = mail, MailNamedOnly = namedOnly }, findings);
     }
 
     private static IReadOnlyList<IReadOnlyDictionary<string, string>> Table(IReadOnlyList<MarkdownSection> sections, string title)
@@ -127,6 +158,10 @@ internal static class ExchangeRun
 
     public static string FileOf(string folder, string name) => Path.Combine(folder, name + ".json");
 
+    // How many exchanges of the folder have something left out by a row.
+    public static int LeftOutCount(ExchangeSettings settings)
+        => Names(settings.Folder).Count(name => settings.LeftOut.Any(row => row.Exchanges.Contains(name, StringComparer.Ordinal)));
+
     // The one exchange of a file. What is wrong with the file is said by its name.
     public static HttpExchange Load(string folder, string name)
     {
@@ -146,34 +181,55 @@ internal static class ExchangeRun
     }
 
     // The app's answer to a recorded request, from the same start as every other: the seed, the clock, then the
-    // request as it is written down, and the rows it left.
-    public static HttpExchange Ask(ExchangeSettings settings, Uri app, AppBridgeClient bridge, HttpExchange recorded)
+    // request as it is written down, and the rows it left. With the exchange's name, what a row of "Left out" names
+    // for it is written as the row's id.
+    public static HttpExchange Ask(ExchangeSettings settings, Uri app, AppBridgeClient bridge, HttpExchange recorded, string? name = null)
     {
         bridge.Reset(settings.Seed);
+        return Answer(settings, app, bridge, recorded, name);
+    }
+
+    // `sending` is told when the request is about to go out. `unfit` takes what a row of "Left out" does not fit;
+    // without it such a row stops the run.
+    private static HttpExchange Answer(ExchangeSettings settings, Uri app, AppBridgeClient bridge, HttpExchange recorded, string? name, Action? sending = null, List<string>? unfit = null, LeftOutTally? tally = null)
+    {
         if (settings.Clock is { } second)
         {
             bridge.Clock(second);
         }
 
+        sending?.Invoke();
         var answer = HttpWholeExchange.Send(app, recorded, settings.Options);
+        answer.MailCount = recorded.MailCount;
         if (settings.Database is { } database && settings.Queries.Count > 0)
         {
             answer.StateAfter = [.. Rows(database, settings.Queries)];
+        }
+
+        if (name is not null && LeftOut.Apply(settings.LeftOut, name, answer, tally) is { Count: > 0 } problems)
+        {
+            if (unfit is null)
+            {
+                throw new LeftOutException(problems[0]);
+            }
+
+            unfit.AddRange(problems);
         }
 
         return answer;
     }
 
     // Records every exchange again from the app, which is the old one. Gives the names whose file changed, or with
-    // `check` would change: then nothing is written.
-    public static IReadOnlyList<string> Record(ExchangeSettings settings, Uri app, AppBridgeClient bridge, bool check)
-        => Write(settings, app, bridge, check, settings.Folder, Names(settings.Folder), null);
+    // `check` would change: then nothing is written. `reverse` asks them in the other order: an exchange that leans on
+    // the one before it then changes.
+    public static IReadOnlyList<string> Record(ExchangeSettings settings, Uri app, AppBridgeClient bridge, bool check, MailRecorder? mail = null, bool reverse = false, LeftOutTally? tally = null)
+        => Write(settings, app, bridge, check, settings.Folder, reverse ? [.. Names(settings.Folder).Reverse()] : Names(settings.Folder), null, mail, tally);
 
     // Records what the new app answers to the exchanges that differ by a decision: those that have no decided answer
     // yet, and those named in `again`. A decided answer that is there is never written over unasked: a new app that
     // answers wrongly would make its wrong answer the decided one. `changed` is told what each one written over
     // differs in from the answer before.
-    public static IReadOnlyList<string> Decide(ExchangeSettings settings, Uri app, AppBridgeClient bridge, bool check, IReadOnlyCollection<string> again, Action<string, IReadOnlyList<string>>? changed = null)
+    public static IReadOnlyList<string> Decide(ExchangeSettings settings, Uri app, AppBridgeClient bridge, bool check, IReadOnlyCollection<string> again, Action<string, IReadOnlyList<string>>? changed = null, MailRecorder? mail = null)
     {
         var folder = settings.Decided ?? throw new InvalidOperationException("The settings have no 'Decided': the folder with the new app's decided answers.");
         if (again.FirstOrDefault(name => !settings.DecidedExchanges.ContainsKey(name)) is { } unknown)
@@ -182,75 +238,67 @@ internal static class ExchangeRun
         }
 
         var names = settings.DecidedExchanges.Keys.Where(name => again.Contains(name) || !File.Exists(FileOf(folder, name))).Order(StringComparer.Ordinal).ToList();
-        return Write(settings, app, bridge, check, folder, names, changed);
+        return Write(settings, app, bridge, check, folder, names, changed, mail, null);
     }
 
-    private static List<string> Write(ExchangeSettings settings, Uri app, AppBridgeClient bridge, bool check, string folder, IReadOnlyList<string> names, Action<string, IReadOnlyList<string>>? changed)
+    private static List<string> Write(ExchangeSettings settings, Uri app, AppBridgeClient bridge, bool check, string folder, IReadOnlyList<string> names, Action<string, IReadOnlyList<string>>? changed, MailRecorder? mail, LeftOutTally? tally)
     {
         var written = new List<string>();
-        var failed = true;
-        try
+        void Store(string name, HttpExchange answer)
         {
-            foreach (var name in names)
+            var scratch = Path.Combine(Path.GetTempPath(), "bruinet-exchange-" + Guid.NewGuid().ToString("N") + ".json");
+            try
             {
-                // The request is the recorded exchange's own, whichever app is asked.
-                var answer = Asked(settings, app, bridge, Load(settings.Folder, name), name, check ? 0 : written.Count);
-                var scratch = Path.Combine(Path.GetTempPath(), "bruinet-exchange-" + Guid.NewGuid().ToString("N") + ".json");
-                try
+                new HttpRecording { Exchanges = [answer] }.Save(scratch);
+                var file = FileOf(folder, name);
+                if (!File.Exists(file) || File.ReadAllText(scratch) != File.ReadAllText(file))
                 {
-                    new HttpRecording { Exchanges = [answer] }.Save(scratch);
-                    var file = FileOf(folder, name);
-                    if (!File.Exists(file) || File.ReadAllText(scratch) != File.ReadAllText(file))
+                    if (File.Exists(file) && Load(folder, name) is { IsWhole: true } before)
                     {
-                        if (File.Exists(file) && Load(folder, name) is { IsWhole: true } before)
-                        {
-                            changed?.Invoke(name, HttpWholeExchange.Differences(before, answer, settings.Options));
-                        }
+                        changed?.Invoke(name, HttpWholeExchange.Differences(before, answer, settings.Options));
+                    }
 
-                        written.Add(name);
-                        if (!check)
-                        {
-                            Directory.CreateDirectory(folder);
-                            File.Copy(scratch, file, overwrite: true);
-                        }
+                    written.Add(name);
+                    if (!check)
+                    {
+                        Directory.CreateDirectory(folder);
+                        File.Copy(scratch, file, overwrite: true);
                     }
                 }
-                finally
-                {
-                    File.Delete(scratch);
-                }
             }
-
-            failed = false;
-        }
-        finally
-        {
-            Unfix(settings, bridge, failed);
+            finally
+            {
+                File.Delete(scratch);
+            }
         }
 
+        // The request is the recorded exchange's own, whichever app is asked. A check does not wait for a mail: the
+        // reset is then the only wait, which is what the bridge promises.
+        Turns(settings, app, bridge, mail, strict: true, wait: !check, () => check ? 0 : written.Count,
+            names.Select(name => new Turn(name, Load(settings.Folder, name), (answer, _) => Store(name, answer))), tally);
         return written;
     }
 
     // Asks every recorded request of the app, which is the new one, and says what differs from what is expected: the
     // old app's answer, or for an exchange that differs by a decision the new app's own decided answer.
-    public static IReadOnlyList<ExchangeResult> Compare(ExchangeSettings settings, Uri app, AppBridgeClient bridge)
+    public static IReadOnlyList<ExchangeResult> Compare(ExchangeSettings settings, Uri app, AppBridgeClient bridge, MailRecorder? mail = null, LeftOutTally? tally = null)
     {
-        var results = new List<ExchangeResult>();
-        var failed = true;
-        try
+        // An exchange's mails are read a turn later: its result keeps its place.
+        var results = new List<ExchangeResult?>();
+        IEnumerable<Turn> Asked()
         {
             foreach (var name in Names(settings.Folder))
             {
                 var recorded = Load(settings.Folder, name);
+                var at = results.Count;
                 if (!recorded.IsWhole)
                 {
                     results.Add(new ExchangeResult(name, ["it has no recorded answer: record it from the old app first"]));
-                    continue;
                 }
-
-                if (!settings.DecidedExchanges.TryGetValue(name, out var row))
+                else if (!settings.DecidedExchanges.TryGetValue(name, out var row))
                 {
-                    results.Add(new ExchangeResult(name, HttpWholeExchange.Differences(recorded, Asked(settings, app, bridge, recorded, name, 0), settings.Options)));
+                    results.Add(null);
+                    yield return new Turn(name, recorded, (answer, said) => results[at] = new ExchangeResult(name, [.. HttpWholeExchange.Differences(recorded, answer, settings.Options), .. said]));
                 }
                 else if (settings.Decided is null || !File.Exists(FileOf(settings.Decided, name)))
                 {
@@ -260,22 +308,145 @@ internal static class ExchangeRun
                 {
                     var decided = Load(settings.Decided, name);
                     var gone = HttpWholeExchange.Differences(recorded, decided, settings.Options).Count == 0;
-                    results.Add(new ExchangeResult(name, HttpWholeExchange.Differences(decided, Asked(settings, app, bridge, recorded, name, 0), settings.Options), row, gone));
+                    results.Add(null);
+                    yield return new Turn(name, recorded, (answer, said) => results[at] = new ExchangeResult(name, [.. HttpWholeExchange.Differences(decided, answer, settings.Options), .. said], row, gone));
+                }
+            }
+        }
+
+        Turns(settings, app, bridge, mail, strict: false, wait: true, () => 0, Asked(), tally);
+
+        // A known difference about an exchange that is not there is one nothing holds.
+        var compared = results.OfType<ExchangeResult>().ToList();
+        compared.AddRange(settings.DecidedExchanges.Keys.Except(compared.Select(result => result.Name), StringComparer.Ordinal).Order(StringComparer.Ordinal)
+            .Select(name => new ExchangeResult(name, [$"{settings.DecidedExchanges[name].Id} names it, and there is no such exchange"])));
+        return compared;
+    }
+
+    // One request to ask, and who is told its answer, with what else was found on it: a row of "Left out" that
+    // does not fit, a mail that could not be read whole, a mail that came after the reset.
+    private sealed record Turn(string Name, HttpExchange Request, Action<HttpExchange, IReadOnlyList<string>> Done);
+
+    // Asks the requests one after another, each from the seed and the clock. With the setting "Mail" the order of
+    // one exchange is: reset, read the recorder, empty it, set the clock, see that the recorder is still empty, send
+    // the request, wait for the mails the request says it sends. What the recorder holds after the next reset, and
+    // after one last reset at the end, is the mail of the exchange before; what it holds when the next request goes
+    // out came after that reset, and is the exchange before's fault too: so an answer is told a turn later. `strict`
+    // is a recording: a mail too many, too few, late or unreadable, and a row of "Left out" that does not fit, stop
+    // it by the name of the exchange. Without `wait` the count is not waited for: the reset is the only wait.
+    private static void Turns(ExchangeSettings settings, Uri app, AppBridgeClient bridge, MailRecorder? mail, bool strict, bool wait, Func<int> written, IEnumerable<Turn> turns, LeftOutTally? tally)
+    {
+        if (settings.Mail && mail is null)
+        {
+            throw new InvalidOperationException("The settings have 'Mail', and no mail recorder was started: give --mail-port, the port the app was started with as its mail server's.");
+        }
+
+        var recorder = settings.Mail ? mail : null;
+        (Turn Turn, HttpExchange Answer, List<string> Said)? waiting = null;
+        (Turn Turn, HttpExchange Answer, List<string> Said)? read = null;
+        var first = true;
+        var current = string.Empty;
+        void Read()
+        {
+            if (waiting is var (turn, answer, said))
+            {
+                waiting = null;
+                answer.Mails = ExchangeMails.Held(recorder!, turn.Name, answer.MailCount ?? 0, strict, wait, written(), said);
+                MailNamedOnly.Apply(settings.MailNamedOnly, answer.Mails);
+                read = (turn, answer, said);
+            }
+        }
+
+        // The recorder was emptied after the reset: a mail in it now came after a reset that should have waited.
+        void Sending()
+        {
+            // Before the first request there is no exchange before: the mail is of what the app did before this run.
+            if (strict && recorder is { Mails.Count: > 0 } && read is null && first)
+            {
+                throw new InvalidOperationException($"At the exchange '{current}': the mail '{recorder.Mails[0].Subject}' was there before the first request of this run was sent, after the reset: it is of what the app did before the run, and the reset answered before the app had sent it (app-bridge.md). It is no mail of this exchange.{Before(written())}");
+            }
+
+            first = false;
+            if (recorder is { Mails.Count: > 0 } && read is var (before, _, found))
+            {
+                var late = $"the mail '{recorder.Mails[0].Subject}' came after the reset that follows this exchange: the reset answered before the app had sent its mail (app-bridge.md)";
+                if (strict)
+                {
+                    throw new InvalidOperationException($"At the exchange '{before.Name}': {late}.{Before(written())}");
+                }
+
+                found.Add(late);
+                recorder.Clear();
+            }
+
+            Tell();
+        }
+
+        void Tell()
+        {
+            if (read is var (turn, answer, said))
+            {
+                read = null;
+                turn.Done(answer, said);
+            }
+        }
+
+        var failed = true;
+        try
+        {
+            foreach (var turn in turns)
+            {
+                try
+                {
+                    if (recorder is null && turn.Request.MailCount is { } named)
+                    {
+                        throw new InvalidOperationException($"At the exchange '{turn.Name}': its request says how many mails it sends ({named.ToString(CultureInfo.InvariantCulture)}), and the settings have no 'Mail | yes': it would be recorded with no mails and no word.{Before(written())}");
+                    }
+
+                    current = turn.Name;
+                    bridge.Reset(settings.Seed);
+                    Read();
+                    recorder?.Clear();
+                    var said = new List<string>();
+                    var answer = Answer(settings, app, bridge, turn.Request, turn.Name, Sending, strict ? null : said, tally);
+                    if (recorder is null)
+                    {
+                        turn.Done(answer, said);
+                        continue;
+                    }
+
+                    var count = answer.MailCount ?? 0;
+                    if (wait && !recorder.WaitForCount(count, settings.MailWait) && strict)
+                    {
+                        throw new InvalidOperationException($"At the exchange '{turn.Name}': its request waits for {count.ToString(CultureInfo.InvariantCulture)} mails, and {recorder.Mails.Count.ToString(CultureInfo.InvariantCulture)} came within "
+                            + $"{settings.MailWait.TotalSeconds.ToString("0.#", CultureInfo.InvariantCulture)} s. Nothing is stored: \"no mail\" is never written down because a wait ran out.{Before(written())}");
+                    }
+
+                    waiting = (turn, answer, said);
+                }
+                catch (Exception exception) when (exception is HttpRequestException or AppBridgeException or ArgumentException or LeftOutException)
+                {
+                    throw new InvalidOperationException($"At the exchange '{turn.Name}': {exception.Message}{Before(written())}", exception);
                 }
             }
 
+            if (waiting is not null)
+            {
+                bridge.Reset(settings.Seed);
+                Read();
+            }
+
+            Tell();
             failed = false;
         }
         finally
         {
             Unfix(settings, bridge, failed);
         }
-
-        // A known difference about an exchange that is not there is one nothing holds.
-        results.AddRange(settings.DecidedExchanges.Keys.Except(results.Select(result => result.Name), StringComparer.Ordinal).Order(StringComparer.Ordinal)
-            .Select(name => new ExchangeResult(name, [$"{settings.DecidedExchanges[name].Id} names it, and there is no such exchange"])));
-        return results;
     }
+
+    internal static string Before(int written)
+        => written > 0 ? $" {written.ToString(CultureInfo.InvariantCulture)} files were written before it; the others are as they were." : string.Empty;
 
     // Whether the new app answers as the old one, or as was decided; and at least one exchange compared, so that an
     // empty folder is not parity.
@@ -320,22 +491,8 @@ internal static class ExchangeRun
         return rows;
     }
 
-    // The app's answer, or what went wrong said with the exchange it went wrong at and what was written before it.
-    private static HttpExchange Asked(ExchangeSettings settings, Uri app, AppBridgeClient bridge, HttpExchange recorded, string name, int written)
-    {
-        try
-        {
-            return Ask(settings, app, bridge, recorded);
-        }
-        catch (Exception exception) when (exception is HttpRequestException or AppBridgeException or ArgumentException)
-        {
-            throw new InvalidOperationException($"At the exchange '{name}': {exception.Message}"
-                + (written > 0 ? $" {written.ToString(CultureInfo.InvariantCulture)} files were written before it; the others are as they were." : string.Empty), exception);
-        }
-    }
-
     // The real clock back. After a failure the app may be gone: then what failed first is what is said.
-    private static void Unfix(ExchangeSettings settings, AppBridgeClient bridge, bool failed)
+    internal static void Unfix(ExchangeSettings settings, AppBridgeClient bridge, bool failed)
     {
         if (settings.Clock is null)
         {

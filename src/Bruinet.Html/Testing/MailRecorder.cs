@@ -107,6 +107,52 @@ public sealed class MailRecorder : IDisposable
         return recorder;
     }
 
+    /// <summary>Starts a recorder on a port the caller chose: the one an app was already started with.</summary>
+    /// <param name="port">The port to listen on, on this machine.</param>
+    /// <exception cref="InvalidOperationException">The port cannot be listened on: something else has it.</exception>
+    public static MailRecorder Start(int port)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(port, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(port, IPEndPoint.MaxPort);
+        var listener = new TcpListener(IPAddress.Loopback, port);
+        try
+        {
+            listener.Start();
+        }
+        catch (SocketException taken)
+        {
+            listener.Dispose();
+            throw new InvalidOperationException($"The mail recorder cannot listen on port {port} of this machine: {taken.Message}", taken);
+        }
+
+        var recorder = new MailRecorder(listener);
+        _ = recorder.AcceptAsync();
+        return recorder;
+    }
+
+    /// <summary>Waits until it holds at least <paramref name="count"/> mails. It takes no mail away from <see cref="WaitForMail"/>.</summary>
+    /// <param name="count">How many mails to wait for.</param>
+    /// <param name="timeout">How long to wait; five seconds when not given.</param>
+    /// <returns>Whether that many came in time, or were there already.</returns>
+    public bool WaitForCount(int count, TimeSpan? timeout = null)
+    {
+        var limit = timeout ?? DefaultWait;
+        var clock = Stopwatch.StartNew();
+        lock (_gate)
+        {
+            while (_mails.Count < count)
+            {
+                var left = limit - clock.Elapsed;
+                if (_disposed || left <= TimeSpan.Zero || !Monitor.Wait(_gate, left))
+                {
+                    return _mails.Count >= count;
+                }
+            }
+
+            return true;
+        }
+    }
+
     /// <summary>
     /// Forgets every mail it got: what a scenario starts with. A mail the app is still sending comes after it; call
     /// it when the app has nothing left to send.

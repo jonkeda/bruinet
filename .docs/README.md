@@ -72,6 +72,8 @@ How this differs from the other trees:
 - [AD-051: A web app under test has one bridge protocol, and the old and the new app are one suite](decisions/ad-051-a-web-app-under-test-has-one-bridge-protocol-and-the-old-and-new-app-are-one-suite.md)
 - [AD-052: Recorded HTTP has one format, and a whole exchange is its second kind](decisions/ad-052-recorded-http-has-one-format-and-a-whole-exchange-is-its-second-kind.md)
 - [AD-053: A unit of a migration is out of scope by a decision record, and by nothing else](decisions/ad-053-a-unit-of-a-migration-is-out-of-scope-by-a-decision-record.md)
+- [AD-054: The mail recorder reads a mail itself, and guesses nothing](decisions/ad-054-the-mail-recorder-reads-a-mail-itself.md)
+- [AD-055: A language for a scenario is the header of its requests, not the browser's locale](decisions/ad-055-a-language-for-a-scenario-is-the-header-of-its-requests.md)
 
 ## Contracts
 

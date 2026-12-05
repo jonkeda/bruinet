@@ -25,6 +25,10 @@ _app = WebAppHost.Start(new WebCommandOptions
 });
 ```
 
+`MailRecorder.Start(port)` listens on a port the caller chose, for an app that was started before the recorder: whoever
+starts the app picks a free port and gives it to both (`bruinet migrate exchanges record --mail-port`). A port that
+is taken is an `InvalidOperationException` that names it.
+
 Dispose it when the run ends. It offers no sign-in and no encryption: the app is set up to send plain SMTP to
 `127.0.0.1`.
 
@@ -39,6 +43,7 @@ Assert.Contains("/reset/", mail.Text);
 | Member | What |
 | --- | --- |
 | `WaitForMail(recipient, timeout)` | The next mail SMTP was told to deliver to that address: the first one an earlier wait did not give. It waits, five seconds unless told otherwise, because an app often sends its mail in a thread after it answered. No mail in time is a `TimeoutException` that names the recipient and the mails that did come. A recorder that is stopped ends the wait at once, with an `ObjectDisposedException` |
+| `WaitForCount(count, timeout)` | Whether it holds at least that many mails, waiting for them five seconds unless told otherwise. It takes no mail away from `WaitForMail` |
 | `Mails` | Every mail since the start or the last `Clear`, in the order they came |
 | `Clear()` | Forgets every mail: call it where a scenario starts |
 
@@ -59,7 +64,10 @@ Compare the decoded parts, not `Raw`: a mail's `Message-ID`, `Date` and part bou
 
 Nothing is guessed. A part in a charset nobody knows (or in UTF-7, which .NET no longer reads), or with bytes that
 are not of the charset it names, is null and `Unread` says which part and why; a subject's word that cannot be read
-stays as it was written. A part that names no charset is read as UTF-8. The Windows, ISO, KOI8 and Asian code pages
+stays as it was written. A part that names no charset is read as UTF-8; when it has a byte above 127, its text is
+still given and `Unread` has a line (`… names no charset and has a byte above 127: it is read as UTF-8, and a mail
+program may read it otherwise`), because a mail program may show it otherwise. A part of plain ASCII without a
+charset has no line. The Windows, ISO, KOI8 and Asian code pages
 are read (the code pages that come with .NET; nothing is registered for the process). A check that a mail was read
 whole is `Assert.Empty(mail.Unread)`.
 
@@ -78,3 +86,9 @@ unless the app says so:
   the suite then resets the app first and empties the recorder after.
 - A count of `Mails` is a count at that moment. A mail that must not exist and is slower than the one waited for
   is not counted.
+
+A migration's recorded exchanges close both by order: the app's reset waits for its mail, and what the recorder
+holds after the next reset is counted for the exchange before ([the recorded exchanges](../migrate/exchanges.md#mail)).
+A mail whose text no other app can write (the old code's trace of a failure) is there counted and named, and its
+text is not compared, by a row that says so
+([a mail that is named only](../migrate/exchanges.md#a-mail-that-is-named-only)).

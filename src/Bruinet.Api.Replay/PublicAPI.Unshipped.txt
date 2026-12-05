@@ -169,3 +169,37 @@ static Bruinet.Api.Replay.HttpWholeExchange.Request(string! method, string! targ
 static Bruinet.Api.Replay.HttpWholeExchange.RequestBytes(Bruinet.Api.Replay.HttpExchange! exchange) -> byte[]!
 static Bruinet.Api.Replay.HttpWholeExchange.ResponseBytes(Bruinet.Api.Replay.HttpExchange! exchange) -> byte[]!
 static Bruinet.Api.Replay.HttpWholeExchange.Send(System.Uri! app, Bruinet.Api.Replay.HttpExchange! request, Bruinet.Api.Replay.HttpWholeOptions? options = null) -> Bruinet.Api.Replay.HttpExchange!
+Bruinet.Api.Replay.HttpExchange.MailCount.get -> int?
+Bruinet.Api.Replay.HttpExchange.MailCount.set -> void
+Bruinet.Api.Replay.HttpExchange.Mails.get -> System.Collections.Generic.List<Bruinet.Api.Replay.HttpExchangeMail!>?
+Bruinet.Api.Replay.HttpExchange.Mails.set -> void
+Bruinet.Api.Replay.HttpExchangeAttachment
+Bruinet.Api.Replay.HttpExchangeAttachment.Content.get -> string!
+Bruinet.Api.Replay.HttpExchangeAttachment.Content.set -> void
+Bruinet.Api.Replay.HttpExchangeAttachment.HttpExchangeAttachment() -> void
+Bruinet.Api.Replay.HttpExchangeAttachment.Name.get -> string?
+Bruinet.Api.Replay.HttpExchangeAttachment.Name.set -> void
+Bruinet.Api.Replay.HttpExchangeAttachment.Type.get -> string!
+Bruinet.Api.Replay.HttpExchangeAttachment.Type.set -> void
+Bruinet.Api.Replay.HttpExchangeMail
+Bruinet.Api.Replay.HttpExchangeMail.Attachments.get -> System.Collections.Generic.List<Bruinet.Api.Replay.HttpExchangeAttachment!>!
+Bruinet.Api.Replay.HttpExchangeMail.Attachments.set -> void
+Bruinet.Api.Replay.HttpExchangeMail.Cc.get -> System.Collections.Generic.List<string!>!
+Bruinet.Api.Replay.HttpExchangeMail.Cc.set -> void
+Bruinet.Api.Replay.HttpExchangeMail.EnvelopeRecipients.get -> System.Collections.Generic.List<string!>!
+Bruinet.Api.Replay.HttpExchangeMail.EnvelopeRecipients.set -> void
+Bruinet.Api.Replay.HttpExchangeMail.EnvelopeSender.get -> string!
+Bruinet.Api.Replay.HttpExchangeMail.EnvelopeSender.set -> void
+Bruinet.Api.Replay.HttpExchangeMail.From.get -> string!
+Bruinet.Api.Replay.HttpExchangeMail.From.set -> void
+Bruinet.Api.Replay.HttpExchangeMail.Html.get -> string?
+Bruinet.Api.Replay.HttpExchangeMail.Html.set -> void
+Bruinet.Api.Replay.HttpExchangeMail.HttpExchangeMail() -> void
+Bruinet.Api.Replay.HttpExchangeMail.ReplyTo.get -> System.Collections.Generic.List<string!>!
+Bruinet.Api.Replay.HttpExchangeMail.ReplyTo.set -> void
+Bruinet.Api.Replay.HttpExchangeMail.Subject.get -> string!
+Bruinet.Api.Replay.HttpExchangeMail.Subject.set -> void
+Bruinet.Api.Replay.HttpExchangeMail.Text.get -> string?
+Bruinet.Api.Replay.HttpExchangeMail.Text.set -> void
+Bruinet.Api.Replay.HttpExchangeMail.To.get -> System.Collections.Generic.List<string!>!
+Bruinet.Api.Replay.HttpExchangeMail.To.set -> void

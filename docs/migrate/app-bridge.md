@@ -50,7 +50,7 @@ changes nothing) or a **change** (a POST).
 | `describe` | read | `GET /_bruinet` | `{"protocol": 1, "bridge": "flask", "verbs": [{"name": "describe", "kind": "read"}, …], "seeds": ["empty", "default"]}` |
 | `test` | read | `GET /_bruinet/test` | `{"test": "the name"}`, or `{"test": null}` when the request carries none |
 | `requests` | read | `GET /_bruinet/requests?test=<name>` | `{"test": "the name", "requests": [{"method": "GET", "path": "/"}, …]}`: what the app was asked under that name, in order |
-| `state.reset` | change | `POST /_bruinet/state/reset` with `{"seed": "default"}` | `{"seed": "default"}` when the data is that seed again |
+| `state.reset` | change | `POST /_bruinet/state/reset` with `{"seed": "default"}` | `{"seed": "default"}` when the data is that seed again. An app that sends mail answers only when it has nothing left to send: what a mail recorder holds after a reset is then all the mail of what came before it ([the recorded exchanges](exchanges.md#mail)) |
 | `state.clock` | change | `POST /_bruinet/state/clock` with `{"unix": 1796211922}` | `{"unix": 1796211922}` when the app's clock stands still at that second. `{"unix": null}` puts the real clock back and answers `{"unix": null}`. |
 
 `describe`, `test` and `requests` are answered by every bridge. `state.reset` is answered by a bridge that lists it,
@@ -127,6 +127,11 @@ Run it on a test instance.
 Each row above is itself tested in Bruinet on a bridge with one fault (`AppBridgeTests`), so a check that cannot
 fail does not stay. Two things the suite cannot ask a running app, and each part's own tests hold instead: that only
 exactly `BRUINET_BRIDGE=1` switches a part on, and what a part without a key answers another machine.
+
+That a reset answers only when the app has nothing left to send is not asked here either: the check has no mail to
+wait for. A migration's recording tests it, on every exchange: the recorder is empty when a request is sent, and
+`bruinet migrate exchanges record --check` does not wait for a mail, so the reset is the only wait
+([the recorded exchanges](exchanges.md#mail)).
 
 Run the `off` check on the app with the part built in and not switched on, not on an app without the part: only
 that asks the second gate.

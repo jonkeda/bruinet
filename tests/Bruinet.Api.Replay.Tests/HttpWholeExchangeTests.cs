@@ -320,6 +320,62 @@ public sealed class HttpWholeExchangeTests : IDisposable
         Assert.Equal(["the data was recorded and was not read now"], HttpWholeExchange.Differences(with, without));
     }
 
+    [Fact]
+    public void The_mails_a_request_sent_are_compared_whole_and_a_review_sees_them()
+    {
+        HttpExchange With(params HttpExchangeMail[] mails)
+        {
+            var exchange = Whole(200, "x");
+            exchange.Mails = [.. mails];
+            return exchange;
+        }
+
+        HttpExchangeMail Mail(Action<HttpExchangeMail>? change = null)
+        {
+            var mail = new HttpExchangeMail
+            {
+                EnvelopeSender = "app@example.com", EnvelopeRecipients = ["ada@example.com"], From = "app@example.com", To = ["ada@example.com"],
+                Subject = "Reset", Text = "Open\nhttp://localhost/reset/abc", Html = "<p>Open</p>", Attachments = [new HttpExchangeAttachment { Name = "a.txt", Type = "text/plain", Content = "YQ==" }],
+            };
+            change?.Invoke(mail);
+            return mail;
+        }
+
+        var old = With(Mail());
+        Assert.Empty(HttpWholeExchange.Differences(old, With(Mail())));
+        Assert.Empty(HttpWholeExchange.Differences(Whole(200, "x"), Whole(200, "x")));
+        Assert.Empty(HttpWholeExchange.Differences(With(), With()));
+        foreach (var (change, expected) in new (Action<HttpExchangeMail>, string)[]
+                 {
+                     (mail => mail.EnvelopeSender = "bounce@example.com", "mail 1: its sender is 'bounce@example.com' and not 'app@example.com'"),
+                     (mail => mail.EnvelopeRecipients = ["ada@example.com", "bcc@example.com"], "mail 1: it was delivered to 'ada@example.com', 'bcc@example.com' and not 'ada@example.com'"),
+                     (mail => mail.From = "other@example.com", "mail 1: its From is 'other@example.com' and not 'app@example.com'"),
+                     (mail => mail.To = [], "mail 1: its To is nobody and not 'ada@example.com'"),
+                     (mail => mail.Cc = ["cc@example.com"], "mail 1: its Cc is 'cc@example.com' and not nobody"),
+                     (mail => mail.ReplyTo = ["r@example.com"], "mail 1: its Reply-To is 'r@example.com' and not nobody"),
+                     (mail => mail.Subject = "Other", "mail 1: its subject is 'Other' and not 'Reset'"),
+                     (mail => mail.Text = "Open\nhttp://localhost/reset/abd", "mail 1: its text differs at character 30: '//localhost/reset/abd' and not '//localhost/reset/abc'"),
+                     (mail => mail.Text = null, "mail 1: it has no text, and one was recorded"),
+                     (mail => mail.Html = "<p>Opened</p>", "mail 1: its HTML differs at character 7: '<p>Opened</p>' and not '<p>Open</p>'"),
+                     (mail => mail.Attachments = [], "mail 1: it has 0 attachments and not 1"),
+                     (mail => mail.Attachments[0].Content = "Yg==", "mail 1: its attachment 1 is 'a.txt' (text/plain, 1 bytes) and differs from the recorded 'a.txt' (text/plain, 1 bytes)"),
+                 })
+        {
+            Assert.Equal([expected], HttpWholeExchange.Differences(old, With(Mail(change))));
+        }
+
+        Assert.Equal(["2 mails and not 1: 'Reset' to ada@example.com; 'Other' to bob@example.com"], HttpWholeExchange.Differences(old, With(Mail(), Mail(mail => (mail.Subject, mail.EnvelopeRecipients) = ("Other", ["bob@example.com"])))));
+        Assert.Equal(["0 mails and not 1"], HttpWholeExchange.Differences(old, With()));
+        Assert.Equal(["the mails were read now and were not recorded"], HttpWholeExchange.Differences(Whole(200, "x"), old));
+        Assert.Equal(["the mails were recorded and were not read now"], HttpWholeExchange.Differences(old, Whole(200, "x")));
+
+        // A review's hash sees a mail, and how many mails a request waits for; its diff says both.
+        var counted = Whole(200, "x");
+        counted.MailCount = 1;
+        Assert.Equal(["~ GET /x: mail 1: its subject is 'Other' and not 'Reset'"], HttpRecordingDiff.Compare(new HttpRecording { Exchanges = [old] }, new HttpRecording { Exchanges = [With(Mail(mail => mail.Subject = "Other"))] }));
+        Assert.Equal(["~ GET /x: the request waits for 1 mails and not for none"], HttpRecordingDiff.Compare(new HttpRecording { Exchanges = [Whole(200, "x")] }, new HttpRecording { Exchanges = [counted] }));
+    }
+
     // What a text file's option leaves out is its line ends and nothing more.
     [Theory]
     [InlineData(200, "/static/style.css", "text/css; charset=utf-8", "a\r\nb", "a\nb", 0)]

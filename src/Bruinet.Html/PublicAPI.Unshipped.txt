@@ -707,3 +707,5 @@ Bruinet.Html.Testing.RecordedMail.To.get -> System.Collections.Generic.IReadOnly
 Bruinet.Html.Testing.RecordedMail.To.init -> void
 Bruinet.Html.Testing.RecordedMail.Unread.get -> System.Collections.Generic.IReadOnlyList<string!>!
 Bruinet.Html.Testing.RecordedMail.Unread.init -> void
+Bruinet.Html.Testing.MailRecorder.WaitForCount(int count, System.TimeSpan? timeout = null) -> bool
+static Bruinet.Html.Testing.MailRecorder.Start(int port) -> Bruinet.Html.Testing.MailRecorder!

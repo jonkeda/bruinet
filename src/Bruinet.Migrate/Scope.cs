@@ -218,9 +218,17 @@ internal static class Scope
     // "finished" unless the old code is kept by a decision.
     public static (IReadOnlyList<string> Findings, string? Line) OutRoutes(IReadOnlyList<LedgerUnit> units, IReadOnlyList<RouteRow>? routes, bool oldCodeKept)
     {
+        var (findings, line, _) = OutRoutesAndState(units, routes, oldCodeKept);
+        return (findings, line);
+    }
+
+    // The same, and whether the migration is not finished by them: every unit in scope is done, an out route is
+    // still answered by the old app, and the old code is not kept.
+    public static (IReadOnlyList<string> Findings, string? Line, bool NotFinished) OutRoutesAndState(IReadOnlyList<LedgerUnit> units, IReadOnlyList<RouteRow>? routes, bool oldCodeKept)
+    {
         if (routes is null)
         {
-            return ([], null);
+            return ([], null, false);
         }
 
         var outBy = units.Where(unit => unit.Out is not null).ToDictionary(unit => unit.Id, unit => unit.Out!, StringComparer.Ordinal);
@@ -231,17 +239,18 @@ internal static class Scope
         var old = rows.Where(row => row.App != "new").ToList();
         if (old.Count == 0)
         {
-            return (findings, null);
+            return (findings, null, false);
         }
 
         var line = string.Create(CultureInfo.InvariantCulture, $"{old.Count} out {(old.Count == 1 ? "route is" : "routes are")} answered by the old app: {string.Join(", ", old.Select(row => $"`{row.Address}` ({outBy[row.Unit]})"))}");
         var inScope = units.Where(unit => unit.Out is null).ToList();
-        if (!oldCodeKept && inScope.All(unit => unit.State is UnitState.Done))
+        var notFinished = !oldCodeKept && inScope.All(unit => unit.State is UnitState.Done);
+        if (notFinished)
         {
             findings.Add($"{line}: every unit in scope is done and the migration is not. Their rows leave the route table, or the old code is kept by a decision ('Old code | kept by').");
         }
 
-        return (findings, line);
+        return (findings, line, notFinished);
     }
 
     // "5 out of scope (D-021)", or nothing when no unit is out.
