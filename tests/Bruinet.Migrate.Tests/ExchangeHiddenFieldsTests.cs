@@ -103,6 +103,27 @@ public sealed class ExchangeHiddenFieldsTests : IDisposable
         Assert.Equal("differs", unnamed.Verdict);
     }
 
+    [Fact]
+    public void A_form_the_new_app_does_not_have_yet_is_an_exchange_that_differs_and_the_others_are_still_asked()
+    {
+        var settings = Settings("| Hidden fields | asked |\n");
+        using (var bridge = _old.Bridge())
+        {
+            Make(settings);
+            ExchangeRun.Record(settings, _old.Address, bridge, check: false);
+        }
+
+        _new.FormMissing = true;
+        using var asked = _new.Bridge();
+        var results = ExchangeRun.Compare(settings, _new.Address, asked);
+
+        var missing = Assert.Single(results, result => result.Name == "make.ok");
+        Assert.Equal("differs", missing.Verdict);
+        Assert.Equal("the page /antiforgery (answered 404) has no form that is sent with POST to /antiforgery: nothing was sent", Assert.Single(missing.Differences));
+        Assert.Contains(results, result => result.Name == "make.none");
+        Assert.DoesNotContain(_new.Requests, request => request.StartsWith("POST /antiforgery", StringComparison.Ordinal) && request.Contains("Pen", StringComparison.Ordinal) && request.Contains("__token=", StringComparison.Ordinal));
+    }
+
     [Theory]
     [InlineData("| Hidden fields | maybe |\n", "", "Hidden fields is 'maybe'")]
     [InlineData("", "\n## Field names\n\n| Old | New |\n|---|---|\n| title | |\n", "a row of 'Field names' has no New")]

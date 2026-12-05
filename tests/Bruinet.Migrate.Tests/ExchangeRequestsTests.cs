@@ -236,7 +236,7 @@ public sealed class ExchangeRequestsTests : IDisposable
     {
         Settings();
 
-        var refused = Assert.Throws<InvalidOperationException>(() => Make(row + "\n"));
+        var refused = Assert.ThrowsAny<InvalidOperationException>(() => Make(row + "\n"));
 
         Assert.Contains(expected, refused.Message, StringComparison.Ordinal);
     }
@@ -345,7 +345,7 @@ public sealed class ExchangeRequestsTests : IDisposable
         string Row(string name, string token) => $"| {name} | u | good | visitor | POST | / | | `text=a` | {token} | | | |\n";
 
         // The home page is not shown to a visitor: no page offers this form with this session.
-        Assert.Contains("'a': the page / (answered 302) has no form that is sent with POST to /.", Assert.Throws<InvalidOperationException>(() => Make(Row("a", "own"))).Message, StringComparison.Ordinal);
+        Assert.Contains("'a': the page / (answered 302) has no form that is sent with POST to /.", Assert.ThrowsAny<InvalidOperationException>(() => Make(Row("a", "own"))).Message, StringComparison.Ordinal);
 
         // By the row's word the hidden fields are those of a form of the row's method on another page, whatever
         // address that form is sent to.

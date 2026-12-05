@@ -77,6 +77,9 @@ internal sealed class SampleApp : IDisposable
     /// <summary>The password that signs in.</summary>
     public string Password { get; set; } = "secret";
 
+    /// <summary>Whether the page with the form, /antiforgery, is not built yet: it answers 404, as a page of a new app before its unit.</summary>
+    public bool FormMissing { get; set; }
+
     /// <summary>Which app of a migration it says it is: the old one, until a test makes it the new one.</summary>
     public string Side { get; set; } = "old";
 
@@ -163,7 +166,7 @@ internal sealed class SampleApp : IDisposable
             (Header(headers, "Accept-Language") ?? string.Empty).StartsWith("es", StringComparison.Ordinal), fields);
         return (method, call.Path) switch
         {
-            ("GET", "/antiforgery") => Antiforgery(),
+            ("GET", "/antiforgery") => FormMissing ? Page(404, "<p>Not found</p>", []) : Antiforgery(),
             ("POST", "/antiforgery") => Antiforgery(call, Header(headers, "Cookie")),
             ("GET", "/random") => Page(200, $"<p>draw {Random()}</p><p>{Fixed}</p>", [("Set-Cookie", $"sid={Random()}; Path=/"), ("Set-Cookie", "theme=dark; Path=/")]),
             ("GET", "/lines") => Page(200, $"<p>a</p>\n<p>draw {Random()}</p>\n<p>b</p>", []),

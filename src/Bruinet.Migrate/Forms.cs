@@ -29,8 +29,7 @@ internal static class Forms
         var sent = $"sent with {method}{(target is null ? string.Empty : " to " + target)}";
         if (forms.Count == 0)
         {
-            throw new InvalidOperationException($"{who}: the page {page} (answered {answer.Status.ToString(CultureInfo.InvariantCulture)}) has no form that is {sent}."
-                + " 'Form on' names the page a form is on when it is not the address it is sent to; a request that carries no hidden field has 'none' under 'Token'.");
+            throw new NoFormException(who, $"the page {page} (answered {answer.Status.ToString(CultureInfo.InvariantCulture)}) has no form that is {sent}");
         }
 
         if (number is { } asked)
@@ -150,4 +149,13 @@ internal sealed class CookieJar
             }
         }
     }
+}
+
+// A page that has no form a request is sent from. Recording it stops; on the new app it is an answer that differs: the
+// page may not be built yet, and the other exchanges are still asked.
+internal sealed class NoFormException(string who, string what)
+    : InvalidOperationException($"{who}: {what}. 'Form on' names the page a form is on when it is not the address it is sent to; a request that carries no hidden field has 'none' under 'Token'.")
+{
+    // What is missing, without whose request it was and the hint.
+    public string What { get; } = what;
 }

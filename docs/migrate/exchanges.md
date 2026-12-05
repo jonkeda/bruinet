@@ -476,6 +476,10 @@ When the app goes away halfway, the error names the exchange it went at and how 
 
 The command exits 1 unless every exchange holds and at least one was compared.
 
+A request sent from a form takes its hidden fields from the page the form is on. When that page on the new app has
+no such form, as before its unit is built, nothing is sent: the exchange differs, with the page's status, and the
+other exchanges are still asked. A recording stops there instead: the old app must have the form.
+
 It writes a report in the record, `040-log/055-ExchangeCompare.md`. Nobody edits it. `bruinet migrate check` reads
 it for a unit whose row in the units table names `exchanges` in `Proven by`
 ([the five ticks](ticks.md#what-each-tick-needs)), and `bruinet migrate differences` for a known difference that an

@@ -465,7 +465,7 @@ internal static class ExchangeRun
                 else if (!settings.DecidedExchanges.TryGetValue(name, out var row))
                 {
                     results.Add(null);
-                    yield return new Turn(name, recorded, (answer, said) => results[at] = new ExchangeResult(name, [.. HttpWholeExchange.Differences(recorded, answer, settings.Options), .. said]));
+                    yield return new Turn(name, recorded, (answer, said) => results[at] = new ExchangeResult(name, [.. HttpWholeExchange.Differences(recorded, answer, settings.Options), .. said]), unsent => results[at] = new ExchangeResult(name, [unsent]));
                 }
                 else if (settings.Decided is null || !File.Exists(FileOf(settings.Decided, name)))
                 {
@@ -476,7 +476,7 @@ internal static class ExchangeRun
                     var decided = Load(settings.Decided, name);
                     var gone = HttpWholeExchange.Differences(recorded, decided, settings.Options).Count == 0;
                     results.Add(null);
-                    yield return new Turn(name, recorded, (answer, said) => results[at] = new ExchangeResult(name, [.. HttpWholeExchange.Differences(decided, answer, settings.Options), .. said], row, gone));
+                    yield return new Turn(name, recorded, (answer, said) => results[at] = new ExchangeResult(name, [.. HttpWholeExchange.Differences(decided, answer, settings.Options), .. said], row, gone), unsent => results[at] = new ExchangeResult(name, [unsent], row, gone));
                 }
             }
         }
@@ -493,8 +493,9 @@ internal static class ExchangeRun
     }
 
     // One request to ask, and who is told its answer, with what else was found on it: a row of "Left out" that
-    // does not fit, a mail that could not be read whole, a mail that came after the reset.
-    private sealed record Turn(string Name, HttpExchange Request, Action<HttpExchange, IReadOnlyList<string>> Done);
+    // does not fit, a mail that could not be read whole, a mail that came after the reset. `Unsent`, on a compare, is
+    // told why a request could not be sent: the page its form is on has no such form on the new app.
+    private sealed record Turn(string Name, HttpExchange Request, Action<HttpExchange, IReadOnlyList<string>> Done, Action<string>? Unsent = null);
 
     // Asks the requests one after another, each from the seed and the clock. With the setting "Mail" the order of
     // one exchange is: reset, read the recorder, empty it, set the clock, see that the recorder is still empty, send
@@ -592,6 +593,10 @@ internal static class ExchangeRun
                     }
 
                     waiting = (turn, answer, said);
+                }
+                catch (NoFormException exception) when (turn.Unsent is { } unsent)
+                {
+                    unsent($"{exception.What}: nothing was sent");
                 }
                 catch (Exception exception) when (exception is HttpRequestException or AppBridgeException or ArgumentException or LeftOutException)
                 {

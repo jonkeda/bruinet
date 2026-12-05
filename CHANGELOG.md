@@ -674,6 +674,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   clip, so a person can see which hash-named clip says what. `ClipLibrary.Lines` lists the lines a voice was asked for.
 
 ### Fixed
+- `migrate exchanges compare` stopped at the first request whose form's page the new app did not have yet, so a
+  migration part-way through had no compare report. That exchange now differs, with the page's status, and the
+  others are still asked; a recording still stops there.
 - A quoted step value with an escaped quote (`"Edit \"test title\""`) reached a control verb with its backslashes.
   The step catalog now reads a quoted value as the rest of Bruinet does, and as the step guide says.
 - The Scraper read a long page name as an id: an address part of 24 or more letters counted as a token, so
