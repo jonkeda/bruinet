@@ -182,6 +182,22 @@ public sealed class ExchangeLeftOutTests : IDisposable
         Assert.Contains(findings, finding => finding.Contains(expected, StringComparison.Ordinal));
     }
 
+    [Fact]
+    public void A_side_is_old_new_or_both_and_both_when_it_is_empty()
+    {
+        var path = Path.Combine(_root, "070-Exchanges.md");
+        const string Head = "# Exchanges\n\n| Field | Value |\n|---|---|\n| Folder | `exchanges` |\n| Seed | `s` |\n\n## Left out\n\n| Id | Where | Pattern | Exchanges | Held by | Side |\n|---|---|---|---|---|---|\n";
+        File.WriteAllText(path, Head + "| LO-1 | body | `(a)` | `a` | tests | old |\n| LO-2 | body | `(b)` | `a` | tests | |\n| LO-3 | body | `(c)` | `a` | tests | `new` |\n");
+
+        var (settings, _) = ExchangeSettings.Read(path);
+
+        Assert.Equal(["old", "both", "new"], settings!.LeftOut.Select(row => row.Side));
+        File.WriteAllText(path, Head + "| LO-1 | body | `(a)` | `a` | tests | first |\n");
+        var (none, findings) = ExchangeSettings.Read(path);
+        Assert.Null(none);
+        Assert.Contains(findings, finding => finding.Contains("LO-1: its 'Side' is 'first'; it is old, new or both", StringComparison.Ordinal));
+    }
+
     // An answer in the folder, so that a comparison has something to compare with.
     private ExchangeSettings Recorded(ExchangeSettings settings)
     {

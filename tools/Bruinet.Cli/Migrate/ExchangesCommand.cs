@@ -153,9 +153,10 @@ internal static class ExchangesCommand
         var reverse = new Option<bool>("--reverse") { Description = "With --check: ask the exchanges in the other order. One that leans on the exchange before it, which the reset should make impossible, then changes." };
         var decided = new Option<bool>("--decided") { Description = "The app is the new one: record its answers to the exchanges the known differences name that have no decided answer yet. One that is there is not written over." };
         var again = new Option<string[]>("--again") { Description = "With --decided: an exchange whose decided answer is recorded again, by name, after a decision changed it. What it differs in from the answer before is printed. Never to make a failing comparison pass.", AllowMultipleArgumentsPerToken = true };
+        var unit = new Option<string[]>("--unit") { Description = "With --decided: only the exchanges filed under these units, the ones the new app has built: a page it does not have yet would get its 404 as a decided answer.", AllowMultipleArgumentsPerToken = true };
         var command = new Command("record", "Sends every recorded request to the old app again and writes its answer. It asks the app's bridge which side it is: only the old app is recorded, and with --decided only the new one. A new exchange is a file with only its request. With --decided the app is the new one, and its answers to the exchanges that differ by a decision and have none yet are written. Exit 1 with --check when a file would change.")
         {
-            app, key, migration, check, reverse, decided, again, mailPort,
+            app, key, migration, check, reverse, decided, again, unit, mailPort,
         };
         command.Action(io, parsed =>
         {
@@ -171,7 +172,9 @@ internal static class ExchangesCommand
             }
 
             var folder = MigrateCommands.Find(io, parsed.GetValue(migration));
+            var only = OfUnits(folder, parsed.GetValue(unit) ?? [], parsed.GetValue(decided));
             var settings = Settings(folder, known: parsed.GetValue(decided));
+
             using var mail = Mail(settings, parsed.GetValue(mailPort));
             using var bridge = new AppBridgeClient(new Uri(parsed.GetValue(app)!), parsed.GetValue(key));
             var address = new Uri(parsed.GetValue(app)!);
@@ -185,7 +188,7 @@ internal static class ExchangesCommand
                     {
                         io.Out.WriteLine("    " + difference);
                     }
-                }, mail);
+                }, mail, only);
                 foreach (var name in written)
                 {
                     io.Out.WriteLine(name);
@@ -221,6 +224,28 @@ internal static class ExchangesCommand
             return count > 0 && !(parsed.GetValue(check) && changed.Count > 0) ? 0 : 1;
         });
         return command;
+    }
+
+    // The exchanges filed under the units `--unit` names, or null when it names none.
+    private static HashSet<string>? OfUnits(MigrationFolder folder, string[] units, bool decided)
+    {
+        if (units.Length == 0)
+        {
+            return null;
+        }
+
+        if (!decided)
+        {
+            throw new ArgumentException("--unit chooses decided answers: give --decided with it, and the new app's address.");
+        }
+
+        var unitOf = ExchangeFacts.UnitOf(folder);
+        if (units.FirstOrDefault(asked => !unitOf.Values.Contains(asked, StringComparer.Ordinal)) is { } none)
+        {
+            throw new ArgumentException($"No exchange is filed under the unit '{none}' in {RequestTable.FileName}.");
+        }
+
+        return unitOf.Where(pair => units.Contains(pair.Value, StringComparer.Ordinal)).Select(pair => pair.Key).ToHashSet(StringComparer.Ordinal);
     }
 
     // The bridge of the app says which app of the migration it is. One port number off, and the old app would be

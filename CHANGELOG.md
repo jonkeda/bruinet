@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- **Migrate: a Left-out row has a side, and decided answers are recorded by unit.** A row of `Left out` may say in
+  `Side` whose answers it is for: `old`, `new` or `both`, the default. Before, every row was applied to the new app's
+  answers too, so a row for what only the old app writes (its stack, its checkout's folder) found nothing in the new
+  app's own error page, and that page could not be recorded as a decided answer. `record --decided --unit <id>` records
+  only the exchanges filed under those units, so a page the new app does not have yet gets no decided answer
+  ([the recorded exchanges](docs/migrate/exchanges.md)).
 - **Migrate: a C# target's test results count.** The new app's test results, for a known difference and for the
   Built tick, are read as TRX too, as `dotnet test --logger trx` writes them, beside JUnit XML. A C# test is matched
   by its class and its method, so a method of the same name in another class does not hold a row, and the cases of

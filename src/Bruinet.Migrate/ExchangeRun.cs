@@ -298,7 +298,7 @@ internal static class ExchangeRun
             answer.StateAfter = [.. Rows(database, settings.Queries)];
         }
 
-        if (name is not null && LeftOut.Apply(settings.LeftOut, name, answer, tally) is { Count: > 0 } problems)
+        if (name is not null && LeftOut.Apply(settings.LeftOut, name, answer, tally, newApp) is { Count: > 0 } problems)
         {
             if (unfit is null)
             {
@@ -388,8 +388,9 @@ internal static class ExchangeRun
     // Records what the new app answers to the exchanges that differ by a decision: those that have no decided answer
     // yet, and those named in `again`. A decided answer that is there is never written over unasked: a new app that
     // answers wrongly would make its wrong answer the decided one. `changed` is told what each one written over
-    // differs in from the answer before.
-    public static IReadOnlyList<string> Decide(ExchangeSettings settings, Uri app, AppBridgeClient bridge, bool check, IReadOnlyCollection<string> again, Action<string, IReadOnlyList<string>>? changed = null, MailRecorder? mail = null)
+    // differs in from the answer before. `only`: the exchanges of the units the new app has built, so that a page it
+    // does not have yet gets no decided answer; every one a row names when it is null.
+    public static IReadOnlyList<string> Decide(ExchangeSettings settings, Uri app, AppBridgeClient bridge, bool check, IReadOnlyCollection<string> again, Action<string, IReadOnlyList<string>>? changed = null, MailRecorder? mail = null, IReadOnlySet<string>? only = null)
     {
         var folder = settings.Decided ?? throw new InvalidOperationException("The settings have no 'Decided': the folder with the new app's decided answers.");
         if (again.FirstOrDefault(name => !settings.DecidedExchanges.ContainsKey(name)) is { } unknown)
@@ -397,7 +398,12 @@ internal static class ExchangeRun
             throw new InvalidOperationException($"'{unknown}' is no exchange a known difference names: a decided answer belongs to a row of the known differences.");
         }
 
-        var names = settings.DecidedExchanges.Keys.Where(name => again.Contains(name) || !File.Exists(FileOf(folder, name))).Order(StringComparer.Ordinal).ToList();
+        if (only is not null && again.FirstOrDefault(name => !only.Contains(name)) is { } outside)
+        {
+            throw new InvalidOperationException($"'{outside}' is not one of the exchanges asked for: name it without the unit, or with its own.");
+        }
+
+        var names = settings.DecidedExchanges.Keys.Where(name => (only is null || only.Contains(name)) && (again.Contains(name) || !File.Exists(FileOf(folder, name)))).Order(StringComparer.Ordinal).ToList();
         return Write(settings, app, bridge, check, folder, names, changed, mail, null, newApp: true);
     }
 

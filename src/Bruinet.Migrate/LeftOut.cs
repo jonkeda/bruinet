@@ -6,10 +6,14 @@ namespace Bruinet.Migrate;
 
 // One row of the section "Left out" of the exchanges' settings: what an answer draws at random, for the exchanges
 // the row names. `Header` is null for the body. What the pattern's one group matches is stored and compared as the
-// row's id; the rest of the answer is compared as always.
-internal sealed record LeftOutRow(string Id, string? Header, Regex Pattern, IReadOnlyList<string> Exchanges, string HeldBy)
+// row's id; the rest of the answer is compared as always. `Side` says whose answers the row is for: the old app's,
+// the new app's (its recorded decided answers too), or both, which is what a row without a side means.
+internal sealed record LeftOutRow(string Id, string? Header, Regex Pattern, IReadOnlyList<string> Exchanges, string HeldBy, string Side = LeftOut.Both)
 {
     public string Where => Header is null ? "the body" : "the header " + Header;
+
+    // Whether the row is for an answer of this app.
+    public bool IsFor(bool newApp) => Side == LeftOut.Both || Side == (newApp ? LeftOut.New : LeftOut.Old);
 }
 
 // The rows that leave a random part out of an answer, each named and held (see AD-052).
@@ -18,6 +22,12 @@ internal static partial class LeftOut
     public const string Section = "Left out";
 
     public const string Prefix = "LO-";
+
+    public const string Both = "both";
+
+    public const string Old = "old";
+
+    public const string New = "new";
 
     private static readonly TimeSpan Limit = TimeSpan.FromSeconds(5);
 
@@ -60,9 +70,20 @@ internal static partial class LeftOut
                 Finding("it names no exchange: a value is left out only of the exchanges a row names.");
             }
 
+            var side = Cell("Side").Trim('`').ToLowerInvariant();
+            if (side.Length == 0)
+            {
+                side = Both;
+            }
+            else if (side is not (Both or Old or New))
+            {
+                Finding($"its 'Side' is '{side}'; it is {Old}, {New} or {Both}, and {Both} when it is empty.");
+                continue;
+            }
+
             if (pattern is not null && exchanges.Count > 0)
             {
-                rows.Add(new LeftOutRow(id, header, pattern, exchanges, Cell("Held by")));
+                rows.Add(new LeftOutRow(id, header, pattern, exchanges, Cell("Held by"), side));
             }
         }
 
@@ -94,10 +115,12 @@ internal static partial class LeftOut
     // fit, a sentence for each row: a row that matches nothing in an exchange it names (the pattern is wrong, or the
     // answer is no longer what the row was made for), and a group that would hide more than a value. A row that does
     // not fit leaves its part of the answer as it came. A recording stops on it; a comparison says it of the exchange.
-    public static IReadOnlyList<string> Apply(IReadOnlyList<LeftOutRow> rows, string name, HttpExchange answer, LeftOutTally? tally = null)
+    // Only the rows for the side of the app that answered are applied (`newApp`): what the old app draws anew, such as
+    // its stack or its checkout's folder, is not in the new app's own answer, and the reverse.
+    public static IReadOnlyList<string> Apply(IReadOnlyList<LeftOutRow> rows, string name, HttpExchange answer, LeftOutTally? tally = null, bool newApp = false)
     {
         var unfit = new List<string>();
-        foreach (var row in rows.Where(row => row.Exchanges.Contains(name, StringComparer.Ordinal)))
+        foreach (var row in rows.Where(row => row.IsFor(newApp) && row.Exchanges.Contains(name, StringComparer.Ordinal)))
         {
             var lengths = new List<int>();
             var why = row.Header is null ? InBody(row, answer, lengths) : InHeaders(row, answer, lengths);

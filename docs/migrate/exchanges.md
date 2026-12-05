@@ -75,6 +75,13 @@ never the same twice. It is recorded with a row in the section `Left out` of the
 | Pattern | A regular expression with one group, around what is left out. A bar in it is written with a backslash before it, as in every table of a migration |
 | Exchanges | The exchanges it is for, by name, with `,` between them. An exchange no row names has nothing left out |
 | Held by | What holds the value that is not compared, in the words of the known differences: ``exchange `name` ``, `tests`, `not testable: why` |
+| Side | Optional: whose answers the row is for. `old`, `new`, or `both`, which an empty cell or a missing column means |
+
+A row is applied to the answers of its side only. What the old app draws anew and the new app's own page does not
+have (a stack with the compiler's offsets, the folder it was built in, the port of a web server's own 404 page) is a
+row for `old`: applied to `both`, it finds nothing in the new app's decided answer, which then does not fit. What
+only the new app's own page has (a time on its error page) is a row for `new`, applied to its decided answers and to
+what it answers in a comparison.
 
 What the group matches is stored and compared as the row's id (`session=LO-1; HttpOnly; Path=/`); everything else in
 the answer is compared as always, its `Content-Length` too. In a body the pattern is matched on the text, each `^` and
@@ -443,7 +450,9 @@ nothing, since the answer to a dead session would be written over a good one.
 `record --decided` is asked of the **new** app. It writes its answer to each exchange a known difference names that
 has no decided answer yet. A decided answer that is there is never written over unasked: `--again <name>` records
 that one again and prints what it differs in from the answer before. It is run after a decision, never to make a
-comparison pass.
+comparison pass. `--unit <id>` (more than one may be given) records only the exchanges filed under those units in the
+table of requests: the ones whose pages the new app has built. Without it, a row that names exchanges of several
+pages would get the new app's 404 as the decided answer of each page it does not have yet.
 
 With `--check` nothing is written, and the command fails when a file would change. A second recording that changes
 nothing shows that the exchanges do not depend on the moment they were made. One check in one minute shows only that

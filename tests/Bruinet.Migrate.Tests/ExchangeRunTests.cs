@@ -205,6 +205,56 @@ public sealed class ExchangeRunTests : IDisposable
     }
 
     [Fact]
+    public void A_left_out_row_is_for_the_side_it_names_so_the_new_apps_own_page_can_be_decided()
+    {
+        Known("| KD-01 | failure | x | D-010 | exchange `fails` |");
+        const string Rows = "## Left out\n\n| Id | Where | Pattern | Exchanges | Held by | Side |\n|---|---|---|---|---|---|\n"
+            + "| LO-1 | body | `in (C:[^<]+)<` | `fails` | not testable: the checkout | old |\n"
+            + "| LO-2 | body | `at ([0-9:]+)<` | `fails` | tests | new |\n";
+        var settings = Settings(Decides, Rows);
+        Request("fails", "GET", "/fails", null);
+
+        // The old app's error page names the folder it was built in; the new app's own page a time of its own.
+        _app.AnswerFor = _ => Failure("<p>in C:/checkout</p>");
+        Assert.Equal(["fails"], ExchangeRun.Record(settings, _app.Address, _bridge.Client(), check: false));
+        _app.AnswerFor = _ => Failure("<p>at 10:00</p>");
+        Assert.Equal(["fails"], ExchangeRun.Decide(settings, _app.Address, _bridge.Client(), check: false, []));
+        _app.AnswerFor = _ => Failure("<p>at 10:01</p>");
+
+        Assert.Equal("<p>in LO-1</p>", ExchangeRun.Load(settings.Folder, "fails").ResponseBody);
+        Assert.Equal("<p>at LO-2</p>", ExchangeRun.Load(settings.Decided!, "fails").ResponseBody);
+        Assert.Equal("as decided", Assert.Single(ExchangeRun.Compare(settings, _app.Address, _bridge.Client())).Verdict);
+
+        // For both sides, the row of the old app's folder finds nothing in the new app's page: it does not fit.
+        var both = Settings(Decides, Rows.Replace("| old |", "| both |", StringComparison.Ordinal));
+        var result = Assert.Single(ExchangeRun.Compare(both, _app.Address, _bridge.Client()));
+        Assert.Equal("differs from what was decided", result.Verdict);
+        Assert.Contains("LO-1 is for this exchange, and its pattern matches nothing", result.Differences[0], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Decided_answers_are_recorded_only_for_the_exchanges_asked_for()
+    {
+        Known("| KD-01 | answer | x | D-010 | exchange `a`, `b` |");
+        var settings = Settings(Decides, string.Empty);
+        Request("a", "GET", "/a", null);
+        Request("b", "GET", "/b", null);
+        ExchangeRun.Record(settings, _app.Address, _bridge.Client(), check: false);
+        _app.AnswerFor = _ => NotFound;
+
+        // `b` is of a page the new app does not have yet: its 404 is no decided answer.
+        Assert.Equal(["a"], ExchangeRun.Decide(settings, _app.Address, _bridge.Client(), check: false, [], only: new HashSet<string>(["a"], StringComparer.Ordinal)));
+        Assert.False(File.Exists(ExchangeRun.FileOf(settings.Decided!, "b")));
+        var refused = Assert.Throws<InvalidOperationException>(() => ExchangeRun.Decide(settings, _app.Address, _bridge.Client(), check: false, ["b"], only: new HashSet<string>(["a"], StringComparer.Ordinal)));
+        Assert.Contains("'b' is not one of the exchanges asked for", refused.Message, StringComparison.Ordinal);
+    }
+
+    private const string Decides = "| Known differences | `known.md` |\n| Decided | `decided` |";
+
+    private static string Failure(string body)
+        => $"HTTP/1.1 500 Internal Server Error\r\nContent-Type: text/html\r\nContent-Length: {Encoding.UTF8.GetByteCount(body)}\r\n\r\n{body}";
+
+    [Fact]
     public void Recording_the_old_app_does_not_read_the_known_differences()
     {
         File.WriteAllText(Path.Combine(_root, "known.md"), "# Target\n\n## Known differences\n\n| Id | Kind | Decision | Held by |\n|---|---|---|---|\n| KD-01 | | D-010 | nothing |\n");
