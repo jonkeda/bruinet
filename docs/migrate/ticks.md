@@ -19,7 +19,7 @@ does not apply, `Old code`, and it is held to a decision.
 | Target | The folder of the new code |
 | Built from | The folders the new app is built from, with `,` between them: its own code, and what it is built with from the same checkout (a bridge, a crate of a pack). The stamp of the test results and the compare report hold a mark of every file in them. `bruinet migrate target-tests` and `bruinet migrate exchanges compare` refuse a migration without it, and without it no test result and no report counts |
 | Not built from | Optional. Folders and files under those that are no code and change with a build or a run: a build's output (`../target/target`), a database |
-| Target results | The results of the new code's own tests, as JUnit XML (`cargo nextest`, `pytest --junitxml`), written by a run through [`bruinet migrate target-tests`](exchanges.md#whose-answers-and-of-which-code), which stamps them |
+| Target results | The results of the new code's own tests, as JUnit XML (`cargo nextest`, `pytest --junitxml`) or TRX (`dotnet test --logger trx`), written by a run through [`bruinet migrate target-tests`](exchanges.md#whose-answers-and-of-which-code), which stamps them |
 | Suite | The folders with the scenarios, for the trace from a rule to its scenarios |
 | Parity | The parity reports, one per head (`040-log/050-Parity.md`, `040-log/050-Parity.http.md`) |
 | Routes | The proxy's route table, with the columns Address, App and Unit, held to the inventory: see [the route table](#the-route-table) |

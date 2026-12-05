@@ -160,7 +160,7 @@ internal static partial class KnownDifferences
         string? decided,
         IReadOnlyList<RuleReach> tests,
         HttpWholeOptions options,
-        IReadOnlyList<JUnitTest>? results = null,
+        IReadOnlyList<RanTest>? results = null,
         HeldEvidence? held = null)
         => CheckAll(rows, decisions, exchanges, decided, tests, options, results, null, held).Findings;
 
@@ -174,7 +174,7 @@ internal static partial class KnownDifferences
         string? decided,
         IReadOnlyList<RuleReach> tests,
         HttpWholeOptions options,
-        IReadOnlyList<JUnitTest>? results,
+        IReadOnlyList<RanTest>? results,
         IReadOnlyList<LedgerUnit>? units,
         HeldEvidence? evidence = null)
     {
@@ -261,7 +261,7 @@ internal static partial class KnownDifferences
         return waiting;
     }
 
-    private static void TestsOf(KnownDifference row, List<RuleReach> naming, IReadOnlyList<JUnitTest>? results, HeldEvidence evidence, List<string> findings, List<(string Finding, string Short)> lacks)
+    private static void TestsOf(KnownDifference row, List<RuleReach> naming, IReadOnlyList<RanTest>? results, HeldEvidence evidence, List<string> findings, List<(string Finding, string Short)> lacks)
     {
         var named = naming.Count(test => test.Rule == row.Id);
         if (row.Tests && named == 0)
@@ -273,6 +273,12 @@ internal static partial class KnownDifferences
             // A test that names the row and did not run, or ran on other code, holds nothing.
             var why = evidence.NoResults ?? HeldEvidence.NoSetting;
             lacks.Add(($"{row.Id}: 'Held by' says tests, and {why}: a test holds a row when it ran and passed.", why));
+        }
+        else if (row.Tests && results is not null && naming.Where(test => test.Rule == row.Id).Where(test => results.Any(result => result.Outcome == "failed" && Is(result, test))).Select(test => test.Name).Distinct(StringComparer.Ordinal).ToList() is { Count: > 0 } failed)
+        {
+            // A test that names the row and failed says the new app no longer answers as decided, whatever another
+            // test of the row says.
+            lacks.Add(($"{row.Id}: a test that names it failed in the test results ({string.Join(", ", failed)}).", "a test that names it failed"));
         }
         else if (row.Tests && results is not null && !naming.Where(test => test.Rule == row.Id).Any(test => results.Any(result => result.Outcome == "passed" && Is(result, test))))
         {
@@ -333,9 +339,12 @@ internal static partial class KnownDifferences
         }
     }
 
-    // A result is a test's when it has its name, with or without the module in front of it.
-    private static bool Is(JUnitTest result, RuleReach test)
-        => result.Name == test.Name || result.Name.EndsWith("::" + test.Name, StringComparison.Ordinal) || result.Name.StartsWith(test.Name + " ", StringComparison.Ordinal);
+    // A result is a test's when it has its name, with or without the module in front of it; a C# test's, when it has
+    // its class and its method ("Namespace.Class.Method"), so that a method of the same name in another class is not it.
+    private static bool Is(RanTest result, RuleReach test)
+        => test.Container is { } container
+            ? result.Name == $"{container}.{test.Name}" || result.Name.EndsWith($".{container}.{test.Name}", StringComparison.Ordinal)
+            : result.Name == test.Name || result.Name.EndsWith("::" + test.Name, StringComparison.Ordinal) || result.Name.StartsWith(test.Name + " ", StringComparison.Ordinal);
 
     private static bool RequestDiffers(HttpExchange recorded, HttpExchange decided)
         => recorded.Method != decided.Method || recorded.Target != decided.Target

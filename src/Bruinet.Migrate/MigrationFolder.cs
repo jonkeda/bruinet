@@ -151,8 +151,8 @@ internal sealed partial class MigrationFolder
         }
 
         var exchanges = Directory.Exists(settings.Folder) ? ExchangeRun.Names(settings.Folder).ToHashSet(StringComparer.Ordinal) : [];
-        var tests = settings.TestResults is { } results && File.Exists(results) ? JUnitResults.Read(results).Where(test => test.Outcome == "passed").Select(test => test.Name).ToList() : [];
-        return named => exchanges.Contains(named) || tests.Exists(test => test == named || test.EndsWith("::" + named, StringComparison.Ordinal));
+        var tests = settings.TestResults is { } results && File.Exists(results) ? TestResultsFile.Read(results).Where(test => test.Outcome == "passed").Select(test => test.Name).ToList() : [];
+        return named => exchanges.Contains(named) || tests.Exists(test => test == named || test.EndsWith("::" + named, StringComparison.Ordinal) || test.EndsWith("." + named, StringComparison.Ordinal));
     }
 
     // Opens modules from an inventory: a folder per module, numbered after the last one, and its ledger brought in

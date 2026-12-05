@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- **Migrate: a C# target's test results count.** The new app's test results, for a known difference and for the
+  Built tick, are read as TRX too, as `dotnet test --logger trx` writes them, beside JUnit XML. A C# test is matched
+  by its class and its method, so a method of the same name in another class does not hold a row, and the cases of
+  a theory are one test, which holds its row only when every case passed. A row is not held while a test that names
+  it failed, whatever another test of the row says; before, one passing test held it
+  ([the recorded exchanges](docs/migrate/exchanges.md)).
 - **Migrate: the proxy is every pack's.** It moved from `packs/flask-to-axum/proxy` to `packs/_shared/proxy` and
   knows no form of address: the old app's pack gives it, `proxy/patterns.py` with `pattern(address)`, loaded with
   `--patterns` or passed to `make_server(..., pattern=...)`. The Flask pack's matches `<int:id>` by case, as before;

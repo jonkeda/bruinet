@@ -177,7 +177,7 @@ public sealed class ParityRunTests : IDisposable
 }
 
 /// <summary>Results another test tool wrote as JUnit XML.</summary>
-public sealed class JUnitResultsTests
+public sealed class TestResultsFileTests
 {
     [Fact]
     public void Each_test_has_its_suite_its_outcome_and_the_first_line_of_why()
@@ -204,23 +204,23 @@ public sealed class JUnitResultsTests
             """);
         try
         {
-            var tests = JUnitResults.Read(file);
+            var tests = TestResultsFile.Read(file);
 
             Assert.Equal(
                 [
-                    new JUnitTest("web::index", "the_index_matches", "passed", null),
-                    new JUnitTest("web::index", "a_message_is_shown_once", "failed", "thread 'a_message_is_shown_once' panicked at crates/web/tests/index.rs:84:5:"),
-                    new JUnitTest("web::index", "needs_a_browser", "skipped", null),
-                    new JUnitTest("store", "finds_a_user", "passed", null),
-                    new JUnitTest("store", "times_out", "failed", "timed out after 60 s"),
+                    new RanTest("web::index", "the_index_matches", "passed", null),
+                    new RanTest("web::index", "a_message_is_shown_once", "failed", "thread 'a_message_is_shown_once' panicked at crates/web/tests/index.rs:84:5:"),
+                    new RanTest("web::index", "needs_a_browser", "skipped", null),
+                    new RanTest("store", "finds_a_user", "passed", null),
+                    new RanTest("store", "times_out", "failed", "timed out after 60 s"),
                 ],
                 tests);
-            Assert.Equal("2 passed, 2 failed, 1 skipped", JUnitResults.Counts(tests));
-            Assert.Equal("1 passed", JUnitResults.Counts([tests[0]]));
-            Assert.Equal("no tests", JUnitResults.Counts([]));
-            Assert.False(JUnitResults.Passed(tests));
-            Assert.True(JUnitResults.Passed([tests[0], tests[2]]));
-            Assert.False(JUnitResults.Passed([]));
+            Assert.Equal("2 passed, 2 failed, 1 skipped", TestResultsFile.Counts(tests));
+            Assert.Equal("1 passed", TestResultsFile.Counts([tests[0]]));
+            Assert.Equal("no tests", TestResultsFile.Counts([]));
+            Assert.False(TestResultsFile.Passed(tests));
+            Assert.True(TestResultsFile.Passed([tests[0], tests[2]]));
+            Assert.False(TestResultsFile.Passed([]));
         }
         finally
         {

@@ -249,7 +249,7 @@ public sealed class ExchangesDueAndDefaultRowTests : IDisposable
         // And when it is held, it is neither: the test ran and passed, and the new app gave the decided answer.
         Save(Decided, "update.huge", 404, "no such post");
         RuleReach[] named = [new RuleReach("KD-08", "a_form_of_the_most", "decided.rs", 12)];
-        JUnitTest[] passed = [new("web::decided", "a_form_of_the_most", "passed", null)];
+        RanTest[] passed = [new("web::decided", "a_form_of_the_most", "passed", null)];
         var asDecided = new HeldEvidence(null, Report(("update.huge", "as decided")), null);
         var held = Check(rows, [.. Units.Select(Built)], named, passed, asDecided);
         Assert.Empty(held.Findings);
@@ -266,7 +266,7 @@ public sealed class ExchangesDueAndDefaultRowTests : IDisposable
             "| KD-08 | limit | what | D-014 | tests | shop.route.index |");
         LedgerUnit[] built = [.. Units.Select(Built)];
         RuleReach[] named = [new RuleReach("KD-08", "a_form_of_the_most", "decided.rs", 12)];
-        JUnitTest[] passed = [new("web::decided", "a_form_of_the_most", "passed", null)];
+        RanTest[] passed = [new("web::decided", "a_form_of_the_most", "passed", null)];
         Save(Decided, "update.huge", 404, "no such post");
         var asDecided = new HeldEvidence(null, Report(("update.huge", "as decided")), null);
 
@@ -280,7 +280,7 @@ public sealed class ExchangesDueAndDefaultRowTests : IDisposable
         // Results of other code hold nothing either, and a test that did not pass never did.
         const string stale = "`target/x.rs` is not what was tested";
         Assert.Equal([$"KD-08: 'Held by' says tests, and {stale}: a test holds a row when it ran and passed."], Check(rows, built, named, passed, asDecided with { NoResults = stale }).Findings);
-        Assert.Equal(["KD-08: none of the tests that name it passed in the test results (a_form_of_the_most)."], Check(rows, built, named, [new("web::decided", "a_form_of_the_most", "failed", null)], asDecided).Findings);
+        Assert.Equal(["KD-08: a test that names it failed in the test results (a_form_of_the_most)."], Check(rows, built, named, [new("web::decided", "a_form_of_the_most", "failed", null)], asDecided).Findings);
 
         // The file of a decided answer alone holds nothing: the compare report has the exchange as decided, and counts.
         Assert.Equal(
@@ -451,7 +451,7 @@ public sealed class ExchangesDueAndDefaultRowTests : IDisposable
         return KnownDifferences.Read(path);
     }
 
-    private DifferencesCheck Check(IReadOnlyList<KnownDifference> rows, IReadOnlyList<LedgerUnit> units, IReadOnlyList<RuleReach>? tests = null, IReadOnlyList<JUnitTest>? results = null, HeldEvidence? evidence = null)
+    private DifferencesCheck Check(IReadOnlyList<KnownDifference> rows, IReadOnlyList<LedgerUnit> units, IReadOnlyList<RuleReach>? tests = null, IReadOnlyList<RanTest>? results = null, HeldEvidence? evidence = null)
         => KnownDifferences.CheckAll(rows, new Dictionary<string, string> { ["D-010"] = "decided", ["D-014"] = "decided", ["D-016"] = "decided", ["D-099"] = "overturned" },
             Exchanges, Decided, tests ?? [], new HttpWholeOptions(), results, units, evidence);
 

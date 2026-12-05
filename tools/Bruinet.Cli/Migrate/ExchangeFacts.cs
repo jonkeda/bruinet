@@ -46,7 +46,7 @@ internal static class ExchangeFacts
             return null;
         }
 
-        var results = settings.TestResults is { } junit && File.Exists(junit) ? JUnitResults.Read(junit) : null;
+        var results = settings.TestResults is { } junit && File.Exists(junit) ? TestResultsFile.Read(junit) : null;
         return KnownDifferences.CheckAll(rows, decisions.GroupBy(decision => decision.Id, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.First().Status, StringComparer.Ordinal),
             settings.Folder, settings.Decided, RuleTrace.Named(settings.Tests.Where(Directory.Exists)), settings.Options, results, units, Held(folder, settings)).NotHeld;
     }

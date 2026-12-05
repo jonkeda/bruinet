@@ -85,7 +85,7 @@ public sealed class KnownDifferencesTests : IDisposable
     [InlineData("decision unknown", "KD-01: its decision D-123 is not in the migration's decisions.")]
     [InlineData("decision overturned", "KD-01: its decision D-099 is 'overturned'")]
     [InlineData("another request", "KD-01: the decided answer of 'update.huge' is to another request than the exchange's own.")]
-    [InlineData("test did not pass", "KD-08: none of the tests that name it passed in the test results (a_form_of_the_most).")]
+    [InlineData("test did not pass", "KD-08: a test that names it failed in the test results (a_form_of_the_most).")]
     [InlineData("test did not run", "KD-08: none of the tests that name it passed in the test results (a_form_of_the_most).")]
     public void One_thing_wrong_is_exactly_what_is_found(string wrong, string expected)
     {
@@ -112,10 +112,10 @@ public sealed class KnownDifferencesTests : IDisposable
         }
 
         var (rows, form) = Read(table);
-        IReadOnlyList<JUnitTest>? results = wrong switch
+        IReadOnlyList<RanTest>? results = wrong switch
         {
-            "test did not pass" => [new JUnitTest("web::decided", "a_form_of_the_most", "failed", "it failed")],
-            "test did not run" => [new JUnitTest("web::decided", "another_test", "passed", null)],
+            "test did not pass" => [new RanTest("web::decided", "a_form_of_the_most", "failed", "it failed")],
+            "test did not run" => [new RanTest("web::decided", "another_test", "passed", null)],
             _ => null,
         };
         var findings = Check(rows, wrong == "test removed" ? [] : wrong == "test not said" ? [Test("KD-08")[0], Test("KD-01")[0]] : Test("KD-08"), results);
@@ -134,13 +134,55 @@ public sealed class KnownDifferencesTests : IDisposable
     }
 
     [Fact]
+    public void A_row_is_not_held_while_a_test_that_names_it_failed_though_another_passed()
+    {
+        var (rows, _) = Read(Row("KD-08", "limit", "D-014", "tests"));
+        File.Delete(Path.Combine(Decided, "update.huge.json"));
+        RuleReach[] named = [.. Test("KD-08"), new RuleReach("KD-08", "no_page_links_it", "decided.rs", 20)];
+
+        var findings = Check(rows, named, [new RanTest("web::decided", "a_form_of_the_most", "passed", null), new RanTest("web::decided", "no_page_links_it", "failed", "it failed")]);
+
+        Assert.StartsWith("KD-08: a test that names it failed in the test results (no_page_links_it).", Assert.Single(findings), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void A_test_that_passed_holds_its_row_whatever_module_its_result_names()
     {
         var (rows, _) = Read(Row("KD-08", "limit", "D-014", "tests"));
         File.Delete(Path.Combine(Decided, "update.huge.json"));
 
-        Assert.Empty(Check(rows, Test("KD-08"), [new JUnitTest("web::decided", "a_form_of_the_most", "passed", null)]));
-        Assert.Empty(Check(rows, Test("KD-08"), [new JUnitTest("web", "tests::a_form_of_the_most", "passed", null)]));
+        Assert.Empty(Check(rows, Test("KD-08"), [new RanTest("web::decided", "a_form_of_the_most", "passed", null)]));
+        Assert.Empty(Check(rows, Test("KD-08"), [new RanTest("web", "tests::a_form_of_the_most", "passed", null)]));
+    }
+
+    // A C# test, from the TRX that `dotnet test` writes: it is its class and its method, and a theory's cases are one
+    // test that holds its row only when every case passed.
+    [Theory]
+    [InlineData("Passed", "Passed", "Shop.Tests.StaticFilesTests", null)]
+    [InlineData("Passed", "Failed", "Shop.Tests.StaticFilesTests", "KD-08: a test that names it failed")]
+    [InlineData("Passed", "Passed", "Shop.Tests.OtherTests", "KD-08: none of the tests that name it passed")]
+    public void A_CSharp_test_holds_its_row_from_TRX_when_every_case_of_it_passed(string first, string second, string className, string? expected)
+    {
+        var (rows, _) = Read(Row("KD-08", "limit", "D-014", "tests"));
+        File.Delete(Path.Combine(Decided, "update.huge.json"));
+        var tests = Path.Combine(_root, "tests");
+        Directory.CreateDirectory(tests);
+        File.WriteAllText(Path.Combine(tests, "StaticFilesTests.cs"), string.Join('\n',
+            "namespace Shop.Tests;", "public sealed class StaticFilesTests", "{", "    [Theory]", "    [Trait(\"Rule\", \"KD-08\")]",
+            "    [InlineData(\"/a.css\")]", "    [InlineData(\"/a.css.gz\")]", "    public void Answers_its_extra_addresses(string address) {}", "}", string.Empty));
+        var trx = Path.Combine(_root, "results.trx");
+        File.WriteAllText(trx, Trx(className, "Answers_its_extra_addresses", ("/a.css", first), ("/a.css.gz", second)));
+
+        var findings = Check(rows, RuleTrace.Named([tests]), TestResultsFile.Read(trx));
+
+        if (expected is null)
+        {
+            Assert.Empty(findings);
+        }
+        else
+        {
+            Assert.StartsWith(expected, Assert.Single(findings), StringComparison.Ordinal);
+        }
     }
 
     [Fact]
@@ -172,9 +214,21 @@ public sealed class KnownDifferencesTests : IDisposable
 
     // The test that names a row ran and passed, and the compare report has the exchange as decided, unless a test
     // here says otherwise: a row is held by what ran, not by what is written (ExchangesDueAndDefaultRowTests).
-    private IReadOnlyList<string> Check(IReadOnlyList<KnownDifference> rows, IReadOnlyList<RuleReach> tests, IReadOnlyList<JUnitTest>? results = null)
-        => KnownDifferences.Check(rows, Decisions, Exchanges, Decided, tests, new HttpWholeOptions(), results ?? [new JUnitTest("web::decided", "a_form_of_the_most", "passed", null)],
+    private IReadOnlyList<string> Check(IReadOnlyList<KnownDifference> rows, IReadOnlyList<RuleReach> tests, IReadOnlyList<RanTest>? results = null)
+        => KnownDifferences.Check(rows, Decisions, Exchanges, Decided, tests, new HttpWholeOptions(), results ?? [new RanTest("web::decided", "a_form_of_the_most", "passed", null)],
             new HeldEvidence(null, new ExchangeReport("new", "abc", [new ExchangeReportRow("update.huge", string.Empty, "as decided")], new Fingerprint(new Dictionary<string, string>()), true), null));
+
+    // A TRX as `dotnet test --logger trx` writes it with xUnit: a definition per case, with the class and the method,
+    // and a result per case, named with its arguments.
+    private static string Trx(string className, string method, params (string Argument, string Outcome)[] cases)
+    {
+        var ids = cases.Select((_, index) => $"00000000-0000-0000-0000-00000000000{index}").ToList();
+        var definitions = string.Concat(cases.Select((test, index) =>
+            $"<UnitTest name=\"{className}.{method}(address: &quot;{test.Argument}&quot;)\" id=\"{ids[index]}\"><TestMethod className=\"{className}\" name=\"{method}\" /></UnitTest>"));
+        var results = string.Concat(cases.Select((test, index) =>
+            $"<UnitTestResult testId=\"{ids[index]}\" testName=\"{className}.{method}(address: &quot;{test.Argument}&quot;)\" outcome=\"{test.Outcome}\" />"));
+        return $"<?xml version=\"1.0\" encoding=\"utf-8\"?><TestRun xmlns=\"http://microsoft.com/schemas/VisualStudio/TeamTest/2010\"><Results>{results}</Results><TestDefinitions>{definitions}</TestDefinitions></TestRun>";
+    }
 
     private static string Row(string id, string kind, string decision, string heldBy) => $"| {id} | {kind} | what | {decision} | {heldBy} |";
 

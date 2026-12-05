@@ -32,7 +32,7 @@ internal static class ResultsCommands
                 throw new ArgumentException($"There is no file at {source}.");
             }
 
-            var tests = JUnitResults.Read(source);
+            var tests = TestResultsFile.Read(source);
             var defaults = DefaultTestArtifactPathProvider.Create(parsed.GetValue(suite));
             var provider = DefaultTestArtifactPathProvider.Create(
                 new ArtifactsOptions
@@ -47,15 +47,15 @@ internal static class ResultsCommands
             File.Copy(source, copy, overwrite: true);
 
             var failed = tests.Where(test => test.Outcome == "failed").ToList();
-            TestArtifactManifestWriter.RecordArtifact(provider, copy, "junit", JUnitResults.Counts(tests), JUnitResults.Passed(tests) ? "passed" : "failed");
+            TestArtifactManifestWriter.RecordArtifact(provider, copy, "junit", TestResultsFile.Counts(tests), TestResultsFile.Passed(tests) ? "passed" : "failed");
             foreach (var test in failed)
             {
                 TestArtifactManifestWriter.RecordArtifact(provider, copy, "test", $"{test.Suite}::{test.Name}", test.Message is null ? "failed" : $"failed: {test.Message}");
             }
 
-            io.Out.WriteLine($"{parsed.GetValue(suite)}: {JUnitResults.Counts(tests)}");
+            io.Out.WriteLine($"{parsed.GetValue(suite)}: {TestResultsFile.Counts(tests)}");
             io.Error.WriteLine($"Added to the run {provider.RunId}: {Path.Combine(provider.RunDirectory, "summary.md")}");
-            return JUnitResults.Passed(tests) ? 0 : 1;
+            return TestResultsFile.Passed(tests) ? 0 : 1;
         });
         return command;
     }

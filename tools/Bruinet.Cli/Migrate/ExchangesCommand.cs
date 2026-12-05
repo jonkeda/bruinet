@@ -103,7 +103,7 @@ internal static class ExchangesCommand
             var folder = MigrateCommands.Find(io, parsed.GetValue(migration));
             var (rows, form) = KnownDifferences.Read(settings.KnownDifferencesFile);
             var findings = form.ToList();
-            var results = settings.TestResults is { } junit && File.Exists(junit) ? JUnitResults.Read(junit) : null;
+            var results = settings.TestResults is { } junit && File.Exists(junit) ? TestResultsFile.Read(junit) : null;
             var check = KnownDifferences.CheckAll(rows, folder.ReadDecisions().Decisions.ToDictionary(decision => decision.Id, decision => decision.Status, StringComparer.Ordinal),
                 settings.Folder, settings.Decided, RuleTrace.Named(settings.Tests.Where(Directory.Exists)), settings.Options, results, [.. folder.ReadModules().SelectMany(module => module.Units)], ExchangeFacts.Held(folder, settings));
 

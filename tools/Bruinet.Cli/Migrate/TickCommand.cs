@@ -119,7 +119,7 @@ internal static partial class TickCommand
             rules,
             decisions.Select(decision => decision.Id).ToHashSet(StringComparer.Ordinal),
             file => target is not null && TickCheck.TargetHas(target, file),
-            results is not null && File.Exists(results) ? JUnitResults.Passed(JUnitResults.Read(results)) : null,
+            results is not null && File.Exists(results) ? TestResultsFile.Passed(TestResultsFile.Read(results)) : null,
             Places("Parity").Where(File.Exists).SelectMany(ParityRun.ReadReport).ToList(),
             routes is null ? null : TickCheck.Apps(routes),
             source is null ? null : file => File.Exists(Path.Combine(source, file)),
