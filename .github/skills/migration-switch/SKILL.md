@@ -8,6 +8,13 @@ description: Switch an address of a migration from the old app to the new one, o
 A switch is one word in the proxy's route table, and undoing it is the same word. That it is small is the point:
 it is made often, one address or one module at a time, and taken back without ceremony.
 
+The table is the migration's own file, with the columns Address, App (`old` or `new`) and Unit. A row names a unit
+of the ledger at an address the inventory gives that unit (the ledger's `at`): the check has a finding for any
+other row, and while the table has a finding it switches nothing. One row may have the address `*`: every address
+no other row matches. Its unit is the one a decision that stands names in `Touches` together with `route-table`.
+It is switched as any row. Without it such an address goes to the old app. For a Flask app the proxy is the
+pack's, `packs/flask-to-axum/proxy/proxy.py`.
+
 Written after Flaskr's nine addresses were switched in three stages. None of them had to be taken back, so the
 way back below was only tried once, by hand, before the first switch.
 
@@ -16,13 +23,19 @@ way back below was only tried once, by hand, before the first switch.
 1. `bruinet migrate status <unit> --why`: the address's unit is **Proven**. The check withholds Switched otherwise,
    and it is right.
 2. **Nothing about the address is open.** The target state has no open question that names it, and every known
-   difference of it has a decision and a test. An address was switched once with its difference "not decided":
-   that is how a difference reaches users unseen.
+   difference that is `Due with` its unit is held (`bruinet migrate differences`): by a test that passed in stamped
+   results, or by an exchange the compare report has `as decided`. An address was switched once with its
+   difference "not decided": that is how a difference reaches users unseen.
 3. **Both apps share what the address needs**: the database, the session. A cookie of either app is read by the
    other.
 4. **Order:** reading before writing, an address before the ones that need it (accounts before what needs a login).
 5. **The address is in scope.** A route that a decision puts out of scope is never switched: its row stays `old`,
    or leaves the table by the record's word. The check has a finding for an out route on `new`.
+6. **The gate, for a unit proven by its recorded exchanges.** Ask the app that will answer the address, now:
+   `bruinet migrate exchanges compare --unit <unit> --app <the new app's address>`. It asks only that unit's
+   exchanges, asks nothing of an app whose bridge does not say `new`, and writes no report. Read its exit code:
+   0, or no switch. Do not read the report of an earlier compare in its place: a report says what was true when it
+   was written.
 
 ## The switch
 
@@ -46,6 +59,7 @@ failure names its address.
 ## Never
 
 - Switch an address whose unit is not Proven, or about which something is open.
+- Add a row for an address the unit does not answer, to get a tick. The check reads the inventory.
 - Switch by changing anything but the table: not the proxy's code, not an app's routes.
 - Leave the suite's run through the proxy for later.
 - Remove the old code in the same step: Retired is its own tick, with its own decision.

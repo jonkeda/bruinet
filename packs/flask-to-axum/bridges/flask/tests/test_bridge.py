@@ -60,9 +60,14 @@ class GateTests(unittest.TestCase):
         self.assertTrue(bridge.install(app, environment={"BRUINET_BRIDGE": "1"}))
         status, headers, text = ask(app.wsgi_app, "GET", "/_bruinet")
         self.assertEqual((200, "application/json", "no-store"), (status, headers["Content-Type"], headers["Cache-Control"]))
-        self.assertEqual({"protocol": 1, "bridge": "flask", "seeds": [],
+        self.assertEqual({"protocol": 1, "bridge": "flask", "side": "old", "seeds": [],
                           "verbs": [{"name": "describe", "kind": "read"}, {"name": "test", "kind": "read"}, {"name": "requests", "kind": "read"}]},
                          json.loads(text))
+
+    def test_it_says_that_its_app_is_the_old_one_of_the_pair(self) -> None:
+        # Whatever the app calls its bridge: this part is in the Flask app, and that is the old side.
+        for app in (bridge.Bridge(page), bridge.Bridge(page, name="microblog", seeds={"empty": lambda: None})):
+            self.assertEqual("old", json.loads(ask(app, "GET", "/_bruinet")[2])["side"])
 
     def test_without_a_key_another_machine_is_refused(self) -> None:
         app = bridge.Bridge(page)

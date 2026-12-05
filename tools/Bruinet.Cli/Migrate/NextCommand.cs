@@ -12,11 +12,12 @@ internal static class NextCommand
     public static Command Next(CliIo io)
     {
         var loop = new Option<string?>("--loop") { Description = $"Only this loop's work: {string.Join(", ", LoopQueue.Loops)}, or {LoopQueue.Person} for what no loop can take. A loop is the work that sets one tick." };
-        var json = new Option<bool>("--json") { Description = "As JSON: work (loop, unit, tick, ready, waitsOn for each) and outOfScope (unit, decision for each)." };
+        var json = new Option<bool>("--json") { Description = "As JSON: work (loop, unit, tick, ready, waitsOn for each; with --module also shared and goesWith) and outOfScope (unit, decision for each)." };
+        var loopModule = new Option<string?>("--module") { Description = $"Only what is left for this module of the loops: the shared units it needs first, then its own units. The loop modules are those of {LoopModules.Place}, or the reader's modules when that file is not there." };
         var migration = MigrateCommands.MigrationOption();
         var command = new Command("next", $"What is left and whose it is, from the ledger as the last 'bruinet migrate check' left it: every unit that lacks a tick, with the loop of the first one, not blocked or waiting on a unit that must be proven first, a route that is not switched, or a row of the exception queue ({ExceptionQueue.FileName}) that is not closed, because a loop does not try again what it gave up on; and for a person what no loop can take. A unit that is out of scope by a decision is no work: the last line names how many there are, and by which decisions. It sets no tick and starts nothing. Exit 1 when the queue has a finding.")
         {
-            loop, json, migration,
+            loop, json, loopModule, migration,
         };
         command.Action(io, parsed =>
         {
@@ -33,7 +34,39 @@ internal static class NextCommand
                 io.Error.WriteLine($"finding  {finding}");
             }
 
-            var work = LoopQueue.Next(units, rows, exceptions, folder.ReadDecisions().Decisions);
+            var work = LoopQueue.Next(units, rows, exceptions, folder.ReadDecisions().Decisions, Routed(folder));
+            if (parsed.GetValue(loopModule) is { Length: > 0 } module)
+            {
+                var (map, wrong) = folder.ReadLoopModules();
+                foreach (var finding in wrong)
+                {
+                    io.Error.WriteLine($"finding  {finding}");
+                }
+
+                if (parsed.GetValue(json))
+                {
+                    // The lines' own check of the name, before anything is printed.
+                    LoopModules.Next(map, module, work, named);
+                    var needs = map.Needs(module).ToDictionary(unit => unit.Unit, StringComparer.Ordinal);
+                    var own = map.UnitsOf(module).ToHashSet(StringComparer.Ordinal);
+                    io.Out.WriteLine(JsonSerializer.Serialize(new
+                    {
+                        work = LoopQueue.Ordered(work, named).Where(item => needs.ContainsKey(item.Unit) || own.Contains(item.Unit)).OrderBy(item => needs.ContainsKey(item.Unit) ? 0 : 1)
+                            .Select(item => new { loop = item.Loop, unit = item.Unit, tick = item.Tick?.ToString(), ready = item.Ready, waitsOn = item.WaitsOn, shared = needs.ContainsKey(item.Unit), goesWith = needs.TryGetValue(item.Unit, out var shared) ? shared.GoesWith : module }),
+                        outOfScope = units.Where(unit => unit.Out is not null).OrderBy(unit => unit.Id, StringComparer.Ordinal).Select(unit => new { unit = unit.Id, decision = unit.Out }),
+                    }));
+                }
+                else
+                {
+                    foreach (var line in LoopModules.Next(map, module, work, named, Scope.Said(units)))
+                    {
+                        io.Out.WriteLine(line);
+                    }
+                }
+
+                return findings.Count == 0 && wrong.Count == 0 ? 0 : 1;
+            }
+
             if (parsed.GetValue(json))
             {
                 io.Out.WriteLine(JsonSerializer.Serialize(new
@@ -80,6 +113,21 @@ internal static class NextCommand
             return findings.Count == 0 ? 0 : 1;
         });
         return command;
+    }
+
+    // The units the route table names, when the units table says where it is.
+    private static HashSet<string>? Routed(MigrationFolder folder)
+    {
+        var unitsFile = Path.Combine(folder.Root, Architecture, TickCheck.UnitsFile);
+        if (!File.Exists(unitsFile))
+        {
+            return null;
+        }
+
+        var fields = TickCheck.ReadUnits(unitsFile, []).Fields;
+        return fields.TryGetValue("Routes", out var value) && value.Trim('`', ' ') is { Length: > 0 } path && Path.GetFullPath(path, folder.Root) is var table && File.Exists(table)
+            ? [.. TickCheck.ReadRouteRows(table).Select(row => row.Unit)]
+            : null;
     }
 
     private static (IReadOnlyList<LedgerUnit> Units, IReadOnlyList<UnitRow> Rows, IReadOnlyList<LoopException> Exceptions, IReadOnlyList<string> Findings) Read(MigrationFolder folder)

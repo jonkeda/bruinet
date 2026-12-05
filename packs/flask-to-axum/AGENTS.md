@@ -2,7 +2,7 @@
 
 What holds for every migration of a Flask app to axum. It is one of the three levels of a migration: Bruinet holds
 what is true for every migration, this pack what is true for the pair, and a migration's own folder what is true
-for one app. A first version: it has the reader and the two parts of the app bridge.
+for one app. A first version: it has the reader, the two parts of the app bridge and the proxy.
 
 ## What is here
 
@@ -16,6 +16,8 @@ for one app. A first version: it has the reader and the two parts of the app bri
 | [bridges/axum/](bridges/axum/) | The same bridge for the new app: a crate that a test build of the app depends on |
 | [skills/flask-unit/](skills/flask-unit/SKILL.md) | The Flask-to-axum part of converting one unit: which rule, how to record the old app, and what Flask does by itself |
 | [skills/app-bridge/](skills/app-bridge/SKILL.md) | How to put the bridge in both apps, add a seed or a verb, and pass the conformance suite |
+| [proxy/proxy.py](proxy/proxy.py) | The proxy in front of both apps: it sends each address to the app the migration's route table names. Standard library only |
+| [proxy/tests/](proxy/tests/) | The proxy's tests, on two small apps made for them |
 
 ## Where things are in a Flask app, and what the reader makes of them
 
@@ -57,6 +59,20 @@ What is no unit, and where it is said:
 The inventory's `warnings` list all of this, and the reader prints it. What the reader could not read it never
 guesses: a route whose address or methods are no literal keeps the expression as written, names the fact in
 `unread`, and gets a warning. `verify_routes.py` leaves such a route out and says so.
+
+Every unit has `addresses`: those of its `uses` that only name the other unit's address and run none of its code
+([the format](../../docs/migrate/inventory-format.md)). They are a link or a redirect by endpoint (`url_for`, the
+fact `links`), a form's `action`, a form that posts to its own page (`posts_to`) and an address written as a text
+(`by_address`). A unit that names an address and also runs that unit's code has it in `uses` only. A file under
+`static/` that a template draws is a plain use: the page needs the file itself.
+
+Every unit has `at`: the addresses at which it answers, each written as the old app's route writes it. A route has
+its `path` and the `path` of every `also_at`, each once, in that order (`["/", "/index"]`); an address that was not
+read (`unread` names `path`) is left out. A file under the app's own `static/` has the static route as Flask writes it and its
+own address (`["/static/<path:filename>", "/static/css/site.css"]`). A file under a blueprint's static folder
+(`Blueprint(..., static_folder='static')`) has none: `unread` names `at`, and a warning names the blueprint. Every
+other unit has none. A row of a
+migration's route table names a unit and one of these.
 
 What a unit's facts say beyond the plain ones:
 
@@ -104,12 +120,37 @@ ask a running app: the gate, the answer to another machine, and how much is kept
 |---|---|---|
 | Goes in | In a test start, never in the app's code: `install(app, seeds)` puts it in front of `app.wsgi_app` | In a test build of its own, never in the app's crate: `Bridge::from_env(name)` and `.install(router)` |
 | Is on when | `BRUINET_BRIDGE=1`; `install` leaves the app as it was otherwise | `BRUINET_BRIDGE=1`; `from_env` gives nothing otherwise |
+| Says in `describe` which side it is | `"side": "old"` | `"side": "new"` |
 | The test's name for the app's code | `environ["bruinet.test"]` | The request extension `TestName` |
 | Without a key, who is answered | `REMOTE_ADDR` is this machine | The app is served with connect info, and it is this machine; nobody otherwise |
 | A seed | A function of the app that loads it | An async function that loads it |
 | A clock, for `state.clock` | `install(app, seeds, clock=set)`: `set(unix)` with a second, or `None` for the real clock | `.clock(\|unix\| ...)`: `Some(second)`, or `None` for the real clock |
 
 The old app's code is not changed for the bridge. The new app's crate does not name it.
+
+## The proxy
+
+One address for the user, and the migration's route table says which app answers which address. The table stays
+in the migration; whoever starts the proxy says where it is and what the app is called:
+
+```text
+python packs/flask-to-axum/proxy/proxy.py --routes <routes.md> --name <app> --port 5002 --old <address> --new <address>
+```
+
+A script that starts both apps imports it instead: `make_server(port, apps, routes)`, and `line(port, name)` for
+the line it prints.
+
+- A row's address is written as the old app's route writes it (`<int:id>`, `<path:filename>`), which is why the
+  proxy is the pair's and not Bruinet's generic part.
+- One row may have the address `*`: the app for every address no other row matches. It is asked last, wherever it
+  is written. Without it such an address goes to the old app. Two such rows are an error of the table.
+- The table is read again when it changes. One that cannot be read keeps the last good one in use.
+- An address is matched as an app will read it (`/%63reate` is `/create`, `//create` too), and `/_bruinet` is never
+  passed on.
+- The answer says who gave it: `X-Migration-App`, and the row in `X-Migration-Route` (`*` for that row, `-` for
+  none).
+
+It is no production proxy: one request per thread, and every body read whole.
 
 ## Running the tests
 
@@ -118,11 +159,12 @@ From Bruinet's root, with any Python 3.10 or later, and Rust for the last:
 ```text
 python -m unittest discover -s packs/flask-to-axum/reader/tests
 python -m unittest discover -s packs/flask-to-axum/bridges/flask/tests
+python -m unittest discover -s packs/flask-to-axum/proxy/tests
 cargo test --manifest-path packs/flask-to-axum/bridges/axum/Cargo.toml
 ```
 
-Bruinet's own test run does the same (`tests/Bruinet.Migrate.Tests`, `PackTests`), and skips it with the reason when
-there is no Python or no Rust.
+Bruinet's own test run does the same for the reader and the bridges (`tests/Bruinet.Migrate.Tests`, `PackTests`),
+and skips it with the reason when there is no Python or no Rust. The proxy's tests are not in it yet.
 
 ## Known limits
 
@@ -133,6 +175,9 @@ there is no Python or no Rust.
 - A view class's `decorators` other than a declared guard are named and not followed. A rule whose view is neither a
   function nor a class of the app is not read, and gets a warning. A `View` with `dispatch_request` only has the
   methods its `methods` names.
+- The app's own static files are always under `/static`: `static_url_path` is not read. A blueprint's static files
+  get no address, with `unread` and a warning, until an app has one; a blueprint's static folder that is not named
+  `static`, or is no literal, is not read at all, and a warning says so.
 - A model's table is read from the class, not from the migrations: whether both agree is not checked.
 - A model made from another model that is a table of its own (joined or single-table inheritance) does not get that
   model's columns. A relation a class inherits, or one made by `backref=` on the other class, is not known as its own.

@@ -19,6 +19,7 @@ internal static class MigrateCommands
         ParityCommand.DatabaseCompare(io),
         ExchangesCommand.Build(io),
         ExchangesCommand.Differences(io),
+        ExchangesCommand.TargetTests(io),
         NextCommand.Next(io),
         NextCommand.Exceptions(io),
         TickCommand.Build(io),
@@ -35,7 +36,7 @@ internal static class MigrateCommands
     private static Command ArchitectureCheck(CliIo io)
     {
         var folder = new Argument<string?>("folder") { Description = $"The folder with the states, the route and the transform rules. Default: 020-architecture of this folder's migration.", Arity = ArgumentArity.ZeroOrOne };
-        var command = new Command("check", "Checks the form of every state (*.arch.md: header, sections in order, parts with a where, rules with an id and a check), every transform rule (its fields, both examples there) and the route (steps that name rules and steps that exist). Exit 1 on a finding.")
+        var command = new Command("check", $"Checks the form of every state (*.arch.md: header, sections in order, parts with a where, rules with an id and a check), every transform rule (its fields, both examples there) and the route (steps that name rules and steps that exist). A state may have the sections Contracts (Id, Offers, For, Holds, Held by) and Table owners (Table, Owner): then a name that is no part and no module, a use of one module's code by another that no contract covers, and a table of the ledger with no owner or two are findings. In a migration it also checks the loop modules' document ({LoopModules.Place}). Exit 1 on a finding.")
         {
             folder,
         };
@@ -43,6 +44,7 @@ internal static class MigrateCommands
         {
             var root = ArchitectureFolder(io, parsed.GetValue(folder));
             var findings = new List<string>();
+            var later = new List<string>();
             var states = Directory.GetFiles(root, "*" + ArchitectureFiles.StateSuffix).Order(StringComparer.Ordinal).Select(ArchitectureFiles.ReadState).ToList();
             findings.AddRange(states.SelectMany(state => state.Findings));
             var rules = RuleFiles(root).Select(ArchitectureFiles.ReadRule).ToList();
@@ -55,12 +57,44 @@ internal static class MigrateCommands
                 findings.AddRange(ArchitectureFiles.CheckRoute(route, rules.Select(rule => rule.Rule.Id).ToHashSet(StringComparer.Ordinal), targetRules));
             }
 
+            // The borders of a state are held to the ledger when the folder is a migration's: what the modules use
+            // of each other, and the tables.
+            var bordered = states.Where(state => state.State.Contracts is not null || state.State.TableOwners is not null).ToList();
+            var migration = Path.GetFileName(Path.GetDirectoryName(root.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar))) == MigrationFolder.FolderName ? MigrationFolder.Find(root) : null;
+            if (migration is not null)
+            {
+                var loops = migration.ReadLoops();
+                var map = loops.Map;
+                findings.AddRange(loops.Findings);
+                var tables = migration.ReadModules().SelectMany(module => module.Units).Where(unit => unit.Kind == "table" && unit.Out is null).Select(unit => unit.Id).ToList();
+                findings.AddRange(bordered.SelectMany(state => ArchitectureFiles.CheckBorders(state.State, map.Names, map.Edges, tables, loops.Found, map.FromDocument ? map.Names : null)));
+                later.AddRange(loops.Context.Unheld.SelectMany(pair => pair.Value.Select(line => $"{pair.Key}: {line}")));
+            }
+            else
+            {
+                findings.AddRange(bordered.SelectMany(state => ArchitectureFiles.CheckBorders(state.State, null, null, null)));
+            }
+
             foreach (var finding in findings)
             {
                 io.Out.WriteLine(finding);
             }
 
-            io.Error.WriteLine($"{states.Count} states, {rules.Count} transform rules in {root}; {findings.Count} findings");
+            // A contract that is fixed with a loop module may name what is not there yet: a line, and that module is
+            // not Built and Proven until it is.
+            if (later.Count > 0)
+            {
+                io.Out.WriteLine("Not there yet:");
+                foreach (var line in later)
+                {
+                    io.Out.WriteLine("    " + line);
+                }
+            }
+
+            var borders = bordered.Count == 0 ? string.Empty
+                : $", {bordered.Sum(state => state.State.Contracts?.Count ?? 0)} contracts, {bordered.Sum(state => state.State.TableOwners?.Count ?? 0)} table owners"
+                    + (migration is null ? " (no ledger beside this folder: what the modules use and the ledger's tables were not compared)" : string.Empty);
+            io.Error.WriteLine($"{states.Count} states, {rules.Count} transform rules{borders} in {root}; {findings.Count} findings");
             return findings.Count == 0 ? 0 : 1;
         });
         return command;
@@ -230,10 +264,11 @@ internal static class MigrateCommands
         var what = new Argument<string?>("module-or-unit") { Description = "A module, to list its units; or a unit, with --why. Default: every module, a line each.", Arity = ArgumentArity.ZeroOrOne };
         var why = new Option<bool>("--why") { Description = "Say for each unit that is not done which tick it waits for and what is open." };
         var check = new Option<bool>("--check") { Description = "For the build: change nothing, and exit 1 when a generated status file is missing, edited by hand or behind the ledger." };
+        var loopModule = new Option<string?>("--module") { Description = $"One module of the loops: its units, what it uses, the shared units it needs, and whether it is Built and Proven. Exit 0 only when it is. The loop modules are those of {LoopModules.Place}, or the reader's modules when that file is not there." };
         var migration = MigrationOption();
-        var command = new Command("status", "What is done, from the ledger: every module, the units of one module, or why a unit is not done. The units that a decision puts out of scope are counted apart and never as done. Writes the generated status files again. A tick is set by a check and never here.")
+        var command = new Command("status", $"What is done, from the ledger: every module, the units of one module, or why a unit is not done. The units that a decision puts out of scope are counted apart and never as done. After the modules: which modules each uses, worked out from its units' uses, a use of code apart from a named address; and with {LoopModules.Place} a line per loop module with whether it is Built and Proven, the shared units and the units in no loop module. Writes the generated status files again. A tick is set by a check and never here. Exit 1 when the loop modules' document has a finding.")
         {
-            what, why, check, migration,
+            what, why, check, loopModule, migration,
         };
         command.Action(io, parsed =>
         {
@@ -251,12 +286,42 @@ internal static class MigrateCommands
 
             folder.WriteViews();
             var modules = folder.ReadModules();
-            foreach (var line in StatusReport.Lines(modules, parsed.GetValue(what), parsed.GetValue(why), folder.OutRoutes().Line))
+            IReadOnlyList<LedgerUnit> units = [.. modules.SelectMany(module => module.Units)];
+            var loops = folder.ReadLoops();
+            var (map, findings) = (loops.Map, loops.Findings);
+            foreach (var finding in findings)
+            {
+                io.Error.WriteLine($"finding  {finding}");
+            }
+
+            if (parsed.GetValue(loopModule) is { Length: > 0 } named)
+            {
+                var (lines, builtAndProven) = LoopModules.Status(map, named, units, parsed.GetValue(why), loops.Context);
+                foreach (var line in lines)
+                {
+                    io.Out.WriteLine(line);
+                }
+
+                return builtAndProven && findings.Count == 0 ? 0 : 1;
+            }
+
+            // What each module of the reader uses; and the loop modules, when a document says they are others.
+            var readers = modules.Select(module => module.Name).ToList();
+            var parents = units.ToDictionary(unit => unit.Id, unit => unit.Parent, StringComparer.Ordinal);
+            // Where no module uses another there is nothing to say.
+            var edges = LoopModules.Edges(units, id => parents.GetValueOrDefault(id));
+            List<string> more = edges.Count > 0 ? [.. LoopModules.UsesLines(readers, edges, map.KindsSaid)] : [];
+            if (map.FromDocument)
+            {
+                more.AddRange(LoopModules.Lines(map, units, loops.Context));
+            }
+
+            foreach (var line in StatusReport.Lines(modules, parsed.GetValue(what), parsed.GetValue(why), folder.OutRoutes().Line, more))
             {
                 io.Out.WriteLine(line);
             }
 
-            return 0;
+            return findings.Count == 0 ? 0 : 1;
         });
         return command;
     }

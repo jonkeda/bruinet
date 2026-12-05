@@ -170,7 +170,7 @@ internal static class Scope
     // What the units table may not say of a unit that is out, and what a unit in scope may not lean on: a unit that
     // is out has no row; a unit that uses one, or whose routes are all out, says by a decision in its own row that
     // this is meant.
-    public static IReadOnlyList<string> Check(IReadOnlyList<LedgerUnit> units, IReadOnlyList<UnitRow> rows, IReadOnlyList<Decision> decisions)
+    public static IReadOnlyList<string> Check(IReadOnlyList<LedgerUnit> units, IReadOnlyList<UnitRow> rows, IReadOnlyList<Decision> decisions, IReadOnlySet<string>? routed = null)
     {
         var outBy = units.Where(unit => unit.Out is not null).ToDictionary(unit => unit.Id, unit => unit.Out!, StringComparer.Ordinal);
         var findings = rows.Where(row => outBy.ContainsKey(row.Unit)).OrderBy(row => row.Unit, StringComparer.Ordinal)
@@ -182,7 +182,7 @@ internal static class Scope
             findings.AddRange(unit.Uses.Where(outBy.ContainsKey).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)
                 .Where(used => !Meant(unit.Id, [used], described, decisions))
                 .Select(used => $"{TickCheck.UnitsFile}: {unit.Id} uses {used}, which is out of scope by {outBy[used]}: the finding goes when its row names in 'Described by' a decision that stands and names both units in 'Touches'."));
-            if (unit.Kind != "route" && RoutesFor(unit, units, described, decisions).AllOut is { } allOut)
+            if (unit.Kind != "route" && routed?.Contains(unit.Id) != true && RoutesFor(unit, units, described, decisions, routed).AllOut is { } allOut)
             {
                 findings.Add($"{TickCheck.UnitsFile}: every route that reaches {unit.Id} is out of scope ({allOut}): no address in scope runs it. It is listed out of scope too, or its row names in 'Described by' a decision that stands and names it and those routes in 'Touches'.");
             }
@@ -194,9 +194,11 @@ internal static class Scope
     // The routes in scope whose switch is this unit's: those that reach it through what uses it; for a unit no route
     // ever reached, its module's routes, or all routes. A unit whose reaching routes are all out has none, and the
     // routes are named, unless a decision keeps it in: then it follows its module's routes too.
-    public static (IReadOnlyList<LedgerUnit> Routes, string? AllOut) RoutesFor(LedgerUnit unit, IReadOnlyList<LedgerUnit> units, IReadOnlyList<string> describedBy, IReadOnlyList<Decision> decisions)
+    // `routed`: the units the route table names. Such a unit has an address and counts as a route, whatever its kind.
+    public static (IReadOnlyList<LedgerUnit> Routes, string? AllOut) RoutesFor(LedgerUnit unit, IReadOnlyList<LedgerUnit> units, IReadOnlyList<string> describedBy, IReadOnlyList<Decision> decisions, IReadOnlySet<string>? routed = null)
     {
-        var reaching = TickCheck.Reaching(unit, units).Where(user => user.Kind == "route").OrderBy(route => route.Id, StringComparer.Ordinal).ToList();
+        bool IsRoute(LedgerUnit other) => other.Kind == "route" || routed?.Contains(other.Id) == true;
+        var reaching = TickCheck.Reaching(unit, units).Where(IsRoute).OrderBy(route => route.Id, StringComparer.Ordinal).ToList();
         var inScope = reaching.Where(route => route.Out is null).ToList();
         if (inScope.Count > 0)
         {
@@ -208,7 +210,7 @@ internal static class Scope
             return ([], string.Join(", ", reaching.Select(route => route.Id)));
         }
 
-        var routes = units.Where(route => route.Kind == "route" && route.Out is null && route.Id != unit.Id).ToList();
+        var routes = units.Where(route => IsRoute(route) && route.Out is null && route.Id != unit.Id).ToList();
         var own = routes.Where(route => route.Parent == unit.Parent).ToList();
         return (own.Count > 0 ? own : routes, null);
     }

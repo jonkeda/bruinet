@@ -47,7 +47,7 @@ changes nothing) or a **change** (a POST).
 
 | Verb | Kind | Request | Answer |
 |---|---|---|---|
-| `describe` | read | `GET /_bruinet` | `{"protocol": 1, "bridge": "flask", "verbs": [{"name": "describe", "kind": "read"}, …], "seeds": ["empty", "default"]}` |
+| `describe` | read | `GET /_bruinet` | `{"protocol": 1, "bridge": "flask", "side": "old", "verbs": [{"name": "describe", "kind": "read"}, …], "seeds": ["empty", "default"]}` |
 | `test` | read | `GET /_bruinet/test` | `{"test": "the name"}`, or `{"test": null}` when the request carries none |
 | `requests` | read | `GET /_bruinet/requests?test=<name>` | `{"test": "the name", "requests": [{"method": "GET", "path": "/"}, …]}`: what the app was asked under that name, in order |
 | `state.reset` | change | `POST /_bruinet/state/reset` with `{"seed": "default"}` | `{"seed": "default"}` when the data is that seed again. An app that sends mail answers only when it has nothing left to send: what a mail recorder holds after a reset is then all the mail of what came before it ([the recorded exchanges](exchanges.md#mail)) |
@@ -56,6 +56,12 @@ changes nothing) or a **change** (a POST).
 `describe`, `test` and `requests` are answered by every bridge. `state.reset` is answered by a bridge that lists it,
 with the seeds it lists. `state.clock` is answered by a bridge that lists it, and a bridge lists it only when its app
 gave it a clock.
+
+`side` is `old` or `new`: whether the app is the old or the new app of a migration. A bridge part of a pack says the
+side its app has in that pair: the Flask part `old`, the axum part `new`. `bruinet migrate exchanges compare` refuses
+an app whose bridge does not say `new`, `record` and `requests` one that does not say `old`, and `record --decided`
+one that does not say `new`. A bridge that does not say its side, or says another word, has a finding of
+`bruinet bridge check`. An app compared with its own recordings is all `same`, and that is a slip of one port number.
 
 `unix` is a second in seconds since 1970: a whole number, not below 0. The bridge itself knows nothing of the app's
 clock. The app gives a function that sets it, as it gives its seeds, and says with it which clock that is: for

@@ -74,6 +74,9 @@ internal sealed class SampleApp : IDisposable
     /// <summary>The password that signs in.</summary>
     public string Password { get; set; } = "secret";
 
+    /// <summary>Which app of a migration it says it is: the old one, until a test makes it the new one.</summary>
+    public string Side { get; set; } = "old";
+
     public AppBridgeClient Bridge() => new(Address);
 
     /// <summary>No signed-in session made until now is taken any more, as after the app's key for them changed.</summary>
@@ -279,6 +282,11 @@ internal sealed class SampleApp : IDisposable
 
     private byte[] BridgeAnswer(string target, string body)
     {
+        if (target == AppBridgeClient.BasePath)
+        {
+            return Bytes("200 OK", [("Content-Type", "application/json")], Encoding.UTF8.GetBytes($"{{\"protocol\":1,\"bridge\":\"sample\",\"side\":\"{Side}\",\"verbs\":[],\"seeds\":[]}}"));
+        }
+
         using var sent = System.Text.Json.JsonDocument.Parse(body);
         if (target.EndsWith("/state/reset", StringComparison.Ordinal))
         {

@@ -58,7 +58,10 @@ public sealed class AppBridgeClient : IDisposable
             root.TryGetProperty("protocol", out var protocol) && protocol.ValueKind == JsonValueKind.Number ? protocol.GetInt32() : 0,
             Text(root, "bridge") ?? string.Empty,
             [.. Items(root, "verbs").Select(verb => new AppBridgeVerb(Text(verb, "name") ?? string.Empty, Text(verb, "kind") ?? string.Empty))],
-            [.. Items(root, "seeds").Where(seed => seed.ValueKind == JsonValueKind.String).Select(seed => seed.GetString()!)]);
+            [.. Items(root, "seeds").Where(seed => seed.ValueKind == JsonValueKind.String).Select(seed => seed.GetString()!)])
+        {
+            Side = Text(root, "side"),
+        };
     }
 
     /// <summary>What the app was asked while a test ran: the method and the path of each request, never a value.</summary>
@@ -205,6 +208,9 @@ public sealed record AppBridgeDescription(int Protocol, string Bridge, IReadOnly
     /// <summary>Whether the bridge answers a verb.</summary>
     /// <param name="verb">The verb's name, such as <c>state.reset</c>.</param>
     public bool Has(string verb) => Verbs.Any(known => string.Equals(known.Name, verb, StringComparison.Ordinal));
+
+    /// <summary>Which app of a migration this is: <c>old</c> or <c>new</c>; null when the bridge does not say.</summary>
+    public string? Side { get; init; }
 }
 
 /// <summary>A verb of a bridge.</summary>

@@ -13,6 +13,8 @@ Bruinet.Migrate.Bridges.AppBridgeDescription.Bridge.init -> void
 Bruinet.Migrate.Bridges.AppBridgeDescription.Has(string! verb) -> bool
 Bruinet.Migrate.Bridges.AppBridgeDescription.Protocol.get -> int
 Bruinet.Migrate.Bridges.AppBridgeDescription.Protocol.init -> void
+Bruinet.Migrate.Bridges.AppBridgeDescription.Side.get -> string?
+Bruinet.Migrate.Bridges.AppBridgeDescription.Side.init -> void
 Bruinet.Migrate.Bridges.AppBridgeDescription.Seeds.get -> System.Collections.Generic.IReadOnlyList<string!>!
 Bruinet.Migrate.Bridges.AppBridgeDescription.Seeds.init -> void
 Bruinet.Migrate.Bridges.AppBridgeDescription.Verbs.get -> System.Collections.Generic.IReadOnlyList<Bruinet.Migrate.Bridges.AppBridgeVerb!>!

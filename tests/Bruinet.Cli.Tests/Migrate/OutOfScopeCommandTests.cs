@@ -204,8 +204,8 @@ public sealed class OutOfScopeCommandTests : IDisposable
     private static string Squeezed(string line) => string.Join(' ', line.Split(' ', StringSplitOptions.RemoveEmptyEntries));
 
     private void ShopLedger(string uses = "", bool withExport = false) => Write(".migration/030-modules/M02-shop/900-Ledger.jsonl",
-        $$"""{"id":"shop.route.index","kind":"route","parent":"shop","uses":[{{uses}}],"source":{"file":"shop.py","line":3,"commit":"abc"},"ticks":{},"open":[]}"""
-        + (withExport ? "\n" + """{"id":"shop.route.export","kind":"route","parent":"shop","uses":[],"source":{"file":"shop.py","line":9,"commit":"abc"},"ticks":{},"open":[]}""" : string.Empty));
+        $$"""{"id":"shop.route.index","kind":"route","parent":"shop","uses":[{{uses}}],"source":{"file":"shop.py","line":3,"commit":"abc"},"ticks":{},"open":[],"at":["/"]}"""
+        + (withExport ? "\n" + """{"id":"shop.route.export","kind":"route","parent":"shop","uses":[],"source":{"file":"shop.py","line":9,"commit":"abc"},"ticks":{},"open":[],"at":["/export"]}""" : string.Empty));
 
     private void Units(params string[] rows) => Write(".migration/020-architecture/090-Units.md",
         "# Units\n\n| Field | Value |\n|---|---|\n| Routes | `../routes.md` |\n\n## Units\n\n| Unit | Described by | Built in | Proven by |\n|---|---|---|---|\n" + string.Join('\n', rows));

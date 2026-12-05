@@ -12,7 +12,7 @@ with its repeats, the body byte for byte, and the rows the request left in the d
 bruinet migrate exchanges requests --app http://127.0.0.1:5000 --migration <folder>           # the request files, from the table
 bruinet migrate exchanges record  --app http://127.0.0.1:5000 --migration <folder>            # from the old app
 bruinet migrate exchanges record  --app http://127.0.0.1:5000 --migration <folder> --check    # again: nothing may change
-bruinet migrate exchanges compare --app http://127.0.0.1:5001 --migration <folder>            # the new app
+bruinet migrate exchanges compare --app http://127.0.0.1:5001 --migration <folder>            # the new app; its bridge says so
 bruinet migrate exchanges record  --app http://127.0.0.1:5001 --migration <folder> --decided  # after a decision: what the new app answers
 bruinet migrate differences --migration <folder>                                              # the known differences, without an app
 bruinet migrate exchanges coverage --migration <folder>                                       # what is recorded, as numbers
@@ -35,7 +35,7 @@ bruinet migrate exchanges coverage --migration <folder>                         
 | Known differences | Optional. The file whose section `Known differences` says where the new app answers differently on purpose |
 | Decided | With it: the folder with the new app's own answer to each exchange a known difference names |
 | Tests | With it: the folders with the tests that name a known difference by its id, with `,` between them |
-| Test results | Optional. The results of those tests as JUnit XML. With it, a test holds a row only when it ran and passed |
+| Test results | The results of those tests as JUnit XML. A test holds a row only when it ran and passed in them, and they count only with [their stamp](#whose-answers-and-of-which-code). Without the field no test holds a row |
 
 A section `Rows` holds a table with a column `Query`: what is read of the database after each exchange, a row each.
 Leave out what cannot be the same twice, such as a hash with a random salt.
@@ -375,16 +375,21 @@ file the settings name (the target state, as a rule). A row is one difference:
 | Kind | What sort of difference: an answer, an address, a limit, a session, a failure |
 | Decision | The decision it is by, such as `D-010`. It is in the migration's decisions, and it stands |
 | Held by | What holds what the new app does, with `;` between them: ``exchange `name` ``, `tests`, or `not testable: why` |
+| Due with | Optional: the ids of the units the difference is due with, with commas. A unit that is not in the ledger or is out of scope is a finding |
 
 Other columns are for the reader.
 
 - **An exchange.** Beside the old app's answer there is the new app's own, in the `Decided` folder, recorded from the
   new app when the difference was decided (`record --decided`). From then on the new app is compared with that answer,
-  byte for byte, and not with the old app's. A change to it shows in a diff, next to its decision.
+  byte for byte, and not with the old app's. A change to it shows in a diff, next to its decision. The file alone
+  holds nothing, since a hand can write it: the row is held when [the compare report](#comparing) has the exchange
+  `as decided` and the report counts.
 - **Tests.** A test names the row as it names a rule of a spec: `#[rule("KD-08")]` in Rust, `[Trait("Rule", "KD-08")]`
   in C#, the tag `@KD-08` on a scenario. A marker in a comment, on a Rust function that is no test, or on an ignored
-  test names nothing. With `Test results` set, a named test must also have passed. That the test asserts what the row
-  says is not checked: a reviewer reads that.
+  test names nothing. A named test must also have run and passed: in the `Test results`, which count only with a
+  stamp that says they are of the new app's code as it is. A row held by tests in a migration whose settings name no
+  `Test results` is a finding (`the settings name no test results`). That the test asserts what the row says is not
+  checked: a reviewer reads that.
 - **Not testable**, with why.
 
 ```bash
@@ -399,6 +404,17 @@ gone, and the row with it. What is wrong with a row's form is a finding too, a l
 [what is left out](#what-is-left-out) that nothing holds, or that is for an exchange that is not there, and a row of
 [a mail that is named only](#a-mail-that-is-named-only) that nothing holds or that no recorded mail matches; with
 such rows and no known differences yet, those rows are what is checked.
+
+A difference is decided before the new app has the code that makes it. A row with `Due with` waits for its units:
+while one of them has no Built tick, what the row still lacks (a decided answer, a test that names it) is a line
+under `Due later:` and no finding, and the command exits 0 on such lines alone. When all its units are Built, what
+it lacks is a finding. What is wrong today stays a finding today: a decision that is missing or overturned, an
+exchange that is not there, a unit that is not there. While every row that is held by tests is due later, a `Tests`
+folder or a `Test results` file that is not there yet is a line under `Due later:` too. The last line counts the
+rows: `21 known differences: 0 held, 16 due later, 5 not testable`.
+
+`bruinet migrate check` reads the same: a unit that a row names in `Due with` does not get its Switched tick while
+that row is not held ([the five ticks](ticks.md#what-each-tick-needs)).
 
 ## Recording
 
@@ -433,6 +449,74 @@ When the app goes away halfway, the error names the exchange it went at and how 
 | no longer differs | A known difference names it, and its decided answer is the old app's answer | no |
 
 The command exits 1 unless every exchange holds and at least one was compared.
+
+It writes a report in the record, `040-log/055-ExchangeCompare.md`. Nobody edits it. `bruinet migrate check` reads
+it for a unit whose row in the units table names `exchanges` in `Proven by`
+([the five ticks](ticks.md#what-each-tick-needs)), and `bruinet migrate differences` for a known difference that an
+exchange holds.
+
+| In the report | What |
+|---|---|
+| Side | Which app answered, as its bridge said: `new` |
+| Commit | The commit of the tree it ran in, or `none`. For a reader: no check reads it |
+| Compared | One mark of every file that was compared |
+| Rows | One mark of the side, the rows and `Compared`: the report's own seal |
+| A row per exchange | The exchange, the unit the table of requests files it under, its verdict |
+| What was compared | Every file that was compared, with its mark |
+
+### Whose Answers, And Of Which Code
+
+A report, a recording and a file of test results each say something of one app and of one state of its code. Three
+things keep that true.
+
+**The side.** An app's bridge says which app of the migration it is ([`describe`](app-bridge.md)): `old` or `new`.
+`compare` and `record --decided` ask it first and ask nothing of an app that does not say `new`; `record` and
+`requests` ask nothing of an app that does not say `old`: a session or a request file made from the new app would
+go into the baseline as the old app's. One port number off would otherwise compare the old app with its own
+recordings, every exchange `same`.
+
+**The marks.** What was compared is every file of the folders [the units table](ticks.md) names in `Built from`
+(but for `Not built from`, the files of test results and a `.git` folder), every recorded exchange and every decided
+answer. `Built from` is said once, in the units table, for the exchanges and for the tests alike; `compare` and
+`target-tests` refuse a migration without it and name the field.
+A file's mark is taken from its bytes, with a line end counted as one whatever its form, so a checkout with other
+line ends is the same files. `compare` reads the files before it asks the app and after, and writes no report when
+one changed in between. `bruinet migrate check` computes the marks again:
+
+| The report | The check says |
+|---|---|
+| Was written or changed by hand: a row, a field | `the report was changed after it was written, or was not written by the compare` |
+| Is of another side | ``the report is of the side `old`, and only the new app's answers prove a unit`` |
+| Is of other files | ``` `target/crates/kit/src/x.rs` is not what was compared ```, or that a file is gone or new |
+
+Such a report is no evidence: no unit is proven by it and no known difference is held by it. Committing is not
+needed for it to count, and a commit does not make it count. A change to what was compared asks for a new compare.
+
+**The stamp.** The new app's own tests are run through `bruinet migrate target-tests`:
+
+```bash
+# working directory: the repository root
+bruinet migrate target-tests --in <the new app's folder> --migration <folder> -- cargo nextest run --profile ci
+```
+
+It takes away the results of the run before (the units table's `Target results`, the settings' `Test results`),
+runs the command, and writes beside each file of results a stamp (`junit.xml.stamp`): the mark of the results and
+of every file of `Built from`. It exits with the command's own code, or 1 when a file of results is not there or a
+file of the code changed while the tests ran. The Built tick and a known difference that tests hold read the stamp:
+results without one, results changed after it, and results of code that changed since (`` `target/src/x.rs` is not
+what was tested ``) count for nothing.
+
+### The Gate Of A Switch
+
+Before an address is switched, its unit's exchanges are asked of the app that will answer it:
+
+```bash
+# working directory: the repository root; the new app is a test instance with the app bridge
+bruinet migrate exchanges compare --unit <unit> --app http://127.0.0.1:5001 --migration <folder>
+```
+
+It asks only the exchanges filed under that unit, writes no report, and exits 1 unless each holds. The gate reads
+the exit code of that run, not the report of an earlier one.
 
 ## What It Needs Of The Apps
 

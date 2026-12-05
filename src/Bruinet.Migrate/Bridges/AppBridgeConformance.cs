@@ -60,7 +60,7 @@ internal sealed class AppBridgeConformance
 
     private AppBridgeDescription? Describe()
     {
-        _checked.Add("describe: protocol, name, verbs with a kind");
+        _checked.Add("describe: protocol, name, side, verbs with a kind");
         using var response = _bridge.Ask(HttpMethod.Get, AppBridgeClient.BasePath);
         if (response.StatusCode != HttpStatusCode.OK)
         {
@@ -88,6 +88,17 @@ internal sealed class AppBridgeConformance
         if (description.Bridge.Length == 0)
         {
             _findings.Add("describe: the bridge has no name.");
+        }
+
+        // A kept session or a request file made from the new app would go into the baseline as the old app's, and a
+        // compare of the old app with itself proves nothing: so every bridge says which app it is in.
+        if (string.IsNullOrEmpty(description.Side))
+        {
+            _findings.Add("describe: the bridge does not say its side. A bridge says whether its app is the 'old' or the 'new' app of a migration.");
+        }
+        else if (description.Side is not ("old" or "new"))
+        {
+            _findings.Add($"describe: the side is '{description.Side}'. A side is 'old' or 'new'.");
         }
 
         foreach (var verb in RequiredVerbs.Where(verb => !description.Has(verb)))

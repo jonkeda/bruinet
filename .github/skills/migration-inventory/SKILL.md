@@ -20,6 +20,8 @@ a tick. The commands are in [the command line's reference](../../../docs/run/cli
 4. **Open the modules.** `bruinet migrate open --inventory <inventory>` makes a numbered folder per module with its
    ledger, a row per unit. Run again after the old code changed: a unit that has a row keeps its ticks, a new unit
    gets a row, and a unit the reader no longer finds keeps its row and is named in the output.
+   A ledger that was opened before its reader said which uses only name an address (`addresses`) or at which
+   addresses a unit answers (`at`) gets them the same way: read again, open again. The route table is held to `at`.
 5. **Read the result.** `bruinet migrate status`, then `bruinet migrate status <module>`. Compare the counts with
    what you know of the app: a module with far fewer units than its files suggest was read badly.
 6. **A unit the reader no longer finds** is not deleted. It is gone from the old code (then it needs its Retired

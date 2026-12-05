@@ -23,6 +23,10 @@ internal sealed record MigrationModule(string Name, string Folder, IReadOnlyList
 
 // A migration's record: the `.migration` folder, numbered so it reads in order (plan, architecture, modules,
 // log, remaining work). The ledger files are written by tools; the status files are generated from them.
+// The modules of the loops as a migration says them, what is wrong with what it says, what a verdict reads beside
+// the ledger, and whether a name is a recorded exchange or a passed test of the migration.
+internal sealed record LoopReading(LoopModuleMap Map, IReadOnlyList<string> Findings, LoopContext Context, Func<string, bool> Found);
+
 internal sealed partial class MigrationFolder
 {
     public const string FolderName = ".migration";
@@ -95,6 +99,62 @@ internal sealed partial class MigrationFolder
             })];
     }
 
+    // The modules of the loops: from the document when it is there, and else the reader's modules, each one of its own.
+    public (LoopModuleMap Map, IReadOnlyList<string> Findings) ReadLoopModules()
+    {
+        var loops = ReadLoops();
+        return (loops.Map, loops.Findings);
+    }
+
+    // The same, with what a verdict on a loop module reads beside the ledger: the units table, the decisions, and
+    // the contracts of the decided states.
+    public LoopReading ReadLoops()
+    {
+        IReadOnlyList<LedgerUnit> units = [.. ReadModules().SelectMany(module => module.Units)];
+        var architecture = Path.Combine(Root, "020-architecture");
+        var file = Path.Combine(architecture, LoopModules.FileName);
+        var found = Found();
+        if (!File.Exists(file))
+        {
+            return new LoopReading(LoopModules.Map(units), [], LoopContext.None, found);
+        }
+
+        var (modules, shared, read) = LoopModules.Read(file, units);
+        var map = LoopModules.Map(units, modules, shared);
+        var findings = read.Concat(LoopModules.MapFindings(map)).ToList();
+        var unitsFile = Path.Combine(architecture, TickCheck.UnitsFile);
+        var ids = units.Select(unit => unit.Id).ToHashSet(StringComparer.Ordinal);
+        var rows = File.Exists(unitsFile)
+            ? TickCheck.ReadUnits(unitsFile, ids, [.. units.Where(unit => unit.Out is not null).Select(unit => unit.Id)]).Rows.GroupBy(row => row.Unit, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal)
+            : new Dictionary<string, UnitRow>(StringComparer.Ordinal);
+        var states = Directory.GetFiles(architecture, "*" + ArchitectureFiles.StateSuffix).Order(StringComparer.Ordinal).Select(state => ArchitectureFiles.ReadState(state).State).Where(state => !state.Observed).ToList();
+        var contracts = states.SelectMany(state => state.Contracts ?? []).ToList();
+        foreach (var unit in map.Shared.Where(unit => unit.Declared && unit.ReachedBy.Count > 1))
+        {
+            findings.AddRange(LoopModules.ContractsOf(unit).Where(id => !contracts.Exists(contract => contract.Id == id))
+                .Select(id => $"{LoopModules.FileName}: the shared unit {unit.Unit} names the contract '{id}', which no decided state of the migration has."));
+        }
+
+        var unheld = states.SelectMany(state => ArchitectureFiles.Unheld(state, found)).Where(contract => map.Names.Contains(contract.FixedWith, StringComparer.Ordinal))
+            .GroupBy(contract => contract.FixedWith, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => (IReadOnlyList<string>)[.. group.Select(contract => $"the contract {contract.Id} is fixed with it, and none of what holds it is there yet: {string.Join(", ", contract.HeldNames.Select(named => $"`{named}`"))}")], StringComparer.Ordinal);
+        return new LoopReading(map, findings, new LoopContext(rows, ReadDecisions().Decisions, unheld), found);
+    }
+
+    // Whether a name is a recorded exchange of the migration or a test in the test results its settings name.
+    private Func<string, bool> Found()
+    {
+        var file = Path.Combine(Root, ExchangeSettings.FileName);
+        if (!File.Exists(file) || ExchangeSettings.Read(file, known: false).Settings is not { } settings)
+        {
+            return _ => false;
+        }
+
+        var exchanges = Directory.Exists(settings.Folder) ? ExchangeRun.Names(settings.Folder).ToHashSet(StringComparer.Ordinal) : [];
+        var tests = settings.TestResults is { } results && File.Exists(results) ? JUnitResults.Read(results).Where(test => test.Outcome == "passed").Select(test => test.Name).ToList() : [];
+        return named => exchanges.Contains(named) || tests.Exists(test => test == named || test.EndsWith("::" + named, StringComparison.Ordinal));
+    }
+
     // Opens modules from an inventory: a folder per module, numbered after the last one, and its ledger brought in
     // line with what the reader found.
     public IReadOnlyList<string> Open(Inventory inventory, IReadOnlyCollection<string> only)
@@ -126,6 +186,13 @@ internal sealed partial class MigrationFolder
         return report;
     }
 
+    // The table of the loop modules for the index, when the migration says them.
+    private string LoopTable(IReadOnlyList<LedgerUnit> all)
+    {
+        var loops = ReadLoops();
+        return loops.Map.FromDocument ? LoopModules.Table(loops.Map, all, loops.Context) : string.Empty;
+    }
+
     // The files worked out from the ledger, by their path in the folder: what a person reads.
     public IReadOnlyDictionary<string, string> Views()
     {
@@ -133,7 +200,7 @@ internal sealed partial class MigrationFolder
         IReadOnlyList<LedgerUnit> all = [.. modules.SelectMany(module => module.Units)];
         var views = new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            [$"{Modules}/000-INDEX.md"] = Index(modules, OutRoutesState(all).NotFinished) + OutRoutesOf(all, all),
+            [$"{Modules}/000-INDEX.md"] = Index(modules, OutRoutesState(all).NotFinished) + LoopTable(all) + OutRoutesOf(all, all),
             ["050-remaining/000-RemainingWork.md"] = Remaining(modules, "# Remaining work", "Every unit of every module that is not done.") + OutRoutesOf(all, all),
         };
         foreach (var module in modules)

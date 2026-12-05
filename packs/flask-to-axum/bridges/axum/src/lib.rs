@@ -42,6 +42,9 @@ pub const BASE: &str = "/_bruinet";
 /// The protocol version this part speaks.
 pub const PROTOCOL: u32 = 1;
 
+/// Which app of a migration this part is in: axum is the new side of the pair.
+pub const SIDE: &str = "new";
+
 /// The header that carries the name of the running test.
 pub const TEST_HEADER: &str = "x-bruinet-test";
 
@@ -387,7 +390,7 @@ fn describe(bridge: &Bridge) -> (StatusCode, Value) {
         .collect();
     (
         StatusCode::OK,
-        json!({ "protocol": PROTOCOL, "bridge": bridge.inner.name, "verbs": verbs, "seeds": seeds }),
+        json!({ "protocol": PROTOCOL, "bridge": bridge.inner.name, "side": SIDE, "verbs": verbs, "seeds": seeds }),
     )
 }
 

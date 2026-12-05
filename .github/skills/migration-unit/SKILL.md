@@ -32,10 +32,12 @@ yet: what is below is that pass, cut to one unit. What was only seen once says s
    the unit, or a record lacks what you need (a bound, a number, which of two answers), stop and ask the decider:
    hold the line. Nothing goes to the review as "unsure".
 3. **Compare.** The new app answers every recorded request the same. A difference is fixed, or it goes to the
-   decider and then into the target state's known differences: a row with an id (`KD-08`), a kind, the decision and
-   what holds it. A test of what the new app does names the id (`#[rule("KD-08")]`); for a recorded exchange the new
-   app's own answer is recorded as decided (`bruinet migrate exchanges record --decided`). `bruinet migrate
-   differences` checks the rows. Never neither.
+   decider and then into the target state's known differences: a row with an id (`KD-08`), a kind, the decision,
+   what holds it, and in `Due with` the units it is due with. A test of what the new app does names the id
+   (`#[rule("KD-08")]`) and must pass in the test results the exchange settings name; for a recorded exchange the
+   new app's own answer is recorded as decided (`bruinet migrate exchanges record --decided`) and the row is held
+   once a compare has it `as decided`. `bruinet migrate differences` checks the rows: while a unit a row is due
+   with is not Built, what the row lacks is a line under `Due later:`; after that it is a finding. Never neither.
 4. **Push down.** Each rule of the unit's spec gets a test below a scenario, named with the rule
    (`#[rule("...")]` in Rust). `bruinet migrate pyramid` lists the rules that only a scenario holds.
 5. **Run the suite on the new app, then the parity run** on both heads, with the data compared.
@@ -44,8 +46,17 @@ yet: what is below is that pass, cut to one unit. What was only seen once says s
    (a record, a rule, a skill, a check, an input, the builder); mend that too, so that the next unit does not have
    it. A limit is asked from both sides: what the new app refuses, and what the old app does with the same.
 7. **Record:** the unit's row in the units table; a friction row for every workaround; the transform rule, if the
-   unit showed it wrong or too narrow (its example files cut from the code, not written).
-8. **`bruinet migrate check --why`.** It sets Described, Built and Proven, or says what is missing.
+   unit showed it wrong or too narrow (its example files cut from the code, not written). In a migration with a
+   baseline of recorded exchanges the row may say `exchanges` in `Described by` and `Proven by`: the unit is then
+   described by the exchanges the table of requests files under it and proven by the compare report.
+8. **Run the target's own tests through `bruinet migrate target-tests -- <the test command>`**, and then
+   `bruinet migrate exchanges compare` on the new app. In that order, and after the last change to the code: the
+   results are stamped with the code they ran on and the report holds a mark of what it compared, and both count
+   for nothing once a file of the new app (the units table's `Built from`) changes.
+9. **`bruinet migrate check --why`.** It sets Described, Built and Proven, or says what is missing.
+10. **In a migration with loop modules:** `bruinet migrate status --module <loop module>` says whether the module
+    is Built and Proven, and each reason why not. `bruinet migrate next --module <loop module>` lists what is left,
+    the shared units first.
 
 ## Done when
 
@@ -58,5 +69,6 @@ findings are each fixed or decided.
 - Leave a difference that is neither fixed nor decided.
 - Leave for the reviewer what you saw yourself. The reviewer measures the build; it is not where the build is mended.
 - Change the old app to make the two agree.
-- Edit a recorded answer, a ledger or a generated report.
+- Edit a recorded answer, a decided answer, a ledger, a stamp or a generated report. The check computes their
+  marks again.
 - Decide a question yourself that the rules and decisions do not settle (`migration-decide`).

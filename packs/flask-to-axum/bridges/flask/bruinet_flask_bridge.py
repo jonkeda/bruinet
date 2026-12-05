@@ -31,6 +31,9 @@ from urllib.parse import parse_qs, quote
 
 BASE = "/_bruinet"
 PROTOCOL = 1
+
+# Which app of a migration this part is in: Flask is the old side of the pair.
+SIDE = "old"
 TEST_HEADER = "HTTP_X_BRUINET_TEST"
 TEST_COOKIE = "bruinet-test"
 KEY_HEADER = "HTTP_X_BRUINET_KEY"
@@ -176,7 +179,7 @@ class Bridge:
             verbs.append({"name": "state.reset", "kind": "change"})
         if self.clock is not None:
             verbs.append({"name": "state.clock", "kind": "change"})
-        return 200, {"protocol": PROTOCOL, "bridge": self.name, "verbs": verbs, "seeds": list(self.seeds)}
+        return 200, {"protocol": PROTOCOL, "bridge": self.name, "side": SIDE, "verbs": verbs, "seeds": list(self.seeds)}
 
     def requests(self, environ) -> tuple[int, dict]:
         asked = parse_qs(str(environ.get("QUERY_STRING") or "")).get("test")

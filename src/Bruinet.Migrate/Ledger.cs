@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Bruinet.Migrate;
 
@@ -52,7 +53,11 @@ internal sealed record LedgerUnit(
     LedgerSource Source,
     IReadOnlyDictionary<string, TickProof> Ticks,
     IReadOnlyList<string> Open,
-    string? Out = null)
+    string? Out = null,
+    // The units among Uses that it only names the address of. Not written when the inventory did not say.
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<string>? Addresses = null,
+    // The addresses at which the unit answers, as the old app's routes write them; null when the reader did not say.
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<string>? At = null)
 {
     public static string Name(Tick tick) => tick.ToString().ToLowerInvariant();
 
@@ -117,11 +122,11 @@ internal static class LedgerFile
             var source = new LedgerSource(unit.File, unit.Line, commit);
             if (before.Remove(unit.Id, out var row))
             {
-                units.Add(row with { Kind = unit.Kind, Parent = unit.Module, Uses = [.. unit.Uses ?? []], Source = source });
+                units.Add(row with { Kind = unit.Kind, Parent = unit.Module, Uses = [.. unit.Uses ?? []], Source = source, Addresses = unit.Addresses, At = unit.At });
             }
             else
             {
-                units.Add(new LedgerUnit(unit.Id, unit.Kind, unit.Module, [.. unit.Uses ?? []], source, new Dictionary<string, TickProof>(StringComparer.Ordinal), []));
+                units.Add(new LedgerUnit(unit.Id, unit.Kind, unit.Module, [.. unit.Uses ?? []], source, new Dictionary<string, TickProof>(StringComparer.Ordinal), [], Addresses: unit.Addresses, At: unit.At));
                 added.Add(unit.Id);
             }
         }

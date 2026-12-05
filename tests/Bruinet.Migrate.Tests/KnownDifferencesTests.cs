@@ -170,8 +170,11 @@ public sealed class KnownDifferencesTests : IDisposable
         return KnownDifferences.Read(path);
     }
 
+    // The test that names a row ran and passed, and the compare report has the exchange as decided, unless a test
+    // here says otherwise: a row is held by what ran, not by what is written (ExchangesDueAndDefaultRowTests).
     private IReadOnlyList<string> Check(IReadOnlyList<KnownDifference> rows, IReadOnlyList<RuleReach> tests, IReadOnlyList<JUnitTest>? results = null)
-        => KnownDifferences.Check(rows, Decisions, Exchanges, Decided, tests, new HttpWholeOptions(), results);
+        => KnownDifferences.Check(rows, Decisions, Exchanges, Decided, tests, new HttpWholeOptions(), results ?? [new JUnitTest("web::decided", "a_form_of_the_most", "passed", null)],
+            new HeldEvidence(null, new ExchangeReport("new", "abc", [new ExchangeReportRow("update.huge", string.Empty, "as decided")], new Fingerprint(new Dictionary<string, string>()), true), null));
 
     private static string Row(string id, string kind, string decision, string heldBy) => $"| {id} | {kind} | what | {decision} | {heldBy} |";
 

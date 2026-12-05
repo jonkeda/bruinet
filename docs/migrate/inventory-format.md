@@ -46,11 +46,13 @@ One JSON file, by convention `.migration/020-architecture/100-Inventory.json`.
 | `units[].name` | Its name in the code |
 | `units[].file`, `line` | Where it is, from the source's root with forward slashes, and its first line from 1 |
 | `units[].uses` | The ids of the units it needs. An edge is traced by the reader unless the unit's facts mark it, in the pack's words: a guess by a method's name (`by_name`), an address read from a text (`by_address`). Bruinet reads no fact. |
+| `units[].addresses` | Optional: those of its `uses` that only name the other unit's address (a link, a redirect, a form's target) and call none of its code. Every id in it is in `uses`. A reader that cannot tell leaves the field out, and every use then counts as a use of code. `[]` says that the reader can tell and found none. |
+| `units[].at` | Optional: the addresses at which the unit answers, as the old app has them: a route's paths with their parameters (`/post/<int:id>`), a static file's address (`/static/style.css`). `[]` says that the reader can tell and the unit answers at none. A reader that cannot tell leaves the field out. [The route table](ticks.md#the-route-table) is held to it. |
 | `units[].facts` | What the reader saw of it, in the pack's own words. Bruinet keeps it and does not read it. |
 
 `bruinet migrate inventory check` finds: an id used twice, a unit without a kind, a module, a file or a line, a
-module that is no folder name, a unit that uses one that is not there, and with `--source` a file that is not in
-the old code. A finding is a bug in the reader. Nobody edits an inventory by hand.
+module that is no folder name, a unit that uses one that is not there, an id in `addresses` that is not in `uses`,
+and with `--source` a file that is not in the old code. A finding is a bug in the reader. Nobody edits an inventory by hand.
 
 ### A table's facts
 
@@ -86,6 +88,8 @@ A fact named `class` is a class's name in the code. A unit's id is under `of`.
 | Field | Meaning |
 | --- | --- |
 | `id`, `kind`, `parent`, `uses`, `source` | From the inventory; `parent` is the module |
+| `addresses` | From the inventory, when the reader gave it: the uses that only name an address. A ledger line without it is as it was. It tells [what a module uses](ticks.md#the-modules-of-the-loops) as code from what it links to |
+| `at` | From the inventory, when the reader gave it: the addresses at which the unit answers. A row of [the route table](ticks.md#the-route-table) names a unit at one of them |
 | `ticks` | The ticks the unit has, each with the check that set it (`by`), its run and a fingerprint of what it depended on |
 | `open` | The ids of open questions, pending decisions and friction rows that name the unit |
 | `out` | When the unit is out of scope: the id of the decision that lists it. Set and removed by `bruinet migrate check` from the decision records' fields `Out of scope` and `Rests on`, never by hand ([the five ticks](ticks.md#out-of-scope)) |

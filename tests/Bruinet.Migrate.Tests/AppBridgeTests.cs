@@ -69,6 +69,8 @@ public sealed class AppBridgeTests
     [Theory]
     [InlineData(Fault.WrongProtocol, "describe: protocol is 2, not 1.")]
     [InlineData(Fault.NoName, "describe: the bridge has no name.")]
+    [InlineData(Fault.NoSide, "describe: the bridge does not say its side. A bridge says whether its app is the 'old' or the 'new' app of a migration.")]
+    [InlineData(Fault.UnknownSide, "describe: the side is 'both'. A side is 'old' or 'new'.")]
     [InlineData(Fault.MissingRequestsVerb, "describe: the verb 'requests' is not listed.")]
     [InlineData(Fault.UnknownKind, "has the kind 'write'")]
     [InlineData(Fault.NotJsonContentType, "the Content-Type is 'text/plain")]
@@ -243,6 +245,8 @@ public sealed class AppBridgeTests
         None,
         WrongProtocol,
         NoName,
+        NoSide,
+        UnknownSide,
         MissingRequestsVerb,
         UnknownKind,
         NotJsonContentType,
@@ -496,7 +500,8 @@ public sealed class AppBridgeTests
             }
 
             string[] seeds = Fault == Fault.NoSeedsNamed ? [] : ["empty", "default"];
-            return new { protocol = Fault == Fault.WrongProtocol ? 2 : 1, bridge = Fault == Fault.NoName ? string.Empty : "reference", verbs, seeds };
+            var side = Fault == Fault.NoSide ? null : Fault == Fault.UnknownSide ? "both" : "old";
+            return new { protocol = Fault == Fault.WrongProtocol ? 2 : 1, bridge = Fault == Fault.NoName ? string.Empty : "reference", side, verbs, seeds };
         }
 
         private string? TestOf(HttpRequestMessage request)

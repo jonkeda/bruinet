@@ -17,10 +17,12 @@ does not apply, `Old code`, and it is held to a decision.
 | Field | Holds |
 |---|---|
 | Target | The folder of the new code |
-| Target results | The results of the new code's own tests, as JUnit XML (`cargo nextest`, `pytest --junitxml`) |
+| Built from | The folders the new app is built from, with `,` between them: its own code, and what it is built with from the same checkout (a bridge, a crate of a pack). The stamp of the test results and the compare report hold a mark of every file in them. `bruinet migrate target-tests` and `bruinet migrate exchanges compare` refuse a migration without it, and without it no test result and no report counts |
+| Not built from | Optional. Folders and files under those that are no code and change with a build or a run: a build's output (`../target/target`), a database |
+| Target results | The results of the new code's own tests, as JUnit XML (`cargo nextest`, `pytest --junitxml`), written by a run through [`bruinet migrate target-tests`](exchanges.md#whose-answers-and-of-which-code), which stamps them |
 | Suite | The folders with the scenarios, for the trace from a rule to its scenarios |
 | Parity | The parity reports, one per head (`040-log/050-Parity.md`, `040-log/050-Parity.http.md`) |
-| Routes | The proxy's route table, with the columns App and Unit |
+| Routes | The proxy's route table, with the columns Address, App and Unit, held to the inventory: see [the route table](#the-route-table) |
 | Source | The folder of the old code |
 | Old code | Optional: `kept by D-017`, when the old app stays on purpose. The decision must stand and say so itself: its `Touches` holds `old-code`. Then the Retired tick does not apply to any unit |
 
@@ -29,9 +31,9 @@ Paths are from the `.migration` folder.
 | Column | Holds |
 |---|---|
 | Unit | The unit's id |
-| Described by | A spec's journey id (`AUT.01`), a transform rule (`T-003`) for a unit without behaviour of its own, or a decision (`D-011`) |
+| Described by | A spec's journey id (`AUT.01`), a transform rule (`T-003`) for a unit without behaviour of its own, a decision (`D-011`), or the word `exchanges`: [the recorded exchanges](exchanges.md) that the table of requests files under the unit |
 | Built in | The files of the target that hold its new version. `file#name` is a file whose code holds that name as a word: not in a comment (`//`, `#`, `*`, `--`, `<!--` at the start of a line) and not in a text between quotes. Units that share a file are told apart by a function each has in it, so a unit whose handler was taken out is not built although its file is there. Pick a name that is the unit's own |
-| Proven by | A spec, or other units for a unit that is proven when what uses it is |
+| Proven by | A spec, other units for a unit that is proven when what uses it is, or the word `exchanges`: the unit's exchanges in [the compare report](exchanges.md#comparing) |
 
 ## What each tick needs
 
@@ -39,10 +41,10 @@ A tick holds only when the one before it holds.
 
 | Tick | Holds when |
 |---|---|
-| Described | Every spec named is there, passes the format check, is accepted, and has a scenario for each of its rules; every transform rule named exists; every decision named exists and stands (`Status \| decided`): an overturned record describes nothing |
-| Built | Every file named is in the target, and the target's own tests all passed |
-| Proven | For every spec named: each rule has a scenario that is `same` in a parity report, and no scenario that names it has another verdict than `same` or `not run`. For every unit named: that unit is proven |
-| Switched | A route: the route table sends its unit to the new app. Any other unit: every route that reaches it, through what uses it, is on the new app; a unit no route reaches follows the routes of its module, or all routes. Only routes in scope count: the tick means that an address in scope runs the unit on the new app. A unit whose reaching routes are all [out of scope](#out-of-scope) is not switched, and no routes at all set no tick |
+| Described | Every spec named is there, passes the format check, is accepted, and has a scenario for each of its rules; every transform rule named exists; every decision named exists and stands (`Status \| decided`): an overturned record describes nothing. With `exchanges`: at least one exchange is filed under the unit, and each has the old app's recorded answer (`by 4 exchanges`) |
+| Built | Every file named is in the target, and the target's own tests all passed, in results whose stamp says they are of the new app's code as it is (`the test results have no stamp…`, `` `target/src/x.rs` is not what was tested ``) |
+| Proven | For every spec named: each rule has a scenario that is `same` in a parity report, and no scenario that names it has another verdict than `same` or `not run`. For every unit named: that unit is proven. With `exchanges`: the compare report is there, [counts](exchanges.md#whose-answers-and-of-which-code) (it is the new app's, nobody changed it, and every file it compared is as it was) and has every exchange of the unit as `same` or `as decided`; otherwise the tick says why the report is no evidence, or which exchange and its verdict |
+| Switched | While [the route table](#the-route-table) has a finding, no unit (`the route table has a finding`). A unit that the route table names, whatever its kind (a route, a static file, the hook behind `*`): every row that names it says `new`, and the tick names the first that does not. No [known difference](exchanges.md#the-known-differences) that is due with the unit is still not held (`KD-01 is due with it and is not held`). Any other unit: every route that reaches it, through what uses it, is on the new app; a unit no route reaches follows the routes of its module, or all routes. Only routes in scope count: the tick means that an address in scope runs the unit on the new app. A unit whose reaching routes are all [out of scope](#out-of-scope) is not switched, and no routes at all set no tick |
 | Retired | The old code no longer has the unit's file. A table that both apps use stays: the tick does not apply. With `Old code \| kept by D-017` in the fields it applies to no unit, and a migration whose old app stays is done when every unit is switched. A tick that does not apply shows as `—` in the status files, with the reason under the table, and counts as set |
 
 A scenario that needs a browser is `not run` on the head without one, and the other way round: so a rule is proven by
@@ -130,6 +132,27 @@ What no loop can take is listed for a `person`: a unit with every tick and somet
 the queue that is not closed, also one about a unit that is done. So the last line says "nothing is open" only when
 that is so. The command exits 1 when the queue has a finding, and still prints the work.
 
+A unit that the route table names counts as a route for the units it uses: what the hook behind `*` draws waits on
+that row.
+
+### The route table
+
+A row of the route table says which app answers an address, and for which unit. A row cannot say that of an address
+the unit does not answer:
+
+- The unit of a row is a unit of the ledger. A row of the old app may name a route that is
+  [out of scope](#out-of-scope); one of the new app may not.
+- The address of a row is one the inventory gives its unit: the ledger's `at`
+  ([the inventory](inventory-format.md)), a route's addresses or a static file's. A ledger without `at` was read
+  by a reader that does not say it: read the old code again and open the migration again.
+- One row may have the address `*`: every address no other row matches. Its unit is one that a decision that
+  stands names in `Touches` together with the word `route-table`: which unit answers every other address is
+  decided, not found.
+- An address is in one row.
+
+Each is a finding of `bruinet migrate check`, which then exits 1 and sets no Switched tick for any unit: a table that
+is wrong in one row is not trusted in another.
+
 A unit that is out of scope is no work for any loop, and no route that another unit waits on. The last line names
 how many there are and by which decisions (`; 5 out of scope (D-021)`), so "nothing is left" is not said of them in
 silence; an out route that the old app answers gets a line of its own after it. What is open on a unit that is out
@@ -137,6 +160,95 @@ stays a row for a `person` (`open: Q-7, out by D-021`), and so does a row of the
 
 `--json` gives an object: `work`, a list with `loop`, `unit`, `tick`, `ready` and `waitsOn` for each, and
 `outOfScope`, a list with `unit` and `decision` for each.
+
+## The modules of the loops
+
+The reader's modules are files and packages. The modules that go through the loops together may be others: a page
+and what only it draws, wherever the files are. `bruinet migrate status` prints after its totals what each module
+of the reader uses, from the `uses` of its units: `auth uses app, db; names addresses of main`. A use that only
+names an address ([the ledger's `addresses`](inventory-format.md#the-ledger)) is said apart. A ledger that was
+opened before its reader said which uses name an address gets one more line: each use then counts as a use of code.
+
+A migration says its loop modules in `020-architecture/095-LoopModules.md`, in two tables that are found by their
+columns. Other columns and all text are for the reader. Without the file every module of the reader is a loop
+module.
+
+```markdown
+| Loop module | Takes | Proven later |
+|---|---|---|
+| errors | errors | `errors.function.internal_error` |
+| main | main, `app.template.index`, `app.form.index` | |
+
+| Shared unit | Goes with | Contract |
+|---|---|---|
+| `app.template.base` | errors | C-1 |
+| `table.user` | errors | none: every module reads it through `store`, which the layers hold |
+```
+
+| Column | Holds |
+|---|---|
+| Loop module | Its name. The order of the rows is the order of the modules |
+| Takes | Modules of the reader and ids of units, with commas. A unit that is named wins over its module |
+| Proven later | Optional. Units that go with this loop module and are proven with a later one, with commas: see [below](#built-and-proven) |
+| Shared unit | The id of a unit in scope that more than one loop module needs |
+| Goes with | The loop module it is built with: the first, in the order of the rows, that reaches it. Empty or `—`: none is said yet |
+| Contract | The ids of the [contracts](architecture-states.md) of a decided state that the unit is under, with commas, or `none:` and why |
+
+Every unit in scope then has one place:
+
+1. A unit in the shared table is shared, and goes with the module its row names. Where a `Takes` has the unit or
+   its module too, the shared row wins, and status says so in a line; it is no finding.
+2. A unit that a loop module takes, itself or by its module, is that module's.
+3. Any other unit follows the uses of code from the units of step 2: reached by one loop module, it goes with that
+   one; reached by more than one, it is shared with no row, and goes with no loop module until the table says;
+   reached by none, it is listed as in no loop module.
+
+A finding, which every command that reads the file prints and exits 1 on:
+
+- no table with `Loop module` and `Takes`; a loop module with two rows or that takes nothing;
+- a name in `Takes` that is no module and no unit of the ledger, or that two loop modules take; a unit that a row
+  takes beside its own module (`main, main.route.index`): it says nothing, or was meant for another row;
+- a unit under `Proven later` that is no unit of the ledger;
+- a shared unit that is no unit, is out of scope or has two rows; a `Goes with` that is no loop module, or that is
+  a later loop module than the first that reaches the unit: a shared unit is built with the first module that needs
+  it;
+- a shared unit that two loop modules reach whose `Contract` is empty, or names a contract that no decided state of
+  the migration has.
+
+```bash
+# working directory: the repository root
+bruinet migrate status --migration <folder>                   # with a line per loop module
+bruinet migrate status --module errors --migration <folder>   # one loop module; exit 0 when it is Built and Proven
+bruinet migrate next --module errors --migration <folder>     # what is left for it, the shared units first
+```
+
+### Built and Proven
+
+A loop module is **Built and Proven** when it has units and each of these has the Built and the Proven tick: every
+unit that goes with it, and every shared unit its units reach by code, wherever that one goes. A module whose own
+units are done on top of a shared unit that is not is not done. `status --module` says each reason in a line that
+starts `not Built and Proven:`, and exits 1.
+
+- **A shared unit without a row** holds the first loop module that reaches it, built or not: `` `table.user` is
+  shared and has no row ``. `next --module` says the same line first. The later modules that reach it wait for its
+  ticks only.
+- **Proven later** is the only way out. A unit that cannot be proven until a later module exists (a page that only
+  another module's failure shows) is named in its module's row. The name is taken only when the unit is Built, its
+  `Proven by` in the units table names a unit that goes with a later loop module, and a decision that stands names
+  the unit in `Touches`; otherwise the line says which of the three is missing. The module is then Built and Proven
+  and says what it left (``2 units are proven with `main` ``), and the later module is not Built and Proven until
+  those units are Proven.
+- **A contract fixed with the module** ([`Fixed with`](architecture-states.md)) that names nothing a check can find
+  yet holds it too: the module is done when what holds its contracts is there.
+
+`status --module` prints the module's line, what it uses, its units with their ticks, and the shared units it needs
+(those that go with it and those its units reach), each with who reaches it and with whom it goes. `next --module`
+lists the shared units the module needs first, then its own; `--loop` and `--json` work as without it, and each row
+of `work` then has `shared` and `goesWith`.
+
+The index of the modules' status (`030-modules/000-INDEX.md`) gets one table of the loop modules when the migration
+says them: name, units, Built, Proven and whether it is Built and Proven, with a line under it for each reason and
+for what is proven later.
 
 ## The exception queue
 

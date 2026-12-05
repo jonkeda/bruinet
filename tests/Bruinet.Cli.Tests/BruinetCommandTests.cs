@@ -50,6 +50,12 @@ public sealed class BruinetCommandTests : IDisposable
     [InlineData(new[] { "scrape" }, "install-browser")]
     [InlineData(new[] { "scenario", "results" }, "delete")]
     [InlineData(new[] { "data", "validate", "--help" }, "--fix")]
+    // What a row of the units table, of the route table and of the known differences may say is in the help of the check that reads them.
+    [InlineData(new[] { "migrate", "check", "--help" }, "'exchanges'")]
+    [InlineData(new[] { "migrate", "check", "--help" }, "'*',")]
+    [InlineData(new[] { "migrate", "check", "--help" }, "'route-table';")]
+    [InlineData(new[] { "migrate", "check", "--help" }, "'Due")]
+    [InlineData(new[] { "migrate", "check", "--help" }, "target-tests';")]
     public async Task A_group_on_its_own_or_help_shows_what_comes_next(string[] args, string shown)
     {
         var (exit, output, _) = await Run(_solution, args);

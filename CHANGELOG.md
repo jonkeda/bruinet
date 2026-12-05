@@ -8,6 +8,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- **Migrate: what holds a known difference, and what sets Built.** A row held by `tests` is held only when the
+  exchange settings name `Test results` and a test that names the row passed in them; before, a test that only
+  named the row held it when no results were named. A row held by an exchange is held only when the compare report
+  has that exchange `as decided`; before, the file of a decided answer was enough. Test results, for a known
+  difference and for the Built tick, count only with the stamp of `bruinet migrate target-tests`: a migration runs
+  its target's tests through that command, and names in its units table what the new app is `Built from`
+  ([the recorded exchanges](docs/migrate/exchanges.md#whose-answers-and-of-which-code)).
+- **Migrate: `bruinet migrate differences` ends with a count of the rows.** Its last line was `17 known
+  differences; 5 name an exchange, …` and is now `17 known differences: 15 held, 0 due later, 2 not testable; 5 name
+  an exchange, …`. `bruinet migrate status` prints after its totals what each module uses, when one uses another.
+- **Migrate: a unit that the route table names is switched by its own rows, whatever its kind.** It was so for a
+  unit of the kind `route` only; a static file or a hook with a row followed the routes that reach it. Every row
+  that names the unit must say `new`, and the tick names the row that does not. Such a unit counts as a route for
+  the units it uses. Two rows `*` in the table are a finding of `bruinet migrate check`
+  ([the five ticks](docs/migrate/ticks.md)).
+- **Migrate: the proxy is the pack's.** The proxy in front of the old and the new app moved from the Flaskr
+  example to `packs/flask-to-axum/proxy`, with its tests. It names no app: whoever starts it gives the route
+  table (`--routes`) and the app's name for the line it prints (`--name`). The route table may have one row with
+  the address `*`: what the proxy does with an address no other row matches. Without it such an address goes to
+  the old app, as before; two such rows are an error of the table (the pack's `AGENTS.md`, the `migration-switch`
+  skill, [the five ticks](docs/migrate/ticks.md)).
+
 - **Migrate: a unit is out of scope by a decision record.** A record that stands lists the units it leaves out in
   its field `Out of scope` and names in `Rests on` the record each rests on; `bruinet migrate check` sets and
   removes the ledger's `out` from that. A record with a finding of the decisions' check puts nothing out, a unit
@@ -43,6 +65,60 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`improvement-review`).
 
 ### Added
+- **Migrate: the modules of the loops, and what each module uses.** `bruinet migrate status` says which modules a
+  module uses, from the `uses` of its units. A migration may say in `020-architecture/095-LoopModules.md` which
+  modules and units go through the loops together, and with which loop module a shared unit goes; then status
+  prints a line per loop module, `bruinet migrate status --module <name>` exits 0 only when that module is Built
+  and Proven, and `bruinet migrate next --module <name>` lists what is left for it, the shared units it needs
+  first. A loop module is Built and Proven when every unit that goes with it and every shared unit it reaches is;
+  a shared unit goes with the first loop module that reaches it, names its contracts in a column `Contract`, and
+  holds that module while it has no row; a row may name units under `Proven later`. The index of the modules'
+  status gets a table of the loop modules ([the five ticks](docs/migrate/ticks.md#the-modules-of-the-loops),
+  AD-056).
+- **Migrate: a use that only names an address.** A unit of the inventory may have `addresses`: those of its `uses`
+  that name the other unit's address and call none of its code. The ledger keeps it. The Flask reader fills it
+  (flask-reader 0.7) ([the inventory and the ledger](docs/migrate/inventory-format.md)).
+- **Migrate: the addresses a unit answers at, and a route table that is held to them.** A unit of the inventory
+  may have `at`, and the ledger keeps it; the Flask reader fills it (flask-reader 0.8). A row of the route table
+  names a unit of the ledger at an address the inventory gives it; the row `*` names a unit that a decision names
+  with `route-table`. A row that does not, and an address in two rows, are findings of `bruinet migrate check`,
+  and while the table has one no unit is Switched ([the five ticks](docs/migrate/ticks.md#the-route-table)).
+- **Migrate: an app's bridge says which side it is.** `describe` answers `"side": "old"` or `"new"`
+  (`AppBridgeDescription.Side`), in both bridges of the pack. `exchanges compare` and `record --decided` ask
+  nothing of an app that is not the new one, and `record` nothing of one that is not the old
+  ([the app bridge](docs/migrate/app-bridge.md)).
+- **Migrate: every bridge says its side, and `requests` asks it.** `bruinet bridge check` has a finding for a
+  bridge whose `describe` has no `side`, or one that is not `old` or `new`. `bruinet migrate exchanges requests`
+  asks nothing of an app that does not say `old`, as `record` does: a kept session or a request file made from the
+  new app would go into the baseline as the old app's ([the app bridge](docs/migrate/app-bridge.md)).
+- **Flask reader: a blueprint's static files have no address.** A file under a blueprint's `static_folder` was
+  given the app's own `/static/…`; Flask serves it under the blueprint's prefix or its `static_url_path`, which
+  the reader does not read. Such a file now has an empty `at`, `unread` names `at`, and a warning names the
+  blueprint. A blueprint's static folder that is not named `static`, or is no literal, gets a warning that its
+  files were not read. The app's own static files are as before.
+- **Migrate: `bruinet migrate target-tests`.** Runs the new app's own tests and stamps their results with the mark
+  of the code they ran on (the units table's `Built from`, but for `Not built from`). The Built tick and a
+  known difference held by tests count results only with a stamp that is still true
+  ([the recorded exchanges](docs/migrate/exchanges.md#whose-answers-and-of-which-code)).
+- **Migrate: `exchanges compare --unit <unit>`.** Asks one unit's exchanges and writes no report: the gate of a
+  switch reads its exit.
+- **Migrate: contracts and table owners in a state.** A state may have the sections `Contracts` and `Table owners`.
+  `bruinet architecture check` finds a contract or an owner that names nothing that exists, a use of code between
+  two loop modules with no contract, and a table of the ledger with no owner or two. A contract's `Held by` has a
+  name between marks that is a rule of the state, a recorded exchange or a test in the results, or the contract
+  says in `Fixed with` the loop module it is fixed with. A `##` heading that the form of a state does not know is a
+  finding: it was skipped in silence ([architecture states](docs/migrate/architecture-states.md)).
+- **Migrate: a unit is described and proven by its recorded exchanges.** `bruinet migrate exchanges compare` writes
+  a report in the record (`040-log/055-ExchangeCompare.md`). The word `exchanges` in a row of the units table
+  counts for Described (every exchange filed under the unit has a recorded answer) and for Proven (the report
+  counts and has each of them as `same` or `as decided`). The report holds the side that answered, a mark of every
+  file that was compared and a mark of its own rows; `bruinet migrate check` computes them again, and a report
+  that a hand wrote or changed, or of files that changed since, is no evidence
+  ([the five ticks](docs/migrate/ticks.md), [the recorded exchanges](docs/migrate/exchanges.md#comparing), AD-057).
+- **Migrate: a known difference is due with a unit.** A row of the known differences may name units in `Due with`.
+  While one of them is not Built, what the row lacks is a line of `bruinet migrate differences` under `Due later:`
+  and no finding; a unit a row names is not Switched while the row is not held
+  ([the recorded exchanges](docs/migrate/exchanges.md#the-known-differences)).
 - **Migrate: the baseline of exchanges is made from a table.** `bruinet migrate exchanges requests` makes a
   migration's request files from `020-architecture/071-Requests.md` (headers, roles, a row per file): a role's session
   is got by asking the old app at the settings' clock and kept beside the table, a form's hidden fields are taken

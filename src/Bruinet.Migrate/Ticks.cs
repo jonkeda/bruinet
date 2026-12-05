@@ -21,7 +21,26 @@ internal sealed record TickEvidence(
     IReadOnlyDictionary<string, string>? RouteApps,
     Func<string, bool>? SourceHas,
     string? OldCodeKeptBy = null,
-    IReadOnlyList<Decision>? Records = null);
+    IReadOnlyList<Decision>? Records = null,
+    // The rows of the route table, to name the row that holds a unit back.
+    IReadOnlyList<RouteRow>? Routes = null,
+    // The recorded exchanges and their compare report, for a row that names the word `exchanges`.
+    ExchangeEvidence? Exchanges = null,
+    // By unit: the known differences that are due with it and are not held.
+    IReadOnlyDictionary<string, IReadOnlyList<string>>? DueNotHeld = null,
+    // How many findings the route table has: with one, no unit is switched.
+    int RouteFindings = 0,
+    // Why the results of the target's own tests are not of the code as it is; null when they are.
+    string? ResultsNotOfThisCode = null);
+
+// What is known of the recorded exchanges. Filed: by unit, the exchanges the table of requests files under it; null
+// when there is no table. Recorded: the exchanges with a recorded answer. Report: what the last compare left; null
+// when there is none. NoEvidence: why that report is no evidence for the files as they are; null when it is.
+internal sealed record ExchangeEvidence(
+    IReadOnlyDictionary<string, IReadOnlyList<string>>? Filed,
+    IReadOnlySet<string> Recorded,
+    ExchangeReport? Report,
+    string? NoEvidence);
 
 // A row of the proxy's route table: the address, the app that answers it and the unit that owns it.
 internal sealed record RouteRow(string Address, string App, string Unit);
@@ -34,6 +53,9 @@ internal sealed record TickVerdict(string Unit, Tick Tick, bool Holds, string Wh
 internal static partial class TickCheck
 {
     public const string UnitsFile = "090-Units.md";
+
+    // The word a row names in `Described by` and `Proven by` when the unit's recorded exchanges describe and prove it.
+    public const string ExchangesWord = "exchanges";
 
     // A cell that says the tick does not apply to this unit, such as "retired" for a table both apps keep.
     public const string DoesNotApply = "—";
@@ -107,7 +129,11 @@ internal static partial class TickCheck
 
         foreach (var unit in units)
         {
-            var (switched, why) = !Holds(unit.Id, Tick.Proven) ? (false, "waits for Proven") : Switched(unit, all, byUnit[unit.Id], evidence);
+            // A difference that was decided for a unit is held before its address goes to the new app.
+            var (switched, why) = !Holds(unit.Id, Tick.Proven) ? (false, "waits for Proven")
+                : evidence.RouteFindings > 0 ? (false, evidence.RouteFindings == 1 ? "the route table has a finding" : string.Create(System.Globalization.CultureInfo.InvariantCulture, $"the route table has {evidence.RouteFindings} findings"))
+                : evidence.DueNotHeld?.GetValueOrDefault(unit.Id) is { Count: > 0 } due ? (false, $"{string.Join(", ", due)} {(due.Count == 1 ? "is" : "are")} due with it and {(due.Count == 1 ? "is" : "are")} not held")
+                : Switched(unit, all, byUnit[unit.Id], evidence);
             Say(unit.Id, Tick.Switched, switched, why);
         }
 
@@ -166,8 +192,29 @@ internal static partial class TickCheck
             return (false, "its row names nothing that describes it");
         }
 
+        var said = new List<string>();
         foreach (var token in row.DescribedBy)
         {
+            if (token == ExchangesWord)
+            {
+                // The recordings are the description of a unit that answers requests: every one filed under it has
+                // the old app's answer.
+                var filed = evidence.Exchanges?.Filed?.GetValueOrDefault(row.Unit) ?? [];
+                if (filed.Count == 0)
+                {
+                    return (false, "no exchange is filed under it");
+                }
+
+                if (filed.FirstOrDefault(name => !evidence.Exchanges!.Recorded.Contains(name)) is { } unrecorded)
+                {
+                    return (false, $"the exchange `{unrecorded}` has no recorded answer");
+                }
+
+                said.Add(Count(filed.Count));
+                continue;
+            }
+
+            said.Add(token);
             if (SpecId().IsMatch(token))
             {
                 if (!evidence.Specs.TryGetValue(token, out var spec))
@@ -216,8 +263,10 @@ internal static partial class TickCheck
             }
         }
 
-        return (true, string.Join(", ", row.DescribedBy));
+        return (true, string.Join(", ", said));
     }
+
+    private static string Count(int exchanges) => exchanges == 1 ? "1 exchange" : string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{exchanges} exchanges");
 
     private static (bool, string) Built(UnitRow row, TickEvidence evidence)
     {
@@ -229,6 +278,11 @@ internal static partial class TickCheck
         if (row.BuiltIn.FirstOrDefault(file => !evidence.TargetHas(file)) is { } missing)
         {
             return (false, $"the target has no {missing}");
+        }
+
+        if (evidence.TargetTestsPassed is not null && evidence.ResultsNotOfThisCode is { } stale)
+        {
+            return (false, stale);
         }
 
         return evidence.TargetTestsPassed switch
@@ -246,8 +300,46 @@ internal static partial class TickCheck
             return (false, "its row names nothing that proves it");
         }
 
+        string? byExchanges = null;
         foreach (var token in row.ProvenBy)
         {
+            if (token == ExchangesWord)
+            {
+                // The new app answered every exchange of the unit as the old one did, or as was decided, in a
+                // compare that counts: a report of another app or of other files says nothing of these.
+                var filed = evidence.Exchanges?.Filed?.GetValueOrDefault(row.Unit) ?? [];
+                if (filed.Count == 0)
+                {
+                    return (false, "no exchange is filed under it");
+                }
+
+                if (evidence.Exchanges!.Report is not { } report)
+                {
+                    return (false, "there is no compare report");
+                }
+
+                if (evidence.Exchanges.NoEvidence is { } other)
+                {
+                    return (false, $"the compare report is no evidence: {other}");
+                }
+
+                foreach (var name in filed)
+                {
+                    if (report.Rows.FirstOrDefault(found => found.Exchange == name) is not { } compared)
+                    {
+                        return (false, $"the report has no verdict for `{name}`");
+                    }
+
+                    if (compared.Verdict is not ("same" or "as decided"))
+                    {
+                        return (false, $"the exchange `{name}` is `{compared.Verdict}` in the compare report");
+                    }
+                }
+
+                byExchanges = $"{Count(filed.Count)} {(filed.Count == 1 ? "holds" : "hold")} in the compare report";
+                continue;
+            }
+
             if (SpecId().IsMatch(token))
             {
                 if (!evidence.Specs.TryGetValue(token, out var spec))
@@ -287,7 +379,8 @@ internal static partial class TickCheck
             }
         }
 
-        return (true, $"parity of {string.Join(", ", row.ProvenBy)}");
+        var others = row.ProvenBy.Where(token => token != ExchangesWord).ToList();
+        return (true, string.Join("; ", new[] { byExchanges, others.Count > 0 ? $"parity of {string.Join(", ", others)}" : null }.Where(part => part is not null)));
     }
 
     private static (bool, string) Switched(LedgerUnit unit, IReadOnlyList<LedgerUnit> units, UnitRow row, TickEvidence evidence)
@@ -298,17 +391,25 @@ internal static partial class TickCheck
         }
 
         bool OnNew(LedgerUnit route) => apps.GetValueOrDefault(route.Id) == "new";
-        if (unit.Kind == "route")
+
+        // A unit that the route table names is switched by its own rows, whatever its kind: every row says new. The
+        // unit behind the default row `*` is one.
+        if (unit.Kind == "route" || apps.ContainsKey(unit.Id))
         {
-            return apps.TryGetValue(unit.Id, out var app)
-                ? (app == "new", app == "new" ? "the route table sends it to the new app" : $"the route table sends it to the {app} app")
-                : (false, "it has no row in the route table");
+            if (!apps.TryGetValue(unit.Id, out var app))
+            {
+                return (false, "it has no row in the route table");
+            }
+
+            return app == "new" ? (true, "the route table sends it to the new app")
+                : evidence.Routes?.FirstOrDefault(row => row.Unit == unit.Id && row.App != "new") is { Address.Length: > 0 } held ? (false, $"the route table sends `{held.Address}` to the {held.App} app")
+                : (false, $"the route table sends it to the {app} app");
         }
 
         // A unit without an address of its own is in use on the new side when every route in scope that reaches it
         // is; one that no route reaches follows the routes of its module, or all of them. Switched means that an
         // address in scope runs the unit on the new app: routes that are out, or no routes, are no proof.
-        var (reaching, allOut) = Scope.RoutesFor(unit, units, row.DescribedBy, evidence.Records ?? []);
+        var (reaching, allOut) = Scope.RoutesFor(unit, units, row.DescribedBy, evidence.Records ?? [], apps.Keys.ToHashSet(StringComparer.Ordinal));
         if (allOut is not null)
         {
             return (false, $"every route that reaches it is out of scope ({allOut})");
@@ -413,6 +514,54 @@ internal static partial class TickCheck
             .FirstOrDefault(rows => rows.Count > 0 && rows[0].ContainsKey("App") && rows[0].ContainsKey("Unit")) ?? [];
         return [.. table.Where(row => row["Unit"].Trim('`', ' ').Length > 0)
             .Select(row => new RouteRow(row.GetValueOrDefault("Address", string.Empty).Trim('`', ' '), row["App"].Trim('`', ' '), row["Unit"].Trim('`', ' ')))];
+    }
+
+    // The address of the row that says what answers an address no other row has.
+    public const string DefaultAddress = "*";
+
+    // The word a decision's Touches holds when it is about the route table.
+    public const string RouteTableWord = "route-table";
+
+    // What is wrong with the route table's rows. A row names what the inventory gives: a unit of the ledger, at an
+    // address the ledger has for it. The one row `*` names a unit that a decision that stands names together with
+    // the route table. An address is there once. While one of these is wrong, no unit is switched: a row anyone
+    // can write is no evidence.
+    public static IReadOnlyList<string> RouteFindings(IReadOnlyList<RouteRow> rows, IReadOnlyList<LedgerUnit> units, IReadOnlyList<Decision> decisions)
+    {
+        var findings = new List<string>();
+        var byId = units.ToDictionary(unit => unit.Id, StringComparer.Ordinal);
+        if (rows.Count(row => row.Address == DefaultAddress) is > 1 and var count)
+        {
+            findings.Add(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"the route table has the address `{DefaultAddress}` in {count} rows: one row says what answers an address no other row has."));
+        }
+
+        foreach (var twice in rows.Where(row => row.Address != DefaultAddress).GroupBy(row => row.Address, StringComparer.Ordinal).Where(group => group.Count() > 1))
+        {
+            findings.Add($"the route table has the address `{twice.Key}` in {twice.Count()} rows.");
+        }
+
+        foreach (var row in rows)
+        {
+            if (!byId.TryGetValue(row.Unit, out var unit))
+            {
+                findings.Add($"the route table's row `{row.Address}` names '{row.Unit}', which is no unit of the ledger.");
+            }
+            else if (row.Address == DefaultAddress)
+            {
+                if (!decisions.Any(decision => decision.Status == DecisionFiles.Decided && decision.Touches.Contains(row.Unit, StringComparer.Ordinal) && decision.Touches.Contains(RouteTableWord, StringComparer.Ordinal)))
+                {
+                    findings.Add($"the route table's row `{DefaultAddress}` names {row.Unit}, and no decision that stands names that unit and `{RouteTableWord}` in 'Touches': which unit answers every other address is decided.");
+                }
+            }
+            else if (unit.At?.Contains(row.Address, StringComparer.Ordinal) != true)
+            {
+                findings.Add(unit.At is { Count: > 0 } at
+                    ? $"the route table sends `{row.Address}` to {row.Unit}, and the inventory gives that unit {string.Join(", ", at.Select(address => $"`{address}`"))}."
+                    : $"the route table sends `{row.Address}` to {row.Unit}, and the inventory gives that unit no address{(unit.At is null ? " (the ledger has no `at`: read the old code again with a reader that says it, and open the migration again)" : string.Empty)}.");
+            }
+        }
+
+        return findings;
     }
 
     public static IReadOnlyDictionary<string, string> Apps(IReadOnlyList<RouteRow> rows)

@@ -126,10 +126,24 @@ async fn it_describes_itself_as_json_that_is_not_cached() {
     let (status, said) = ask(Method::GET, "/_bruinet").json(&app).await;
     assert_eq!(StatusCode::OK, status);
     assert_eq!(
-        json!({"protocol": 1, "bridge": "axum", "seeds": [],
+        json!({"protocol": 1, "bridge": "axum", "side": "new", "seeds": [],
                "verbs": [{"name": "describe", "kind": "read"}, {"name": "test", "kind": "read"}, {"name": "requests", "kind": "read"}]}),
         said
     );
+}
+
+#[tokio::test]
+async fn it_says_that_its_app_is_the_new_one_of_the_pair() {
+    // Whatever the app calls its bridge: this part is in the axum app, and that is the new side.
+    let plain = Bridge::new("axum", None).install(app());
+    let named = Bridge::new("microblog", None)
+        .seed("empty", || async { Ok(()) })
+        .install(app());
+
+    for app in [plain, named] {
+        let (_, said) = ask(Method::GET, "/_bruinet").json(&app).await;
+        assert_eq!(json!("new"), said["side"]);
+    }
 }
 
 #[tokio::test]

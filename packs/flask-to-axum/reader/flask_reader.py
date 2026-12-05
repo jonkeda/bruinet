@@ -30,7 +30,7 @@ import sys
 from html.parser import HTMLParser
 from pathlib import Path
 
-VERSION = "flask-reader 0.7"
+VERSION = "flask-reader 0.8"
 FORMAT = 1
 # What is skipped, and where. A package of the app may have any of these names anywhere else.
 TOOL_FOLDERS = {".venv", "venv", "node_modules", "__pycache__", ".git", ".tox", ".mypy_cache", ".pytest_cache"}   # anywhere
@@ -40,6 +40,9 @@ TEST_FILES = re.compile(r"(tests?|conftest|test_\w+)\.py$")   # at the root, or 
 ROUTE_WORDS = {"route": None, "get": "GET", "post": "POST", "put": "PUT", "delete": "DELETE", "patch": "PATCH"}
 HTTP_METHODS = ("get", "post", "put", "delete", "patch", "head", "options")
 VIEW_BASES = {"MethodView", "View"}
+# Where Flask serves the app's own `static` folder when nothing says otherwise. `static_url_path` is not read. A
+# blueprint's static folder is served under its prefix or its own `static_url_path`: its files get no address.
+STATIC_AT = "/static"
 STATIC_FILE = re.compile(r"url_for\(\s*['\"]static['\"]\s*,\s*filename\s*=\s*['\"]([^'\"]+)['\"]")
 ADDRESS_TEXT = re.compile(r"['\"](/[\w\-./]+)['\"]|(?:href|action|src)\s*=\s*['\"](/)['\"]")   # '/translate', and "/" only as a link
 SQL_TABLE = re.compile(r"\b(?:FROM|INTO|UPDATE|JOIN|TABLE(?:\s+IF\s+(?:NOT\s+)?EXISTS)?)\s+[`\"\[]?(\w+)", re.IGNORECASE)
@@ -191,6 +194,7 @@ class Reader:
         self.given: dict[tuple[str, str], set[str]] = {}  # (template, variable) -> the form classes routes give it
         self.pending: list[tuple[dict, ast.AST, str, dict]] = []
         self.warnings: list[str] = []                     # what was skipped or could not be read
+        self.blueprint_static: list[tuple] = []           # (file, line, blueprint, static_folder as written) of each blueprint that has one
         self.defined: set[tuple[str, str]] = set()        # (python module, name) of every function and class
         self.rules: dict[tuple[str, str], list] = {}      # (python module, name) -> the add_url_rule calls that name it
         self.values: dict[tuple[str, str], str] = {}      # (python module, name) -> the setup unit that sets the name
@@ -207,7 +211,7 @@ class Reader:
 
     def add(self, unit_id: str, kind: str, module: str, name: str, path: Path, line: int, facts: dict | None = None) -> dict:
         unit = {"id": unit_id, "kind": kind, "module": module, "name": name,
-                "file": path.relative_to(self.root).as_posix(), "line": line, "uses": [], "facts": facts or {}}
+                "file": path.relative_to(self.root).as_posix(), "line": line, "uses": [], "addresses": [], "at": [], "facts": facts or {}}
         if unit_id in self.units:
             raise SystemExit(f"Two units get the id {unit_id}: {self.units[unit_id]['file']} and {unit['file']}.")
         self.units[unit_id] = unit
@@ -311,6 +315,9 @@ class Reader:
         for path, tree, python_module, imports in files:
             for variable, blueprint in self.blueprints(tree).items():
                 self.blueprint_of[(python_module, variable)] = blueprint
+                line, folder = blueprint.pop("line"), blueprint.pop("static")
+                if folder is not None:
+                    self.blueprint_static.append((path, line, blueprint["name"], folder))
             for node, nested in self.functions_of(tree):
                 self.defined.add((python_module, node.name))
             self.defined.update((python_module, node.name) for node in statements(tree.body) if isinstance(node, ast.ClassDef))
@@ -531,7 +538,9 @@ class Reader:
                 prefix = next((word.value for word in node.value.keywords if word.arg == "url_prefix"), None)
                 for target in node.targets:
                     if isinstance(target, ast.Name) and isinstance(name, str):
-                        found[target.id] = {"name": name, "prefix": keyword(node.value, "url_prefix") or "",
+                        static = next((word.value for word in node.value.keywords if word.arg == "static_folder"), None)
+                        found[target.id] = {"name": name, "prefix": keyword(node.value, "url_prefix") or "", "line": node.lineno,
+                                            "static": None if static is None or constant(static) is None and isinstance(static, ast.Constant) else static,
                                             "unread": ast.unparse(prefix) if prefix is not None and not isinstance(prefix, ast.Constant) else None}
         return found
 
@@ -1270,7 +1279,7 @@ class Reader:
                 child["_uses"] = {unit["id"], *form.pop("_uses", ())}
                 child["_form_in"] = name
                 if len(addresses.get(form.get("action"), ())) == 1:   # action="/login", written as text
-                    child["_uses"].update(addresses[form["action"]])
+                    child.setdefault("_addressed", set()).update(addresses[form["action"]])
                     form["by_address"] = [form["action"]]
                 if variables:
                     # What the form draws of a form class. The class is found from the routes that render the template.
@@ -1366,15 +1375,30 @@ class Reader:
         addresses = self.addresses()
         for written in sorted({first or second for first, second in ADDRESS_TEXT.findall(text)} & set(addresses)):
             if len(addresses[written]) == 1:
-                unit.setdefault("_uses", set()).update(addresses[written])
+                unit.setdefault("_addressed", set()).update(addresses[written])
             unit["facts"].setdefault("by_address" if len(addresses[written]) == 1 else "by_address_unclear", []).append(written)
 
     def read_static(self) -> None:
+        # A blueprint's static folder is served under the blueprint's prefix or its own `static_url_path`. Which is not
+        # read, so its files get no address: a guess would be a wrong row in a route table.
+        of_blueprint = {}
+        for file, line, blueprint, written in self.blueprint_static:
+            folder = (file.parent / constant(written)).resolve() if isinstance(constant(written), str) else None
+            if folder is not None and folder.name == "static" and folder.is_dir():
+                of_blueprint[folder] = blueprint
+            else:
+                self.warn(file, line, f"the blueprint {blueprint!r} has the static folder {ast.unparse(written)}; its files were not read")
         for folder in self.folders("static"):
             for path in sorted(item for item in folder.rglob("*") if item.is_file()):
                 name = path.relative_to(folder).as_posix()
                 unit = self.add(f"app.static.{name.replace('/', '.')}", "static", "app", name, path, 1, {"name": name})
                 unit["_static_name"] = name
+                if folder.resolve() in of_blueprint:
+                    unit["facts"]["unread"] = ["at"]
+                    self.warn(path, None, f"a static file of the blueprint {of_blueprint[folder.resolve()]!r}; its address was not read")
+                else:
+                    # The app's static route as Flask writes it, and the file's own address.
+                    unit["at"] = [f"{STATIC_AT}/<path:filename>", f"{STATIC_AT}/{name}"]
                 # A script of the app is read for addresses as a template is. A packed file (.min.js) is a library's, and is not.
                 if path.suffix in (".js", ".mjs") and not name.endswith((".min.js", ".min.mjs")) and (text := self.text_of(path)) is not None:
                     self.by_address(text, unit)
@@ -1386,6 +1410,8 @@ class Reader:
         statics = {unit.pop("_static_name"): unit["id"] for unit in self.units.values() if "_static_name" in unit}
         for unit in self.units.values():
             uses = unit.pop("_uses", set())
+            # What the unit only names the address of: a link, a redirect, a form's target, an address written as text.
+            addressed = unit.pop("_addressed", set())
             facts = unit["facts"]
             uses.update(statics[name] for name in unit.pop("_static", ()) if name in statics)
             if "_form_in" in unit:
@@ -1395,13 +1421,13 @@ class Reader:
                              and "POST" in route["facts"]["methods"]) if facts.get("method") == "POST" and facts.get("action") == "" else []
                 if own:
                     facts["posts_to"] = own
-                    uses.update(own)
+                    addressed.update(own)
             uses.update(templates[name] for name in facts.get("renders", []) if name in templates)
             if unit["kind"] == "template":
                 uses.update(templates[name] for name in [facts.get("extends"), *facts.get("includes", [])] if name in templates)
-            uses.update(self.endpoints[name] for name in facts.get("links", []) if name in self.endpoints)
+            addressed.update(self.endpoints[name] for name in facts.get("links", []) if name in self.endpoints)
             if unit["kind"] == "form" and facts.get("action") in self.endpoints:
-                uses.add(self.endpoints[facts["action"]])
+                addressed.add(self.endpoints[facts["action"]])
             if unit.get("_bases"):
                 facts["inherits"] = sorted(self.classes[base] for base in unit["_bases"])
                 uses.update(facts["inherits"])
@@ -1415,7 +1441,13 @@ class Reader:
                     facts["of"] = next(iter(drawn))
                     uses.add(facts["of"])
             unit.pop("_template", None)
-            unit["uses"] = sorted(used for used in uses if used in self.units and used != unit["id"])
+            if unit["kind"] == "route":
+                # Where it answers: its own address and every second one that was read, each once, as written.
+                places = [place["path"] for place in (facts, *facts.get("also_at", [])) if "path" in place and "path" not in place.get("unread", [])]
+                unit["at"] = list(dict.fromkeys(places))
+            # A unit that also runs the other's code uses it as code: `addresses` holds what is named and nothing more.
+            unit["addresses"] = sorted(used for used in addressed - uses if used in self.units and used != unit["id"])
+            unit["uses"] = sorted(used for used in uses | addressed if used in self.units and used != unit["id"])
 
     def read(self) -> list[dict]:
         self.read_left_out()

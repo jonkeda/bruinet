@@ -29,6 +29,17 @@ public sealed class PackTests
         Assert.True(exit == 0, output);
     }
 
+    // Half a minute: the proxy is asked through real sockets.
+    [PythonFact]
+    public void The_proxys_own_tests_pass()
+    {
+        var tests = Path.Combine(Repository.Root, "packs", "flask-to-axum", "proxy", "tests");
+
+        var (exit, output) = Python.Run(Repository.Root, "-m", "unittest", "discover", "-s", tests);
+
+        Assert.True(exit == 0, output);
+    }
+
     // The first run builds axum, which takes a minute or two.
     [CargoFact]
     public void The_axum_bridge_parts_own_tests_pass()

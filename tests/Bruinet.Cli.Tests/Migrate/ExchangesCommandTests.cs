@@ -73,11 +73,17 @@ public sealed class ExchangesCommandTests : IDisposable
     private readonly SampleApp _app = new();
     private readonly string _port;
 
+    // The sample app plays both apps of the migration: the old one, but for a compare and a decided answer. A test
+    // of what a command refuses says which it is.
+    private string? _side;
+
     public ExchangesCommandTests()
     {
         Write("070-Exchanges.md", Settings);
         Write("071-Requests.md", Table);
         Write("100-Inventory.json", Inventory);
+        // What the new app is built from is the units table's to say, recorded exchanges or not.
+        Write("090-Units.md", "# Units\n\n| Field | Value |\n|---|---|\n| Target | `../target` |\n| Built from | `../target` |\n\n## Units\n\n| Unit | Described by | Built in | Proven by |\n|---|---|---|---|");
 
         // The caller picks a free port and gives it to the app's start and to bruinet.
         using (var free = MailRecorder.Start())
@@ -303,6 +309,256 @@ public sealed class ExchangesCommandTests : IDisposable
         Assert.DoesNotContain("is not asked", (await Run("migrate", "exchanges", "requests", "--check", "--app", app, "--mail-port", _port)).Errors, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task The_compare_leaves_a_report_that_the_check_reads_for_a_unit_whose_row_names_its_exchanges()
+    {
+        var app = _app.Address.ToString();
+        await Run("migrate", "exchanges", "requests", "--app", app, "--mail-port", _port);
+        await Run("migrate", "exchanges", "record", "--app", app, "--mail-port", _port);
+        Record("030-modules/M01-auth/900-Ledger.jsonl", Unit("auth.route.login", "auth", "/login") + "\n" + Unit("auth.route.reset", "auth"));
+        Record("030-modules/M02-main/900-Ledger.jsonl", Unit("main.route.index", "main") + "\n" + Unit("main.route.seen", "main"));
+        Record("010-plan/020-Decisions.md", "# Decisions\n\n## D-001: What answers every other address\n\n| Field | Value |\n|---|---|\n| Date | 2026-12-01 |\n| Asked by | builder |\n| Decided by | owner |\n| Status | decided |\n| Sure | high |\n| Cost to undo | low |\n| Touches | main.route.seen, route-table |\n\n**Question:** What?\n\n**Choice:** This.\n");
+        Record("../target/auth.rs", "// the new app\n");
+        Record("../target/junit.xml", "<testsuites><testsuite name=\"auth\" tests=\"1\" failures=\"0\" errors=\"0\"><testcase name=\"signs_in\" classname=\"auth\" /></testsuite></testsuites>");
+        Write("090-Units.md", """
+            # Units
+
+            | Field | Value |
+            |---|---|
+            | Target | `../target` |
+            | Target results | `../target/junit.xml` |
+            | Built from | `../target` |
+            | Routes | `../routes.md` |
+
+            ## Units
+
+            | Unit | Described by | Built in | Proven by |
+            |---|---|---|---|
+            | auth.route.login | exchanges | `auth.rs` | exchanges |
+            | auth.route.reset | exchanges | `auth.rs` | exchanges |
+            | main.route.index | exchanges | `auth.rs` | exchanges |
+            | main.route.seen | exchanges | `auth.rs` | exchanges |
+            """);
+        Record("../routes.md", "# Routes\n\n| Address | App | Unit |\n|---|---|---|\n| `/login` | old | auth.route.login |\n| `*` | old | main.route.seen |\n");
+
+        // Results of tests that nothing stamped are of no code that anyone can name.
+        var unstamped = await Run("migrate", "check", "--why", "--dry-run");
+        Assert.Contains("not      auth.route.login: Built: the test results have no stamp that says which code they are of (run the tests with bruinet migrate target-tests)", Lines(unstamped.Output));
+
+        // The tests run through the command that stamps their results: the Built tick reads the stamp.
+        var kept = Path.Combine(_root, "kept.xml");
+        var junit = Path.GetFullPath(Path.Combine(_root, ".migration", "..", "target", "junit.xml"));
+        File.WriteAllText(kept, File.ReadAllText(junit));
+        string[] tests = OperatingSystem.IsWindows() ? ["cmd", "/c", "copy", kept, junit] : ["cp", kept, junit];
+        var stamped = await Run(["migrate", "target-tests", "--", .. tests]);
+        Assert.Equal((0, $"Stamped {junit}: 1 files."), (stamped.Exit, Lines(stamped.Errors)[^1]));
+
+        // Before the compare there is no report: the units are described by their exchanges, and not proven.
+        var before = await Run("migrate", "check", "--why", "--dry-run");
+        Assert.Contains("set      auth.route.login: Described, by 2 exchanges", Lines(before.Output));
+        Assert.Contains(Lines(before.Output), line => line.StartsWith("set      auth.route.login: Built", StringComparison.Ordinal));
+        Assert.Contains("not      auth.route.login: Proven: there is no compare report", Lines(before.Output));
+        Assert.Contains("not      main.route.seen: Described: no exchange is filed under it", Lines(before.Output));
+
+        // A report written by hand says `same` for every exchange. No app was asked, and nothing is proven.
+        var report = Path.Combine(_root, ".migration/040-log/055-ExchangeCompare.md");
+        Record("040-log/055-ExchangeCompare.md", "# The recorded exchanges, asked of the new app\n\n| Field | Value |\n|---|---|\n| Side | new |\n| Commit | none |\n| Compared | 0000000000000000 |\n| Rows | 0000000000000000 |\n\n| Exchange | Unit | Verdict |\n|---|---|---|\n| `login.first` | `auth.route.login` | same |\n| `login.ok` | `auth.route.login` | same |\n");
+        Assert.Contains("not      auth.route.login: Proven: the compare report is no evidence: the report was changed after it was written, or was not written by the compare", Lines((await Run("migrate", "check", "--why", "--dry-run")).Output));
+        File.Delete(report);
+
+        // The old app compared with its own recordings is all `same`: the compare asks the bridge and refuses.
+        _side = "old";
+        var refused = await Run("migrate", "exchanges", "compare", "--app", app, "--mail-port", _port);
+        Assert.NotEqual(0, refused.Exit);
+        Assert.Contains("A compare is of the new app: the old app compared with its own recordings is all `same`, and the bridge of this app says it is the `old` app. Nothing is asked and nothing is written.", refused.Errors, StringComparison.Ordinal);
+        Assert.False(File.Exists(report));
+        Assert.Contains("A decided answer is the new app's, and the bridge of this app says it is the `old` app.", (await Run("migrate", "exchanges", "record", "--decided", "--app", app, "--mail-port", _port)).Errors, StringComparison.Ordinal);
+        _side = "new";
+        var asked = _app.Asked.Count;
+        var notOld = await Run("migrate", "exchanges", "record", "--app", app, "--mail-port", _port);
+        Assert.NotEqual(0, notOld.Exit);
+        Assert.Contains("A recorded answer is the old app's, and the bridge of this app says it is the `new` app. Nothing is asked and nothing is written.", notOld.Errors, StringComparison.Ordinal);
+        Assert.Equal(asked, _app.Asked.Count);
+        // A session the new app made would go into the baseline as the old app's.
+        var notOldSessions = await Run("migrate", "exchanges", "requests", "--new-sessions", "--app", app, "--mail-port", _port);
+        Assert.NotEqual(0, notOldSessions.Exit);
+        Assert.Contains("A kept session and a request file are made from the old app, and the bridge of this app says it is the `new` app. Nothing is asked and nothing is written.", notOldSessions.Errors, StringComparison.Ordinal);
+        Assert.Equal(asked, _app.Asked.Count);
+        _side = null;
+
+        // Without 'Built from' in the units table a compare cannot say what it compared: it refuses, and asks nothing.
+        var units = Path.Combine(_root, ".migration/020-architecture/090-Units.md");
+        var table = File.ReadAllText(units);
+        File.WriteAllText(units, table.Replace("| Built from | `../target` |\n", string.Empty, StringComparison.Ordinal));
+        var noBuilt = await Run("migrate", "exchanges", "compare", "--app", app, "--mail-port", _port);
+        Assert.NotEqual(0, noBuilt.Exit);
+        Assert.Contains("The units table (090-Units.md) has no 'Built from': the folders the new app is built from.", noBuilt.Errors, StringComparison.Ordinal);
+        Assert.Equal(asked, _app.Asked.Count);
+        Assert.False(File.Exists(report));
+        Assert.Contains("not      auth.route.login: Built: the units table names no 'Built from', so the test results cannot be said to be of this code", Lines((await Run("migrate", "check", "--why", "--dry-run")).Output));
+        File.WriteAllText(units, table);
+
+        // One unit's exchanges are the gate of a switch: asked of the app, the exit read, and no report left.
+        var gate = await Run("migrate", "exchanges", "compare", "--unit", "auth.route.login", "--app", app, "--mail-port", _port);
+        Assert.Equal((0, "2 exchanges: 2 same; 1 with something left out"), (gate.Exit, Lines(gate.Errors)[^1]));
+        Assert.False(File.Exists(report));
+        Assert.Contains("No exchange is filed under the unit 'main.route.seen'", (await Run("migrate", "exchanges", "compare", "--unit", "main.route.seen", "--app", app, "--mail-port", _port)).Errors, StringComparison.Ordinal);
+
+        Assert.Equal(0, (await Run("migrate", "exchanges", "compare", "--app", app, "--mail-port", _port)).Exit);
+
+        var written = Lines(File.ReadAllText(report));
+        Assert.Equal(
+            [
+                "<!-- Generated by `bruinet migrate exchanges compare`. Do not edit: a verdict is the new app's answer, compared. -->",
+                "# The recorded exchanges, asked of the new app",
+                "| Field | Value |",
+                "|---|---|",
+                "| Side | new |",
+                "| Commit | none |",
+            ],
+            written.Take(6));
+        Assert.Matches("^\\| Compared \\| [0-9a-f]{16} \\|$", written[6]);
+        Assert.Matches("^\\| Rows \\| [0-9a-f]{16} \\|$", written[7]);
+        Assert.Equal(
+            [
+                "| Exchange | Unit | Verdict |",
+                "|---|---|---|",
+                "| `home.es` | `main.route.index` | same |",
+                "| `home.test` | `main.route.index` | same |",
+                "| `login.first` | `auth.route.login` | same |",
+                "| `login.ok` | `auth.route.login` | same |",
+                "| `reset.ask` | `auth.route.reset` | same |",
+                "| `reset.link` | `auth.route.reset` | same |",
+                "## What was compared",
+                "| File | Mark |",
+                "|---|---|",
+            ],
+            written.Skip(8).Take(11));
+        // The new app's code, the recorded exchanges: each file by name. The results of its tests are no code.
+        Assert.Equal(
+            [".migration/020-architecture/070-Exchanges/home.es.json", ".migration/020-architecture/070-Exchanges/home.test.json", ".migration/020-architecture/070-Exchanges/login.first.json", ".migration/020-architecture/070-Exchanges/login.ok.json", ".migration/020-architecture/070-Exchanges/reset.ask.json", ".migration/020-architecture/070-Exchanges/reset.link.json", "target/auth.rs"],
+            written.Skip(19).Select(line => line.Split('`')[1]));
+        var after = await Run("migrate", "check", "--why", "--dry-run");
+        Assert.Contains("set      auth.route.login: Proven, by 2 exchanges hold in the compare report", Lines(after.Output));
+        // A unit that the route table names is switched by its own rows; the one behind `*` is one of them.
+        Assert.Contains("not      main.route.seen: Described: no exchange is filed under it", Lines(after.Output));
+        Assert.Equal(0, after.Exit);
+
+        // A verdict changed by hand: the report is no longer what the compare wrote, whatever the row now says.
+        var text = File.ReadAllText(report);
+        File.WriteAllText(report, text.Replace("| `login.ok` | `auth.route.login` | same |", "| `login.ok` | `auth.route.login` | as decided |", StringComparison.Ordinal));
+        Assert.Contains("not      auth.route.login: Proven: the compare report is no evidence: the report was changed after it was written, or was not written by the compare", Lines((await Run("migrate", "check", "--why", "--dry-run")).Output));
+        File.WriteAllText(report, text);
+
+        // The new app's code changed after its tests ran and after the compare: neither is of this code.
+        Record("../target/auth.rs", "// the new app, changed\n");
+        Assert.Contains("not      auth.route.login: Built: `target/auth.rs` is not what was tested", Lines((await Run("migrate", "check", "--why", "--dry-run")).Output));
+        // Tested again, the report is still of the other code, by the file's name. The stamp and the results are no
+        // code: they change nothing of what was compared.
+        Assert.Equal(0, (await Run(["migrate", "target-tests", "--", .. tests])).Exit);
+        Assert.Contains("not      auth.route.login: Proven: the compare report is no evidence: `target/auth.rs` is not what was compared", Lines((await Run("migrate", "check", "--why", "--dry-run")).Output));
+        Record("../target/auth.rs", "// the new app\n");
+        Assert.Equal(0, (await Run(["migrate", "target-tests", "--", .. tests])).Exit);
+        Assert.Contains("set      auth.route.login: Proven, by 2 exchanges hold in the compare report", Lines((await Run("migrate", "check", "--why", "--dry-run")).Output));
+
+        // Results changed after they were stamped are no results.
+        File.AppendAllText(junit, "\n<!-- mended -->\n");
+        Assert.Contains("not      auth.route.login: Built: the test results were changed after they were stamped", Lines((await Run("migrate", "check", "--why", "--dry-run")).Output));
+
+        // A command that leaves no results leaves no stamp, and the results of the run before are gone.
+        string[] nothing = OperatingSystem.IsWindows() ? ["cmd", "/c", "exit", "0"] : ["true"];
+        var none = await Run(["migrate", "target-tests", "--", .. nothing]);
+        Assert.Equal((1, $"No stamp: the tests left no {junit}."), (none.Exit, Lines(none.Errors)[^1]));
+        Assert.False(File.Exists(junit + ".stamp"));
+        Assert.Equal(0, (await Run(["migrate", "target-tests", "--", .. tests])).Exit);
+
+        // A row of the route table with an address the inventory does not give its unit switches nothing.
+        Record("../routes.md", "# Routes\n\n| Address | App | Unit |\n|---|---|---|\n| `/invented` | new | auth.route.login |\n| `/x` | new | auth.route.ghost |\n| `*` | old | main.route.seen |\n");
+        var invented = await Run("migrate", "check", "--why", "--dry-run");
+        Assert.Equal(1, invented.Exit);
+        Assert.Contains("finding  the route table sends `/invented` to auth.route.login, and the inventory gives that unit `/login`.", Lines(invented.Output));
+        Assert.Contains("finding  the route table's row `/x` names 'auth.route.ghost', which is no unit of the ledger.", Lines(invented.Output));
+        Assert.Contains("not      auth.route.login: Switched: the route table has 2 findings", Lines(invented.Output));
+
+        // Two rows `*` in the route table are a finding.
+        Record("../routes.md", "# Routes\n\n| Address | App | Unit |\n|---|---|---|\n| `*` | old | auth.route.login |\n| `*` | old | main.route.seen |\n");
+        var twice = await Run("migrate", "check", "--dry-run");
+        Assert.Equal(1, twice.Exit);
+        Assert.Contains("finding  the route table has the address `*` in 2 rows: one row says what answers an address no other row has.", Lines(twice.Output));
+    }
+
+    [Fact]
+    public async Task A_known_difference_that_is_due_with_a_unit_that_is_not_built_is_a_line_of_the_differences_and_no_finding()
+    {
+        var app = _app.Address.ToString();
+        await Run("migrate", "exchanges", "requests", "--app", app, "--mail-port", _port);
+        await Run("migrate", "exchanges", "record", "--app", app, "--mail-port", _port);
+        Record("030-modules/M01-auth/900-Ledger.jsonl", Unit("auth.route.login", "auth") + "\n" + Unit("auth.route.reset", "auth"));
+        Record("010-plan/020-Decisions.md", "# Decisions\n\n## D-001: The sign-in answers otherwise\n\n| Field | Value |\n|---|---|\n| Status | decided |\n| Decided by | owner |\n| Sure | high |\n| Cost to undo | low |\n| Touches | auth.route.login |\n");
+        Write("070-Exchanges.md", Settings.Replace("| Mail | yes |", "| Mail | yes |\n| Known differences | `./021-Known.md` |\n| Decided | `./072-Decided` |\n| Tests | `../../target/crates` |\n| Test results | `../../target/junit.xml` |", StringComparison.Ordinal));
+        const string head = "# Known\n\n## Known differences\n\n| Id | Kind | What | Decision | Held by | Due with |\n|---|---|---|---|---|---|\n";
+        Write("021-Known.md", head + "| KD-01 | answer | what | D-001 | exchange `login.ok` | auth.route.login |\n| KD-02 | limit | what | D-001 | tests | `auth.route.reset` |\n");
+
+        var due = await Run("migrate", "differences");
+
+        Assert.Equal(
+            [
+                "Due later:",
+                "    KD-01: due with `auth.route.login`, which is not Built: 1 exchange without a decided answer",
+                "    KD-02: due with `auth.route.reset`, which is not Built: no test names it",
+                $"    The settings' 'Tests' names {Path.GetFullPath(Path.Combine(_root, "target/crates"))}, and there is no such folder: no test in it can name a known difference.",
+                $"    The settings' 'Test results' names {Path.GetFullPath(Path.Combine(_root, "target/junit.xml"))}, and there is no such file: run the tests first.",
+            ],
+            Lines(due.Output));
+        Assert.Equal("2 known differences: 0 held, 2 due later, 0 not testable; 1 name an exchange, 1 tests (named; no test results to say they passed); 2 rows of what is left out; 0 findings", due.Errors.Trim());
+        Assert.Equal(0, due.Exit);
+
+        // A row that is due with nothing is due today: the folder of tests that is not there is a finding again.
+        Write("021-Known.md", head + "| KD-01 | answer | what | D-001 | exchange `login.ok` | auth.route.login |\n| KD-02 | limit | what | D-001 | tests | |\n");
+        var today = await Run("migrate", "differences");
+        Assert.Equal(1, today.Exit);
+        Assert.Contains($"The settings' 'Tests' names {Path.GetFullPath(Path.Combine(_root, "target/crates"))}, and there is no such folder: no test in it can name a known difference.", Lines(today.Output).TakeWhile(line => line != "Due later:"));
+
+        // A test that names the row and never ran holds nothing: the settings name no results to say it passed.
+        Record("../target/crates/web/tests/decided.rs", "#[rule(\"KD-02\")]\n#[test]\nfn a_limit() { panic!(\"never run\") }\n");
+        Write("070-Exchanges.md", Settings.Replace("| Mail | yes |", "| Mail | yes |\n| Known differences | `./021-Known.md` |\n| Decided | `./072-Decided` |\n| Tests | `../../target/crates` |", StringComparison.Ordinal));
+        Write("021-Known.md", head + "| KD-02 | limit | what | D-001 | tests | |\n");
+        var unrun = await Run("migrate", "differences");
+        Assert.Equal((1, "KD-02: 'Held by' says tests, and the settings name no test results: a test holds a row when it ran and passed."), (unrun.Exit, Lines(unrun.Output)[0]));
+
+        // Results that nothing stamped say nothing of this code; run through the command that stamps them, they hold the row.
+        var results = Path.GetFullPath(Path.Combine(_root, "target", "junit.xml"));
+        var kept = Path.Combine(_root, "kept.xml");
+        File.WriteAllText(kept, "<testsuites><testsuite name=\"web\" tests=\"1\" failures=\"0\" errors=\"0\"><testcase name=\"a_limit\" classname=\"web::decided\" /></testsuite></testsuites>");
+        File.Copy(kept, results);
+        Write("070-Exchanges.md", Settings.Replace("| Mail | yes |", "| Mail | yes |\n| Known differences | `./021-Known.md` |\n| Decided | `./072-Decided` |\n| Tests | `../../target/crates` |\n| Test results | `../../target/junit.xml` |", StringComparison.Ordinal));
+        var unstamped = await Run("migrate", "differences");
+        Assert.Equal(
+            (1, "KD-02: 'Held by' says tests, and the test results have no stamp that says which code they are of (run the tests with bruinet migrate target-tests): a test holds a row when it ran and passed."),
+            (unstamped.Exit, Lines(unstamped.Output)[0]));
+        string[] tests = OperatingSystem.IsWindows() ? ["cmd", "/c", "copy", kept, results] : ["cp", kept, results];
+        Assert.Equal(0, (await Run(["migrate", "target-tests", "--", .. tests])).Exit);
+        var stamped = await Run("migrate", "differences");
+        Assert.Equal((0, string.Empty), (stamped.Exit, stamped.Output));
+        Assert.StartsWith("1 known differences: 1 held, 0 due later, 0 not testable;", stamped.Errors, StringComparison.Ordinal);
+
+        // A unit the ledger does not have is a finding today.
+        Write("021-Known.md", head + "| KD-01 | answer | what | D-001 | exchange `login.ok` | auth.route.gone |\n");
+        var gone = await Run("migrate", "differences");
+        Assert.Equal(1, gone.Exit);
+        Assert.Contains("KD-01: it is due with 'auth.route.gone', which is no unit of the ledger.", Lines(gone.Output));
+    }
+
+    private static string Unit(string id, string parent, string? at = null)
+        => $"{{\"id\":\"{id}\",\"kind\":\"route\",\"parent\":\"{parent}\",\"uses\":[],\"source\":{{\"file\":\"a.py\",\"line\":1,\"commit\":\"abc\"}},\"ticks\":{{}},\"open\":[],\"at\":[{(at is null ? string.Empty : $"\"{at}\"")}]}}";
+
+    private void Record(string name, string text)
+    {
+        var path = Path.GetFullPath(Path.Combine(_root, ".migration", name));
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, text);
+    }
+
     private void Write(string name, string text)
     {
         var path = Path.Combine(_root, ".migration", "020-architecture", name);
@@ -316,6 +572,7 @@ public sealed class ExchangesCommandTests : IDisposable
     {
         var output = new StringWriter();
         var errors = new StringWriter();
+        _app.Side = _side ?? (args.Contains("compare") || args.Contains("--decided") ? "new" : "old");
         var exit = await BruinetCommand.RunAsync(args, new CliIo(TextReader.Null, output, errors, _root, Interactive: false));
         return (exit, output.ToString(), errors.ToString());
     }

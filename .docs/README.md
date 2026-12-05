@@ -74,6 +74,8 @@ How this differs from the other trees:
 - [AD-053: A unit of a migration is out of scope by a decision record, and by nothing else](decisions/ad-053-a-unit-of-a-migration-is-out-of-scope-by-a-decision-record.md)
 - [AD-054: The mail recorder reads a mail itself, and guesses nothing](decisions/ad-054-the-mail-recorder-reads-a-mail-itself.md)
 - [AD-055: A language for a scenario is the header of its requests, not the browser's locale](decisions/ad-055-a-language-for-a-scenario-is-the-header-of-its-requests.md)
+- [AD-056: The modules of the loops are a table over the ledger, and a border is read from its uses](decisions/ad-056-the-modules-of-the-loops-are-a-table-over-the-ledger.md)
+- [AD-057: The recorded exchanges prove a unit through a report that says what it compared, and whose answers they were](decisions/ad-057-the-recorded-exchanges-prove-a-unit-through-a-report-that-says-what-it-compared.md)
 
 ## Contracts
 

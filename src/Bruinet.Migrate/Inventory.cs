@@ -10,7 +10,7 @@ namespace Bruinet.Migrate;
 internal sealed record InventorySource(string Root, string? Commit, string Language, string Framework);
 
 // One thing in the old code that can be migrated or not: a route, a table, a template, a form, a function.
-internal sealed record InventoryUnit(string Id, string Kind, string Module, string Name, string File, int Line, IReadOnlyList<string> Uses, JsonObject? Facts);
+internal sealed record InventoryUnit(string Id, string Kind, string Module, string Name, string File, int Line, IReadOnlyList<string> Uses, JsonObject? Facts, IReadOnlyList<string>? Addresses = null, IReadOnlyList<string>? At = null);
 
 // A reader's whole answer.
 internal sealed record Inventory(int Format, string Reader, InventorySource Source, IReadOnlyList<InventoryUnit> Units);
@@ -95,6 +95,12 @@ internal static class InventoryFile
                 {
                     findings.Add($"{unit.Id}: it uses {used}, which is not in the inventory.");
                 }
+            }
+
+            // An address that is named is one of the uses: the field says of which kind an edge is, and adds none.
+            foreach (var named in (unit.Addresses ?? []).Where(named => unit.Uses?.Contains(named, StringComparer.Ordinal) != true))
+            {
+                findings.Add($"{unit.Id}: its addresses name {named}, which is not among its uses.");
             }
         }
 

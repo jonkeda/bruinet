@@ -10,6 +10,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import flask_reader  # noqa: E402
+from test_reader_shapes import HEAD, read  # noqa: E402
 
 APP = Path(__file__).resolve().parent / "app"
 
@@ -115,8 +116,80 @@ class ReaderTests(unittest.TestCase):
         self.assertEqual(["onclick"], cancel["facts"]["script"])
         self.assertEqual(["orders.route.cancel", "orders.template.index"], cancel["uses"])
 
+    def test_a_unit_says_which_of_its_uses_only_name_an_address(self):
+        # A link, a redirect and a form's target name a route's address and run none of its code.
+        self.assertEqual(["orders.route.index"], self.units["app.template.base"]["addresses"])
+        self.assertEqual(["orders.route.index"], self.units["orders.route.cancel"]["addresses"])
+        self.assertEqual(["orders.route.cancel"], self.units["orders.form.index.2"]["addresses"])
+        self.assertEqual(["orders.route.cancel"], self.units["orders.template.index"]["addresses"])
+        # A template that is rendered or extended, a function that is called and a table are code and data.
+        self.assertEqual([], self.units["orders.route.index"]["addresses"])
+        self.assertEqual([], self.units["orders.function.find_order"]["addresses"])
+        for unit in self.units.values():
+            self.assertLessEqual(set(unit["addresses"]), set(unit["uses"]), unit["id"])
+
     def test_a_static_file_is_a_unit(self):
         self.assertEqual("static", self.units["app.static.site.css"]["kind"])
+
+    def test_a_route_says_at_which_addresses_it_answers(self):
+        # Its own address and every second one, as the old app's route writes them.
+        self.assertEqual(["/orders/", "/"], self.units["orders.route.index"]["at"])
+        self.assertEqual(["/orders/<int:id>/cancel"], self.units["orders.route.cancel"]["at"])
+        self.assertEqual(["/ping"], self.units["app.route.ping"]["at"])
+
+    def test_a_static_file_answers_at_the_static_route_and_at_its_own_address(self):
+        self.assertEqual(["/static/<path:filename>", "/static/site.css"], self.units["app.static.site.css"]["at"])
+        _, units = read({"app.py": HEAD + "app = Flask(__name__)\n", "static/css/site.css": "p {}", "static/app.js": ""})
+        self.assertEqual(["/static/<path:filename>", "/static/css/site.css"], units["app.static.css.site.css"]["at"])
+        self.assertEqual(["/static/<path:filename>", "/static/app.js"], units["app.static.app.js"]["at"])
+
+    def test_a_blueprints_static_file_has_no_address_and_says_so(self):
+        # Flask serves a blueprint's static folder under the blueprint's prefix or its own static_url_path: the reader
+        # does not know which, and does not guess. The app's own static files keep their address.
+        files = {"app.py": HEAD + "app = Flask(__name__)\n", "static/site.css": "p {}",
+                 "shop/__init__.py": "", "shop/static/shop.css": "p {}", "shop/assets/logo.svg": "",
+                 "shop/views.py": HEAD + "bp = Blueprint('shop', __name__, url_prefix='/shop', static_folder='static')\n"
+                                         "other = Blueprint('other', __name__, static_folder='assets')\n"
+                                         "third = Blueprint('third', __name__, static_folder=FOLDER)\n"}
+        inventory, units = read(files)
+        self.assertEqual(["/static/<path:filename>", "/static/site.css"], units["app.static.site.css"]["at"])
+        self.assertEqual([], units["app.static.shop.css"]["at"])
+        self.assertEqual(["at"], units["app.static.shop.css"]["facts"]["unread"])
+        self.assertNotIn("unread", units["app.static.site.css"]["facts"])
+        self.assertIn("shop/static/shop.css: a static file of the blueprint 'shop'; its address was not read", inventory["warnings"])
+        self.assertIn("shop/views.py:3: the blueprint 'other' has the static folder 'assets'; its files were not read", inventory["warnings"])
+        self.assertIn("shop/views.py:4: the blueprint 'third' has the static folder FOLDER; its files were not read", inventory["warnings"])
+
+    def test_a_unit_that_is_no_route_and_no_static_file_answers_at_no_address(self):
+        for unit in self.units.values():
+            if unit["kind"] not in ("route", "static"):
+                self.assertEqual([], unit["at"], unit["id"])
+
+    def test_the_addresses_a_unit_answers_at_come_after_the_addresses_it_names(self):
+        for unit in self.inventory["units"]:
+            keys = list(unit)
+            self.assertEqual(("addresses", "at", "facts"), tuple(keys[keys.index("addresses"):]), unit["id"])
+
+    def test_an_address_twice_is_given_once_and_in_the_order_it_was_written(self):
+        _, units = read({"app.py": HEAD + ("app = Flask(__name__)\n"
+                                           "@app.route('/')\n@app.route('/index')\n@app.route('/')\ndef index():\n    return 'i'\n"
+                                           "app.add_url_rule('/home', endpoint='index')\n")})
+        self.assertEqual(["/", "/index", "/home"], units["app.route.index"]["at"])
+
+    def test_an_address_that_was_not_read_is_no_address_a_route_answers_at(self):
+        _, units = read({"app.py": HEAD + ("app = Flask(__name__)\nPREFIX = '/api'\nMETHODS = ['POST']\n"
+                                           "@app.route(PREFIX + '/x')\ndef x():\n    return 'x'\n"
+                                           "@app.route('/z', methods=METHODS)\ndef z():\n    return 'z'\n"
+                                           "@app.route('/w')\n@app.route(PREFIX + '/w')\ndef w():\n    return 'w'\n"),
+                         "views.py": "from flask.views import MethodView\nclass Items(MethodView):\n    def get(self):\n        return 'g'\n"})
+        self.assertEqual([], units["app.route.x"]["at"])
+        # Methods that were not read leave the address as it is.
+        self.assertEqual(["/z"], units["app.route.z"]["at"])
+        self.assertEqual(["/w"], units["app.route.w"]["at"])
+        self.assertEqual([], units["views.route.Items"]["at"])
+
+    def test_the_reader_says_its_version(self):
+        self.assertEqual("flask-reader 0.8", self.inventory["reader"])
 
     def test_the_same_source_gives_the_same_inventory(self):
         self.assertEqual(self.inventory, flask_reader.inventory(APP, "abc123"))

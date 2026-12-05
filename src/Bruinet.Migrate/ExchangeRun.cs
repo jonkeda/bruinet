@@ -33,6 +33,9 @@ internal sealed record ExchangeSettings(
 
     public TimeSpan MailWait { get; init; } = TimeSpan.FromSeconds(10);
 
+    // What a compare reads beside what the new app is built from: the recorded exchanges and the decided answers.
+    public IReadOnlyList<string> Compared => [Folder, .. Decided is null ? Array.Empty<string>() : [Decided]];
+
     public const string FileName = "020-architecture/070-Exchanges.md";
 
     // The settings, and what is wrong with their form. Paths are relative to the folder the settings file is in.
@@ -281,13 +284,14 @@ internal static class ExchangeRun
 
     // Asks every recorded request of the app, which is the new one, and says what differs from what is expected: the
     // old app's answer, or for an exchange that differs by a decision the new app's own decided answer.
-    public static IReadOnlyList<ExchangeResult> Compare(ExchangeSettings settings, Uri app, AppBridgeClient bridge, MailRecorder? mail = null, LeftOutTally? tally = null)
+    // `only`: the exchanges to ask, by name; null for all of them.
+    public static IReadOnlyList<ExchangeResult> Compare(ExchangeSettings settings, Uri app, AppBridgeClient bridge, MailRecorder? mail = null, LeftOutTally? tally = null, IReadOnlySet<string>? only = null)
     {
         // An exchange's mails are read a turn later: its result keeps its place.
         var results = new List<ExchangeResult?>();
         IEnumerable<Turn> Asked()
         {
-            foreach (var name in Names(settings.Folder))
+            foreach (var name in Names(settings.Folder).Where(name => only is null || only.Contains(name)))
             {
                 var recorded = Load(settings.Folder, name);
                 var at = results.Count;
