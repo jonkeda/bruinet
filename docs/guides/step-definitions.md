@@ -375,6 +375,7 @@ six interfaces in `Bruinet.Core/Interfaces/`:
 | `Then` | `{control} should not exist` | `IElementObject` | `AssertExists(false)` - for a MAUI element hidden with `IsVisible="False"`, which leaves the Windows UI Automation tree |
 | `Then` | `{control} should be checked` | `IToggleControlObject` | `AssertChecked(true)` |
 | `Then` | `{control} should be unchecked` | `IToggleControlObject` | `AssertChecked(false)` |
+| `Then` | `{control} leads to {value}` | Html `LinkControl` | `AssertLeadsTo(value)`: the `href` resolved against the page's address, as a path with its query; the link is not followed |
 
 A control phrase reaches a method only if the named control actually implements
 it. `I check Terms` on a `Label` fails at execution, not at binding.

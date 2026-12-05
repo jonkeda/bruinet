@@ -50,7 +50,8 @@ Make it bind, in this order:
 1. **Say it the way the vocabulary does** (`bruinet data phrases`), the rule's meaning unchanged. Built-in phrases a
    spec reads well with: `When I open the {page} page`, `Then the {page} page is open`, `{control} says {value}`,
    `{control} includes {value}`, `{control} is shown`, `{control} is not shown`, `When I type {value} in {control}`, `Given I typed …`,
-   `When I empty {control}`, `When I tap {control}`. A spec never says "should" (a vague word to the spec check).
+   `When I empty {control}`, `When I tap {control}`, and for an Html link `{control} leads to {value}`, where it leads
+   without following it. A spec never says "should" (a vague word to the spec check).
 2. **Name the control** where it has no fixed name: `[BddControl]` on the page's or a component's method; its
    placeholders are the method's parameters. Every verb of the returned control's type then works on it.
 

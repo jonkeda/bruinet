@@ -711,3 +711,8 @@ Bruinet.Html.Testing.RecordedMail.Unread.get -> System.Collections.Generic.IRead
 Bruinet.Html.Testing.RecordedMail.Unread.init -> void
 Bruinet.Html.Testing.MailRecorder.WaitForCount(int count, System.TimeSpan? timeout = null) -> bool
 static Bruinet.Html.Testing.MailRecorder.Start(int port) -> Bruinet.Html.Testing.MailRecorder!
+Bruinet.Html.Controls.Buttons.LinkControl<TScope>.AssertAddress(string? expected, string? message = null, int? timeoutMs = null) -> TScope
+Bruinet.Html.Controls.Buttons.LinkControl<TScope>.AssertLeadsTo(string? expected, string? message = null, int? timeoutMs = null) -> TScope
+Bruinet.Html.Controls.Buttons.LinkControl<TScope>.GetAddress(int? timeoutMs = null) -> string?
+Bruinet.Html.Controls.Buttons.LinkControl<TScope>.WaitAddress(string? expected, int? timeoutMs = null) -> bool
+virtual Bruinet.Html.Controls.Buttons.LinkControl<TScope>.GetAddressCore(Bruinet.Html.Interfaces.IHtmlElement! element) -> string?

@@ -1,3 +1,4 @@
+using Bruinet.Bdd;
 using Bruinet.Core.Interfaces;
 using Bruinet.Core.Locators;
 using Bruinet.Html.Interfaces;
@@ -55,6 +56,31 @@ public partial class LinkControl<TScope> : ClickableControlBase<TScope>
         return RunAssertWithElement(expected,
            element => GetHrefCore(element), (actual, expected1) => (actual?.Contains(expected1!) == true),
            message ?? $"Expected HrefContains to be '{expected}'. Locator: {Locator}", timeoutMs);
+    }
+
+    #endregion
+    #region Address (GetAddress / WaitAddress / AssertAddress)
+
+    [global::System.CodeDom.Compiler.GeneratedCode("Bruinet.Generator", "1.0")]
+    public string? GetAddress(int? timeoutMs = null)
+    {
+        return RunGetWithElement(element => GetAddressCore(element), timeoutMs);
+    }
+
+    [global::System.CodeDom.Compiler.GeneratedCode("Bruinet.Generator", "1.0")]
+    public bool WaitAddress(string? expected, int? timeoutMs = null)
+    {
+        return RunWaitWithElement(expected,
+           element => GetAddressCore(element) == expected,
+           timeoutMs);
+    }
+
+    [global::System.CodeDom.Compiler.GeneratedCode("Bruinet.Generator", "1.0")]
+    public TScope AssertAddress(string? expected, string? message = null, int? timeoutMs = null)
+    {
+        return RunAssertWithElement(expected,
+           element => GetAddressCore(element), (actual, expected1) => (actual == expected1),
+           message ?? $"Expected Address to be '{expected}'. Locator: {Locator}", timeoutMs);
     }
 
     #endregion

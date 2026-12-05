@@ -36,6 +36,29 @@ public class LinkControlTests
         Assert.Equal("https://example.com", _page.TestLink.GetHref());
     }
 
+    [Theory]
+    [InlineData("../../", "/")]
+    [InlineData("/Catalog/Edit/1", "/Catalog/Edit/1")]
+    [InlineData("Edit/1?from=details", "/Catalog/Details/Edit/1?from=details")]
+    [InlineData("https://example.com/x", "https://example.com/x")]
+    public void GetAddress_IsTheHrefResolvedAgainstThePage(string href, string address)
+    {
+        _mockContext.Setup(c => c.CurrentUrl).Returns("http://localhost:5000/Catalog/Details/1");
+        _mockElement.Setup(e => e.GetAttribute("href")).Returns(href);
+
+        Assert.Equal(address, _page.TestLink.GetAddress());
+        _page.TestLink.AssertLeadsTo(address);
+    }
+
+    [Fact]
+    public void AssertLeadsTo_FailsOnAnotherAddress()
+    {
+        _mockContext.Setup(c => c.CurrentUrl).Returns("http://localhost:5000/Catalog/Details/1");
+        _mockElement.Setup(e => e.GetAttribute("href")).Returns("../../");
+
+        Assert.ThrowsAny<Exception>(() => _page.TestLink.AssertLeadsTo("/Catalog", timeoutMs: 50));
+    }
+
     private sealed class TestPage : BlazorPageObjectBase<TestPage>
     {
         public TestPage(IHtmlTestContext context) : base(context) { }

@@ -86,6 +86,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`improvement-review`).
 
 ### Added
+- **Html: where a link leads.** `LinkControl` has `GetAddress`, `WaitAddress` and `AssertAddress`: its `href` resolved
+  against the page's own address, as a browser follows it, as a path with its query on the page's own site. Links
+  written differently that lead to the same page (`../../` and `/`) lead to the same address. The step
+  `{control} leads to {value}` asserts it without following the link
+  ([step definitions](docs/guides/step-definitions.md)).
 - **Migrate: hidden fields taken from the app that is asked.** With `Hidden fields | asked` in an exchange's settings,
   a request file keeps where its form's hidden fields come from (`HttpExchange.HiddenFieldsFrom`, an
   `HttpFormSource`) instead of their values, and `record` and `compare` ask that page of the app they send to just
