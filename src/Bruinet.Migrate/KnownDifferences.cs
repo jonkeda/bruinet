@@ -312,6 +312,12 @@ internal static partial class KnownDifferences
             {
                 findings.Add($"{row.Id}: there is no exchange '{exchange}'.");
             }
+            else if (!ExchangeRun.Load(exchanges, exchange).IsWhole)
+            {
+                // A file of `exchanges requests` before `record`: the request is there, the old app's answer is not, and
+                // a difference from an answer nobody has seen holds nothing.
+                findings.Add($"{row.Id}: the exchange '{exchange}' has only its request: the old app's answer is not recorded. Record it: bruinet migrate exchanges run --record.");
+            }
             else if (decided is null || !File.Exists(ExchangeRun.FileOf(decided, exchange)))
             {
                 lacks.Add(($"{row.Id}: the exchange '{exchange}' has no decided answer. Record it from the new app: bruinet migrate exchanges record --decided.", string.Empty));

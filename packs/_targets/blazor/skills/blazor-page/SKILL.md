@@ -35,6 +35,8 @@ its spec are `same` on both heads in a parity run.
 ## Never
 
 - Use an interactive render mode to make something work. Ask the decider; it changes the target state.
-- Write a value with `MarkupString`.
+- Write a value from the database or the request with `MarkupString`: Razor's `@` encodes it, as the page must. A
+  constant of the app that `@` would break, such as a script of its own inside a `script` element, is written as it is
+  and says why in a comment (seen once: eShop's T-013 and D-023 point 4).
 - Read a request's `HttpContext` in a page for anything but what the layout reads; a page gets its values as
   parameters (seen once: the footer reads the session through the cascaded `HttpContext`).

@@ -40,6 +40,14 @@ Through Bruinet's exchanges, on the old app with its bridge (`Bruinet.Bridge.Sys
   `__doPostBack` only for a browser it knows (seen once: Create, the layout).
 - **A value with markup or `&` in it**: record one (`.amp`); `asp:Label` writes it as it is, `<%#: %>` encodes it.
 - **IIS Express answers only to `localhost`**: ask, and put the proxy, under that name.
+- **The old server is read through to its store.** What the code-behind saves passes the ORM's validation on save
+  (EF6: the entity's attributes, such as `Range` and `RegularExpression`, and the context's `IsRequired` and
+  `HasMaxLength`) and then the database's columns. Before writing what the old server answers to a post, list every
+  such constraint of what the page saves, with what no validator of the page checks marked, and ask the old app each
+  as a case: a value inside and one outside each bound, by a post that skips the script and, where no validator checks
+  it, in the browser too. Record each as an exchange. (Seen once: eShop's Create saved an empty name, `1,00` as 100
+  and `1000000.01`, and failed with 500 on `-5`, `12.345`, a stock out of its range and a name over 50 characters:
+  KD-02, KD-37, KD-38. Read in the code-behind alone, all were believed saved.)
 
 ## What Web Forms and IIS do by themselves
 
@@ -60,8 +68,8 @@ Each of these is nowhere in the old page's code and in every answer it gives. Th
 
 Bring these to the decider early; eShop found each late: a value from the database with markup in it (D-022), a post
 to a page that only shows (the new app's antiforgery answers 400; the old app was not asked: eShop's Q-041), a form
-sent without the validators' script (the old server does not check what the script checks: eShop's KD-01, KD-02), an
-id that is no number in a route.
+sent without the validators' script (the old page does not check what the script checks, its store may: eShop's
+KD-01, KD-02, KD-37), an id that is no number in a route.
 
 ## Never
 

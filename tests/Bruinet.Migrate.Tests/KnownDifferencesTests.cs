@@ -81,6 +81,7 @@ public sealed class KnownDifferencesTests : IDisposable
     [InlineData("test not said", "KD-01: decided.rs:12 a_form_of_the_most names it, and its 'Held by' does not say tests.")]
     [InlineData("no decided answer", "KD-01: the exchange 'update.huge' has no decided answer.")]
     [InlineData("no exchange", "KD-01: there is no exchange 'update.gone'.")]
+    [InlineData("only its request", "KD-01: the exchange 'update.huge' has only its request: the old app's answer is not recorded.")]
     [InlineData("exchange twice", "KD-02: the exchange 'update.huge' is another row's too.")]
     [InlineData("decision unknown", "KD-01: its decision D-123 is not in the migration's decisions.")]
     [InlineData("decision overturned", "KD-01: its decision D-099 is 'overturned'")]
@@ -109,6 +110,11 @@ public sealed class KnownDifferencesTests : IDisposable
         else if (wrong is "no decided answer" or "no exchange")
         {
             File.Delete(Path.Combine(Decided, "update.huge.json"));
+        }
+        else if (wrong == "only its request")
+        {
+            // As `exchanges requests` writes a new row's file, before `record`: the request without an answer.
+            new HttpRecording { Exchanges = [HttpWholeExchange.Request("GET", "/1/update", [("Host", "localhost")])] }.Save(Path.Combine(Exchanges, "update.huge.json"));
         }
 
         var (rows, form) = Read(table);
