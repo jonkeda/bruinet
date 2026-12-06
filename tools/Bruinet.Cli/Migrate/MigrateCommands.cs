@@ -32,6 +32,7 @@ internal static class MigrateCommands
         CheckCommands.Routes(io),
         CheckCommands.CompareStatic(io),
         CheckCommands.CompareData(io),
+        RetireCommand.Build(io),
     };
 
     // bruinet architecture: the states a migration goes between, its route and its transform rules.

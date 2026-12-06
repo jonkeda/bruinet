@@ -6,10 +6,8 @@ now Bruinet's command `bruinet migrate proxy` (AD-059); what is left of it in a 
 
 ## What is here
 
-| Path | What |
-|---|---|
-| [retire/retire.py](retire/retire.py) | Removal of the old app proven on a copy: the copy, the exact edits, the checks and `RETIRED.md`. Standard library only |
-| [retire/tests/](retire/tests/) | Its tests, on a small git repository they make |
+No code. What every pack runs is a command of Bruinet's CLI in C# (AD-060): the proxy, `bruinet migrate proxy`
+(AD-059), and removal on a copy, `bruinet migrate retire` (eShop's D-027). This page says how a pack meets them.
 
 ## The proxy
 
@@ -60,30 +58,21 @@ pack's form.
 
 ## Removal on a copy
 
-An example keeps its old app. That the new app stands alone is shown on a throwaway copy, and an
-example's `run.py retire` gives only what it removes and what it checks; the rest is here. It
-came from Flaskr's `tools/make_retired.py` when eShop was the second case (eShop's D-020).
+An example keeps its old app. That the new app stands alone is shown on a throwaway copy, by
+`bruinet migrate retire --migration <example> <copy folder> [--discard]`. It came from Flaskr's `tools/make_retired.py`
+(eShop's D-020), and was Python here until it became the CLI's command (D-027). An example gives only data, the
+`retire` part of its `.migration/020-architecture/081-Settings.json`, its paths from the folder that holds `.migration`:
 
-```python
-copy = retire.Copy.make(out, repository, ["examples/<app>", "AGENTS.md"])  # the last commit
-copy.tree.replace(path, old, new)  # each text found exactly once, or `Stale`
-copy.tree.move(source, target); copy.tree.delete(path)
-report = retire.Report()
-with copy.linked("bruinet", repository / "bruinet"):  # unlinked before anything is removed
-    report.run("the new app's tests", [...], cwd, environment, says="Passed!")
-report.write(copy, "run.py retire", "What was removed.")  # RETIRED.md in the copy
-copy.discard()  # with --discard
-```
+| Key | What |
+|---|---|
+| `copy` | What the copy holds, as the last commit has it; the example's folder among it (`.`, `../../AGENTS.md`) |
+| `link` | Folders of the repository linked into the copy for the checks, at the same place (`../../bruinet`); unlinked before anything is removed |
+| `move` | `from` and `to`: what the new app still reads of the old app, moved into it first |
+| `edit` | `file`, `text`, `new`: an exact text, found exactly once, or the run stops and says the copy is half made |
+| `remove` | The old app's paths |
+| `checks` | Each a `name`, a `folder`, a `run` line, its `environment`, `passes` (a text its output must hold), `exit` (0) and `tries` (1). A check that names `{port}` runs last, with `apps.new` seeded and started on a free port |
+| `about` | What `RETIRED.md` says was removed |
 
-`wait_for`, `free_port` and `stop` start and stop an app for a check.
-
-## Running the tests
-
-From Bruinet's root, with any Python 3.10 or later:
-
-```text
-python -m unittest discover -s packs/_shared/retire/tests
-```
-
-Bruinet's own test run does the same (`tests/Bruinet.Migrate.Tests`, `PackTests`), and skips it with the reason
-when there is no Python. The proxy's tests are C# and need none: `dotnet test tests/Bruinet.Migrate.Proxy.Tests`.
+The command adds its own check, for every example: some units are Retired because the old code no longer has their
+file, and none still because a decision keeps it. A table or a sequence both apps use is neither: it stays. Its tests
+are C#, on a small git repository they make: `tests/Bruinet.Cli.Tests`, `RetireCommandTests`.

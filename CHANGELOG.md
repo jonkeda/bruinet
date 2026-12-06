@@ -8,6 +8,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Migrate: `bruinet migrate retire`, removal of the old app proven on a copy, in C#** (D-027 of eShop, AD-060). From
+  the settings' new `retire` part: what the copy holds (the last commit, in a new folder outside the repository), the
+  folders linked in for the checks (a junction on Windows, unlinked before anything is removed), the moves, the
+  exact-text edits (each found exactly once, or the run stops and says the copy is half made) and the removals; the
+  checks, each a command line with its folder, variables, the text its output must hold, its exit and its tries; its
+  own check, that units are Retired because the old code no longer has their file and none by a decision; and the
+  checks that name `{port}` last, with `apps.new` seeded and started on a free port. Writes `RETIRED.md`; `--discard`
+  removes the copy, never while a link is in it. Replaces `packs/_shared/retire/retire.py`, which is deleted with its
+  tests (their seven are C# tests now): `packs/_shared` holds no code, and a test of Bruinet finds no `.py` file outside
+  `packs/flask-to-axum` and `.my`, and `[PythonFact]` only on the Flask pack's tests.
 - **Migrate: a migration's checks as commands from its settings** (AD-060). `bruinet migrate check-bridges` (each app
   started twice, bridge on with a key and off, and `bridge check` on them), `exchanges run` (the old app started on a
   free port and the exchange verbs run on it; `--requests`, `--record`, `--prove`, `--reverse`), `inventory read`

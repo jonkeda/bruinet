@@ -87,6 +87,65 @@ public sealed class MigrationSettingsTests : IDisposable
         Assert.Contains(message, error.Message, StringComparison.Ordinal);
     }
 
+    private const string Retire = """
+        "retire": {
+          "copy": [".", "../../AGENTS.md"],
+          "link": ["../../bruinet"],
+          "move": [{ "from": "source/schema.sql", "to": "target/schema.sql" }],
+          "edit": [{ "file": "units.md", "text": "| Old code | kept by D-1 |\n", "new": "" }],
+          "remove": ["source"],
+          "checks": [
+            { "name": "build", "folder": "target", "run": ["cargo", "build"], "tries": 4 },
+            { "name": "answers", "run": ["bruinet", "ask", "--app", "http://{host}:{port}"], "environment": { "MODE": "test" }, "passes": "same", "exit": 0 }
+          ],
+          "about": "The old app was removed here."
+        },
+        "proxy":
+        """;
+
+    [Fact]
+    public void The_retire_part_is_read()
+    {
+        var retire = Read(Example.Replace("\"proxy\":", Retire, StringComparison.Ordinal)).Retire!;
+
+        Assert.Equal([".", "../../AGENTS.md"], retire.Copy);
+        Assert.Equal(["../../bruinet"], retire.Link);
+        Assert.Equal([new RetireMove("source/schema.sql", "target/schema.sql")], retire.Move);
+        Assert.Equal([new RetireEdit("units.md", "| Old code | kept by D-1 |\n", string.Empty)], retire.Edit);
+        Assert.Equal(["source"], retire.Remove);
+        Assert.Equal(("build", "target", 4, 0, null, false), (retire.Checks[0].Name, retire.Checks[0].Folder, retire.Checks[0].Tries, retire.Checks[0].Exit, retire.Checks[0].Passes, retire.Checks[0].NeedsApp));
+        Assert.Equal((".", 1, "same", true), (retire.Checks[1].Folder, retire.Checks[1].Tries, retire.Checks[1].Passes, retire.Checks[1].NeedsApp));
+        Assert.Equal("The old app was removed here.", retire.About);
+    }
+
+    [Theory]
+    [InlineData("\"remove\": [\"source\"]", "\"removes\": [\"source\"]", "retire.removes: a key the settings do not know")]
+    [InlineData("\"tries\": 4", "\"tries\": 4, \"retries\": 1", "retire.checks[0].retries: a key the settings do not know")]
+    [InlineData("\"new\": \"\"", "\"new\": \"\", \"count\": 2", "retire.edit[0].count: a key the settings do not know")]
+    [InlineData("\"tries\": 4", "\"tries\": 0", "retire.checks[0].tries: not a whole number above 0")]
+    [InlineData("\"exit\": 0", "\"exit\": -1", "retire.checks[1].exit: not a whole number, 0 or above")]
+    [InlineData("\"copy\": [\".\", \"../../AGENTS.md\"],", "", "retire.copy: missing")]
+    [InlineData("{port}\"", "{prot}\"", "retire.checks[1].run: {prot} is no placeholder")]
+    public void A_retire_key_the_reader_does_not_know_or_a_wrong_value_is_refused(string was, string now, string message)
+    {
+        var json = Example.Replace("\"proxy\":", Retire.Replace(was, now, StringComparison.Ordinal), StringComparison.Ordinal);
+
+        var error = Assert.Throws<SettingsException>(() => Read(json));
+
+        Assert.Contains(message, error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_check_that_needs_the_new_app_needs_a_new_app()
+    {
+        var json = Example.Replace("\"proxy\":", Retire, StringComparison.Ordinal);
+        json = System.Text.RegularExpressions.Regex.Replace(json, @",\s*""new"": \{.*?""/favicon\.ico"" \}\s*\}", string.Empty, System.Text.RegularExpressions.RegexOptions.Singleline, TimeSpan.FromSeconds(1));
+
+        var error = Assert.Throws<SettingsException>(() => Read(json));
+
+        Assert.Contains("retire.checks: 'answers' names {port}, and apps has no new app to start for it.", error.Message, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void A_migration_without_settings_is_told_where_they_go()
     {

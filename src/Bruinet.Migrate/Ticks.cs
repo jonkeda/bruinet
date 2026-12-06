@@ -425,6 +425,12 @@ internal static partial class TickCheck
             : (true, $"every route that reaches it is on the new app ({reaching.Count})");
     }
 
+    /// <summary>How the proof of a Retired tick begins when the old code's file is gone: the removal on a copy counts these.</summary>
+    public const string RetiredByRemoval = "the old code no longer has";
+
+    /// <summary>What the proof of a Retired tick says when the old code stays by a decision.</summary>
+    public const string RetiredKeptBy = "the old code is kept by";
+
     private static (bool, string) Retired(LedgerUnit unit, TickEvidence evidence)
     {
         // A table or a sequence that both apps use stays in the database: there is nothing to retire.
@@ -436,7 +442,7 @@ internal static partial class TickCheck
         // A migration whose old code stays by a decision retires nothing: the tick does not apply, and says by what.
         if (evidence.OldCodeKeptBy is { } decision)
         {
-            return (true, $"does not apply: the old code is kept by {decision}");
+            return (true, $"does not apply: {RetiredKeptBy} {decision}");
         }
 
         if (evidence.SourceHas is not { } has)
@@ -446,7 +452,7 @@ internal static partial class TickCheck
 
         return has(unit.Source.File)
             ? (false, $"the old code still has {unit.Source.File}")
-            : (true, $"the old code no longer has {unit.Source.File}");
+            : (true, $"{RetiredByRemoval} {unit.Source.File}");
     }
 
     // Whether the target has what a "Built in" names: a file or a folder, or `file#name` for a file whose code holds

@@ -29,17 +29,6 @@ public sealed class PackTests
         Assert.True(exit == 0, output);
     }
 
-    // Removal of the old app on a copy, every pack's: on a small git repository the test makes.
-    [PythonFact]
-    public void The_retire_tools_own_tests_pass()
-    {
-        var tests = Path.Combine(Repository.Root, "packs", "_shared", "retire", "tests");
-
-        var (exit, output) = Python.Run(Repository.Root, "-m", "unittest", "discover", "-s", tests);
-
-        Assert.True(exit == 0, output);
-    }
-
     // The first run builds axum, which takes a minute or two.
     [CargoFact]
     public void The_axum_bridge_parts_own_tests_pass()
@@ -71,6 +60,69 @@ public sealed class PackTests
         finally
         {
             Directory.Delete(folder, recursive: true);
+        }
+    }
+}
+
+/// <summary>
+/// Bruinet is .NET (AD-060): Python only in a pack whose old technology is Python, where the pack meets its source
+/// (today packs/flask-to-axum), and in Bruinet's notes (.my), which are not its code. A test that needs Python is one of
+/// such a pack's.
+/// </summary>
+public sealed class PythonPlaceTests
+{
+    private static readonly string[] Allowed = [Path.Combine("packs", "flask-to-axum"), ".my"];
+
+    [Fact]
+    public void No_Python_file_is_outside_a_Python_pack_and_the_notes()
+    {
+        var found = Files(Repository.Root)
+            .Where(file => file.EndsWith(".py", StringComparison.OrdinalIgnoreCase))
+            .Select(file => Path.GetRelativePath(Repository.Root, file))
+            .Where(file => !Allowed.Any(place => file.StartsWith(place + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)))
+            .ToList();
+
+        Assert.True(found.Count == 0, "Python outside packs/flask-to-axum and .my: " + string.Join(", ", found));
+    }
+
+    [Fact]
+    public void A_test_that_needs_Python_is_one_of_the_Flask_pack()
+    {
+        var strays = new List<string>();
+        foreach (var file in Files(Repository.Root).Where(file => file.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)))
+        {
+            var text = File.ReadAllText(file).Replace("\r\n", "\n", StringComparison.Ordinal);
+            var parts = text.Split("\n    [PythonFact]\n");
+            // Each test that follows the attribute, to the next member's attribute or the end of its class.
+            foreach (var part in parts.Skip(1))
+            {
+                var end = new[] { part.IndexOf("\n    [", StringComparison.Ordinal), part.IndexOf("\n}", StringComparison.Ordinal) }.Where(at => at >= 0).DefaultIfEmpty(part.Length).Min();
+                var test = part[..end];
+                if (!test.Contains("\"flask-to-axum\"", StringComparison.Ordinal))
+                {
+                    strays.Add($"{Path.GetRelativePath(Repository.Root, file)}: {test.Trim().Split('\n')[0]}");
+                }
+            }
+        }
+
+        Assert.True(strays.Count == 0, "[PythonFact] on a test that is not the Flask pack's: " + string.Join("; ", strays));
+    }
+
+    // Every file of Bruinet, but git's own.
+    private static IEnumerable<string> Files(string folder)
+    {
+        var waiting = new Stack<string>([folder]);
+        while (waiting.TryPop(out var at))
+        {
+            foreach (var file in Directory.EnumerateFiles(at))
+            {
+                yield return file;
+            }
+
+            foreach (var sub in Directory.EnumerateDirectories(at).Where(sub => Path.GetFileName(sub) != ".git"))
+            {
+                waiting.Push(sub);
+            }
         }
     }
 }

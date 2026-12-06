@@ -45,9 +45,13 @@ internal sealed class AppProcess : IDisposable
     }
 
     /// <summary>Runs a command line of the settings to its end and gives what it said, on both streams.</summary>
-    public static async Task<(int Exit, string Said)> ReadAsync(CommandLine line, MigrationSettings settings, IReadOnlyDictionary<string, string?> environment, CancellationToken cancel)
+    public static Task<(int Exit, string Said)> ReadAsync(CommandLine line, MigrationSettings settings, IReadOnlyDictionary<string, string?> environment, CancellationToken cancel)
+        => ReadAsync([.. line.Words], settings.Folder, environment, cancel);
+
+    /// <summary>Runs a program to its end in a folder and gives what it said, on both streams.</summary>
+    public static async Task<(int Exit, string Said)> ReadAsync(IReadOnlyList<string> words, string folder, IReadOnlyDictionary<string, string?> environment, CancellationToken cancel)
     {
-        using var process = Launch([.. line.Words], settings.Folder, environment, redirect: true);
+        using var process = Launch(words, folder, environment, redirect: true);
         var said = new StringBuilder();
         process.OutputDataReceived += (_, data) => Add(said, data.Data);
         process.ErrorDataReceived += (_, data) => Add(said, data.Data);

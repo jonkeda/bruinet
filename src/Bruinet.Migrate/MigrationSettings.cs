@@ -65,6 +65,36 @@ internal sealed record CompareDataSettings(IReadOnlyList<string> Seeds, string R
 /// variable that points the new app at it, and the tables or columns left out of that comparison.</summary>
 internal sealed record OtherDatabaseSettings(string Name, string Variable, IReadOnlyList<string> Ignore);
 
+/// <summary>A path of the copy moved to another place in it, both from the folder that holds <c>.migration</c>.</summary>
+internal sealed record RetireMove(string From, string To);
+
+/// <summary>An exact-text edit of a file of the copy: the text must be in it exactly once, and becomes the new text.</summary>
+internal sealed record RetireEdit(string File, string Text, string New);
+
+/// <summary>
+/// A check of the copy: its name, the folder it runs in (from the folder that holds <c>.migration</c> in the copy), its
+/// command line and variables, the text its output must hold (when one is given), the exit it must give, and how many
+/// times it is tried before it counts as failed. A check that names <c>{port}</c> runs with the new app up.
+/// </summary>
+internal sealed record RetireCheck(string Name, string Folder, CommandLine Run, IReadOnlyDictionary<string, string> Environment, string? Passes, int Exit, int Tries)
+{
+    public bool NeedsApp => Run.Words.Concat(Environment.Values).Any(word => word.Contains("{port}", StringComparison.Ordinal));
+}
+
+/// <summary>
+/// Removal of the old app proven on a copy (<c>bruinet migrate retire</c>, D-027 of eShop): the paths the copy holds and
+/// the paths linked into it for the checks (both from the folder that holds <c>.migration</c>, inside the repository),
+/// what is moved, edited and removed there, the checks, and what <c>RETIRED.md</c> says was removed.
+/// </summary>
+internal sealed record RetireSettings(
+    IReadOnlyList<string> Copy,
+    IReadOnlyList<string> Link,
+    IReadOnlyList<RetireMove> Move,
+    IReadOnlyList<RetireEdit> Edit,
+    IReadOnlyList<string> Remove,
+    IReadOnlyList<RetireCheck> Checks,
+    string About);
+
 /// <summary>
 /// A migration's values, for the commands that start its apps (AD-060): <c>.migration/020-architecture/081-Settings.json</c>.
 /// Paths and command lines are read from the folder that holds <c>.migration</c>, which is where they run. One reader
@@ -102,6 +132,9 @@ internal sealed partial record MigrationSettings(
     /// <summary>The data compared: <c>bruinet migrate compare-data</c>.</summary>
     public CompareDataSettings? CompareData { get; init; }
 
+    /// <summary>Removal of the old app on a copy: <c>bruinet migrate retire</c>.</summary>
+    public RetireSettings? Retire { get; init; }
+
     /// <summary>The apps a migration has, in the order they start.</summary>
     public static IReadOnlyList<string> AppNames { get; } = ["old", "new"];
 
@@ -137,7 +170,7 @@ internal sealed partial record MigrationSettings(
         {
             try
             {
-                return Read(new Part(document.RootElement, string.Empty, "host", "environment", "bridge", "apps", "proxy", "suite", "inventory", "testNew", "checkBridges", "compareStatic", "compareData"), file, folder);
+                return Read(new Part(document.RootElement, string.Empty, "host", "environment", "bridge", "apps", "proxy", "suite", "inventory", "testNew", "checkBridges", "compareStatic", "compareData", "retire"), file, folder);
             }
             catch (SettingsException error)
             {
@@ -197,6 +230,7 @@ internal sealed partial record MigrationSettings(
             CheckBridges = checkBridges is null ? null : new CheckBridgesSettings(Seeds(checkBridges, read)),
             CompareStatic = compareStatic is null ? null : new CompareStaticSettings(Addresses(compareStatic, "extra")),
             CompareData = root.Object("compareData", "seeds", "reset", "database", "snapshots", "other") is { } data ? ReadCompareData(data, read) : null,
+            Retire = root.Object("retire", "copy", "link", "move", "edit", "remove", "checks", "about") is { } retire ? ReadRetire(retire, read) : null,
         };
     }
 
@@ -247,6 +281,42 @@ internal sealed partial record MigrationSettings(
             other is null ? null : new OtherDatabaseSettings(other.Text("name")!, other.Text("variable")!, other.Strings("ignore")));
     }
 
+    private static RetireSettings ReadRetire(Part retire, IReadOnlyDictionary<string, AppSettings> apps)
+    {
+        var copy = retire.Strings("copy");
+        if (copy.Count == 0)
+        {
+            throw new SettingsException($"{retire.Path}copy: missing; it names what the copy holds, the folder that holds .migration among it.");
+        }
+
+        var checks = retire.Objects("checks", "name", "folder", "run", "environment", "passes", "exit", "tries").Select(check => new RetireCheck(
+            check.Text("name")!,
+            check.Text("folder", required: false) ?? ".",
+            Required(check, "run"),
+            check.Map("environment"),
+            check.Text("passes", required: false),
+            check.Whole("exit") ?? 0,
+            check.Number("tries") ?? 1)).ToList();
+        if (checks.Count == 0)
+        {
+            throw new SettingsException($"{retire.Path}checks: missing; a copy that nothing checks proves nothing.");
+        }
+
+        if (checks.FirstOrDefault(check => check.NeedsApp) is { } needing && !apps.ContainsKey("new"))
+        {
+            throw new SettingsException($"{retire.Path}checks: '{needing.Name}' names {{port}}, and apps has no new app to start for it.");
+        }
+
+        return new RetireSettings(
+            copy,
+            retire.Strings("link"),
+            [.. retire.Objects("move", "from", "to").Select(move => new RetireMove(move.Text("from")!, move.Text("to")!))],
+            [.. retire.Objects("edit", "file", "text", "new").Select(edit => new RetireEdit(edit.Text("file")!, edit.Text("text")!, edit.Text("new", required: true, empty: true)!))],
+            retire.Strings("remove"),
+            checks,
+            retire.Text("about")!);
+    }
+
     private static AppSettings App(string name, Part app)
     {
         var ready = app.Object("ready", "path", "status", "seconds") ?? throw new SettingsException($"{app.Path}ready: missing; it says where the app answers when it is up.");
@@ -292,15 +362,44 @@ internal sealed partial record MigrationSettings(
         public Part? Object(string key, params string[] keys)
             => _element.TryGetProperty(key, out var value) ? new Part(value, $"{Path}{key}.", keys) : null;
 
-        public string? Text(string key, bool required = true)
+        // A text; an empty one only where it may be (the new text of an edit that takes a text away).
+        public string? Text(string key, bool required = true, bool empty = false)
         {
             if (!_element.TryGetProperty(key, out var value))
             {
                 return required ? throw new SettingsException($"{Path}{key}: missing.") : null;
             }
 
-            return value.ValueKind == JsonValueKind.String && value.GetString() is { Length: > 0 } text ? text
+            return value.ValueKind == JsonValueKind.String && value.GetString() is { } text && (empty || text.Length > 0) ? text
                 : throw new SettingsException($"{Path}{key}: not a text.");
+        }
+
+        // A list of objects, each with the keys it may have.
+        public IReadOnlyList<Part> Objects(string key, params string[] keys)
+        {
+            if (!_element.TryGetProperty(key, out var value))
+            {
+                return [];
+            }
+
+            if (value.ValueKind != JsonValueKind.Array)
+            {
+                throw new SettingsException($"{Path}{key}: not a list.");
+            }
+
+            return [.. value.EnumerateArray().Select((item, index) => new Part(item, $"{Path}{key}[{index}].", keys))];
+        }
+
+        // A whole number, 0 or above: an exit code.
+        public int? Whole(string key)
+        {
+            if (!_element.TryGetProperty(key, out var value))
+            {
+                return null;
+            }
+
+            return value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var number) && number >= 0 ? number
+                : throw new SettingsException($"{Path}{key}: not a whole number, 0 or above.");
         }
 
         public int? Number(string key)
