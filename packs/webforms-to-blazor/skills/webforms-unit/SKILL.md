@@ -40,20 +40,16 @@ Through Bruinet's exchanges, on the old app with its bridge (`Bruinet.Bridge.Sys
   `__doPostBack` only for a browser it knows (seen once: Create, the layout).
 - **A value with markup or `&` in it**: record one (`.amp`); `asp:Label` writes it as it is, `<%#: %>` encodes it.
 - **IIS Express answers only to `localhost`**: ask, and put the proxy, under that name.
-- **The old server is read through to its store.** What the code-behind saves passes the ORM's validation on save
-  (EF6: the entity's attributes, such as `Range` and `RegularExpression`, and the context's `IsRequired` and
-  `HasMaxLength`) and then the database's columns. Before writing what the old server answers to a post, list every
-  such constraint of what the page saves, with what no validator of the page checks marked, and ask the old app each
-  as a case: a value inside and one outside each bound, by a post that skips the script and, where no validator checks
-  it, in the browser too. Record each as an exchange. (Seen once: eShop's Create saved an empty name, `1,00` as 100
-  and `1000000.01`, and failed with 500 on `-5`, `12.345`, a stock out of its range and a name over 50 characters:
-  KD-02, KD-37, KD-38. Read in the code-behind alone, all were believed saved.)
-- **Every column the old handler writes.** List every mapped column of what the old handler saves, with the value it
-  writes there, the columns no field of the page shows included: a handler that builds a new entity and saves it as
-  changed (EF6's `Entry(item).State = Modified`) writes every column, the ones it does not set with the entity's
-  defaults. Each column the new handler writes differently (it keeps the stored value, D-033 point 1 in eShop) is a row
-  of the known differences, with a test that sets the column, edits, and finds what the new app keeps; ask the old app
-  with the column set where no page sets it. (Seen once: eShop's Edit wrote `OnReorder` false, KD-45.)
+- **The old server is read through to its store** (`migration-unit` step 1 asks a save's effect on it). What the
+  code-behind saves passes the ORM's validation on save (EF6: the entity's attributes, such as `Range` and
+  `RegularExpression`, and the context's `IsRequired` and `HasMaxLength`) and then the database's columns; the page's
+  validators do not see them. Ask each by a post that skips the validators' script and, where no validator checks it,
+  in the browser too. (Seen once: eShop's Create saved an empty name, `1,00` as 100 and `1000000.01`, and failed with
+  500 on `-5`, `12.345`, a stock out of its range and a name over 50 characters: KD-02, KD-37, KD-38. Read in the
+  code-behind alone, all were believed saved.)
+- **The columns an EF6 save writes.** A handler that builds a new entity and saves it as changed
+  (`Entry(item).State = Modified`) writes every mapped column, those it does not set with the entity's defaults.
+  (Seen once: eShop's Edit wrote `OnReorder` false, KD-45.)
 
 ## What Web Forms and IIS do by themselves
 

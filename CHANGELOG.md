@@ -148,6 +148,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `start-new` and `start-both` are gone.
 
 ### Changed
+- **Migrate: a save's effect on the old app's store is asked in every unit** (task 12.49 of Python2Rust, from its
+  learn step's `difference` repeat). `migration-unit` step 1's cases name what a save does to the store: each bound
+  the store holds that the form does not check, and every column of each row it writes, those no page shows
+  included, asked of the old app. `migration-reviewer` asks for it. `webforms-unit` keeps only the Web Forms form
+  (EF6's validation on save, a save as changed writing every column).
+- **Migrate: the builder writes text with escapes through a file** (task 12.50 of Python2Rust, three friction rows
+  of eShop). `migration-builder` says that text holding escapes or characters outside ASCII is written with the
+  editor or by a script read from a file, never inside a heredoc or a script's string, and that code holding such a
+  set has a test that pins it.
 - **Migrate: a decision about one module goes in that module's `320-Decisions.md`** (task 12.43 of Python2Rust, 03e
   point 1). `migration-decide` says so in step 3: one series of ids across both files, a record is never moved,
   and a challenge file names the record of each answer instead of holding it.

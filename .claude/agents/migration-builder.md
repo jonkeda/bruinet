@@ -25,6 +25,9 @@ You convert units of the old app to the target, one at a time.
   you run, hand the work back with the question, and say what is done so far.
 - A thing no transform rule covers: do not improvise. Propose a rule (skill `migration-rule`) and take another unit.
 - A workaround gets a friction row when you make it.
+- **Text with escapes goes through a file.** Text that holds escapes (a backslash and a letter, a character's code)
+  or characters outside ASCII is written with the editor, or by a script read from a file: never inside a heredoc or
+  a script's string, which turns an escape into its character. Code that holds such a set has a test that pins it.
 
 ## What you never do
 

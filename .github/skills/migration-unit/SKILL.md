@@ -26,8 +26,11 @@ yet: what is below is that pass, cut to one unit. What was only seen once says s
 1. **Ask the old app.** Record what it answers for every case of the unit, whole: status, headers, body, cookie,
    and the rows left in the database. Cases: who asks, each method, a good form, each way a form is wrong, a thing
    that is not there, a thing that is someone else's, and the address and the values written oddly (escapes,
-   doubled slashes, spaces, characters outside ASCII). The pack has the script. Reading the old code tells you
-   what to ask; it does not tell you the answer.
+   doubled slashes, spaces, characters outside ASCII), and for each save what it does to the store: each bound the
+   store holds that no check of the form holds, a value inside and one outside it, and every column of each row it
+   writes, those no page shows or sets included, with the column set beforehand where no page sets it. The pack
+   has the script and its stack's form of these cases. Reading the old code tells you what to ask; it does not
+   tell you the answer.
 2. **Build the new version** by the transform rules, with the target's own skills. Where a rule's "Unless" covers
    the unit, or a record lacks what you need (a bound, a number, which of two answers), stop and ask the decider:
    hold the line. Nothing goes to the review as "unsure".
