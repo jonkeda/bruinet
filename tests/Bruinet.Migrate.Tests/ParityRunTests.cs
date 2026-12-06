@@ -176,9 +176,36 @@ public sealed class ParityRunTests : IDisposable
     }
 }
 
-/// <summary>Results another test tool wrote as JUnit XML.</summary>
+/// <summary>Results a test tool wrote, as JUnit XML or as TRX.</summary>
 public sealed class TestResultsFileTests
 {
+    // A theory's cases are one test: failed when one failed, skipped when one was skipped (and none failed), passed only
+    // when every case ran and passed. Skipped before passed: a skipped case is a case that says nothing.
+    [Theory]
+    [InlineData("Passed,Passed", "passed")]
+    [InlineData("Passed,NotExecuted", "skipped")]
+    [InlineData("NotExecuted,Passed", "skipped")]
+    [InlineData("NotExecuted,NotExecuted", "skipped")]
+    [InlineData("Passed,NotExecuted,Failed", "failed")]
+    public void A_theorys_cases_are_one_test_that_passed_only_when_every_case_passed(string outcomes, string expected)
+    {
+        var cases = outcomes.Split(',');
+        var file = Path.Combine(Path.GetTempPath(), $"bruinet-trx-{Guid.NewGuid():N}.trx");
+        var definitions = string.Concat(cases.Select((_, index) => $"<UnitTest name=\"Shop.Tests.PageTests.Shows(exchange: &quot;{index}&quot;)\" id=\"id-{index}\"><TestMethod className=\"Shop.Tests.PageTests\" name=\"Shows\" /></UnitTest>"));
+        var results = string.Concat(cases.Select((outcome, index) => $"<UnitTestResult testId=\"id-{index}\" testName=\"Shop.Tests.PageTests.Shows(exchange: &quot;{index}&quot;)\" outcome=\"{outcome}\" />"));
+        File.WriteAllText(file, $"<?xml version=\"1.0\" encoding=\"utf-8\"?><TestRun xmlns=\"http://microsoft.com/schemas/VisualStudio/TeamTest/2010\"><Results>{results}</Results><TestDefinitions>{definitions}</TestDefinitions></TestRun>");
+        try
+        {
+            var test = Assert.Single(TestResultsFile.Read(file));
+
+            Assert.Equal(("Shop.Tests.PageTests.Shows", expected), (test.Name, test.Outcome));
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
     [Fact]
     public void Each_test_has_its_suite_its_outcome_and_the_first_line_of_why()
     {

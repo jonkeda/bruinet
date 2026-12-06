@@ -146,6 +146,18 @@ public sealed class KnownDifferencesTests : IDisposable
     }
 
     [Fact]
+    public void A_row_is_not_held_while_a_test_that_names_it_was_skipped_though_another_passed()
+    {
+        var (rows, _) = Read(Row("KD-08", "limit", "D-014", "tests"));
+        File.Delete(Path.Combine(Decided, "update.huge.json"));
+        RuleReach[] named = [.. Test("KD-08"), new RuleReach("KD-08", "needs_a_recording", "decided.rs", 20)];
+
+        var findings = Check(rows, named, [new RanTest("web::decided", "a_form_of_the_most", "passed", null), new RanTest("web::decided", "needs_a_recording", "skipped", null)]);
+
+        Assert.Equal(["KD-08: a test that names it was skipped in the test results (needs_a_recording): a row is held when every case of its tests ran and passed."], findings);
+    }
+
+    [Fact]
     public void A_test_that_passed_holds_its_row_whatever_module_its_result_names()
     {
         var (rows, _) = Read(Row("KD-08", "limit", "D-014", "tests"));
@@ -156,10 +168,14 @@ public sealed class KnownDifferencesTests : IDisposable
     }
 
     // A C# test, from the TRX that `dotnet test` writes: it is its class and its method, and a theory's cases are one
-    // test that holds its row only when every case passed.
+    // test that holds its row only when every case ran and passed. A skipped case (xUnit's `Skip`, written NotExecuted)
+    // holds nothing, though the other cases passed.
     [Theory]
     [InlineData("Passed", "Passed", "Shop.Tests.StaticFilesTests", null)]
     [InlineData("Passed", "Failed", "Shop.Tests.StaticFilesTests", "KD-08: a test that names it failed")]
+    [InlineData("Passed", "NotExecuted", "Shop.Tests.StaticFilesTests", "KD-08: a test that names it was skipped in the test results (Answers_its_extra_addresses)")]
+    [InlineData("NotExecuted", "NotExecuted", "Shop.Tests.StaticFilesTests", "KD-08: a test that names it was skipped")]
+    [InlineData("NotExecuted", "Failed", "Shop.Tests.StaticFilesTests", "KD-08: a test that names it failed")]
     [InlineData("Passed", "Passed", "Shop.Tests.OtherTests", "KD-08: none of the tests that name it passed")]
     public void A_CSharp_test_holds_its_row_from_TRX_when_every_case_of_it_passed(string first, string second, string className, string? expected)
     {

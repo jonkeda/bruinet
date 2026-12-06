@@ -48,6 +48,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `start-new` and `start-both` are gone.
 
 ### Changed
+- **Migrate: a skipped test holds no known difference** (eShop's Delete review, F-047). In a TRX, a theory with a
+  skipped case is skipped, not passed; `migrate differences` holds a row only when no test that names it was skipped:
+  while a unit the row is due with is not Built it is a line under Due later ("a test that names it was skipped"), then
+  a finding.
 - **Migrate: the proxy is a command, `bruinet migrate proxy`, and a pack's form of an address is data,
   `proxy/form.json`** (AD-059). It replaces `packs/_shared/proxy/proxy.py` and each pack's `proxy/patterns.py`, which
   are gone with their Python tests. The command takes `--routes`, `--form`, `--port`, `--old`, `--new`, `--name`,

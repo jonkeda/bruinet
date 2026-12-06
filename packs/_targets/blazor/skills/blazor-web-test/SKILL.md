@@ -22,6 +22,10 @@ description: Write a test of a Blazor page through the app started in the test's
 2. **A client per browser**: an `HttpClient` with the app's address; its own cookies are one session.
 3. **Assert what a browser or a proxy acts on**: the status, the page's elements by their `data-testid`, the title,
    and the headers that matter (`Set-Cookie` where a session must not begin).
+   A test of a page's fields needs values that differ from each other: where the seed has two fields alike (a name
+   that is its description, two thresholds both 0), a swap of the two is no failure. Set the item's fields by SQL in
+   the class's own database to values that are all different, and see a swap of two fields fail (seen once: Delete's
+   review, whose seed had Name equal to Description and Restock equal to Max stock).
    Name the spec's rules the test holds by trait, `[Trait("Rule", "CAT.08.R1")]`, beside the target's own rules
    (`TGT.R6`), so a reader finds the test from the rule (seen on About and Contact).
 4. **While the old app exists, compare with its recording**: read the exchange's file, and compare what a browser

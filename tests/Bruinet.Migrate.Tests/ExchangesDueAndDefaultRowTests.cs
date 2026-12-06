@@ -258,6 +258,27 @@ public sealed class ExchangesDueAndDefaultRowTests : IDisposable
         Assert.Equal("3 known differences: 2 held, 0 due later, 1 not testable", held.Counts);
     }
 
+    // A test that names the row and was skipped (a theory's case waiting for a recording) holds nothing: while the unit
+    // the row is due with is not Built, the row is due later; once it is, the skip is a finding and the row is not held.
+    [Fact]
+    public void A_row_with_a_skipped_test_is_due_later_and_not_held()
+    {
+        var (rows, _) = Read("| KD-08 | limit | what | D-014 | tests | shop.route.index |");
+        RuleReach[] named = [new RuleReach("KD-08", "a_form_of_the_most", "decided.rs", 12), new RuleReach("KD-08", "needs_a_recording", "decided.rs", 20)];
+        RanTest[] oneSkipped = [new("web::decided", "a_form_of_the_most", "passed", null), new("web::decided", "needs_a_recording", "skipped", null)];
+        var evidence = new HeldEvidence(null, null, null);
+
+        var later = Check(rows, Units, named, oneSkipped, evidence);
+        Assert.Empty(later.Findings);
+        Assert.Equal(["KD-08: due with `shop.route.index`, which is not Built: a test that names it was skipped"], later.DueLater);
+        Assert.Equal(["KD-08"], later.NotHeld["shop.route.index"]);
+        Assert.Equal("1 known differences: 0 held, 1 due later, 0 not testable", later.Counts);
+
+        var built = Check(rows, [.. Units.Select(Built)], named, oneSkipped, evidence);
+        Assert.Equal(["KD-08: a test that names it was skipped in the test results (needs_a_recording): a row is held when every case of its tests ran and passed."], built.Findings);
+        Assert.Equal(["KD-08"], built.NotHeld["shop.route.index"]);
+    }
+
     [Fact]
     public void A_test_holds_a_row_only_when_it_ran_and_passed_on_this_code_and_a_decided_answer_only_when_the_new_app_gave_it()
     {

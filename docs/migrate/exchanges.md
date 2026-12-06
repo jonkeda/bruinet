@@ -36,7 +36,7 @@ bruinet migrate exchanges coverage --migration <folder>                         
 | Known differences | Optional. The file whose section `Known differences` says where the new app answers differently on purpose |
 | Decided | With it: the folder with the new app's own answer to each exchange a known difference names |
 | Tests | With it: the folders with the tests that name a known difference by its id, with `,` between them |
-| Test results | The results of those tests as JUnit XML (`cargo nextest`, `pytest --junitxml`) or TRX (`dotnet test --logger trx`). A C# test is its class and its method, and the cases of a theory are one test, which passed when every case passed. A row is not held while a test that names it failed. A test holds a row only when it ran and passed in them, and they count only with [their stamp](#whose-answers-and-of-which-code). Without the field no test holds a row |
+| Test results | The results of those tests as JUnit XML (`cargo nextest`, `pytest --junitxml`) or TRX (`dotnet test --logger trx`). A C# test is its class and its method, and the cases of a theory are one test, which passed when every case ran and passed: a skipped case makes it skipped. A row is not held while a test that names it failed or was skipped; while a unit it is due with is not Built, that is a line under Due later. A test holds a row only when it ran and passed in them, and they count only with [their stamp](#whose-answers-and-of-which-code). Without the field no test holds a row |
 
 A section `Rows` holds a table with a column `Query`: what is read of the database after each exchange, a row each.
 Leave out what cannot be the same twice, such as a hash with a random salt.

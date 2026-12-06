@@ -280,6 +280,12 @@ internal static partial class KnownDifferences
             // test of the row says.
             lacks.Add(($"{row.Id}: a test that names it failed in the test results ({string.Join(", ", failed)}).", "a test that names it failed"));
         }
+        else if (row.Tests && results is not null && naming.Where(test => test.Rule == row.Id).Where(test => results.Any(result => result.Outcome == "skipped" && Is(result, test))).Select(test => test.Name).Distinct(StringComparer.Ordinal).ToList() is { Count: > 0 } skipped)
+        {
+            // A test that names the row and was skipped, or a theory with a skipped case, says nothing of what it would
+            // have held: the row is held when every case of its tests ran and passed.
+            lacks.Add(($"{row.Id}: a test that names it was skipped in the test results ({string.Join(", ", skipped)}): a row is held when every case of its tests ran and passed.", "a test that names it was skipped"));
+        }
         else if (row.Tests && results is not null && !naming.Where(test => test.Rule == row.Id).Any(test => results.Any(result => result.Outcome == "passed" && Is(result, test))))
         {
             // A test that is named and was not run, or did not pass, holds nothing.

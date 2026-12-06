@@ -35,8 +35,8 @@ internal static class TestResultsFile
             Outcome(test),
             Message(test)))];
 
-    // A test is a method: the cases of a theory are one test, which failed when one of them failed and was skipped
-    // only when all were. Its name is "Namespace.Class.Method", from the test's definition, without the arguments.
+    // A test is a method: the cases of a theory are one test, which failed when one of them failed, was skipped when
+    // one of them was skipped, and passed only when every case ran and passed: a skipped case says nothing. Its name is "Namespace.Class.Method", from the test's definition, without the arguments.
     private static List<RanTest> FromTrx(XDocument document)
     {
         var methods = document.Descendants(Trx + "UnitTest").ToDictionary(
@@ -59,7 +59,7 @@ internal static class TestResultsFile
             })
             .GroupBy(test => test.Name, StringComparer.Ordinal)
             .Select(cases => cases.FirstOrDefault(test => test.Outcome == "failed")
-                ?? cases.FirstOrDefault(test => test.Outcome == "passed")
+                ?? cases.FirstOrDefault(test => test.Outcome == "skipped")
                 ?? cases.First())];
     }
 
