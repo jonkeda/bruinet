@@ -39,6 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   one recorded in the script's voice.
 - **Video: the avatar check looks at moving slides too**, in their last frame, and a short label under the avatar is
   enough for its warning (half a percent of its box, was 2%).
+- **Video: a `Note:` is kept in a script that has a `Label:`.** Labels took the notes' place.
 - **Video: what a two-minute video needed.** A `Diagram` slide holds an SVG whose parts come in when the voice
   names them (`Build`, also on an `Html` page, which now gets the slide's table, numbers and cues; `VID045`);
   `Zoom | on` brings the picture closer round what an action is on; a scene's `Label:` is a lower third and

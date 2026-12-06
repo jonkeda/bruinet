@@ -7,6 +7,7 @@
 | Touches | pointer |
 | Avatar | emma |
 | AvatarSize | 20 |
+| AvatarPlace | top-right |
 | Zoom | on |
 | Join | fade |
 | Length | 2:00 |

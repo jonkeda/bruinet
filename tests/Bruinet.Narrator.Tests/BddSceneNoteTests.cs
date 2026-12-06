@@ -23,6 +23,25 @@ public sealed class BddSceneNoteTests
     }
 
     [Fact]
+    public void A_note_is_kept_beside_a_label()
+    {
+        var parse = BddVideoScriptParser.Parse("""
+            # Video: V
+
+            ## Scene: S
+            Scenario: Features/a.feature.md#A
+            Label: The suite, in the browser
+            Note: When I tap Save | the old app's answer
+
+            | Step | Say |
+            | --- | --- |
+            """, "v.video.md");
+
+        Assert.Single(parse.Script!.Look.Labels);
+        Assert.Equal(new BddSceneNote(1, "When I tap Save", "the old app's answer"), Assert.Single(parse.Script.Look.Notes));
+    }
+
+    [Fact]
     public void The_callout_is_drawn_above_the_control_from_the_action_to_after_the_step_even_with_no_marks()
     {
         var scene = new BddSceneTimeline(1, "S", "a#A", "video.mp4", 10, BddStepResultStatus.Passed,

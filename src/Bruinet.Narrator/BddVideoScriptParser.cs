@@ -236,7 +236,11 @@ public static class BddVideoScriptParser
                 LengthLine = lengthLine,
                 Hidden = hidden,
                 Settings = settings,
-                Look = (avatar ? look with { Avatar = Avatar() } : look) is var told && labels.Count > 0 ? told with { Labels = labels } : told is var labelled && notes.Count > 0 ? labelled with { Notes = notes } : labelled,
+                Look = (avatar ? look with { Avatar = Avatar() } : look) with
+                {
+                    Labels = labels.Count > 0 ? labels : look.Labels,
+                    Notes = notes.Count > 0 ? notes : look.Notes,
+                },
             },
             diagnostics);
 
