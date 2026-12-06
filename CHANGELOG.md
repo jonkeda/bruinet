@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Migrate: `bruinet migrate setup` and `bruinet migrate start`, from a migration's settings** (AD-060). A migration's
+  values are `.migration/020-architecture/081-Settings.json`, read by one reader that refuses a key it does not know
+  with its name: the host, the variables every program runs without, the bridge's variables, and per app (`old`,
+  `new`) its port, ready address and the command lines that set it up, seed it, build it and start it (`{port}` and
+  `{host}` filled in), and the proxy's port, table, form, name and the apps whose seed runs before both start.
+  `start --app old|new|proxy` runs those lines in the folder that holds the record, waits for the ready address (a
+  status, or any answer), serves the proxy itself with `proxy`, the same server as `migrate proxy` (`--tell` with `--bridge`), says on one
+  line where it answers, and stops everything it started on Ctrl+C, when its input closes
+  (`--stop-on-stdin-close`) or when one stops; `--seed`, `--bridge`, `--key` and `--port` as the launchers had them.
+  What is one technology's is a pack's own program that the settings name, never code the command loads: the Web
+  Forms pack's starter, `packs/webforms-to-blazor/starter` (`webforms-starter setup`, `seed`, `drop`, `start`),
+  copies and builds a Web Forms app with NuGet and MSBuild, puts the System.Web bridge in its `Web.config`, makes
+  its database and the seed's copy for the bridge's reset with Bruinet's SQL client (no `sqlcmd`), and runs IIS
+  Express. It names no app. eShop's suite starts its app by `migrate start`, and its launcher's `setup`, `start`,
+  `start-new` and `start-both` are gone.
+
 ### Changed
 - **Migrate: the proxy is a command, `bruinet migrate proxy`, and a pack's form of an address is data,
   `proxy/form.json`** (AD-059). It replaces `packs/_shared/proxy/proxy.py` and each pack's `proxy/patterns.py`, which

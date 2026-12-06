@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Sets up and starts a Web Forms app for a migration (AD-060): a copy of its source built with MSBuild and NuGet,
+       its Web.config changed and the System.Web bridge put in, its database and the seed's copy, IIS Express. Every
+       value comes from its arguments, which a migration's settings (081-Settings.json) give as command lines; it names
+       no app. `bruinet migrate setup` and `start` run it as a process: the command line loads no pack's code. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>webforms-starter</AssemblyName>
+    <RootNamespace>Bruinet.WebForms.Starter</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The database and its seed: the SQL client Bruinet's database comparison uses, so no sqlcmd is needed. -->
+    <PackageReference Include="Microsoft.Data.SqlClient" />
+    <!-- SqlClient brings 9.0.11, which has known vulnerabilities: lifted to the repository's pinned version. -->
+    <PackageReference Include="System.Security.Cryptography.Pkcs" />
+  </ItemGroup>
+
+</Project>

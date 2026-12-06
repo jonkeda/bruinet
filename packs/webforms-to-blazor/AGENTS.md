@@ -16,10 +16,11 @@ migration's own folder what is true for one app. A first version: it has the rea
 | [bridges/Bruinet.Bridge.SystemWeb/](bridges/Bruinet.Bridge.SystemWeb/) | The old app's part: an `IHttpModule`, .NET Framework 4.7.2 |
 | [bridges/Bruinet.Bridge.AspNetCore/](bridges/Bruinet.Bridge.AspNetCore/) | The new app's part: `app.UseBruinetBridge(...)`, first in the pipeline |
 | [bridges/tests/Bruinet.Bridge.Tests/](bridges/tests/Bruinet.Bridge.Tests/) | The core's tests, and the ASP.NET Core part on Kestrel held to Bruinet's conformance check |
+| [starter/Bruinet.WebForms.Starter/](starter/Bruinet.WebForms.Starter/) | `webforms-starter`: sets up and starts a Web Forms app for a migration, from its arguments alone (AD-060). `setup` copies the source to a build folder, changes the app settings asked for (each must be there once), puts the System.Web bridge in the copy's `Web.config`, restores with `nuget` and builds with the MSBuild of a Visual Studio that has the web application targets (`vswhere`), and builds the bridge into the site's `bin`; `seed` drops the database, starts the app once on IIS Express with the bridge off so it makes and seeds its data, copies the seed's tables, identities and sequences into a database of their own and writes the script the bridge's reset runs; `drop` drops the database; `start` runs IIS Express on a port. The database work is Bruinet's SQL client, no `sqlcmd`. A migration's settings name it by its command lines; `bruinet migrate setup` and `start` run it as a process |
 | [proxy/form.json](proxy/form.json) | How the proxy, `bruinet migrate proxy` ([../_shared](../_shared/AGENTS.md)), matches an ASP.NET address of the route table: `{id}` one part, `{id:int}` digits, `{*rest}` the rest; without regard to case, as IIS matches. A kind it does not name (`{id:alpha}`), an optional or default value (`{id?}`, `{id=1}`) or a constraint is refused with its line. Its tests, with a switch in the proxy that a changed case or an escape does not walk around, are Bruinet's `tests/Bruinet.Migrate.Proxy.Tests` (`PackFormTests`) |
 | [skills/webforms-unit/](skills/webforms-unit/SKILL.md) | The pair's part of converting one unit: which rule covers a page or a control, how the old app is recorded, what Web Forms and IIS do by themselves. With `migration-unit`, and the Blazor target's skills ([../_targets/blazor](../_targets/blazor/AGENTS.md)) |
 
-The reader, the ASP.NET Core part and the tests are in `Bruinet.sln` (folder `7 Packs`), so Bruinet's own build and
+The reader, the starter, the ASP.NET Core part and the tests are in `Bruinet.sln` (folder `7 Packs`), so Bruinet's own build and
 test run build and test them. The System.Web part is not: it builds for .NET Framework, like
 `Bruinet.Mocking.Data.SystemWeb`; a migration builds it when it puts it in the old app.
 
@@ -32,6 +33,19 @@ dotnet run --project <bruinet>/packs/webforms-to-blazor/reader/Bruinet.WebForms.
 dotnet run --project <bruinet>/packs/webforms-to-blazor/reader/Bruinet.WebForms.Reader -- verify --inventory <inventory.json> --base-url http://localhost:<port>
 ```
 
+A migration's settings (`.migration/020-architecture/081-Settings.json`) run the starter by its command lines, for
+`bruinet migrate setup` and `bruinet migrate start --app old`:
+
+```text
+dotnet run --project <bruinet>/packs/webforms-to-blazor/starter/Bruinet.WebForms.Starter -- setup --source <dir> --build <dir> --solution <sln in the build> --site <site in the build> [--app-setting key=value]... --bridge-project <Bruinet.Bridge.SystemWeb> --bridge-folder <dir> --bridge-seed <name>=<script> --bridge-connection <connection string name> [--bridge-restart true]
+dotnet run --project <bruinet>/packs/webforms-to-blazor/starter/Bruinet.WebForms.Starter -- seed --site <dir> --server <server> --database <name> --seed-database <name> --tables a,b,c --seed-script <file>
+dotnet run --project <bruinet>/packs/webforms-to-blazor/starter/Bruinet.WebForms.Starter -- drop --server <server> --database <name>
+dotnet run --project <bruinet>/packs/webforms-to-blazor/starter/Bruinet.WebForms.Starter -- start --site <dir> --port <port> [--seed-script <file>]
+```
+
+Paths are from the folder it runs in. `start` refuses to start with the bridge on (`BRUINET_BRIDGE=1`) when the seed
+script is not there: the bridge's reset needs it. Exit 0 done, 2 could not; what went wrong is one line.
+
 `read` finds the one web project under the root (a folder with a `Web.config` and pages) and reads it. Its addresses
 are paths from that folder; the files in the inventory are paths from the root. `verify` holds an inventory to the
 old app while it runs: every address a unit has answers (anything but 404, a route's parameters asked with `1`), every
@@ -43,7 +57,7 @@ when one does not hold. It is the reader's proof on a real app; run it when the 
 Both parts do nothing unless the app was started with exactly `BRUINET_BRIDGE=1`, and with `BRUINET_BRIDGE_KEY` they
 ask every request for the key. Neither is in the app's source.
 
-**The old app.** The migration's set-up builds `Bruinet.Bridge.SystemWeb`, copies the file into the build copy's
+**The old app.** The migration's set-up (the starter's `setup`) builds `Bruinet.Bridge.SystemWeb`, copies the file into the build copy's
 `bin`, and adds to that copy's Web.config:
 
 ```xml
