@@ -134,6 +134,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `start-new` and `start-both` are gone.
 
 ### Changed
+- **Migrate: a decision about one module goes in that module's `320-Decisions.md`** (task 12.43 of Python2Rust, 03e
+  point 1). `migration-decide` says so in step 3: one series of ids across both files, a record is never moved,
+  and a challenge file names the record of each answer instead of holding it.
 - **Migrate: the challenger scaled to its task and measured** (task 12.41 of Python2Rust, 03c change 3). Up to five
   challenges for a task that builds something new in Bruinet or changes how a unit is proven, one to three for a unit
   by the loop, none for a kind done before; none that only asks for wording. The answers go to the decisions; the

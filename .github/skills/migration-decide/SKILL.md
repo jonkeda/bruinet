@@ -22,6 +22,10 @@ in [decisions and roles](../../../docs/migrate/decisions-and-roles.md). The one 
    fields, and no sentence of the record, are what `bruinet migrate check` reads to set the ledger's `out`. A unit
    that has Switched is not put out: its route goes back to the old app first. A record that puts a route out says
    what becomes of its address when the old app goes.
+   A record whose `Touches` stays inside one module goes in that module's `320-Decisions.md`; one that touches
+   more than one module, or the app as a whole, goes in `.migration/010-plan/020-Decisions.md`. Ids are one
+   series across both, and a record stays where it was decided: it is never moved. A challenge file keeps a line
+   per answer that names its record, never the answer itself.
 4. **For a person?** A matter the charter keeps for one, or a decision that is `Sure | low` and `Cost to undo | high`:
    its status is `waiting for a person`, with the decider's proposal as its choice. Work that does not depend on it
    goes on.
