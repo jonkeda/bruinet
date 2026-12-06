@@ -363,6 +363,8 @@ six interfaces in `Bruinet.Core/Interfaces/`:
 | `When` | `I clear {control}` | `IEditableTextControlObject` | `Clear()` |
 | `When` | `I check {control}` | `IToggleControlObject` | `Check()` |
 | `When` | `I uncheck {control}` | `IToggleControlObject` | `Uncheck()` |
+| `When` | `I leave {control}` | `IFocusableControlObject` | `Blur()` |
+| `When` | `I press Enter in {control}` | any web control (`KeyVerbs`, Bruinet.Html) | `PressKey("Enter")` |
 | `When` | `I select {value} from {control}` | `ISelectorControlObject` | `SelectByText(value)` |
 | `Then` | `{control} should equal {value}` | `ITextControlObject` | `AssertText(value)` |
 | `Then` | `{control} should contain {value}` | `ITextControlObject` | `AssertTextContains(value)` |
@@ -944,6 +946,7 @@ that has no `{user}` form. The built-in ones all have one:
 | `I clear {control}` | `{user} clears {control}` |
 | `I select {value} from {control}` | `{user} selects {value} from {control}` |
 | `I check {control}` / `I uncheck {control}` | `{user} checks {control}` / `{user} unchecks {control}` |
+| `I leave {control}` | `{user} leaves {control}` |
 
 - **Declare the named form with the same `CommandId`** (and `Literal`, for a control verb), so
   both forms are one command. `{user}` never reaches a control method as its value; a phrase

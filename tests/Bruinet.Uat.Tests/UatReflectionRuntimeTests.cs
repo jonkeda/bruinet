@@ -49,6 +49,29 @@ public sealed class UatReflectionRuntimeTests
     }
 
     [Fact]
+    public async Task CreatedCatalog_LeavesAControl_ByItsBlur()
+    {
+        var fixture = new Fixture();
+        var runtime = UatReflectionRuntime.FromRoot(fixture);
+        var scenario = BindScenario(runtime, """
+            # Feature: Greeting
+
+            ## Scenario: A field is left
+
+            ```gherkin
+            Given I am on the Main page
+            When I enter "Alice" into Name
+            And I leave Name
+            ```
+            """);
+
+        var result = await new BddScenarioRunner().RunAsync(scenario);
+
+        Assert.True(result.Passed, FormatResults(result));
+        Assert.Equal(1, fixture.MainPage.NameEntry.Left);
+    }
+
+    [Fact]
     public async Task CreatedCatalog_SelectsAndChecksDiscoveredControls()
     {
         var fixture = new Fixture();
@@ -426,6 +449,13 @@ public sealed class UatReflectionRuntimeTests
         public void Clear(int? timeoutMs = null)
         {
             Text = string.Empty;
+        }
+
+        public int Left { get; private set; }
+
+        public void Blur(int? timeoutMs = null)
+        {
+            Left++;
         }
 
         public void AssertTextContains(string? expected, string? message = null, int? timeoutMs = null)

@@ -39,9 +39,12 @@ public interface IFocusableControlObject<TScope> : IControlObject<TScope>
     TScope Focus(int? timeoutMs = null);
 
     /// <summary>
-    /// Removes focus from the control.
+    /// Removes focus from the control: the user leaves it, so a value typed into it is changed (a web field's
+    /// <c>change</c> event) and what checks a field when it is left runs.
     /// </summary>
     /// <param name="timeoutMs">Optional timeout in milliseconds.</param>
     /// <returns>The containing scope for fluent chaining.</returns>
+    [BddWhen("I leave {control}", CommandId = "Control.Blur")]
+    [BddWhen("{user} leaves {control}", CommandId = "Control.Blur")]
     TScope Blur(int? timeoutMs = null);
 }

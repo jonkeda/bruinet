@@ -1,4 +1,6 @@
+using Bruinet.Bdd;
 using Bruinet.Core;
+using Bruinet.Html.Controls;
 using Bruinet.Html.Controls.Display;
 
 namespace Bruinet.Html.Tests;
@@ -35,5 +37,25 @@ public class PressKeyTests
 
         _canvas.Verify(e => e.PressKey("ArrowRight"), Times.Once);
         _canvas.Verify(e => e.SendKeys(It.IsAny<string>(), It.IsAny<TextInputMethod>()), Times.Never);
+    }
+
+    [Fact]
+    public void PressEnter_TheStepsVerb_PressesEnterOnce()
+    {
+        new Page(_context.Object).Map.PressEnter();
+
+        _canvas.Verify(e => e.PressKey("Enter"), Times.Once);
+        _canvas.Verify(e => e.SendKeys(It.IsAny<string>(), It.IsAny<TextInputMethod>()), Times.Never);
+    }
+
+    [Fact]
+    public void PressEnter_IsAVerbOfEveryWebControl_ThatMayLeaveThePage()
+    {
+        var method = typeof(KeyVerbs).GetMethod(nameof(KeyVerbs.PressEnter))!;
+        var step = Assert.Single(method.GetCustomAttributes(typeof(BddWhenAttribute), inherit: false).Cast<BddWhenAttribute>());
+
+        Assert.True(typeof(KeyVerbs).IsDefined(typeof(BddVerbsAttribute), inherit: false));
+        Assert.Equal("I press Enter in {control}", step.Phrase);
+        Assert.True(step.Navigates);
     }
 }

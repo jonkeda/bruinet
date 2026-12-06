@@ -716,3 +716,5 @@ Bruinet.Html.Controls.Buttons.LinkControl<TScope>.AssertLeadsTo(string? expected
 Bruinet.Html.Controls.Buttons.LinkControl<TScope>.GetAddress(int? timeoutMs = null) -> string?
 Bruinet.Html.Controls.Buttons.LinkControl<TScope>.WaitAddress(string? expected, int? timeoutMs = null) -> bool
 virtual Bruinet.Html.Controls.Buttons.LinkControl<TScope>.GetAddressCore(Bruinet.Html.Interfaces.IHtmlElement! element) -> string?
+Bruinet.Html.Controls.KeyVerbs
+static Bruinet.Html.Controls.KeyVerbs.PressEnter<TScope>(this Bruinet.Html.Controls.ViewBase<TScope>! control) -> void
