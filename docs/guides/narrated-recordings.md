@@ -52,6 +52,8 @@ That was the list.
 | `Focus` | `on`: the picture dims round the control each action is on ([The Look](#the-look)) |
 | `Blur` | areas that are blurred in every recorded scene, as `x,y,width,height` in the video's pixels, several separated by `;` |
 | `Fade` | the milliseconds each scene fades in from and out to black (0 to 2000) |
+| `Join`, `Zoom`, `Counter` | `fade`: each part fades into the next; `on`: the picture comes closer round what an action is on; `on`: a recorded scene shows which step it is at ([The Look](#the-look)) |
+| `Length` | the most the video may last, as `2:00` or `120`: the check warns when its parts add up to more (`VID070`) |
 | `Music`, `MusicVolume` | a sound file beside the script, played under the voice, and its loudness as a percentage (12 when left out) |
 | `Avatar`, `AvatarPlace`, `AvatarSize` | a presenter who says the lines: `on`, a name (`bruin`, `emma`, `finn`, or a folder of your own), or `off`; its corner, or `auto`; its height as a percentage of the video's ([The Avatar](#the-avatar)) |
 | `Outputs` | files made beside the video: `vtt`, `thumbnail`, `webm`, `gif` |
@@ -61,9 +63,10 @@ That was the list.
 | `Touches`, `TouchColor` | the touch marks: `on` (the default), `off`, `outline-only` or `pointer` (a mouse pointer, for a desktop app), and their colour as `#RRGGBB`; the settings, then Exact red `#E8111E`, when left out ([Touch Marks](#touch-marks)) |
 | `## Scene:` | a chapter; one scenario, run and recorded |
 | `Avatar:` in a scene | where the avatar stands in that scene: `off`, or a corner ([Where it stands](#where-it-stands)) |
+| `Label:` in a scene | a lower third: a line along the bottom of the scene while it plays, such as who is at work ([The Look](#the-look)) |
 | `Scenario:` | the scenario's address: its file relative to the suite's config, `#`, its name with every run of other characters as one `-` (the `BddScenario` trait) |
 | paragraph before the table | said before the first step |
-| `Speed` | an optional third column: a step's wait played faster (`8x`, from 1.5 to 64) or left out (`cut`) in the made video ([Speed And Cuts](#speed-and-cuts)) |
+| `Speed` | an optional third column: a step's wait played faster (`8x`, from 1.5 to 64), left out (`cut`), or the whole step left out (`hide`) in the made video ([Speed And Cuts](#speed-and-cuts)) |
 | `Step`, `Say` | said as that step runs (or before it, with `Say \| before`); the step as the scenario writes it, keyword included (a `## Step:` call by its call line). A step with no row runs silently |
 | paragraph after the table | said after the last step |
 
@@ -96,7 +99,7 @@ A todo moves through three statuses.
 
 | Field | Means |
 | --- | --- |
-| `Layout` | `Title`, `Text`, `Image`, `Table`, `Numbers`, `Split` or `Html`; required (`VID040`) |
+| `Layout` | `Title`, `Text`, `Image`, `Table`, `Numbers`, `Split`, `File`, `Terminal`, `Diagram` or `Html`; required (`VID040`) |
 | `Subtitle` | a line under the title |
 | `Image` | a picture (PNG, JPEG, SVG), relative to the script; it must be there (`VID042`) |
 | `Caption` | a line under the picture or the table |
@@ -109,6 +112,8 @@ A todo moves through three statuses.
 | `Lines` | with `Source` or `Output`: only these lines, as `3-12` or `7` |
 | `Mark` | what stays bright while the rest is dimmed: `row "password"`, `column "Left out"`, both with a comma between, `line 14`, `lines 3-5` or `text "words"` |
 | `Output` | for `Layout \| Terminal`: a text file a step of the run writes, with a command and what it printed |
+| `Right`, `RightLines`, `RightMark` | for `Layout \| File`: a second file beside the `Source`, its lines and its mark ([Slides From A File](#slides-from-a-file)) |
+| `Build` | for `Diagram` and `Html`: the ids of the picture's parts in the order they come in, each when the line says it ([Slides That Move](#slides-that-move)) |
 
 The body: `- ` lines are the slide's lines; the first table after the fields is its table (for
 `Numbers`, a `Label | Value` table, a row per number); any other paragraph is said.
@@ -123,6 +128,7 @@ The body: `- ` lines are the slide's lines; the first table after the fields is 
 | `Split` | lines and `Image` | 5 lines |
 | `File` | `Source` | 18 lines |
 | `Terminal` | `Output` | 14 lines of output |
+| `Diagram` | an SVG `Image` | |
 
 A `Table` slide with a `Source` holds 8 columns; its letters get smaller from the sixth.
 
@@ -154,6 +160,30 @@ picture every animation of the page is set to that picture's time (and the page'
 is called when it has one). So a slide moves the same on any machine, however long a picture takes to draw, and
 its video is a fraction of a minute of drawing. It needs `Bruinet.Html.Playwright` and its Chromium, as slides
 do; without them a moving slide is drawn still, with a warning.
+
+### Parts On The Words
+
+`Build` brings a picture's parts in when the voice names them, not on a clock of their own. On a `Diagram`
+slide the `Image` is an SVG drawn into the page, so its parts are found by their `id`:
+
+```markdown
+## Slide: The machine
+
+| Field | Value |
+| --- | --- |
+| Layout | Diagram |
+| Image | machine.svg |
+| Build | browser, proxy "the proxy", old "old app", new "new one" |
+
+The browser asks the proxy, which sends it to the old app or to the new one.
+```
+
+Each id comes in when the line reaches its words: the id itself, with `-` and `_` as spaces, or the words quoted
+after it. The moment is the words' share of the line's length, which is close for every voice; a part whose words
+are not said comes in between the parts around it, with a warning (`VID045`). An id the SVG does not have, or a
+`Build` on another layout, is an error. On an `Html` page of the suite's own the same ids are its elements', and the
+page also finds the slide's table, its numbers and the cues in `window.bruinetSlide` (`columns`, `rows`,
+`numbers`, `cues`), to draw a chart from.
 
 ### Data Slides
 
@@ -212,6 +242,12 @@ that is not there, a section without a table and a mark that names nothing are e
 `VID042`, `VID044`): the file is in the repository, so the check can read it. The slide is kept like any other,
 and a change in the file makes it another slide.
 
+`Right` puts a second file beside the first, each under its name and with its own `RightLines` and `RightMark`: a
+file before and after a change, or the old app's and the new app's. Its letters fit half the slide.
+
+The check also says what a phone cannot read (`VID047`): a line longer than 124 characters, which is cut, or
+letters under 22 pixels high because a line is long. Show fewer lines, or shorter ones.
+
 `Mark` names a row by the text of its first cell or its number, a column by its heading or its number, and lines
 by their number in the file or by words they hold. What is marked stays bright; the rest is dimmed.
 
@@ -219,7 +255,8 @@ by their number in the file or by words they hold. What is marked stays bright; 
 when its first line starts with `> ` or `$ `, that line is the command and the rest is the output. With
 `Motion | on` the command is typed and the output comes line by line. Colour codes are taken out. The file is
 not there when the script is checked, so, as with `Data`, it is not checked: when the video is made and the file
-is missing, that slide is left out with a warning. A Terminal slide is never kept.
+is missing, that slide is left out with a warning. A Terminal slide is kept while its output is the same: what it
+shows is in its page, and the page is in its hash.
 
 A number of a `Numbers` slide can be read from a results file of the run: write `file#key` as its value.
 
@@ -278,6 +315,7 @@ the made video does with a step's wait:
 | --- | --- |
 | `8x` (or `8`; from 1.5 to 64) | plays the step's wait that many times faster, with `▶▶ 8×` in the top-right corner while it does |
 | `cut` | leaves the wait out: the picture jumps from its start to the step's end |
+| `hide` | leaves the whole step out, from the end of the step before it; it has no line (an error when its `Say` has one) and its marks are not drawn |
 | empty | plays the step as it ran |
 
 What is sped up or cut is the step's wait, not the step: from 0.4 seconds after its line has been said (or
@@ -288,7 +326,8 @@ A step that is only sped up has a row with an empty `Say`.
 The scene is recorded as it ran, and its kept `video.mp4` stays whole. The video's time is shortened when it is
 made: every later step, line, caption, chapter and mark is where the shorter video has it, and the made
 `.timeline.json` lists the stretches (`sped`). The badge is drawn with the touch marks, so `Touches | off` has
-none. A scene's kept recording is out of date when a step's `Speed` is set or changes.
+none. `Speed` is read when the video is made, not when the scene is recorded: changing it needs no new recording,
+only the video made again (`bruinet video stitch`).
 
 ## The Look
 
@@ -300,6 +339,9 @@ a scene's hash, and changing it needs no new recording, only the video made agai
 | `Focus \| on` | while an action is looked at, the picture round its control goes dark, leaving the control and a little room round it as they are. Keys and swipes are left alone |
 | `Blur \| 1700,2,48,36` | that area is blurred in every recorded scene, not on a slide: for a name, an account picture, a path. The numbers are the video's pixels. The area is shrunk to one colour for every cell of up to 40 pixels and stretched back, so nothing of it comes back by raising the contrast |
 | `Fade \| 350` | each scene fades in from black and out to black; the video's length does not change |
+| `Join \| fade` | each part fades into the next over 0.3 s: the last picture of one is held while the next starts at its own time, so no line, mark or chapter moves |
+| `Zoom \| on` | a little before an action the picture comes closer round its control, up to twice, and goes back after it; actions close together share one stretch. The marks move with the picture, the avatar stays as it is. A control already large is not zoomed, and at the edge of the picture the window stays inside it, so the control is off the middle |
+| `Label:` in a scene, `Counter \| on` | a line along the bottom of a recorded scene while it plays, and which step of how many it is at in the top-left corner; not on a slide, which has its own title. Drawn after a zoom, and with `Touches \| off` too |
 | `Music \| bed.mp3` | the file plays under the voice for the whole video, again from its start when it ends, and fades out at the end. While a line is said it is pressed down by the line itself |
 | `Outputs \| vtt, thumbnail, gif` | beside the `.mp4`: captions as WebVTT for a web page's player, a picture from a quarter of the way in, a silent GIF at a third of the size, a WebM |
 | `Failures \| stop` | a scene that failed stops the video, naming the scene and the step. For a video that shows off an app: a tutorial must not show a failure |
@@ -463,9 +505,24 @@ no desktop, and it works on a locked screen.
 scene will be stands a card with its name, for as long as the scene takes at least. The draft is
 `<script>.draft.mp4`, with its own kept folder; the script's kept scenes are not touched.
 
+`bruinet video slides <script> --draft` is a quicker draft of the same: no slide moves, no `Build`, no avatar and
+no music, while the voice and the words stay the script's own, so each part is as long as it will be.
+
+`bruinet video stitch <script> [--recordings <folder>]` makes the video of a script whose scenes were recorded and
+kept (`BRUINET_RECORD_KEEP=1`), outside any test: its slides are drawn (kept ones reused), the speeds read, and
+every part stitched with the script's look. A test's time limit does not cut the drawing short, and a scene
+recorded again replaces only itself. A scene that was never recorded is named, and nothing is made.
+
+`--png` on `slides` and `stitch` also writes a picture of every part as it stands half a second before its end, in
+`<name>.frames` beside the video: to look at the slides without playing the video, or to write a review from.
+
 `bruinet video check <script>` says how long each part will be before anything is recorded, and the preview shows
 it beside each part's name. A slide's length is close. A scene's is the least it can be, shown with a `+`: its
 steps take their own time on top of its lines.
+
+A `<script>.review.md` beside the script holds notes on the made video, for whoever changes the script next: a
+table of `At | Note | Done`, with the time as `1:12`. The check names the part each note falls in (`VID080`), by
+the parts' lengths; a row with something under `Done` is left alone.
 
 ## Languages
 
@@ -894,6 +951,10 @@ drawer, as a slide does.
 | An area with no monitor named (`Monitor(0, crop)`) | ffmpeg's screen region | the last resort: it records whatever covers the area |
 
 Recording is not input (AD-005): no recorder focuses, activates or moves the app.
+
+The recorders a suite cannot reference (`Bruinet.Narrator.Windows` for the Windows voices, the window recorder) are
+looked for in `BRUINET_RECORDERS`, and when it is not set in a `recorders` folder beside the running program: the
+command line's own, so `bruinet video slides` speaks with a Windows voice.
 
 ### Recording The Screen
 

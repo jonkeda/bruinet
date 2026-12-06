@@ -8,6 +8,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Video: what a two-minute video needed.** A `Diagram` slide holds an SVG whose parts come in when the voice
+  names them (`Build`, also on an `Html` page, which now gets the slide's table, numbers and cues; `VID045`);
+  `Zoom | on` brings the picture closer round what an action is on; a scene's `Label:` is a lower third and
+  `Counter | on` shows its step; `Join | fade` fades each part into the next without moving anything in time;
+  `Right` shows a second file on a `File` slide; `Length` is a budget the check warns over (`VID070`); `Speed` is
+  read when the video is made and takes `hide`; `bruinet video stitch` makes a script's video from kept scenes
+  outside any test; `video slides --draft` is a quick draft and `--png` a picture of every part; a
+  `<script>.review.md` holds notes on the made video, mapped to parts by the check (`VID080`); the check says what a
+  phone cannot read (`VID047`). A Terminal slide is kept while its output is the same, and recorder packages are
+  found in a `recorders` folder beside the program ([Narrated Recordings](docs/guides/narrated-recordings.md#parts-on-the-words)).
 - **Video: slides that show a file, a draft, lengths, and two recordings side by side.** A `Table` slide reads its
   table from a Markdown file (`Source`, `Section`), up to eight columns; `Layout | File` shows lines of a file with
   their numbers; `Mark` keeps a row, a column, a cell or lines bright and dims the rest (`VID044` when it names
