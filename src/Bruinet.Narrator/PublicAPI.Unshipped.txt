@@ -1391,7 +1391,7 @@ const Bruinet.Narrator.BddSlideScenes.DraftHeight = 720 -> int
 Bruinet.Narrator.BddRecordingSession.Draft.get -> bool
 Bruinet.Narrator.BddRecordingSession.Draft.init -> void
 Bruinet.Narrator.BddFrameCheck
-const Bruinet.Narrator.BddFrameCheck.MostDrawn = 0.02 -> double
+const Bruinet.Narrator.BddFrameCheck.MostDrawn = 0.005 -> double
 static Bruinet.Narrator.BddFrameCheck.CoveredAsync(System.Collections.Generic.IReadOnlyList<(string! Folder, Bruinet.Narrator.BddSceneTimeline! Scene)>! scenes, System.Collections.Generic.IReadOnlyList<Bruinet.Narrator.BddAvatarSpot!>! spots, int width, int height, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
 static Bruinet.Narrator.BddFrameCheck.DrawnAsync(string! picture, Bruinet.Narrator.BddBox! area, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double>!
 static Bruinet.Narrator.BddFrameCheck.Drawn(System.ReadOnlySpan<byte> greys) -> double

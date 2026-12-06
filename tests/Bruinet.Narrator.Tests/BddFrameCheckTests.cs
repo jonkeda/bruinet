@@ -34,4 +34,18 @@ public sealed class BddFrameCheckTests : IDisposable
         Assert.Contains("scene 1 (The route table)", Assert.Single(over), StringComparison.Ordinal);
         Assert.Empty(clear);
     }
+
+    [FfmpegFact]
+    public async Task A_moving_slide_is_looked_at_in_its_last_frame()
+    {
+        // A chart that draws its last label into the corner at its end: no slide.png, only its page and its video.
+        var folder = Directory.CreateDirectory(Path.Combine(_folder, "scene-02")).FullName;
+        await File.WriteAllTextAsync(Path.Combine(folder, "slide.html"), "<html></html>");
+        await Ffmpeg.RunAsync(["-y", "-f", "lavfi", "-i", "color=c=0x1b1f27:s=1920x1080:d=2:r=30", "-vf", "drawbox=x=1600:y=900:w=300:h=60:color=white:t=fill:enable='gte(t,1)'", "-pix_fmt", "yuv420p", Path.Combine(folder, "video.mp4")]);
+        var scene = new BddSceneTimeline(2, "Measured", null, "video.mp4", 2, BddStepResultStatus.Passed, [], [], [], 1920, 1080);
+
+        var over = await BddFrameCheck.CoveredAsync([(folder, scene)], [new BddAvatarSpot(2, 0, 2, new BddBox(1500, 700, 360, 360))], 1920, 1080);
+
+        Assert.Contains("scene 2 (Measured)", Assert.Single(over), StringComparison.Ordinal);
+    }
 }

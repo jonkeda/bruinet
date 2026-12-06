@@ -423,8 +423,9 @@ a scene's hash, and changing it needs no new recording, only the video made agai
 
 ## The Avatar
 
-When the video is made, the part of each slide under the avatar is looked at: when more than 2% of it is not the
-slide's background, the avatar covers words or a picture, and a warning names the scene ("The avatar stands over what
+When the video is made, the part of each slide under the avatar is looked at, a moving slide in its last frame: when
+more than half a percent of it is not the slide's background (a short label is enough), the avatar covers words or a
+picture, and a warning names the scene ("The avatar stands over what
 scene 3 shows"). Move it to another corner, or give the slide fewer or shorter lines. The
 [frame-review](../../.github/skills/frame-review/SKILL.md) skill looks at the rest, part by part.
 
