@@ -41,26 +41,55 @@ internal sealed record BddSlideContent
     /// <summary>What is left out because it does not fit, for a warning; null when all fits.</summary>
     public string? LeftOut { get; init; }
 
-    /// <summary>The CSS that sets the size of a file's or a terminal's letters, so its longest line fits.</summary>
-    public string FontSize
+    /// <summary>The smallest letters a viewer on a phone reads, in pixels of a picture 1080 high.</summary>
+    public const int LeastLetterSize = 22;
+
+    /// <summary>The size of a file's or a terminal's letters, in pixels, so its longest line fits.</summary>
+    public double LetterSize
     {
         get
         {
             var longest = Math.Max(Lines.Select(line => Cut(line.Text).Length + 6).DefaultIfEmpty(0).Max(), Cut(Command ?? string.Empty).Length + 3);
-            var size = Math.Clamp(1560.0 / (Math.Max(longest, 1) * 0.6), 20, 34);
-            return string.Create(CultureInfo.InvariantCulture, $"font-size:{size:0}px");
+            return Math.Round(Math.Clamp(1560.0 / (Math.Max(longest, 1) * 0.6), 20, 34));
         }
     }
 
     /// <summary>The same, for a file that shares the slide with another.</summary>
-    public string HalfFontSize
+    public double HalfLetterSize
     {
         get
         {
             var longest = Lines.Select(line => Cut(line.Text).Length + 6).DefaultIfEmpty(1).Max();
-            var size = Math.Clamp(760.0 / (longest * 0.6), 16, 30);
-            return string.Create(CultureInfo.InvariantCulture, $"font-size:{size:0}px");
+            return Math.Round(Math.Clamp(760.0 / (longest * 0.6), 16, 30));
         }
+    }
+
+    /// <summary>The CSS that sets the size of a file's or a terminal's letters, so its longest line fits.</summary>
+    public string FontSize => string.Create(CultureInfo.InvariantCulture, $"font-size:{LetterSize:0}px");
+
+    /// <summary>The same, for a file that shares the slide with another.</summary>
+    public string HalfFontSize => string.Create(CultureInfo.InvariantCulture, $"font-size:{HalfLetterSize:0}px");
+
+    /// <summary>What a viewer on a phone cannot read on the slide: letters too small, or a line cut short; null when all can be read.</summary>
+    /// <param name="slide">The slide, or one side of it.</param>
+    /// <param name="half">Whether the file shares the slide with another.</param>
+    public string? Unreadable(BddVideoSlide slide, bool half = false)
+    {
+        if (Lines.Count == 0 || slide.Layout is not (BddSlideLayout.File or BddSlideLayout.Terminal))
+        {
+            return null;
+        }
+
+        var longest = Lines.MaxBy(line => line.Text.Replace("\t", "    ", StringComparison.Ordinal).Length)!;
+        if (longest.Text.Replace("\t", "    ", StringComparison.Ordinal).Length > MaxLineLength)
+        {
+            return $"Line {longest.Number} of '{slide.Source ?? slide.Output}' on the slide '{slide.Title}' is cut at {MaxLineLength} characters: show fewer lines, or a shorter one.";
+        }
+
+        var size = half ? HalfLetterSize : LetterSize;
+        return size < LeastLetterSize
+            ? string.Create(CultureInfo.InvariantCulture, $"The letters of '{slide.Source ?? slide.Output}' on the slide '{slide.Title}' are {size:0} pixels high, under the {LeastLetterSize} a phone reads, for line {longest.Number}'s {longest.Text.Length} characters: show shorter lines.")
+            : null;
     }
 
     /// <summary>How long a moving Terminal slide takes to show all of itself.</summary>

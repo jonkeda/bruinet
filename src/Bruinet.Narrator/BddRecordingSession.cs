@@ -134,9 +134,11 @@ public sealed class BddRecordingSession
         {
             var path = Path.IsPathRooted(record) ? record : Path.GetFullPath(Path.Combine(configDirectory, record));
             // A draft has a card where each scene will be, so its slides are made without a run.
-            var draft = read(BddVideoDraft.Variable)?.Trim() is { Length: > 0 } drafted && drafted is not "0";
+            var drafted = read(BddVideoDraft.Variable)?.Trim();
+            var draft = drafted is { Length: > 0 } && drafted is not "0";
             var text = File.ReadAllText(path);
-            script = BddVideoScriptCheck.Check(draft ? BddVideoDraft.WithoutScenes(text, path) : text, path);
+            text = draft ? BddVideoDraft.WithoutScenes(text, path) : text;
+            script = BddVideoScriptCheck.Check(drafted == BddVideoDraft.Fast ? BddVideoDraft.Faster(text) : text, path);
             if (!script.Success)
             {
                 throw new InvalidOperationException(

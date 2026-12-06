@@ -87,8 +87,27 @@ public static class BddVideoDraft
     /// </summary>
     public const string Variable = "BRUINET_RECORD_DRAFT";
 
+    /// <summary>The value of <see cref="Variable"/> for a fast draft (<c>--draft</c>): <see cref="Faster"/> as well.</summary>
+    public const string Fast = "fast";
+
     /// <summary>What a draft's name has after the script's.</summary>
     public const string Suffix = ".draft";
+
+    /// <summary>
+    /// The script's text without what takes long to draw and is not what a draft is for: no slide moves (it is drawn
+    /// once, not thirty times a second, and a Build shows all its parts), no avatar and no music. The voice, the
+    /// words and so each part's length stay the script's own.
+    /// </summary>
+    /// <param name="text">The script's text.</param>
+    public static string Faster(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        var kept = text.ReplaceLineEndings("\n").Split('\n').Where(line => !Row(line, "motion") && !Row(line, "build") && !Row(line, "music"));
+        return string.Join('\n', kept.Select(line => Row(line, "avatar") ? "| Avatar | off |" : line));
+
+        static bool Row(string line, string field)
+            => line.TrimStart().StartsWith('|') && line.Trim().Trim('|').Split('|')[0].Trim().Equals(field, StringComparison.OrdinalIgnoreCase);
+    }
 
     /// <summary>The script's text with a card for each scene that runs a scenario. A script with errors is given back as it is.</summary>
     /// <param name="text">The script's text.</param>

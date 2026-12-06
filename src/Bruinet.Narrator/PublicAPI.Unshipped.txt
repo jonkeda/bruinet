@@ -1165,3 +1165,18 @@ Bruinet.Narrator.BddVideoSlide.RightLine.get -> int
 Bruinet.Narrator.BddVideoSlide.RightLine.init -> void
 Bruinet.Narrator.BddVideoSlide.RightRange.get -> (int From, int To)?
 Bruinet.Narrator.BddVideoSlide.RightRange.init -> void
+Bruinet.Narrator.BddVideoComposition.Overlays.get -> string?
+Bruinet.Narrator.BddVideoComposition.Overlays.init -> void
+const Bruinet.Narrator.BddSlideCheck.UnreadableCode = "VID047" -> string!
+Bruinet.Narrator.BddVideoReview
+const Bruinet.Narrator.BddVideoReview.Extension = ".review.md" -> string!
+const Bruinet.Narrator.BddVideoReview.NoteCode = "VID080" -> string!
+static Bruinet.Narrator.BddVideoReview.Check(Bruinet.Narrator.BddVideoScript! script) -> System.Collections.Generic.IReadOnlyList<Bruinet.Bdd.BddDiagnostic!>!
+static Bruinet.Narrator.BddVideoReview.FileOf(string! scriptPath) -> string!
+Bruinet.Narrator.BddVideoFrames
+const Bruinet.Narrator.BddVideoFrames.BeforeEnd = 0.5 -> double
+const Bruinet.Narrator.BddVideoFrames.FolderSuffix = ".frames" -> string!
+static Bruinet.Narrator.BddVideoFrames.Plan(Bruinet.Narrator.BddVideoTimeline! timeline, string! folder) -> System.Collections.Generic.IReadOnlyList<(double At, string! File)>!
+static Bruinet.Narrator.BddVideoFrames.WriteAsync(string! video, Bruinet.Narrator.BddVideoTimeline! timeline, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
+const Bruinet.Narrator.BddVideoDraft.Fast = "fast" -> string!
+static Bruinet.Narrator.BddVideoDraft.Faster(string! text) -> string!

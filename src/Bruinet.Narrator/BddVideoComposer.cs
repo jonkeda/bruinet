@@ -17,6 +17,12 @@ public sealed record BddVideoComposition(BddVideoTimeline Timeline, string Capti
 
     /// <summary>The touch marks' ASS file (<see cref="BddTouchOverlay"/>), <c>{touches}</c> in the arguments; null for none.</summary>
     public string? Touches { get; init; }
+
+    /// <summary>
+    /// The lower thirds and the step counter as an ASS file of their own, <c>{overlays}</c> in the arguments, when the
+    /// picture zooms: they are drawn after the zoom, so they stay where they are. Null when they are in <see cref="Touches"/>.
+    /// </summary>
+    public string? Overlays { get; init; }
 }
 
 /// <summary>What a compose made.</summary>
@@ -103,9 +109,14 @@ public static class BddVideoComposer
         }
 
         var combined = new BddVideoTimeline(title, timeline);
-        var look = (touches ?? BddTouchMarks.Default).Look;
-        var marks = BddTouchOverlay.Ass(combined, recorded[0].Scene.Width, recorded[0].Scene.Height, touches ?? BddTouchMarks.Default);
-        return new BddVideoComposition(combined, Captions(combined), Chapters(combined, offsets: Offsets(recorded)), Arguments(recorded, outputVideo, marks is not null, spans, look), warnings) { Touches = marks, Avatar = look.Avatar };
+        var given = touches ?? BddTouchMarks.Default;
+        var look = given.Look;
+        var (width, height) = (recorded[0].Scene.Width, recorded[0].Scene.Height);
+
+        // With a zoom, what marks a control comes closer with it and what labels the scene does not.
+        var marks = BddTouchOverlay.Ass(combined, width, height, look.Zoom ? given with { Look = look with { Labels = [], Counter = false } } : given);
+        var overlays = look.Zoom ? BddTouchOverlay.Ass(combined, width, height, given with { Mode = BddTouchMode.Off }) : null;
+        return new BddVideoComposition(combined, Captions(combined), Chapters(combined, offsets: Offsets(recorded)), Arguments(recorded, outputVideo, (marks is not null, overlays is not null), spans, look), warnings) { Touches = marks, Overlays = overlays, Avatar = look.Avatar };
     }
 
     /// <summary>The extension of a run's scenes folder, removed once its video is made.</summary>
@@ -171,10 +182,10 @@ public static class BddVideoComposer
 
         var said = new List<string>();
         var plan = Plan(title, chosen, video, marks);
-        if (plan.Touches is not null && !Ffmpeg.HasFilter("subtitles"))
+        if ((plan.Touches is not null || plan.Overlays is not null) && !Ffmpeg.HasFilter("subtitles"))
         {
-            // The video still comes; without its marks, and saying why.
-            marks = marks with { Mode = BddTouchMode.Off };
+            // The video still comes; without its marks, labels and counter, and saying why.
+            marks = marks with { Mode = BddTouchMode.Off, Look = marks.Look with { Labels = [], Counter = false } };
             plan = Plan(title, chosen, video, marks);
             said.Add("This ffmpeg has no subtitles filter (libass), so the video has no touch marks. A full build has it (Windows: winget install Gyan.FFmpeg).");
         }
@@ -216,12 +227,18 @@ public static class BddVideoComposer
             await File.WriteAllTextAsync(touchFile, ass, cancellationToken).ConfigureAwait(false);
         }
 
+        var overlayFile = Path.Combine(folder, "overlays.ass");
+        if (plan.Overlays is { } overlays)
+        {
+            await File.WriteAllTextAsync(overlayFile, overlays, cancellationToken).ConfigureAwait(false);
+        }
+
         await Ffmpeg.RunAsync(
             plan.Arguments.Select(argument => argument switch
             {
                 "{chapters}" => chapters,
                 "{avatar}" => Path.Combine(avatarFrames, FrameRequest.FilePattern),
-                _ => argument.Replace("{touches}", FilterPath(touchFile), StringComparison.Ordinal),
+                _ => argument.Replace("{touches}", FilterPath(touchFile), StringComparison.Ordinal).Replace("{overlays}", FilterPath(overlayFile), StringComparison.Ordinal),
             }),
             cancellationToken).ConfigureAwait(false);
 
@@ -346,7 +363,7 @@ public static class BddVideoComposer
     // The scenes' videos, scaled and padded to the first one's size, joined; then what the script's
     // look asks for, one over the other: blurred areas, the avatar, the marks on top (a pointer is never under the avatar). Each
     // line's WAV delayed to its time and mixed, over music when there is any; the chapters file last.
-    private static List<string> Arguments(List<(string Folder, BddSceneTimeline Scene)> scenes, string outputVideo, bool touches, List<IReadOnlyList<BddSpedSpan>> spans, BddVideoLook look)
+    private static List<string> Arguments(List<(string Folder, BddSceneTimeline Scene)> scenes, string outputVideo, (bool Touches, bool Overlays) drawn, List<IReadOnlyList<BddSpedSpan>> spans, BddVideoLook look)
     {
         var arguments = new List<string> { "-y" };
         foreach (var (folder, scene) in scenes)
@@ -385,7 +402,7 @@ public static class BddVideoComposer
             arguments.AddRange(["-stream_loop", "-1", "-i", music]);
         }
 
-        var graph = new StringBuilder(Picture(scenes, spans, touches, look, avatarInput));
+        var graph = new StringBuilder(Picture(scenes, spans, drawn, look, avatarInput));
         var sound = Sound(scenes.Count, clips, musicInput, look, total);
         if (sound.Length > 0)
         {
@@ -445,7 +462,7 @@ public static class BddVideoComposer
 
     // The picture: every scene at the first one's size (a window that was resized is scaled and padded,
     // not stretched), shortened and faded where asked, joined, then drawn on.
-    private static string Picture(List<(string Folder, BddSceneTimeline Scene)> scenes, List<IReadOnlyList<BddSpedSpan>> spans, bool touches, BddVideoLook look, int avatarInput)
+    private static string Picture(List<(string Folder, BddSceneTimeline Scene)> scenes, List<IReadOnlyList<BddSpedSpan>> spans, (bool Touches, bool Overlays) marks, BddVideoLook look, int avatarInput)
     {
         var (width, height) = (scenes[0].Scene.Width, scenes[0].Scene.Height);
         var sized = width > 0 && height > 0;
@@ -488,7 +505,7 @@ public static class BddVideoComposer
             drawn.AddRange(avatarOverlays);
         }
 
-        if (touches)
+        if (marks.Touches)
         {
             drawn.Add("subtitles=filename={touches}");
         }
@@ -497,6 +514,11 @@ public static class BddVideoComposer
         if (zoom is not null)
         {
             drawn.Add(zoom);
+            if (marks.Overlays)
+            {
+                drawn.Add("subtitles=filename={overlays}");
+            }
+
             drawn.AddRange(avatarOverlays);
         }
 

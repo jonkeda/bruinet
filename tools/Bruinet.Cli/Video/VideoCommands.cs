@@ -21,18 +21,20 @@ internal static class VideoCommands
     {
         var file = new Argument<string>("file") { Description = "A video script (*.video.md) whose scenes were recorded and kept." };
         var recordings = new Option<string?>("--recordings") { Description = "The Recordings folder the scenes were kept in. Default: TestResults/recordings beside the suite's bdd.config.md." };
-        var command = new Command("stitch", "Make a script's video from its kept scenes: its slides drawn (kept ones reused) and every part stitched with the script's look. Nothing is run.") { file, recordings };
+        var png = Png();
+        var command = new Command("stitch", "Make a script's video from its kept scenes: its slides drawn (kept ones reused) and every part stitched with the script's look. Nothing is run.") { file, recordings, png };
         command.Action(io, (parsed, cancellationToken) => StitchAsync(
             io,
             Path.GetFullPath(parsed.GetValue(file)!, io.CurrentDirectory),
             parsed.GetValue(recordings) is { } given ? Path.GetFullPath(given, io.CurrentDirectory) : null,
             Environment.GetEnvironmentVariable,
+            parsed.GetValue(png),
             cancellationToken));
         return command;
     }
 
     /// <summary>Makes a script's video from its kept scenes. Exit 0 made, 1 the script has errors or a scene is not kept.</summary>
-    internal static async Task<int> StitchAsync(CliIo io, string path, string? recordings, Func<string, string?> read, CancellationToken cancellationToken)
+    internal static async Task<int> StitchAsync(CliIo io, string path, string? recordings, Func<string, string?> read, bool png, CancellationToken cancellationToken)
     {
         var config = BddVideoScriptCheck.FindConfigDirectory(Path.GetDirectoryName(path)) ?? Path.GetDirectoryName(path)!;
         var folder = recordings ?? Path.Combine(config, "TestResults", "recordings");
@@ -47,12 +49,7 @@ internal static class VideoCommands
                 _ => read(name),
             }) ?? throw new InvalidOperationException("No recording session could be made for the script.");
             var made = await session.StitchKeptAsync(cancellationToken).ConfigureAwait(false);
-            foreach (var warning in made.Warnings)
-            {
-                await io.Error.WriteLineAsync($"warning: {warning}").ConfigureAwait(false);
-            }
-
-            await io.Out.WriteLineAsync(made.Video).ConfigureAwait(false);
+            await MadeAsync(io, made, png, cancellationToken).ConfigureAwait(false);
             return 0;
         }
         catch (InvalidOperationException exception)
@@ -67,18 +64,26 @@ internal static class VideoCommands
         var file = new Argument<string>("file") { Description = "A video script (*.video.md) of slides alone." };
         var output = new Option<string?>("--out", "-o") { Description = "The folder the video goes in. Default: the Recordings folder of the script's repository (TestResults/recordings)." };
         var skip = new Option<bool>("--skip-scenes") { Description = "For a script that also has scenes: make its slides alone, with a card where each scene will be, as <name>.draft.mp4. Nothing is run and no kept scene is touched." };
-        var command = new Command("slides", "Make the video of a script that has only slides: drawn, spoken and composed with the script's look (its avatar too), with no app and no test run. With --skip-scenes, the slides of a script that has scenes too.") { file, output, skip };
-        command.Action(io, (parsed, cancellationToken) => SlidesAsync(
-            io,
-            Path.GetFullPath(parsed.GetValue(file)!, io.CurrentDirectory),
-            parsed.GetValue(output) is { } given ? Path.GetFullPath(given, io.CurrentDirectory) : null,
-            parsed.GetValue(skip) ? name => name == BddVideoDraft.Variable ? "1" : name == BddRecordingSession.KeepVariable ? null : Environment.GetEnvironmentVariable(name) : Environment.GetEnvironmentVariable,
-            cancellationToken));
+        var draft = new Option<bool>("--draft") { Description = "--skip-scenes, and quicker to make: no slide moves, no avatar and no music. The voice and the words are the script's own, so each part is as long as it will be." };
+        var png = Png();
+        var command = new Command("slides", "Make the video of a script that has only slides: drawn, spoken and composed with the script's look (its avatar too), with no app and no test run. With --skip-scenes, the slides of a script that has scenes too.") { file, output, skip, draft, png };
+        command.Action(io, (parsed, cancellationToken) =>
+        {
+            // A draft is made beside the scenes, never where they are kept.
+            var drafted = parsed.GetValue(draft) ? BddVideoDraft.Fast : parsed.GetValue(skip) ? "1" : null;
+            return SlidesAsync(
+                io,
+                Path.GetFullPath(parsed.GetValue(file)!, io.CurrentDirectory),
+                parsed.GetValue(output) is { } given ? Path.GetFullPath(given, io.CurrentDirectory) : null,
+                drafted is null ? Environment.GetEnvironmentVariable : name => name == BddVideoDraft.Variable ? drafted : name == BddRecordingSession.KeepVariable ? null : Environment.GetEnvironmentVariable(name),
+                parsed.GetValue(png),
+                cancellationToken);
+        });
         return command;
     }
 
     /// <summary>Makes a slides-only script's video. Exit 0 made, 1 the script has errors or a scene with a scenario.</summary>
-    internal static async Task<int> SlidesAsync(CliIo io, string path, string? folder, Func<string, string?> read, CancellationToken cancellationToken)
+    internal static async Task<int> SlidesAsync(CliIo io, string path, string? folder, Func<string, string?> read, bool png, CancellationToken cancellationToken)
     {
         var config = BddVideoScriptCheck.FindConfigDirectory(Path.GetDirectoryName(path)) ?? Path.GetDirectoryName(path)!;
         try
@@ -91,18 +96,33 @@ internal static class VideoCommands
                 _ => read(name),
             }) ?? throw new InvalidOperationException("No recording session could be made for the script.");
             var made = await session.MakeSlidesAsync(cancellationToken).ConfigureAwait(false);
-            foreach (var warning in made.Warnings)
-            {
-                await io.Error.WriteLineAsync($"warning: {warning}").ConfigureAwait(false);
-            }
-
-            await io.Out.WriteLineAsync(made.Video).ConfigureAwait(false);
+            await MadeAsync(io, made, png, cancellationToken).ConfigureAwait(false);
             return 0;
         }
         catch (InvalidOperationException exception)
         {
             await io.Error.WriteLineAsync($"error: {exception.Message}").ConfigureAwait(false);
             return 1;
+        }
+    }
+
+    private static Option<bool> Png() => new("--png") { Description = $"Also a picture of every part as it stands at its end, in <name>{BddVideoFrames.FolderSuffix} beside the video: to look at, or to write a review from." };
+
+    // The warnings, the video, and with --png a picture of each part.
+    private static async Task MadeAsync(CliIo io, BddComposedVideo made, bool png, CancellationToken cancellationToken)
+    {
+        foreach (var warning in made.Warnings)
+        {
+            await io.Error.WriteLineAsync($"warning: {warning}").ConfigureAwait(false);
+        }
+
+        await io.Out.WriteLineAsync(made.Video).ConfigureAwait(false);
+        if (png)
+        {
+            foreach (var picture in await BddVideoFrames.WriteAsync(made.Video, BddVideoTimeline.Load(made.Timeline), cancellationToken).ConfigureAwait(false))
+            {
+                await io.Out.WriteLineAsync(picture).ConfigureAwait(false);
+            }
         }
     }
 

@@ -59,6 +59,22 @@ public sealed class BddVideoZoomTests : IDisposable
     }
 
     [Fact]
+    public void With_a_zoom_the_label_and_the_counter_are_drawn_after_it_and_stay_where_they_are()
+    {
+        var look = new BddVideoLook { Zoom = true, Counter = true, Labels = [new BddSceneLabel(1, "The developer")] };
+
+        var plan = BddVideoComposer.Plan("T", Scenes(), "out.mp4", BddTouchMarks.Default with { Look = look });
+        var arguments = plan.Arguments.ToList();
+        var graph = arguments[arguments.IndexOf("-filter_complex") + 1];
+
+        Assert.Contains("The developer", plan.Overlays, StringComparison.Ordinal);
+        Assert.DoesNotContain("The developer", plan.Touches, StringComparison.Ordinal);
+        Assert.DoesNotContain("Step 1 of 1", plan.Touches, StringComparison.Ordinal);
+        Assert.True(graph.IndexOf("subtitles=filename={overlays}", StringComparison.Ordinal) > graph.IndexOf("zoompan", StringComparison.Ordinal));
+        Assert.Null(BddVideoComposer.Plan("T", Scenes(), "out.mp4", BddTouchMarks.Default with { Look = look with { Zoom = false } }).Overlays);
+    }
+
+    [Fact]
     public void A_scenes_label_and_the_counter_are_read_from_the_script()
     {
         var parse = BddVideoScriptParser.Parse("""

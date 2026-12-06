@@ -21,6 +21,9 @@ public static class BddSlideCheck
     /// <summary>A part to build is not in the picture or page, or its words are not in the slide's line (a warning).</summary>
     public const string BuildCode = "VID045";
 
+    /// <summary>Warning: a viewer on a phone cannot read a file or an output on the slide: its letters are too small, or a line is cut.</summary>
+    public const string UnreadableCode = "VID047";
+
     /// <summary>Reports what is wrong with <paramref name="slide"/>.</summary>
     /// <param name="slide">The slide.</param>
     /// <param name="line">The slide heading's line.</param>
@@ -185,6 +188,12 @@ public static class BddSlideCheck
             if (shown.LeftOut is { } leftOut)
             {
                 report(BddDiagnosticSeverity.Warning, TooMuchCode, leftOut, slide.SourceLine);
+            }
+
+            // The side of a File slide that has a Right file is half as wide.
+            if (shown.Problem is null && shown.Unreadable(slide, half: slide.Right is not null) is { } unreadable)
+            {
+                report(BddDiagnosticSeverity.Warning, UnreadableCode, unreadable, slide.SourceLine);
             }
         }
     }
