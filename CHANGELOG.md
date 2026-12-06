@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **`migration-close`: the close-out of a migration, after its last Retired tick** (task 12.45 of Python2Rust, 03e
+  point 4). It sorts the migration's files and the parts around the two apps into kept (the specs, the target state
+  with its known differences, the decisions that still hold, the charter shortened), the pack's and removed; moves
+  what is kept into the new app's folder, fixes what points at the rest, and checks that the new app's tests and the
+  suite still pass. Written from Flaskr's close-out on a copy
+  ([migration-close](.github/skills/migration-close/SKILL.md)).
 - **A post that leaves named hidden fields out, in the table of requests** (task 12.48 of Python2Rust, F-050,
   F-072). `Token` takes `, without <names>`: for both apps' forms (`own, without __state`) or by side
   (`own, without old __VIEWSTATE; new _handler`), each name matched as written on that app's own form, and a name

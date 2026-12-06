@@ -88,6 +88,8 @@ Task workflows live in `.github/skills/` (Claude Code reads them through stubs i
   record, a row per unit in the ledger (`bruinet migrate`).
 - [migration-learn](.github/skills/migration-learn/SKILL.md) - Migrate: the learn step between two units, a gap
   worked around twice made a task before the next unit (`bruinet friction gaps`).
+- [migration-close](.github/skills/migration-close/SKILL.md) - Migrate: the close-out after the last Retired tick:
+  what the new app keeps moves to its folder, what is reusable to the pack, the rest is removed.
 - [docs-upkeep](.github/skills/docs-upkeep/SKILL.md) - the documentation checklist when a piece
   of work lands.
 
