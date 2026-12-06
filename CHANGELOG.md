@@ -26,10 +26,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Run` slide's command runs from; `Lines` keeps a `Change` slide to that part of the file, by its line numbers now.
   A scene recorded where no voice made a clip gets a warning and no voice name, so a stitch does not take it for
   one recorded in the script's voice.
-
-### Fixed
-- **A worktree or a submodule is its own repository for test results.** Their `.git` is a file, so the search for
-  the folder of `TestResults` (and of a video's recordings) went up to the checkout above them.
 - **Video: what a two-minute video needed.** A `Diagram` slide holds an SVG whose parts come in when the voice
   names them (`Build`, also on an `Html` page, which now gets the slide's table, numbers and cues; `VID045`);
   `Zoom | on` brings the picture closer round what an action is on; a scene's `Label:` is a lower third and
@@ -154,6 +150,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   its database and the seed's copy for the bridge's reset with Bruinet's SQL client (no `sqlcmd`), and runs IIS
   Express. It names no app. eShop's suite starts its app by `migrate start`, and its launcher's `setup`, `start`,
   `start-new` and `start-both` are gone.
+
+### Fixed
+- **A worktree or a submodule is its own repository for test results.** Their `.git` is a file, so the search for
+  the folder of `TestResults` (and of a video's recordings) went up to the checkout above them.
 
 ### Changed
 - **Migrate: a save's effect on the old app's store is asked in every unit** (task 12.49 of Python2Rust, from its
