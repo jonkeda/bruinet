@@ -8,6 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **A friction row names its gap; `bruinet friction gaps` counts them; `bruinet skills check`** (task 12.42 of
+  Python2Rust, 03c change 4.1, F-022). A friction log has a `Gap` column, last: a short name of the gap a row worked
+  around, the same each time it comes back, in a suite's log (`friction add --gap`) and in a migration's (`migrate
+  init` writes it). `bruinet friction gaps` counts the rows per gap and names each gap worked around twice or more.
+  `bruinet skills check` holds a `SKILL.md` to six criteria of form: the name is the folder's, the description says
+  what and when, a row in the `AGENTS.md` above it, every relative link resolves, a line resting on one migration's
+  record says it was seen once, and every rule id is a file of `--rules` (AD-064;
+  [the command line](docs/run/cli.md), [friction-log](.github/skills/friction-log/SKILL.md)).
 - **Video: what a two-minute video needed.** A `Diagram` slide holds an SVG whose parts come in when the voice
   names them (`Build`, also on an `Html` page, which now gets the slide's table, numbers and cues; `VID045`);
   `Zoom | on` brings the picture closer round what an action is on; a scene's `Label:` is a lower third and

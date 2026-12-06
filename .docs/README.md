@@ -82,6 +82,7 @@ How this differs from the other trees:
 - [AD-061: The gate of a switch reads `Proven by`, and a mark of code leaves its comments out](decisions/ad-061-the-gate-of-a-switch-reads-proven-by-and-a-mark-of-code-leaves-its-comments-out.md)
 - [AD-062: A row of `Left out` covers its exchanges by a pattern or a kind](decisions/ad-062-a-row-of-left-out-covers-its-exchanges-by-a-pattern-or-a-kind.md)
 - [AD-063: A rule with many values has one example and a table, each row named; Choices hold decisions, not evidence](decisions/ad-063-a-rule-with-many-values-has-one-example-and-a-table-and-choices-hold-decisions.md)
+- [AD-064: A friction row names its gap by a short name; a skill is held to its form by a command](decisions/ad-064-a-friction-row-names-its-gap-and-a-skill-is-held-to-its-form-by-a-command.md)
 
 ## Contracts
 

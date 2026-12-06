@@ -59,7 +59,7 @@ The sections below are what the command checks, and why; read them when it stops
    written. With a spec (and parity) or other units, it asks no app: the page's exchanges describe it, and an answer
    that differs from the old app's by a decision is held by its known difference and that difference's test (step
    2), not by the compare. Do not run `exchanges compare --unit` for such a page and stop on its exit 1: that was
-   F-062. The gate also says no while the unit is not Proven or a difference due with it is not held.
+   eShop's F-062, seen once. The gate also says no while the unit is not Proven or a difference due with it is not held.
 
 A change of comments only in the new app's code changes no tick: the stamp of the tests and the compare report are
 marks of the code without its comments, for C#, Rust, T-SQL, MSBuild's XML and Razor (AD-061). Any other file is

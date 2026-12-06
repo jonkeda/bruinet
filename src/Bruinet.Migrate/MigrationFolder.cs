@@ -445,10 +445,11 @@ internal sealed partial class MigrationFolder
         ("040-log/010-Friction.md", """
             # 010 Friction
 
-            One row per workaround, gap or surprise, for every loop. Other documents refer to a row by its ID.
+            One row per workaround, gap or surprise, for every loop. Other documents refer to a row by its ID. `Gap` names the
+            gap a row worked around, the same short name each time it comes back (`bruinet friction gaps` counts them).
 
-            | ID | Date | Where | Type | What happened | Workaround now | Proposal | Status |
-            |----|------|-------|------|---------------|----------------|----------|--------|
+            | ID | Date | Where | Type | What happened | Workaround now | Proposal | Status | Gap |
+            |----|------|-------|------|---------------|----------------|----------|--------|-----|
 
             """),
     ];

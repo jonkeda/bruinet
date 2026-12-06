@@ -25,6 +25,7 @@ internal static class BruinetCommand
             ScenarioCommands.Build(io),
             SelectionCommands.Build(io),
             Friction.FrictionCommands.Build(io),
+            Skills.SkillsCommands.Build(io),
             Suite.SuiteCommands.Build(io),
             Spec.SpecCommands.Build(io),
             Migrate.MigrateCommands.Build(io),
