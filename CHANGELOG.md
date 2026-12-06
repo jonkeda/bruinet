@@ -8,6 +8,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- **Migrate: the proxy is a command, `bruinet migrate proxy`, and a pack's form of an address is data,
+  `proxy/form.json`** (AD-059). It replaces `packs/_shared/proxy/proxy.py` and each pack's `proxy/patterns.py`, which
+  are gone with their Python tests. The command takes `--routes`, `--form`, `--port`, `--old`, `--new`, `--name`,
+  `--host` and `--tell` as the script did (`--patterns` is `--form`), and `--check` reads the table and stops. It is
+  served by Kestrel (the command line now needs the ASP.NET Core shared runtime), matches on the request's raw
+  target, passes every header as it came, a header that is there twice twice, and marks an answer Kestrel gives by
+  itself (a request it refuses) as the proxy's. A form names its delimiters, the separator and on which side the kind
+  is, the kinds that are digits, the rest of the path or one part, the mark before a name that takes the rest, and
+  whether the case counts; a key the reader does not know is refused. An address the form cannot read (Flask's
+  `<float:x>`, ASP.NET's `{id:alpha}` or `{id?}`) is refused with its line, where it fell silently to one part of the
+  path before. The proxy's tests are C#, start it by its command line and ask it over a socket
+  (`tests/Bruinet.Migrate.Proxy.Tests`); `PackTests` runs no proxy or form test with Python
+  ([packs/_shared](packs/_shared/AGENTS.md)).
 - `migrate check`: the Retired tick does not apply to a sequence that both apps use, as to a table: it stays in the
   database.
 - **Migrate: a Left-out row has a side, and decided answers are recorded by unit.** A row of `Left out` may say in

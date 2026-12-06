@@ -16,8 +16,7 @@ for one app. A first version: it has the reader, the two parts of the app bridge
 | [bridges/axum/](bridges/axum/) | The same bridge for the new app: a crate that a test build of the app depends on |
 | [skills/flask-unit/](skills/flask-unit/SKILL.md) | The Flask-to-axum part of converting one unit: which rule, how to record the old app, and what Flask does by itself |
 | [skills/app-bridge/](skills/app-bridge/SKILL.md) | How to put the bridge in both apps, add a seed or a verb, and pass the conformance suite |
-| [proxy/patterns.py](proxy/patterns.py) | How the proxy matches a Flask address of the route table: `<int:id>`, `<path:filename>`, `<name>`, by case. The proxy is every pack's: [../_shared](../_shared/AGENTS.md) |
-| [proxy/tests/](proxy/tests/) | The form's tests |
+| [proxy/form.json](proxy/form.json) | How the proxy, `bruinet migrate proxy`, matches a Flask address of the route table: `<int:id>`, `<path:filename>`, `<name>`, by case. The proxy is every pack's: [../_shared](../_shared/AGENTS.md). Its tests are Bruinet's `tests/Bruinet.Migrate.Proxy.Tests` |
 
 ## Where things are in a Flask app, and what the reader makes of them
 
@@ -130,12 +129,13 @@ The old app's code is not changed for the bridge. The new app's crate does not n
 
 ## The proxy
 
-The proxy in front of both apps is every pack's ([../_shared/AGENTS.md](../_shared/AGENTS.md)). This pack gives it
-the Flask form of an address, `proxy/patterns.py`: a row is written as the old app's rule writes it (`<int:id>`,
-`<path:filename>`), and matched by case, as Flask matches:
+The proxy in front of both apps is Bruinet's command, every pack's ([../_shared/AGENTS.md](../_shared/AGENTS.md)).
+This pack gives it the Flask form of an address, `proxy/form.json`: a row is written as the old app's rule writes it
+(`<int:id>`, `<path:filename>`), and matched by case, as Flask matches. A kind the form does not name (`<float:x>`,
+`<uuid:id>`, `<any(a,b):x>`) is refused with its line. From the repository that holds Bruinet:
 
 ```text
-python packs/_shared/proxy/proxy.py --routes <routes.md> --name <app> --patterns packs/flask-to-axum/proxy/patterns.py --port 5002 --old <address> --new <address>
+bruinet migrate proxy --routes <routes.md> --form bruinet/packs/flask-to-axum/proxy/form.json --name <app> --port 5002 --old <address> --new <address>
 ```
 
 ## Running the tests
@@ -145,13 +145,12 @@ From Bruinet's root, with any Python 3.10 or later, and Rust for the last:
 ```text
 python -m unittest discover -s packs/flask-to-axum/reader/tests
 python -m unittest discover -s packs/flask-to-axum/bridges/flask/tests
-python -m unittest discover -s packs/flask-to-axum/proxy/tests
-python -m unittest discover -s packs/_shared/proxy/tests
 cargo test --manifest-path packs/flask-to-axum/bridges/axum/Cargo.toml
 ```
 
 Bruinet's own test run does the same (`tests/Bruinet.Migrate.Tests`, `PackTests`), and skips it with the reason
-when there is no Python or no Rust.
+when there is no Python or no Rust. The form's tests are C# and need neither: `dotnet test
+tests/Bruinet.Migrate.Proxy.Tests`.
 
 ## Known limits
 

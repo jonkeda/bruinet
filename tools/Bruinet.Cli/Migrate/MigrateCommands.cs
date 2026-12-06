@@ -24,6 +24,7 @@ internal static class MigrateCommands
         NextCommand.Exceptions(io),
         TickCommand.Build(io),
         PyramidCommand.Build(io),
+        ProxyCommand.Build(io),
     };
 
     // bruinet architecture: the states a migration goes between, its route and its transform rules.

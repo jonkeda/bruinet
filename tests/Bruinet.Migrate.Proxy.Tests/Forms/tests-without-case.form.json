@@ -1,0 +1,10 @@
+{
+  "open": "<",
+  "close": ">",
+  "separator": ":",
+  "kindSide": "after",
+  "digits": ["number"],
+  "rest": ["rest"],
+  "part": ["part"],
+  "caseCounts": false
+}

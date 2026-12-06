@@ -12,8 +12,11 @@ The table is the migration's own file, with the columns Address, App (`old` or `
 of the ledger at an address the inventory gives that unit (the ledger's `at`): the check has a finding for any
 other row, and while the table has a finding it switches nothing. One row may have the address `*`: every address
 no other row matches. Its unit is the one a decision that stands names in `Touches` together with `route-table`.
-It is switched as any row. Without it such an address goes to the old app. The proxy is every pack's,
-`packs/_shared/proxy/proxy.py`; the old app's pack gives the form of its addresses (`proxy/patterns.py`).
+It is switched as any row. Without it such an address goes to the old app. The proxy is Bruinet's command, every
+pack's: `bruinet migrate proxy --routes <table> --form <the old app's pack>/proxy/form.json` (AD-059); the old app's
+pack gives the form of its addresses in its `proxy/form.json`, as data. `--check` reads the table with the form and
+says how many rows go to the new app; a row whose address the form cannot read is refused with its line, and then the
+proxy keeps the last table it could read.
 
 Written after Flaskr's nine addresses were switched in three stages. None of them had to be taken back, so the
 way back below was only tried once, by hand, before the first switch.
@@ -60,6 +63,6 @@ failure names its address.
 
 - Switch an address whose unit is not Proven, or about which something is open.
 - Add a row for an address the unit does not answer, to get a tick. The check reads the inventory.
-- Switch by changing anything but the table: not the proxy's code, not an app's routes.
+- Switch by changing anything but the table: not the proxy, not a pack's form, not an app's routes.
 - Leave the suite's run through the proxy for later.
 - Remove the old code in the same step: Retired is its own tick, with its own decision.

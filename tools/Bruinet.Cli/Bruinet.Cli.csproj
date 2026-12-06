@@ -47,6 +47,11 @@
     <ProjectReference Include="..\..\src\Bruinet.Html.Playwright\Bruinet.Html.Playwright.csproj" />
   </ItemGroup>
 
+  <!-- migrate proxy: the proxy in front of a migration's two apps is served by Kestrel (AD-059). -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="StreamJsonRpc" />
     <!-- Pinned past GHSA-qhrr-8q5h-9q3h: StreamJsonRpc brings 2.5.302 (Directory.Packages.props). -->

@@ -32,6 +32,8 @@
   <ItemGroup>
     <InternalsVisibleTo Include="bruinet" />
     <InternalsVisibleTo Include="Bruinet.Migrate.Tests" />
+    <!-- The proxy's reader of a route table and of a pack's form (AD-059). -->
+    <InternalsVisibleTo Include="Bruinet.Migrate.Proxy.Tests" />
     <!-- The Web Forms pack's reader holds its inventory to the same check (packs/webforms-to-blazor). -->
     <InternalsVisibleTo Include="Bruinet.WebForms.Reader.Tests" />
     <!-- And its app bridges are held to the conformance check. -->

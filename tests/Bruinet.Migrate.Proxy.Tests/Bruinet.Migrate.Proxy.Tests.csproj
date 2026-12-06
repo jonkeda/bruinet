@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Bruinet.Migrate.Proxy.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Bruinet.Migrate\Bruinet.Migrate.csproj" />
+    <!-- The proxy is asked as it runs: `bruinet migrate proxy`, started by its command line. Built first, never
+         referenced, so the command the tests start is never older than its code. -->
+    <ProjectReference Include="..\..\tools\Bruinet.Cli\Bruinet.Cli.csproj"
+                      ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" Private="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The tests' own form of an address, which is neither pack's. -->
+    <None Include="Forms\**\*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+</Project>
