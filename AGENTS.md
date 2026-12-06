@@ -86,6 +86,8 @@ Task workflows live in `.github/skills/` (Claude Code reads them through stubs i
   record, the week's digest. The roles are `.claude/agents/migration-*.md`.
 - [migration-inventory](.github/skills/migration-inventory/SKILL.md) - Migrate: an app's inventory into a migration's
   record, a row per unit in the ledger (`bruinet migrate`).
+- [migration-learn](.github/skills/migration-learn/SKILL.md) - Migrate: the learn step between two units, a gap
+  worked around twice made a task before the next unit (`bruinet friction gaps`).
 - [docs-upkeep](.github/skills/docs-upkeep/SKILL.md) - the documentation checklist when a piece
   of work lands.
 

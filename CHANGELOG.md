@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **`migration-learn`: the learn step between two units of a migration** (task 12.46 of Python2Rust, 03c change
+  4.3). It reads the last unit's friction rows and its review's findings by class, gives a gap to a row that asks the
+  same change as an earlier one, counts with `bruinet friction gaps`, says per repeat whether it is closed, tasked or
+  open, makes each open repeat (and a finding whose cause came back after its mend) a task before the next unit, and
+  says what changes in a skill, a transform rule or the tool. It repairs nothing and builds no task it makes
+  ([migration-learn](.github/skills/migration-learn/SKILL.md)).
 - **A friction row names its gap; `bruinet friction gaps` counts them; `bruinet skills check`** (task 12.42 of
   Python2Rust, 03c change 4.1, F-022). A friction log has a `Gap` column, last: a short name of the gap a row worked
   around, the same each time it comes back, in a suite's log (`friction add --gap`) and in a migration's (`migrate
