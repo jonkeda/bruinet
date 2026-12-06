@@ -145,7 +145,8 @@ public sealed record BddVideoScriptCheck(
             {
                 // The binder runs the Background's steps first, so a scene can narrate them too.
                 var steps = found.Background.Concat(found.Scenario.Steps).ToList();
-                scenes.Add(new BddVideoScenePlan(scene, found.File, found.Scenario, steps, Says(scene, found.Scenario.Name, steps, Report)) { Pronunciations = pronunciations });
+                var says = Defaults(Says(scene, found.Scenario.Name, steps, Report), scene, script.Hidden, steps, found.Background.Count);
+                scenes.Add(new BddVideoScenePlan(scene, found.File, found.Scenario, steps, says) { Pronunciations = pronunciations });
             }
         }
 
@@ -322,6 +323,31 @@ public sealed record BddVideoScriptCheck(
                 }
 
                 return -1;
+            }
+        }
+
+        return says;
+    }
+
+    // A step with no speed of its own gets the scene's: hidden when it is a Background step the scene hides, or one the
+    // script (or the suite's settings) hides everywhere; else the scene's Speed. A row with a line keeps its own.
+    private static Dictionary<int, BddVideoLine> Defaults(Dictionary<int, BddVideoLine> says, BddVideoScene scene, IReadOnlyList<string> hidden, List<BddStep> steps, int background)
+    {
+        for (var index = 0; index < steps.Count; index++)
+        {
+            var step = steps[index];
+            var line = step.Source.LineNumber;
+            var row = says.GetValueOrDefault(line);
+            if (row?.Speed is not null)
+            {
+                continue;
+            }
+
+            var hide = (scene.HideBackground && index < background) || hidden.Any(text => string.Equals(Normalize(text), Normalize(Written(step)), StringComparison.OrdinalIgnoreCase));
+            var speed = hide && string.IsNullOrEmpty(row?.Say) ? BddSceneSpeed.Hide : scene.Speed;
+            if (speed is not null)
+            {
+                says[line] = (row ?? new BddVideoLine(Written(step), string.Empty, scene.ScenarioLine)) with { Speed = speed };
             }
         }
 

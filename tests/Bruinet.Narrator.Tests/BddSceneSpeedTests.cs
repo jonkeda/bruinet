@@ -15,6 +15,8 @@ public sealed class BddSceneSpeedTests
     [InlineData("Cut", 0)]
     [InlineData("hide", -1)]
     [InlineData("Hide", -1)]
+    [InlineData("0.5x", 0.5)]
+    [InlineData("0.25", 0.25)]
     public void A_speed_is_a_number_of_times_or_cut(string cell, double expected)
     {
         Assert.True(BddSceneSpeed.TryParse(cell, out var speed));
@@ -34,6 +36,7 @@ public sealed class BddSceneSpeedTests
     [Theory]
     [InlineData("fast")]
     [InlineData("1x")]
+    [InlineData("0.2x")]
     [InlineData("100x")]
     [InlineData("-8")]
     [InlineData("8,5x")]
@@ -95,6 +98,20 @@ public sealed class BddSceneSpeedTests
         Assert.Equal(33 - 15.6, Assert.Single(made.Interactions!).At, 3);
         var cut = Assert.Single(made.Sped!);
         Assert.Equal(cut.Start, cut.End, 3);
+    }
+
+    [Fact]
+    public void A_slowed_step_is_slowed_whole_its_line_keeps_its_length_and_its_frames_are_drawn_apart()
+    {
+        var scene = Build(speed: null) with { Steps = [new BddTimedStep(6, "When I tap it", 10, 11, BddStepResultStatus.Passed) { Speed = 0.5 }, new BddTimedStep(7, "Then I see it", 31, 35, BddStepResultStatus.Passed)] };
+
+        var span = Assert.Single(BddSceneSpeed.Spans(scene));
+        var made = BddSceneSpeed.Apply(scene, [span]);
+
+        Assert.Equal(new BddSpedSpan(10, 11, 0.5), span);
+        Assert.Equal(41, made.Duration, 3);
+        Assert.Equal(4, made.Clips[0].End - made.Clips[0].Start, 3);
+        Assert.Contains("[s1_1]trim=start=10:end=11,setpts=(PTS-STARTPTS)/0.5[p1_1];", BddSceneSpeed.Filter(1, [span], "c1"), StringComparison.Ordinal);
     }
 
     [Fact]

@@ -23,8 +23,11 @@ public static class BddSceneSpeed
     /// <summary>The <c>Speed</c> of a step left out whole (<c>hide</c>): from the end of the step before it to its own end.</summary>
     public const double Hide = -1;
 
-    /// <summary>The least a step may be sped up: less is not worth a row.</summary>
-    public const double Slowest = 1.5;
+    /// <summary>
+    /// The slowest a step may play: a quarter of real time. Under 1, the step is slowed down whole, its start
+    /// included, for a step that is over before the eye finds it; the line is still said at its own speed.
+    /// </summary>
+    public const double Slowest = 0.25;
 
     /// <summary>The most a step may be sped up.</summary>
     public const double Fastest = 64;
@@ -35,7 +38,7 @@ public static class BddSceneSpeed
     // A wait shorter than this is left as it is.
     private const double Shortest = 1.0;
 
-    /// <summary>Reads a <c>Speed</c> cell: <c>8x</c>, <c>8</c>, <c>2.5x</c>, <c>cut</c> or <c>hide</c>.</summary>
+    /// <summary>Reads a <c>Speed</c> cell: <c>8x</c>, <c>8</c>, <c>2.5x</c>, <c>0.5x</c>, <c>cut</c> or <c>hide</c>.</summary>
     /// <param name="cell">The cell.</param>
     /// <param name="speed">The speed; <see cref="Cut"/> for <c>cut</c>, <see cref="Hide"/> for <c>hide</c>; null for an empty cell.</param>
     /// <returns>Whether the cell is empty or a speed.</returns>
@@ -61,7 +64,7 @@ public static class BddSceneSpeed
         }
 
         var number = text.TrimEnd('x', 'X', '×').TrimEnd();
-        if (double.TryParse(number, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var times) && times is >= Slowest and <= Fastest)
+        if (double.TryParse(number, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var times) && times is >= Slowest and <= Fastest && times != 1)
         {
             speed = times;
             return true;
@@ -97,6 +100,19 @@ public static class BddSceneSpeed
                 if (end > from)
                 {
                     spans.Add(new BddSpedSpan(from, end, Cut));
+                    after = end;
+                }
+
+                continue;
+            }
+
+            if (speed is > Cut and < 1)
+            {
+                // Slowed down: the whole step, so the action is seen; there is no wait to keep.
+                var slowFrom = Math.Max(after, step.Start);
+                if (end > slowFrom)
+                {
+                    spans.Add(new BddSpedSpan(slowFrom, end, speed));
                     after = end;
                 }
 
@@ -226,7 +242,7 @@ public static class BddSceneSpeed
         {
             var (start, end, speed) = parts[index];
             var trim = end is { } until ? $"trim=start={F(start)}:end={F(until)}" : $"trim=start={F(start)}";
-            var time = speed > 1 ? $"setpts=(PTS-STARTPTS)/{F(speed)}" : "setpts=PTS-STARTPTS";
+            var time = speed != 1 ? $"setpts=(PTS-STARTPTS)/{F(speed)}" : "setpts=PTS-STARTPTS";
             graph.Append(CultureInfo.InvariantCulture, $"[s{input}_{index}]{trim},{time}[p{input}_{index}];");
         }
 

@@ -257,6 +257,68 @@ public sealed class BddVideoScriptCheckTests : IDisposable
         Assert.Equal(uat, check.ConfigDirectory);
     }
 
+    [Fact]
+    public void A_scenes_Speed_is_every_step_without_its_own_and_Hide_Background_leaves_the_setup_out()
+    {
+        var text = """
+            # Video: V
+
+            ## Scene: S
+            Scenario: Features/A.feature.md#A.1-Opens
+            Speed: 4x
+            Hide: Background
+
+            | Step | Say | Speed |
+            | --- | --- | --- |
+            | When I tap Sync | First sync. | cut |
+            | Then the list shows "Buy bread" | Bread. | |
+            """;
+
+        var check = BddVideoScriptCheck.Check(text, Path.Combine(_suite, "Features", "v.video.md"));
+
+        Assert.True(check.Success, string.Join("\n", check.Diagnostics));
+        Assert.Equal([(6, BddSceneSpeed.Hide), (12, BddSceneSpeed.Cut), (13, 4), (14, 4)], Assert.Single(check.Scenes).Says.OrderBy(say => say.Key).Select(say => (say.Key, say.Value.Speed!.Value)));
+    }
+
+    [Fact]
+    public void A_step_the_script_hides_is_left_out_wherever_it_runs_but_not_where_a_line_is_said_at_it()
+    {
+        var text = """
+            # Video: V
+
+            | Field | Value |
+            | --- | --- |
+            | Hide | Given I am on the list; When  I tap Sync |
+
+            ## Scene: S
+            Scenario: Features/A.feature.md#A.1-Opens
+
+            | Step | Say |
+            | --- | --- |
+            | When I tap Sync | First sync. |
+            """;
+
+        var check = BddVideoScriptCheck.Check(text, Path.Combine(_suite, "Features", "v.video.md"));
+
+        Assert.True(check.Success, string.Join("\n", check.Diagnostics));
+        Assert.Equal([(6, (double?)BddSceneSpeed.Hide), (12, null), (14, BddSceneSpeed.Hide)], Assert.Single(check.Scenes).Says.OrderBy(say => say.Key).Select(say => (say.Key, say.Value.Speed)));
+    }
+
+    [Fact]
+    public void A_scenes_Speed_or_Hide_that_is_none_is_an_error()
+    {
+        var parse = BddVideoScriptParser.Parse("""
+            # Video: V
+
+            ## Scene: S
+            Scenario: Features/A.feature.md#A.1-Opens
+            Speed: hide
+            Hide: Setup
+            """, "x.video.md");
+
+        Assert.Equal([5, 6], parse.Diagnostics.Where(diagnostic => diagnostic.Code == BddVideoScriptParser.BadValueCode).Select(diagnostic => diagnostic.Location.LineNumber));
+    }
+
     private BddVideoScriptCheck Check(string rows, string address = "Features/A.feature.md#A.1-Opens")
     {
         var text = $"# Video: V\n\n## Scene: S\nScenario: {address}\n\n| Step | Say |\n| --- | --- |\n{rows}\n";

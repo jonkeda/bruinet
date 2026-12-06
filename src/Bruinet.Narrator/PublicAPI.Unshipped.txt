@@ -827,7 +827,7 @@ const Bruinet.Narrator.BddScenePacing.MaxPauseMs = 5000 -> int
 const Bruinet.Narrator.BddScenePacing.MaxTypingMs = 500 -> int
 const Bruinet.Narrator.BddSceneSpeed.Cut = 0 -> double
 const Bruinet.Narrator.BddSceneSpeed.Fastest = 64 -> double
-const Bruinet.Narrator.BddSceneSpeed.Slowest = 1.5 -> double
+const Bruinet.Narrator.BddSceneSpeed.Slowest = 0.25 -> double
 const Bruinet.Narrator.BddSceneTimeline.FileName = "timeline.json" -> string!
 const Bruinet.Narrator.BddSlideCheck.LayoutCode = "VID040" -> string!
 const Bruinet.Narrator.BddSlideCheck.MissingPartCode = "VID041" -> string!
@@ -1180,3 +1180,9 @@ static Bruinet.Narrator.BddVideoFrames.Plan(Bruinet.Narrator.BddVideoTimeline! t
 static Bruinet.Narrator.BddVideoFrames.WriteAsync(string! video, Bruinet.Narrator.BddVideoTimeline! timeline, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
 const Bruinet.Narrator.BddVideoDraft.Fast = "fast" -> string!
 static Bruinet.Narrator.BddVideoDraft.Faster(string! text) -> string!
+Bruinet.Narrator.BddVideoScript.Hidden.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Bruinet.Narrator.BddVideoScript.Hidden.init -> void
+Bruinet.Narrator.BddVideoScene.Speed.get -> double?
+Bruinet.Narrator.BddVideoScene.Speed.init -> void
+Bruinet.Narrator.BddVideoScene.HideBackground.get -> bool
+Bruinet.Narrator.BddVideoScene.HideBackground.init -> void

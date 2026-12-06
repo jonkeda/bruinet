@@ -13,7 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Zoom | on` brings the picture closer round what an action is on; a scene's `Label:` is a lower third and
   `Counter | on` shows its step; `Join | fade` fades each part into the next without moving anything in time;
   `Right` shows a second file on a `File` slide; `Length` is a budget the check warns over (`VID070`); `Speed` is
-  read when the video is made and takes `hide`; `bruinet video stitch` makes a script's video from kept scenes
+  read when the video is made, takes `hide` and slows a quick step down (`0.5x`), a scene's `Speed:` and
+  `Hide: Background` set it for many steps and a `Hide` field (also in `video.settings.md`) hides a setup step in
+  every video; `bruinet video stitch` makes a script's video from kept scenes
   outside any test; `video slides --draft` is a quick draft and `--png` a picture of every part; a
   `<script>.review.md` holds notes on the made video, mapped to parts by the check (`VID080`); the check says what a
   phone cannot read (`VID047`). A Terminal slide is kept while its output is the same, and recorder packages are

@@ -35,6 +35,8 @@ public static class BddVideoScriptParser
 
     private const string AvatarPrefix = "Avatar:";
     private const string LabelPrefix = "Label:";
+    private const string SpeedPrefix = "Speed:";
+    private const string HidePrefix = "Hide:";
 
     private const string TitlePrefix = "# Video:";
     private const string ScenePrefix = "## Scene:";
@@ -73,6 +75,7 @@ public static class BddVideoScriptParser
         BddSayMode? say = null;
         TimeSpan? length = null;
         var lengthLine = 1;
+        IReadOnlyList<string> hidden = [];
         var look = BddVideoLook.None;
         string? avatarPage = null;
         var avatarName = BddAvatar.BuiltIn;
@@ -194,6 +197,36 @@ public static class BddVideoScriptParser
                 continue;
             }
 
+            if (line.StartsWith(SpeedPrefix, StringComparison.OrdinalIgnoreCase) && !scene.TableSeen)
+            {
+                var value = line[SpeedPrefix.Length..].Trim();
+                if (BddSceneSpeed.TryParse(value, out var speed) && speed is not BddSceneSpeed.Hide)
+                {
+                    scene.Speed = speed;
+                }
+                else
+                {
+                    Report(BddDiagnosticSeverity.Error, BadValueCode, $"A scene's 'Speed:' is the speed of every step without its own (as 4x, 0.5x or cut): not '{value}'.", number);
+                }
+
+                continue;
+            }
+
+            if (line.StartsWith(HidePrefix, StringComparison.OrdinalIgnoreCase) && !scene.TableSeen)
+            {
+                var value = line[HidePrefix.Length..].Trim();
+                if (value.Equals("Background", StringComparison.OrdinalIgnoreCase))
+                {
+                    scene.HideBackground = true;
+                }
+                else
+                {
+                    Report(BddDiagnosticSeverity.Error, BadValueCode, $"A scene's 'Hide:' is Background (the feature's Background steps are left out of the video): not '{value}'.", number);
+                }
+
+                continue;
+            }
+
             if (line.StartsWith(LabelPrefix, StringComparison.OrdinalIgnoreCase) && !scene.TableSeen)
             {
                 var value = line[LabelPrefix.Length..].Trim();
@@ -232,6 +265,7 @@ public static class BddVideoScriptParser
                 Say = say,
                 Length = length,
                 LengthLine = lengthLine,
+                Hidden = hidden,
                 Settings = settings,
                 Look = (avatar ? look with { Avatar = Avatar() } : look) is var told && labels.Count > 0 ? told with { Labels = labels } : told,
             },
@@ -334,6 +368,9 @@ public static class BddVideoScriptParser
                     length = budget;
                     lengthLine = number;
                     break;
+                case "hide":
+                    hidden = [.. cells[1].Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)];
+                    break;
                 case "length":
                     Report(BddDiagnosticSeverity.Error, BadValueCode, $"Length is the most the video may last, as minutes and seconds (2:00) or seconds (120): not '{cells[1]}'.", number);
                     break;
@@ -417,7 +454,7 @@ public static class BddVideoScriptParser
                     Report(BddDiagnosticSeverity.Error, BadValueCode, $"AvatarSize is the avatar's height as a percentage of the video's, {BddAvatar.MinSize} to {BddAvatar.MaxSize}: not '{cells[1]}'.", number);
                     break;
                 default:
-                    Report(BddDiagnosticSeverity.Warning, UnknownFieldCode, $"'{cells[0]}' is not a video field: Voice, Instructions, Beat, Pause, Typing, Say, Touches, TouchColor, Focus, Blur, Fade, Join, Music, MusicVolume, Avatar, AvatarPlace, AvatarSize, Zoom, Counter, Outputs, Failures and Length are.", number);
+                    Report(BddDiagnosticSeverity.Warning, UnknownFieldCode, $"'{cells[0]}' is not a video field: Voice, Instructions, Beat, Pause, Typing, Say, Touches, TouchColor, Focus, Blur, Fade, Join, Music, MusicVolume, Avatar, AvatarPlace, AvatarSize, Zoom, Counter, Hide, Outputs, Failures and Length are.", number);
                     break;
             }
         }
@@ -456,6 +493,10 @@ public static class BddVideoScriptParser
 
         public int ScenarioLine { get; set; }
 
+        public double? Speed { get; set; }
+
+        public bool HideBackground { get; set; }
+
         public void Row(IReadOnlyList<string> cells, int number, Action<BddDiagnosticSeverity, string, string, int> report)
         {
             _tableSeen = true;
@@ -475,7 +516,7 @@ public static class BddVideoScriptParser
             if (cells.Count > 2 && !BddSceneSpeed.TryParse(cells[2], out speed))
             {
                 report(BddDiagnosticSeverity.Error, BadValueCode,
-                    string.Create(CultureInfo.InvariantCulture, $"Speed is how many times faster a step's wait plays ({BddSceneSpeed.Slowest} to {BddSceneSpeed.Fastest}, as 8x), cut (its wait left out) or hide (the whole step left out): not '{cells[2]}'."), number);
+                    string.Create(CultureInfo.InvariantCulture, $"Speed is how many times faster a step's wait plays ({BddSceneSpeed.Slowest} to {BddSceneSpeed.Fastest}, as 8x; under 1 the whole step plays slower, as 0.5x), cut (its wait left out) or hide (the whole step left out): not '{cells[2]}'."), number);
             }
             else if (speed is BddSceneSpeed.Hide && cells[1].Length > 0)
             {
@@ -491,7 +532,7 @@ public static class BddVideoScriptParser
 
         public void Text(string text) => (_tableSeen ? _outro : _intro).Add(text);
 
-        public BddVideoScene Build() => new(Name, Scenario, Join(_intro), Join(_outro), _lines, Line, Scenario is null ? Line : ScenarioLine);
+        public BddVideoScene Build() => new(Name, Scenario, Join(_intro), Join(_outro), _lines, Line, Scenario is null ? Line : ScenarioLine) { Speed = Speed, HideBackground = HideBackground };
 
         private static string? Join(List<string> parts) => parts.Count == 0 ? null : string.Join(' ', parts);
     }

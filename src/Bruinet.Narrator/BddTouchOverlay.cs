@@ -663,7 +663,7 @@ public static class BddTouchOverlay
             Event(0, start, end, $"{{\\an7\\p1\\pos({F(x)},{F(y)})\\1c&H000000&\\1a&H78&\\bord0\\shad0\\fad(220,320)}}m 0 0 l {F(width)} 0 l {F(width)} {F(height)} l 0 {F(height)}");
         }
 
-        // In the top-right corner while a stretch plays faster: how many times.
+        // In the top-right corner while a stretch plays faster or slower: how many times.
         public void Faster(BddSpedSpan span)
         {
             if (span.Speed <= BddSceneSpeed.Cut || span.End <= span.Start)
@@ -671,8 +671,9 @@ public static class BddTouchOverlay
                 return;
             }
 
-            var times = span.Speed.ToString("0.#", CultureInfo.InvariantCulture);
-            Event(3, span.Start, span.End, $"{{\\an9\\pos({F(_width - 24)},24)\\fad(80,150)}}▶▶ {times}×", style: "Chip");
+            var times = span.Speed.ToString("0.##", CultureInfo.InvariantCulture);
+            var sign = span.Speed < 1 ? "▶" : "▶▶";
+            Event(3, span.Start, span.End, $"{{\\an9\\pos({F(_width - 24)},24)\\fad(80,150)}}{sign} {times}×", style: "Chip");
         }
 
         // A lower third: a line along the bottom-left of a recorded scene, in and out with a fade.

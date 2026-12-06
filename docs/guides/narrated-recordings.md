@@ -53,6 +53,7 @@ That was the list.
 | `Blur` | areas that are blurred in every recorded scene, as `x,y,width,height` in the video's pixels, several separated by `;` |
 | `Fade` | the milliseconds each scene fades in from and out to black (0 to 2000) |
 | `Join`, `Zoom`, `Counter` | `fade`: each part fades into the next; `on`: the picture comes closer round what an action is on; `on`: a recorded scene shows which step it is at ([The Look](#the-look)) |
+| `Hide` | steps left out of every scene that runs them, separated by `;` ([For Many Steps At Once](#for-many-steps-at-once)) |
 | `Length` | the most the video may last, as `2:00` or `120`: the check warns when its parts add up to more (`VID070`) |
 | `Music`, `MusicVolume` | a sound file beside the script, played under the voice, and its loudness as a percentage (12 when left out) |
 | `Avatar`, `AvatarPlace`, `AvatarSize` | a presenter who says the lines: `on`, a name (`bruin`, `emma`, `finn`, or a folder of your own), or `off`; its corner, or `auto`; its height as a percentage of the video's ([The Avatar](#the-avatar)) |
@@ -66,7 +67,7 @@ That was the list.
 | `Label:` in a scene | a lower third: a line along the bottom of the scene while it plays, such as who is at work ([The Look](#the-look)) |
 | `Scenario:` | the scenario's address: its file relative to the suite's config, `#`, its name with every run of other characters as one `-` (the `BddScenario` trait) |
 | paragraph before the table | said before the first step |
-| `Speed` | an optional third column: a step's wait played faster (`8x`, from 1.5 to 64), left out (`cut`), or the whole step left out (`hide`) in the made video ([Speed And Cuts](#speed-and-cuts)) |
+| `Speed` | an optional third column: a step's wait played faster (`8x`, up to 64), a quick step slower (`0.5x`, down to 0.25), left out (`cut`), or the whole step left out (`hide`) in the made video ([Speed And Cuts](#speed-and-cuts)) |
 | `Step`, `Say` | said as that step runs (or before it, with `Say \| before`); the step as the scenario writes it, keyword included (a `## Step:` call by its call line). A step with no row runs silently |
 | paragraph after the table | said after the last step |
 
@@ -315,7 +316,8 @@ the made video does with a step's wait:
 
 | Value | The made video |
 | --- | --- |
-| `8x` (or `8`; from 1.5 to 64) | plays the step's wait that many times faster, with `▶▶ 8×` in the top-right corner while it does |
+| `8x` (or `8`; up to 64) | plays the step's wait that many times faster, with `▶▶ 8×` in the top-right corner while it does |
+| `0.5x` (down to 0.25) | plays the whole step slower, its start included, for a step that is over before the eye finds it: its frames are shown longer, `▶ 0.5×` is in the corner, and its line is still said at its own speed |
 | `cut` | leaves the wait out: the picture jumps from its start to the step's end |
 | `hide` | leaves the whole step out, from the end of the step before it; it has no line (an error when its `Say` has one) and its marks are not drawn |
 | empty | plays the step as it ran |
@@ -330,6 +332,19 @@ made: every later step, line, caption, chapter and mark is where the shorter vid
 `.timeline.json` lists the stretches (`sped`). The badge is drawn with the touch marks, so `Touches | off` has
 none. `Speed` is read when the video is made, not when the scene is recorded: changing it needs no new recording,
 only the video made again (`bruinet video stitch`).
+
+### For Many Steps At Once
+
+A script with many setup steps needs no row for each:
+
+| Where | Written | What it does |
+| --- | --- | --- |
+| a scene, before its table | `Speed: 4x` | every step of the scene without a `Speed` of its own plays at that speed (`cut` and `0.5x` too) |
+| a scene, before its table | `Hide: Background` | the feature's Background steps, where setup usually is, are left out |
+| the script's field table, or `video.settings.md` | `Hide \| Given I clear the app's state; Given I sign in as "admin"` | those steps, written as the feature file writes them, are left out of every scene that runs them; in the settings file, of every video of the suite |
+
+A step with a line of its own is not hidden by `Hide`: its line would be said over another step's picture. A step's
+own `Speed` cell wins over all three. Steps carry no tags in a feature file, so a step is named by its text.
 
 ## The Look
 

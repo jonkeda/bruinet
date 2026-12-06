@@ -41,6 +41,12 @@ public sealed record BddVideoScript(string FilePath, string Title, string? Voice
     /// <summary>The <c>Length</c> row's line in the script; 1 when there is none.</summary>
     public int LengthLine { get; init; } = 1;
 
+    /// <summary>
+    /// Steps left out of every scene that runs them (<c>Hide</c>, separated by <c>;</c>), written as the feature file writes
+    /// them: in <c>video.settings.md</c>, a suite's setup steps are hidden in all its videos with no row in any script.
+    /// </summary>
+    public IReadOnlyList<string> Hidden { get; init; } = [];
+
     /// <summary>When a step's line is said (<c>Say</c>: <c>while</c> or <c>before</c>); null for while.</summary>
     public BddSayMode? Say { get; init; }
 
@@ -71,6 +77,12 @@ public sealed record BddVideoScene(
 {
     /// <summary>The slide this scene shows instead of a scenario (<c>## Slide:</c>); null for a scenario's scene. Its spoken line is <see cref="Intro"/>.</summary>
     public BddVideoSlide? Slide { get; init; }
+
+    /// <summary>The speed of every step that has none of its own (<c>Speed: 4x</c> in the scene); null for none.</summary>
+    public double? Speed { get; init; }
+
+    /// <summary>Whether the feature's Background steps are left out of the video (<c>Hide: Background</c> in the scene).</summary>
+    public bool HideBackground { get; init; }
 }
 
 /// <summary>What is said at one step.</summary>
