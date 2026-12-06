@@ -348,6 +348,12 @@ public static class BddSlideScenes
             warnings.Add(leftOut);
         }
 
+        // An output is not there when the script is checked: what a phone cannot read in it is said when it is drawn.
+        if (slide.Layout == BddSlideLayout.Terminal && shown.Unreadable(slide) is { } unreadable)
+        {
+            warnings.Add(unreadable);
+        }
+
         if (data?.Rows is { } rows && (rows.Count > BddVideoSlide.MaxRows || (data.Columns?.Count ?? 0) > BddVideoSlide.MaxColumns))
         {
             warnings.Add($"The slide '{slide.Title}' has {rows.Count} rows of data; the table shows the first {BddVideoSlide.MaxRows} and {BddVideoSlide.MaxColumns} columns.");
