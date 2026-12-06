@@ -134,6 +134,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `start-new` and `start-both` are gone.
 
 ### Changed
+- **Migrate: the challenger scaled to its task and measured** (task 12.41 of Python2Rust, 03c change 3). Up to five
+  challenges for a task that builds something new in Bruinet or changes how a unit is proven, one to three for a unit
+  by the loop, none for a kind done before; none that only asks for wording. The answers go to the decisions; the
+  challenge file keeps the challenges and a line per answer, and after the task a "Mattered" line per challenge
+  ([decisions and roles](docs/migrate/decisions-and-roles.md)).
 - **A web control's text is read without white space at its ends, on every head** (task 12.36 of Python2Rust, 03d
   change 7). A browser's text of an element may keep the space before the element's end; the plain HTML and bUnit
   heads give it without, so `says` and `should equal` failed on one head or the other.

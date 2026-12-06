@@ -89,7 +89,7 @@ The builder never judges its own work. The four roles are separate agents with s
 | **Builder** | Converts units, writes transform rules and tests | Write code and tests in the target; propose options for a decision; add friction rows | Accept its own unit; make a decision; change a spec to make a test pass |
 | **Decider** | Answers a question the ladder's first two steps did not | Read everything; write a decision record | Write code; decide what the charter keeps for a person |
 | **Reviewer** | Checks a unit that is claimed done, and triages failures | Read everything; run checks; reopen a unit | Fix what it finds |
-| **Challenger** | Challenges a step, a module or a proposal before it starts | Read what the step rests on; write at most five challenges, each with what it checked | Build, decide or block; survey the code base, list what exists, or design where a change goes |
+| **Challenger** | Challenges a step, a module or a proposal before it starts | Read what the step rests on; write challenges scaled to the task (up to five for something new in Bruinet or a new way to prove a unit, one to three for a unit by the loop, none for a kind done before), each with what it checked, none about wording only; after the task, say of each whether it mattered | Build, decide or block; survey the code base, list what exists, or design where a change goes |
 
 Four is the cut for now. The learn stage after each module may change it.
 
