@@ -42,7 +42,7 @@ public sealed class BddSceneNoteTests
     }
 
     [Fact]
-    public void The_callout_is_drawn_above_the_control_from_the_action_to_after_the_step_even_with_no_marks()
+    public void The_callout_is_drawn_above_the_control_before_its_action_and_a_moment_after_even_with_no_marks()
     {
         var scene = new BddSceneTimeline(1, "S", "a#A", "video.mp4", 10, BddStepResultStatus.Passed,
             [new BddTimedStep(5, "When  I tap Save", 2, 4, BddStepResultStatus.Passed), new BddTimedStep(6, "Then it is saved", 4, 6, BddStepResultStatus.Passed)],
@@ -54,8 +54,9 @@ public sealed class BddSceneNoteTests
 
         Assert.NotNull(ass);
         Assert.Contains("Style: Note,", ass, StringComparison.Ordinal);
-        // From the tap at 2.5 to a second and a half after the step's end at 4; the text stands above the control's middle.
-        Assert.Contains("Dialogue: 7,0:00:02.50,0:00:05.50,Note,", ass, StringComparison.Ordinal);
+        // From the step's start at 2 (the tap at 2.5 less a second and a half would be before it) to a second after the tap;
+        // the text stands above the control's middle.
+        Assert.Contains("Dialogue: 7,0:00:02.00,0:00:03.50,Note,", ass, StringComparison.Ordinal);
         Assert.Contains(@"\pos(960,435)", ass, StringComparison.Ordinal);
         Assert.Contains("the old app's answer", ass, StringComparison.Ordinal);
     }

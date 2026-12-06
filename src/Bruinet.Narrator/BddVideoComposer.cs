@@ -121,7 +121,7 @@ public static class BddVideoComposer
 
         // With a zoom, what marks a control comes closer with it and what labels the scene does not.
         var marks = BddTouchOverlay.Ass(combined, width, height, look.Zoom ? given with { Look = look with { Labels = [], Counter = false } } : given);
-        var overlays = look.Zoom ? BddTouchOverlay.Ass(combined, width, height, given with { Mode = BddTouchMode.Off }) : null;
+        var overlays = look.Zoom ? BddTouchOverlay.Ass(combined, width, height, given with { Mode = BddTouchMode.Off, Look = look with { Notes = [] } }) : null;
         return new BddVideoComposition(combined, Captions(combined), Chapters(combined, offsets: Offsets(recorded)), Arguments(recorded, outputVideo, (marks is not null, overlays is not null), spans, look), warnings) { Touches = marks, Overlays = overlays, Avatar = look.Avatar, Actions = Zooms(recorded, width, height), Zoomed = look.Zoom };
     }
 

@@ -59,6 +59,17 @@ public sealed class BddVideoZoomTests : IDisposable
     }
 
     [Fact]
+    public void With_a_zoom_a_note_comes_closer_with_its_control_and_is_drawn_once()
+    {
+        var look = new BddVideoLook { Zoom = true, Labels = [new BddSceneLabel(1, "The developer")], Notes = [new BddSceneNote(1, "When I tap Add", "a plain post")] };
+
+        var plan = BddVideoComposer.Plan("T", Scenes(), "out.mp4", BddTouchMarks.Default with { Look = look });
+
+        Assert.Contains("a plain post", plan.Touches, StringComparison.Ordinal);
+        Assert.DoesNotContain("a plain post", plan.Overlays, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void With_a_zoom_the_label_and_the_counter_are_drawn_after_it_and_stay_where_they_are()
     {
         var look = new BddVideoLook { Zoom = true, Counter = true, Labels = [new BddSceneLabel(1, "The developer")] };

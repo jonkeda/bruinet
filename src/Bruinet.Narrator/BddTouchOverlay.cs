@@ -201,6 +201,10 @@ public static class BddTouchOverlay
 
     // A callout next to the control its step acts on, from that action to a second after the step: it is drawn with the
     // marks, so a zoom brings it closer with the control.
+    // How long a callout stands before its control's action, and after it.
+    private const double NoteBefore = 1.5;
+    private const double NoteAfter = 1.0;
+
     private static void Notes(Drawing draw, BddSceneTimeline scene, BddVideoLook look, Frame? frame, double sceneEnd)
     {
         if (frame is null)
@@ -217,7 +221,8 @@ public static class BddTouchOverlay
                 continue;
             }
 
-            draw.Note(frame.Box(action.Bounds), action.At, Math.Min(sceneEnd, Math.Max(step.End, action.At) + 1.5), note.Text);
+            // Before the action the control is on screen; after it, a post or a link may have taken it away.
+            draw.Note(frame.Box(action.Bounds), Math.Max(step.Start, action.At - NoteBefore), Math.Min(sceneEnd, action.At + NoteAfter), note.Text);
         }
 
         static string Words(string text) => string.Join(' ', text.Split((char[])[' ', '\t'], StringSplitOptions.RemoveEmptyEntries)).ToUpperInvariant();
