@@ -176,6 +176,90 @@ public sealed class OutOfScopeCommandTests : IDisposable
     }
 
     [Fact]
+    public async Task Status_as_json_gives_the_counts_the_decisions_the_friction_rows_and_the_tokens_per_unit()
+    {
+        await Run("migrate", "check");
+        Write(".migration/040-log/010-Friction.md", """
+            # 010 Friction
+
+            | ID | Date | Where | Type | What happened | Workaround now | Proposal | Status |
+            |----|------|-------|------|---------------|----------------|----------|--------|
+            | F-001 | 2026-12-01 | shop | `bruinet-gap` | a | b | c | open |
+            | F-002 | 2026-12-02 | shop | `setup` | a | b | c | done: 1.2, as F-001 |
+            | F-003 | 2026-12-03 | cli | `setup` | a | b | c | worked around |
+            """);
+        Write(".migration/040-log/030-Metrics.md", """
+            # 030 Metrics
+
+            ## By step
+
+            | Date | Unit | Step | Tokens |
+            |------|------|------|-------:|
+            | 2026-12-01 | `shop.route.index` | Build | 999 |
+
+            ## By unit
+
+            | Unit | Tokens | Minutes |
+            |------|-------:|--------:|
+            | `shop.route.index` | 1 200 300 | 12.5 |
+            | `cli.command.sync` | not measured | |
+            """);
+
+        var status = await Run("migrate", "status", "--json");
+
+        Assert.Equal(0, status.Exit);
+        var root = JsonDocument.Parse(status.Output).RootElement;
+        Assert.Equal("""{"total":3,"inScope":1,"done":0,"doing":1,"todo":0,"out":2}""", root.GetProperty("units").GetRawText());
+        Assert.Equal("""{"described":1,"built":0,"proven":0,"switched":0,"retired":0}""", root.GetProperty("ticks").GetRawText());
+        Assert.Equal(["command", "route"], root.GetProperty("kinds").EnumerateArray().Select(kind => kind.GetProperty("kind").GetString()));
+        Assert.Equal(
+            """[{"name":"cli","folder":"M01-cli","inScope":0,"done":0,"out":2,"state":"done","uses":[]},{"name":"shop","folder":"M02-shop","inScope":1,"done":0,"out":0,"state":"doing","uses":[]}]""",
+            root.GetProperty("modules").GetRawText());
+        Assert.Equal("""{"total":2,"decided":2,"waiting":0,"overturned":0}""", root.GetProperty("decisions").GetRawText());
+        Assert.Equal("""{"rows":3,"byStatus":{"done":1,"open":1,"worked around":1},"byType":{"bruinet-gap":1,"setup":2}}""", root.GetProperty("friction").GetRawText());
+        Assert.Equal(
+            """{"units":[{"unit":"shop.route.index","kind":"route","tokens":1200300,"minutes":12.5},{"unit":"cli.command.sync","kind":"command","tokens":null,"minutes":null}],"measured":1,"tokens":1200300,"tokensPerUnit":1200300}""",
+            root.GetProperty("metrics").GetRawText());
+
+        // One module with its units, and one unit with why it is not done.
+        var module = JsonDocument.Parse((await Run("migrate", "status", "shop", "--json")).Output).RootElement;
+        Assert.Equal("shop.route.index", module.GetProperty("units")[0].GetProperty("unit").GetString());
+        var unit = JsonDocument.Parse((await Run("migrate", "status", "shop.route.index", "--json")).Output).RootElement;
+        Assert.Equal("""["described"]""", unit.GetProperty("ticks").GetRawText());
+        Assert.StartsWith("shop.route.index is not done: waits for Built", unit.GetProperty("why").GetString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Status_as_json_without_the_logs_gives_null_for_friction_and_metrics()
+    {
+        var status = await Run("migrate", "status", "--json");
+
+        var root = JsonDocument.Parse(status.Output).RootElement;
+        Assert.Equal(JsonValueKind.Null, root.GetProperty("friction").ValueKind);
+        Assert.Equal(JsonValueKind.Null, root.GetProperty("metrics").ValueKind);
+        Assert.Equal(JsonValueKind.Null, root.GetProperty("outRoutes").ValueKind);
+    }
+
+    [Fact]
+    public async Task Digest_as_json_gives_the_weeks_facts_and_writes_nothing()
+    {
+        Decisions("waiting for a person");
+        await Run("migrate", "check");
+
+        var digest = await Run("migrate", "digest", "--week", "2026-W49", "--json");
+
+        Assert.Equal(0, digest.Exit);
+        Assert.False(Directory.Exists(Path.Combine(_root, ".migration/010-plan/910-Digests")));
+        var root = JsonDocument.Parse(digest.Output).RootElement;
+        Assert.Equal("2026-W49", root.GetProperty("week").GetString());
+        Assert.Equal("""{"total":2,"decided":1,"waiting":1,"overturned":0,"decidedThisWeek":1,"byPerson":0}""", root.GetProperty("decisions").GetRawText());
+        Assert.Equal(["D-002"], root.GetProperty("waiting").EnumerateArray().Select(decision => decision.GetProperty("id").GetString()));
+        Assert.Equal("D-001", root.GetProperty("decidedThisWeek")[0].GetProperty("id").GetString());
+        Assert.Equal("A page is described by its decision", root.GetProperty("decidedThisWeek")[0].GetProperty("title").GetString());
+        Assert.Equal(2, root.GetProperty("outOfScope").GetArrayLength());
+    }
+
+    [Fact]
     public async Task An_out_route_that_the_old_app_answers_is_named_by_check_status_and_next_and_one_on_the_new_app_is_a_finding()
     {
         ShopLedger(withExport: true);

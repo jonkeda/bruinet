@@ -163,10 +163,11 @@ internal static class MigrateCommands
     private static Command Digest(CliIo io)
     {
         var week = new Option<string?>("--week") { Description = "The week, as 2026-W49. Default: this week." };
+        var json = new Option<bool>("--json") { Description = "Writes nothing and prints the digest's facts as JSON: week, decisions (total, decided, waiting, overturned, decidedThisWeek, byPerson), waiting and decidedThisWeek (a record each), outOfScope (unit, listedBy, now) and toLookAtAgain." };
         var migration = MigrationOption();
         var command = new Command("digest", "Writes the week's page for the person (010-plan/910-Digests): what was decided, the dearest to undo and the least sure first, and what waits for them; and the list of open questions. Prints the digest's path.")
         {
-            week, migration,
+            week, json, migration,
         };
         command.Action(io, parsed =>
         {
@@ -182,6 +183,12 @@ internal static class MigrateCommands
             }
 
             var folder = Find(io, parsed.GetValue(migration));
+            if (parsed.GetValue(json))
+            {
+                io.Out.WriteLine(DecisionFiles.DigestFacts(folder.ReadDecisions().Decisions, year, number, [.. folder.ReadModules().SelectMany(module => module.Units)]).ToJsonString());
+                return 0;
+            }
+
             io.Out.WriteLine(folder.WriteDigest(year, number));
             return 0;
         });
@@ -276,14 +283,20 @@ internal static class MigrateCommands
         var why = new Option<bool>("--why") { Description = "Say for each unit that is not done which tick it waits for and what is open." };
         var check = new Option<bool>("--check") { Description = "For the build: change nothing, and exit 1 when a generated status file is missing, edited by hand or behind the ledger." };
         var loopModule = new Option<string?>("--module") { Description = $"One module of the loops: its units, what it uses, the shared units it needs, and whether it is Built and Proven. Exit 0 only when it is. The loop modules are those of {LoopModules.Place}, or the reader's modules when that file is not there." };
+        var json = new Option<bool>("--json") { Description = $"The same facts as JSON: migration, units (total, inScope, done, doing, todo, out), ticks (the units in scope that have each tick and to which it applies), kinds, modules, outOfScope, outRoutes, decisions, friction (the rows of {StatusFacts.FrictionFile}, by status and type) and metrics (the 'By unit' table of {StatusFacts.MetricsFile}: tokens per unit); friction and metrics are null without their file. With a module: the module and its units; with a unit: the unit and why it is not done. Not with --module or --check." };
         var migration = MigrationOption();
         var command = new Command("status", $"What is done, from the ledger: every module, the units of one module, or why a unit is not done. The units that a decision puts out of scope are counted apart and never as done. After the modules: which modules each uses, worked out from its units' uses, a use of code apart from a named address; and with {LoopModules.Place} a line per loop module with whether it is Built and Proven, the shared units and the units in no loop module. Writes the generated status files again. A tick is set by a check and never here. Exit 1 when the loop modules' document has a finding.")
         {
-            what, why, check, loopModule, migration,
+            what, why, check, loopModule, json, migration,
         };
         command.Action(io, parsed =>
         {
             var folder = Find(io, parsed.GetValue(migration));
+            if (parsed.GetValue(json) && (parsed.GetValue(check) || parsed.GetValue(loopModule) is { Length: > 0 }))
+            {
+                throw new ArgumentException("--json is not given with --check or --module.");
+            }
+
             if (parsed.GetValue(check))
             {
                 var stale = folder.StaleViews();
@@ -314,6 +327,12 @@ internal static class MigrateCommands
                 }
 
                 return builtAndProven && findings.Count == 0 ? 0 : 1;
+            }
+
+            if (parsed.GetValue(json))
+            {
+                io.Out.WriteLine(StatusFacts.Of(folder, modules, parsed.GetValue(what), folder.OutRoutes().Line).ToJsonString());
+                return findings.Count == 0 ? 0 : 1;
             }
 
             // What each module of the reader uses; and the loop modules, when a document says they are others.
