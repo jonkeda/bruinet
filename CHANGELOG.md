@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **The exchanges' `Database` names `{database}`** (task 12.16 of Python2Rust, eShop's F-105). The name in force of
+  the settings' `database` part beside `070-Exchanges.md`, so what an exchange left is read from the database the app
+  wrote: on a copy of its own, the copy's. Without such settings it is a finding.
 - **`migrate retire` runs the copy on a database of its own** (task 12.16 of Python2Rust, eShop's D-019). The
   settings' `database` part names the database the apps keep their data in (`variable`, and `name` when it is not set),
   and `{database}` in a command line or a variable is the name in force; a seed or build line has its placeholders

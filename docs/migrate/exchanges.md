@@ -27,7 +27,7 @@ bruinet migrate exchanges coverage --migration <folder>                         
 | Folder | Where the exchanges are: one `<name>.json` each |
 | Seed | The seed the [app bridge](app-bridge.md) loads before every exchange (`state.reset`), so that each starts from the same data |
 | Clock | Optional. The second the bridge fixes the app's clock at (`state.clock`), so that what an app signs with the time is the same in two recordings and in both apps. The real clock is put back afterwards |
-| Database | Optional. The database the app writes, read from outside after every exchange: a SQLite file, or a SQL Server connection string. A connection string with a password is a finding: the record is kept in the repository, so sign in as the user who runs the command (`Integrated Security=true`) |
+| Database | Optional. The database the app writes, read from outside after every exchange: a SQLite file, or a SQL Server connection string. A connection string with a password is a finding: the record is kept in the repository, so sign in as the user who runs the command (`Integrated Security=true`). `{database}` in a connection string is the name in force of the settings' `database` part beside this file (`081-Settings.json`), so a copy on a database of its own reads that one |
 | Named only | Optional. Answer headers compared by name only: a value that depends on the machine |
 | Text files | Optional. The beginnings of targets that send a text file of a checkout: of a 200 answer with a text content type the line ends are stored as line feeds and the length by name |
 | Mail | Optional, `yes`. An exchange then holds the mails its request sent ([Mail](#mail)), and `record` and `compare` need `--mail-port` |

@@ -216,6 +216,42 @@ public sealed class ExchangeHiddenFieldsTests : IDisposable
         Assert.Equal(@"Server=(localdb)\MSSQLLocalDB;Database=Shop;Integrated Security=true", settings!.Database);
     }
 
+    [Fact]
+    public void A_database_named_by_the_settings_is_the_name_in_force_there()
+    {
+        var variable = "BRUINET_TEST_DATABASE_" + Guid.NewGuid().ToString("N");
+        File.WriteAllText(Path.Combine(_root, "081-Settings.json"), $$"""
+            {
+              "apps": { "new": { "port": 5001, "start": ["app"], "ready": { "path": "/" } } },
+              "database": { "variable": "{{variable}}", "name": "Shop" }
+            }
+            """);
+        var path = Write("| Database | `Server=.;Database={database};Integrated Security=true` |\n", string.Empty);
+
+        var (settings, findings) = ExchangeSettings.Read(path);
+        Environment.SetEnvironmentVariable(variable, "Shop_Copy");
+        try
+        {
+            var (copied, _) = ExchangeSettings.Read(path);
+
+            Assert.Empty(findings);
+            Assert.Equal("Server=.;Database=Shop;Integrated Security=true", settings!.Database);
+            Assert.Equal("Server=.;Database=Shop_Copy;Integrated Security=true", copied!.Database);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(variable, null);
+        }
+    }
+
+    [Fact]
+    public void A_database_named_by_the_settings_without_a_database_part_is_a_finding()
+    {
+        var (_, findings) = ExchangeSettings.Read(Write("| Database | `Server=.;Database={database};Integrated Security=true` |\n", string.Empty));
+
+        Assert.Contains(findings, said => said.Contains("its 'Database' names {database}", StringComparison.Ordinal));
+    }
+
     [Theory]
     [InlineData("title=Pen&send=Send", "Model.Title=Pen&send=Send")]
     [InlineData("ctl00%24Name=a+b&x=%24", "Model.Name=a+b&x=%24")]

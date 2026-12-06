@@ -95,7 +95,7 @@ internal sealed record ExchangeSettings(
             options.TextFileTargets.Add(target);
         }
 
-        var database = DatabaseOf(Field("Database"), Place("Database"), name, findings);
+        var database = DatabaseOf(Field("Database"), Place("Database"), Path.GetFullPath(path), findings);
         var hiddenAsked = AskedOrWritten(Field("Hidden fields"), name, findings);
         var fieldNames = FieldNamesOf(sections, name, findings);
 
@@ -152,8 +152,9 @@ internal sealed record ExchangeSettings(
 
     // A SQL Server database is named by its connection string, which is kept in the record: never one with a
     // password. A SQLite file is a path from the settings (`place`).
-    private static string? DatabaseOf(string? named, string? place, string name, List<string> findings)
+    private static string? DatabaseOf(string? named, string? place, string path, List<string> findings)
     {
+        var name = Path.GetFileName(path);
         if (named is null || !named.Contains('=', StringComparison.Ordinal))
         {
             return place;
@@ -164,7 +165,33 @@ internal sealed record ExchangeSettings(
             findings.Add($"{name}: its 'Database' is a connection string with a password; the record keeps no secret: sign in as the user who runs the exchanges (Integrated Security).");
         }
 
-        return named;
+        return named.Contains("{database}", StringComparison.Ordinal) ? Named(named, path, findings) : named;
+    }
+
+    // `{database}` is the name the migration's settings beside this file give the apps' database (their database part),
+    // so a copy on a database of its own reads that one (D-019 of eShop).
+    private static string? Named(string named, string path, List<string> findings)
+    {
+        var name = Path.GetFileName(path);
+        var here = Path.GetDirectoryName(path)!;
+        var folder = Path.GetDirectoryName(Path.GetDirectoryName(here)) ?? here;
+        var file = Path.Combine(here, Path.GetFileName(MigrationSettings.Place));
+        try
+        {
+            var settings = File.Exists(file) ? MigrationSettings.Read(file, folder) : null;
+            if (settings?.Database is { } database)
+            {
+                return named.Replace("{database}", database.Value, StringComparison.Ordinal);
+            }
+        }
+        catch (SettingsException error)
+        {
+            findings.Add($"{name}: its 'Database' names {{database}}, and the settings beside it cannot be read: {error.Message}");
+            return null;
+        }
+
+        findings.Add($"{name}: its 'Database' names {{database}}, and there are no settings beside it with a database part (database.variable, database.name).");
+        return null;
     }
 
     private static bool AskedOrWritten(string? how, string name, List<string> findings)
