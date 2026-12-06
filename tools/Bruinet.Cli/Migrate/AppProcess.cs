@@ -40,13 +40,13 @@ internal sealed class AppProcess : IDisposable
     /// <summary>Runs a command line of the settings to its end, its output passed on.</summary>
     public static async Task<int> RunAsync(CommandLine line, MigrationSettings settings, IReadOnlyDictionary<string, string?> environment, CancellationToken cancel)
     {
-        using var process = Start([.. line.Words], settings.Folder, environment);
+        using var process = Start(MigrationSettings.Filled(line, settings.Values()), settings.Folder, environment);
         return await process.WaitAsync(cancel).ConfigureAwait(false);
     }
 
     /// <summary>Runs a command line of the settings to its end and gives what it said, on both streams.</summary>
     public static Task<(int Exit, string Said)> ReadAsync(CommandLine line, MigrationSettings settings, IReadOnlyDictionary<string, string?> environment, CancellationToken cancel)
-        => ReadAsync([.. line.Words], settings.Folder, environment, cancel);
+        => ReadAsync(MigrationSettings.Filled(line, settings.Values()), settings.Folder, environment, cancel);
 
     /// <summary>Runs a program to its end in a folder and gives what it said, on both streams.</summary>
     public static async Task<(int Exit, string Said)> ReadAsync(IReadOnlyList<string> words, string folder, IReadOnlyDictionary<string, string?> environment, CancellationToken cancel)

@@ -93,7 +93,29 @@ internal sealed record RetireSettings(
     IReadOnlyList<RetireEdit> Edit,
     IReadOnlyList<string> Remove,
     IReadOnlyList<RetireCheck> Checks,
-    string About);
+    string About)
+{
+    /// <summary>The copy's database of its own, when the migration's apps keep their data in a server's database.</summary>
+    public RetireDatabase? Database { get; init; }
+}
+
+/// <summary>
+/// The database the apps keep their data in, by name (D-019 of eShop): the variable that names another one, and the name
+/// when it is not set. <c>{database}</c> in a command line or a variable is the name in force. A name set here
+/// (<see cref="Fixed"/>, as the removal on a copy sets its own) wins over the variable.
+/// </summary>
+internal sealed record DatabaseSettings(string Variable, string Name, bool Fixed = false)
+{
+    /// <summary>The name in force: the one set here, or the variable's when it has one, or the name of the settings.</summary>
+    public string Value => !Fixed && System.Environment.GetEnvironmentVariable(Variable) is { Length: > 0 } named ? named : Name;
+}
+
+/// <summary>
+/// The copy's database of its own (D-019 of eShop): how it is reached, with <c>{database}</c> for its name, and the
+/// tables it must not have when the checks have run (a table only the old app makes, so its absence shows the new app
+/// made the database alone). Not there at the start, dropped at the end, also when a check fails.
+/// </summary>
+internal sealed record RetireDatabase(string Connection, IReadOnlyList<string> Absent);
 
 /// <summary>
 /// A migration's values, for the commands that start its apps (AD-060): <c>.migration/020-architecture/081-Settings.json</c>.
@@ -135,11 +157,14 @@ internal sealed partial record MigrationSettings(
     /// <summary>Removal of the old app on a copy: <c>bruinet migrate retire</c>.</summary>
     public RetireSettings? Retire { get; init; }
 
+    /// <summary>The database the apps keep their data in, by name: <c>{database}</c>.</summary>
+    public DatabaseSettings? Database { get; init; }
+
     /// <summary>The apps a migration has, in the order they start.</summary>
     public static IReadOnlyList<string> AppNames { get; } = ["old", "new"];
 
     /// <summary>What a command line or a variable may hold, filled in when it runs.</summary>
-    public static IReadOnlyList<string> Placeholders { get; } = ["port", "host"];
+    public static IReadOnlyList<string> Placeholders { get; } = ["port", "host", "database"];
 
     /// <summary>The settings of a migration, from its record's folder.</summary>
     public static MigrationSettings Of(MigrationFolder migration)
@@ -170,7 +195,7 @@ internal sealed partial record MigrationSettings(
         {
             try
             {
-                return Read(new Part(document.RootElement, string.Empty, "host", "environment", "bridge", "apps", "proxy", "suite", "inventory", "testNew", "checkBridges", "compareStatic", "compareData", "retire"), file, folder);
+                return Read(new Part(document.RootElement, string.Empty, "host", "environment", "bridge", "apps", "proxy", "suite", "inventory", "testNew", "checkBridges", "compareStatic", "compareData", "retire", "database"), file, folder);
             }
             catch (SettingsException error)
             {
@@ -185,7 +210,11 @@ internal sealed partial record MigrationSettings(
 
     /// <summary>A value with its placeholders filled in.</summary>
     public static string Filled(string text, IReadOnlyDictionary<string, string> values)
-        => Placeholder().Replace(text, found => values[found.Groups[1].Value]);
+        => Placeholder().Replace(text, found => values.TryGetValue(found.Groups[1].Value, out var value)
+            ? value
+            : throw new SettingsException(found.Value == "{database}"
+                ? $"'{text}' names {{database}}, and the settings have no database part (database.variable, database.name)."
+                : $"'{text}' names {found.Value}, which has no value here."));
 
     private static MigrationSettings Read(Part root, string file, string folder)
     {
@@ -215,6 +244,7 @@ internal sealed partial record MigrationSettings(
         var testNew = root.Object("testNew", "build", "tests", "format");
         var checkBridges = root.Object("checkBridges", "seeds");
         var compareStatic = root.Object("compareStatic", "extra");
+        var database = root.Object("database", "variable", "name") is { } named ? new DatabaseSettings(named.Text("variable")!, named.Text("name")!) : null;
         return new MigrationSettings(
             file,
             folder,
@@ -230,7 +260,8 @@ internal sealed partial record MigrationSettings(
             CheckBridges = checkBridges is null ? null : new CheckBridgesSettings(Seeds(checkBridges, read)),
             CompareStatic = compareStatic is null ? null : new CompareStaticSettings(Addresses(compareStatic, "extra")),
             CompareData = root.Object("compareData", "seeds", "reset", "database", "snapshots", "other") is { } data ? ReadCompareData(data, read) : null,
-            Retire = root.Object("retire", "copy", "link", "move", "edit", "remove", "checks", "about") is { } retire ? ReadRetire(retire, read) : null,
+            Retire = root.Object("retire", "copy", "link", "move", "edit", "remove", "checks", "about", "database") is { } retire ? ReadRetire(retire, read, database) : null,
+            Database = database,
         };
     }
 
@@ -281,8 +312,19 @@ internal sealed partial record MigrationSettings(
             other is null ? null : new OtherDatabaseSettings(other.Text("name")!, other.Text("variable")!, other.Strings("ignore")));
     }
 
-    private static RetireSettings ReadRetire(Part retire, IReadOnlyDictionary<string, AppSettings> apps)
+    private static RetireSettings ReadRetire(Part retire, IReadOnlyDictionary<string, AppSettings> apps, DatabaseSettings? named)
     {
+        var database = retire.Object("database", "connection", "absent");
+        if (database is not null && named is null)
+        {
+            throw new SettingsException($"{retire.Path}database: the copy's database is named by the settings' database part (database.variable, database.name), and there is none.");
+        }
+
+        if (database is not null && !database.Text("connection")!.Contains("{database}", StringComparison.Ordinal))
+        {
+            throw new SettingsException($"{database.Path}connection: it names the copy's database by {{database}}.");
+        }
+
         var copy = retire.Strings("copy");
         if (copy.Count == 0)
         {
@@ -314,7 +356,10 @@ internal sealed partial record MigrationSettings(
             [.. retire.Objects("edit", "file", "text", "new").Select(edit => new RetireEdit(edit.Text("file")!, edit.Text("text")!, edit.Text("new", required: true, empty: true)!))],
             retire.Strings("remove"),
             checks,
-            retire.Text("about")!);
+            retire.Text("about")!)
+        {
+            Database = database is null ? null : new RetireDatabase(database.Text("connection")!, database.Strings("absent")),
+        };
     }
 
     private static AppSettings App(string name, Part app)
@@ -528,7 +573,31 @@ internal sealed partial record MigrationSettings(
 
     /// <summary>The values a placeholder takes when an app starts on a port.</summary>
     public IReadOnlyDictionary<string, string> Values(int port)
-        => new Dictionary<string, string>(StringComparer.Ordinal) { ["port"] = port.ToString(CultureInfo.InvariantCulture), ["host"] = Host };
+    {
+        var values = (Dictionary<string, string>)Values();
+        values["port"] = port.ToString(CultureInfo.InvariantCulture);
+        return values;
+    }
+
+    /// <summary>The values a placeholder takes in a line that runs on no port (a seed, a build): <c>{host}</c> and
+    /// <c>{database}</c>.</summary>
+    public IReadOnlyDictionary<string, string> Values()
+    {
+        var values = new Dictionary<string, string>(StringComparer.Ordinal) { ["host"] = Host };
+        if (Database is { } database)
+        {
+            values["database"] = database.Value;
+        }
+
+        return values;
+    }
+
+    /// <summary>The variables every program of the migration gets: the database's name when it is set here, so a
+    /// program that reads the variable (a suite) uses the same database as the apps.</summary>
+    public IReadOnlyDictionary<string, string> Variables()
+        => Database is { Fixed: true } database
+            ? new Dictionary<string, string>(StringComparer.Ordinal) { [database.Variable] = database.Name }
+            : new Dictionary<string, string>(StringComparer.Ordinal);
 
     /// <summary>A path of the settings, from the folder that holds <c>.migration</c>.</summary>
     public string PathOf(string path) => System.IO.Path.GetFullPath(path, Folder);

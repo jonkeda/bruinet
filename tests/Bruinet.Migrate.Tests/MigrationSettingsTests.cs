@@ -147,6 +147,74 @@ public sealed class MigrationSettingsTests : IDisposable
     }
 
     [Fact]
+    public void The_database_is_named_by_its_variable_or_by_the_settings_and_a_name_set_here_wins()
+    {
+        var variable = "BRUINET_TEST_DATABASE_" + Guid.NewGuid().ToString("N");
+        var json = Example
+            .Replace("\"seed\": [\"starter\", \"seed\"]", "\"seed\": [\"starter\", \"seed\", \"--database\", \"{database}\"]", StringComparison.Ordinal)
+            .Replace("\"proxy\":", $$"""
+                "database": { "variable": "{{variable}}", "name": "Shop" },
+                "retire": {
+                  "copy": ["."],
+                  "checks": [{ "name": "build", "run": ["cargo", "build"] }],
+                  "about": "Removed.",
+                  "database": { "connection": "Data Source=here; Initial Catalog={database}", "absent": ["__MigrationHistory"] }
+                },
+                "proxy":
+                """, StringComparison.Ordinal);
+        var settings = Read(json);
+        var seed = settings.Apps["old"].Seed!;
+
+        Assert.Equal(["starter", "seed", "--database", "Shop"], MigrationSettings.Filled(seed, settings.Values()));
+        Assert.Empty(settings.Variables());
+        Assert.Equal("Data Source=here; Initial Catalog={database}", settings.Retire!.Database!.Connection);
+        Assert.Equal(["__MigrationHistory"], settings.Retire.Database.Absent);
+        Environment.SetEnvironmentVariable(variable, "Other");
+        try
+        {
+            Assert.Equal("Other", MigrationSettings.Filled(seed, settings.Values(7000))[^1]);
+            var fixedHere = settings with { Database = settings.Database! with { Name = "Copy", Fixed = true } };
+            Assert.Equal("Copy", MigrationSettings.Filled(seed, fixedHere.Values())[^1]);
+            Assert.Equal("Copy", fixedHere.Variables()[variable]);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(variable, null);
+        }
+    }
+
+    [Theory]
+    [InlineData(false, "Initial Catalog={database}", "retire.database: the copy's database is named by the settings' database part")]
+    [InlineData(true, "Initial Catalog=Shop", "retire.database.connection: it names the copy's database by {database}")]
+    public void A_database_of_the_copy_needs_the_settings_database_part_and_its_name_in_the_connection(bool named, string connection, string message)
+    {
+        var json = Example.Replace("\"proxy\":", $$"""
+            {{(named ? "\"database\": { \"variable\": \"SHOP_DATABASE\", \"name\": \"Shop\" }," : string.Empty)}}
+            "retire": {
+              "copy": ["."],
+              "checks": [{ "name": "build", "run": ["cargo", "build"] }],
+              "about": "Removed.",
+              "database": { "connection": "Data Source=here; {{connection}}", "absent": [] }
+            },
+            "proxy":
+            """, StringComparison.Ordinal);
+
+        var error = Assert.Throws<SettingsException>(() => Read(json));
+
+        Assert.Contains(message, error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_line_that_names_the_database_without_a_database_part_is_refused_when_it_runs()
+    {
+        var settings = Read(Example.Replace("\"seed\": [\"starter\", \"seed\"]", "\"seed\": [\"starter\", \"{database}\"]", StringComparison.Ordinal));
+
+        var error = Assert.Throws<SettingsException>(() => MigrationSettings.Filled(settings.Apps["old"].Seed!, settings.Values()));
+
+        Assert.Contains("names {database}, and the settings have no database part", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void A_migration_without_settings_is_told_where_they_go()
     {
         Directory.CreateDirectory(Path.Combine(_folder, ".migration"));

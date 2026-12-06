@@ -74,6 +74,12 @@ internal static class RetireCommand
 
             var copied = settings with { Folder = Path.GetFullPath(example.Length == 0 ? "." : example, copy.Out) };
             var report = new RemovalReport(io.Out);
+            var database = retire.Database is { } own ? CopyDatabase.Named(settings.Database!, own) : null;
+            if (database is not null)
+            {
+                copied = copied with { Database = settings.Database! with { Name = database.Name, Fixed = true } };
+            }
+
             var linked = new List<IDisposable>();
             try
             {
@@ -82,7 +88,12 @@ internal static class RetireCommand
                     linked.Add(copy.Linked(link, Path.GetFullPath(link.Length == 0 ? "." : link, _repository)));
                 }
 
-                await CheckAsync(copied, copy, report, cancel).ConfigureAwait(false);
+                // A database of its own, not there at the start: the new app makes it, as it would where the old one never ran.
+                if (database is null || report.Add(CopyDatabase.NotThereCheck, !database.Exists(), database.Name))
+                {
+                    await CheckAsync(copied, copy, report, cancel).ConfigureAwait(false);
+                    database?.Check(report);
+                }
             }
             finally
             {
@@ -91,6 +102,9 @@ internal static class RetireCommand
                 {
                     link.Dispose();
                 }
+
+                // Dropped also when a check failed or the run stopped: a copy leaves no database behind.
+                database?.Drop(report);
             }
 
             var written = report.Write(copy, MadeBy, retire.About);

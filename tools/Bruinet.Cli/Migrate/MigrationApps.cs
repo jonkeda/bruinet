@@ -33,6 +33,11 @@ internal sealed class MigrationApps(CliIo io, MigrationSettings settings) : IDis
             changes[bridge.Key] = null;
         }
 
+        foreach (var (name, value) in settings.Variables())
+        {
+            changes[name] = value;
+        }
+
         return changes;
     }
 

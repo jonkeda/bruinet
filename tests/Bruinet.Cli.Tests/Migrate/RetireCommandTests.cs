@@ -222,6 +222,75 @@ public sealed class RetireCommandTests : IDisposable
         Assert.False(Directory.Exists(CopyFolder));
     }
 
+    [LocalDbTheory]
+    [InlineData(false, "ok     the copy's database, made by the new app, without __MigrationHistory: ", 0)]
+    [InlineData(true, "FAILED the copy's database, made by the new app, without __MigrationHistory: ", 1)]
+    public async Task The_copy_runs_on_a_database_of_its_own_not_there_at_the_start_held_to_its_absent_tables_and_dropped_at_the_end(bool oldTable, string said, int expected)
+    {
+        DatabaseSettings(Make(oldTable));
+
+        var (exit, output, errors) = await Retire();
+
+        Assert.True(exit == expected, output + errors);
+        Assert.Contains("ok     the copy's database, not there at the start: Shop_Retire_", output, StringComparison.Ordinal);
+        Assert.Contains(said, output, StringComparison.Ordinal);
+        Assert.Contains("ok     the copy's database, dropped at the end: ", output, StringComparison.Ordinal);
+        var name = output.Split('\n').Single(line => line.StartsWith("ok     the copy's database, dropped at the end: ", StringComparison.Ordinal)).Split(": ")[1].Trim();
+        Assert.False(LocalDb.Has(name));
+        Assert.Contains("| the copy's database, dropped at the end | holds |", File.ReadAllText(Path.Combine(CopyFolder, "RETIRED.md")), StringComparison.Ordinal);
+    }
+
+    [LocalDbFact]
+    public async Task A_copy_whose_checks_never_make_its_database_fails_and_leaves_none()
+    {
+        DatabaseSettings(["git", "--version"]);
+
+        var (exit, output, errors) = await Retire();
+
+        Assert.True(exit == 1, output + errors);
+        Assert.Contains("FAILED the copy's database, made by the new app, without __MigrationHistory: Shop_Retire_", output, StringComparison.Ordinal);
+        Assert.Contains("was never made", output, StringComparison.Ordinal);
+    }
+
+    private static string Connection(string database) => $"Data Source={Bruinet.Migrate.SqlServerSnapshot.Server}; Initial Catalog={database}; Integrated Security=True; TrustServerCertificate=True";
+
+    // A check that makes the database the variable names, as the new app would, with the old app's table when asked.
+    private static string[] Make(bool oldTable)
+    {
+        var master = $"Data Source={Bruinet.Migrate.SqlServerSnapshot.Server}; Initial Catalog=master; Integrated Security=True";
+        var script = $"$c = New-Object System.Data.SqlClient.SqlConnection('{master}'); $c.Open(); $k = $c.CreateCommand(); "
+            + "$k.CommandText = 'CREATE DATABASE [' + $env:SHOP_DATABASE + ']'; [void]$k.ExecuteNonQuery(); $c.Close(); ";
+        if (oldTable)
+        {
+            script += $"$c = New-Object System.Data.SqlClient.SqlConnection(('{master}').Replace('master', $env:SHOP_DATABASE)); $c.Open(); $k = $c.CreateCommand(); "
+                + "$k.CommandText = 'CREATE TABLE __MigrationHistory (Id int)'; [void]$k.ExecuteNonQuery(); $c.Close(); ";
+        }
+
+        return ["powershell", "-NoProfile", "-NonInteractive", "-Command", script];
+    }
+
+    // Settings whose apps keep their data in a database named by SHOP_DATABASE; the copy's own, reached on LocalDB.
+    private void DatabaseSettings(string[] check)
+    {
+        var connection = JsonSerializer.Serialize(Connection("{database}"));
+        File.WriteAllText(SettingsFile, $$"""
+            {
+              "apps": {
+                "new": { "port": 5001, "start": ["git", "--version"], "ready": { "path": "/", "seconds": 5 } }
+              },
+              "database": { "variable": "SHOP_DATABASE", "name": "Shop" },
+              "retire": {
+                "copy": [".", "../../AGENTS.md"],
+                "edit": [{ "file": "units.md", "text": "| Old code | kept by D-1 |\n", "new": "" }],
+                "remove": ["source"],
+                "checks": [{ "name": "the new app makes its database", "run": {{JsonSerializer.Serialize(check)}} }],
+                "about": "The old app was removed here.",
+                "database": { "connection": {{connection}}, "absent": ["__MigrationHistory"] }
+              }
+            }
+            """);
+    }
+
     private string SettingsFile => Path.Combine(Example, ".migration", "020-architecture", "081-Settings.json");
 
     private static string Ledger(string retired, string id = "shop.route.list")

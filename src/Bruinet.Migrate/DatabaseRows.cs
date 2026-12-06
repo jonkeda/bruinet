@@ -275,6 +275,23 @@ internal sealed class SqlServerRows : DatabaseRows
         command.ExecuteNonQuery();
     }
 
+    // Whether the server has the database a connection string names, asked of its master database.
+    public static bool Exists(string connectionString)
+    {
+        var named = new SqlConnectionStringBuilder(connectionString);
+        if (named.InitialCatalog.Length == 0)
+        {
+            throw new ArgumentException("The connection string names no database (Initial Catalog).", nameof(connectionString));
+        }
+
+        using var master = new SqlConnection(new SqlConnectionStringBuilder(connectionString) { InitialCatalog = "master", ApplicationName = "Bruinet" }.ConnectionString);
+        master.Open();
+        using var command = master.CreateCommand();
+        command.CommandText = "SELECT CASE WHEN DB_ID(@name) IS NULL THEN 0 ELSE 1 END";
+        command.Parameters.AddWithValue("@name", named.InitialCatalog);
+        return Convert.ToInt32(command.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture) == 1;
+    }
+
     // The database a connection string names dropped, when it is there: closed to every other user first.
     public static void Drop(string connectionString)
     {

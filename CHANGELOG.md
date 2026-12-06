@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **`migrate retire` runs the copy on a database of its own** (task 12.16 of Python2Rust, eShop's D-019). The
+  settings' `database` part names the database the apps keep their data in (`variable`, and `name` when it is not set),
+  and `{database}` in a command line or a variable is the name in force; a seed or build line has its placeholders
+  filled now. With `retire.database` (`connection` with `{database}`, `absent`: tables only the old app makes) the
+  command takes a name of its own per run, says that it was not there at the start, gives it to every check and app by
+  the variable, holds it to the absent tables after the checks, and drops it at the end, also when a check fails.
 - **A migration's transform rules in its pack: the units table's `Pack rules`** (task 12.26 of Python2Rust). It names
   folders of rules outside the migration, with `,` between them; `migrate check` (a row's `Described by`, a spec's
   Choices), `architecture check` (the rules' form, an id used twice, a route's `By`) and `architecture gap` read the
