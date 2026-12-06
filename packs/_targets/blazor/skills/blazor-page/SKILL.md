@@ -24,7 +24,15 @@ page is written on the target.
    `@`: Razor encodes them. A number is written under the request's culture (seen once: `8.50` under en-US).
 7. **Where the old page failed**, throw: the app's exception handler writes its own 500 page. Do not catch and show a
    page of your own; that is an answer the old app did not give.
-8. **The log line** with `ILogger<Page>`, the old text as its message template.
+8. **The log line** with `ILogger<Page>`, the old text as its message template. A line the old page wrote only when
+   the request was no post back is written on the page's first answer only. **The first answer and the post** are told
+   apart by a marker bound from the form: `[SupplyParameterFromForm(FormName = "<the form's name>", Name = "_handler")]
+   public string? Posted`, Blazor's hidden field that names the form. It is bound on a post of that form and on
+   nothing else; the antiforgery check and Blazor's mapping of a post to its form let the page run for a post only when
+   it carries both the token and `_handler`, so `Posted is null` is the first answer. Not the request's method from the
+   cascaded `HttpContext` (see Never: the page would read the request for something the layout does not), and not
+   "none of the form's fields was posted", which a post with the token alone or under other field names passes, and
+   which keeps a list of the fields by hand (seen once: eShop's Edit, F-071).
 9. **A comment** at the top: the old page, and the decisions and rules it follows.
 
 ## Done when

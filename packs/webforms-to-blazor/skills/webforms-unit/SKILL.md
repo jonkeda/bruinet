@@ -48,6 +48,12 @@ Through Bruinet's exchanges, on the old app with its bridge (`Bruinet.Bridge.Sys
   it, in the browser too. Record each as an exchange. (Seen once: eShop's Create saved an empty name, `1,00` as 100
   and `1000000.01`, and failed with 500 on `-5`, `12.345`, a stock out of its range and a name over 50 characters:
   KD-02, KD-37, KD-38. Read in the code-behind alone, all were believed saved.)
+- **Every column the old handler writes.** List every mapped column of what the old handler saves, with the value it
+  writes there, the columns no field of the page shows included: a handler that builds a new entity and saves it as
+  changed (EF6's `Entry(item).State = Modified`) writes every column, the ones it does not set with the entity's
+  defaults. Each column the new handler writes differently (it keeps the stored value, D-033 point 1 in eShop) is a row
+  of the known differences, with a test that sets the column, edits, and finds what the new app keeps; ask the old app
+  with the column set where no page sets it. (Seen once: eShop's Edit wrote `OnReorder` false, KD-45.)
 
 ## What Web Forms and IIS do by themselves
 
@@ -63,6 +69,7 @@ Each of these is nowhere in the old page's code and in every answer it gives. Th
 | `<globalization>` sets the culture of every request | `UseRequestLocalization` with one culture and no providers (T-006) |
 | Bundles and `ScriptResource.axd` | Each kept file by its own address; the bundles are not served (eShop's D-008, KD-07) |
 | A `form runat="server"` around every page | No form in the layout; a page that posts has its own, with antiforgery (eShop's D-010) |
+| Event validation: a posted value a list did not write fails, 500, before the page's code and its validators run | On a post, each list's posted value is checked against its options before anything else, and the page throws (seen once: eShop's Edit, KD-43, T-012 step 6) |
 
 ## Where they differ and a decision is needed
 
