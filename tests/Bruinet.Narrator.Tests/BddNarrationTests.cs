@@ -9,6 +9,31 @@ namespace Bruinet.Narrator.Tests;
 public sealed class BddNarrationPacerTests
 {
     [Fact]
+    public void A_linked_copy_of_the_scripts_file_is_its_scenario()
+    {
+        var folder = Directory.CreateTempSubdirectory("bruinet-copy-").FullName;
+        try
+        {
+            var planned = Path.Combine(Directory.CreateDirectory(Path.Combine(folder, "modules")).FullName, "120-Delete.spec.md");
+            var copy = Path.Combine(Directory.CreateDirectory(Path.Combine(folder, "bin", "Specs")).FullName, "120-Delete.spec.md");
+            var other = Path.Combine(folder, "bin", "Specs", "130-Edit.spec.md");
+            File.WriteAllText(planned, "Example: A product is deleted\n");
+            File.WriteAllText(copy, "Example: A product is deleted\r\n");
+            File.WriteAllText(other, "Example: A product is deleted\n");
+
+            Assert.True(BddRecordingSession.IsCopyOf(copy, planned, "A product is deleted", "A product is deleted"));
+            Assert.False(BddRecordingSession.IsCopyOf(copy, planned, "A product is edited", "A product is deleted"));
+            Assert.False(BddRecordingSession.IsCopyOf(other, planned, "A product is deleted", "A product is deleted"));
+            File.WriteAllText(copy, "Example: A product is deleted, once more\n");
+            Assert.False(BddRecordingSession.IsCopyOf(copy, planned, "A product is deleted", "A product is deleted"));
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
     public void A_scene_whose_lines_no_voice_made_is_silent()
     {
         var estimated = new SpeechClip("It opens the page,", null, TimeSpan.FromSeconds(1));

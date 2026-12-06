@@ -210,7 +210,7 @@ public sealed class BddRecordingSession
         foreach (var plan in Script.Scenes)
         {
             var planned = BddScenarioAddress.Of(Path.GetRelativePath(Script.ConfigDirectory!, plan.FeatureFile), plan.Scenario.Name);
-            if (string.Equals(planned, address, StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(planned, address, StringComparison.OrdinalIgnoreCase) || IsCopyOf(featureFile, plan.FeatureFile, scenarioName, plan.Scenario.Name))
             {
                 var number = IndexOf(scenes, plan.Scene) + 1;
                 var folder = SceneFolder(number);
@@ -386,6 +386,21 @@ public sealed class BddRecordingSession
                 (await BddScenePanes.DrawAsync(SceneFolder(number), timeline, renderer, cancellationToken).ConfigureAwait(false)).Save(path);
             }
         }
+    }
+
+    // The run reads a copy of the script's file: a file its project links in from elsewhere lands in the build output
+    // under another path (eShop's specs, Specs/ in bin, from .migration/030-modules). Same name, same scenario, same text.
+    internal static bool IsCopyOf(string run, string planned, string runScenario, string plannedScenario)
+    {
+        if (!string.Equals(runScenario, plannedScenario, StringComparison.Ordinal)
+            || !string.Equals(Path.GetFileName(run), Path.GetFileName(planned), StringComparison.OrdinalIgnoreCase)
+            || !File.Exists(run) || !File.Exists(planned))
+        {
+            return false;
+        }
+
+        return string.Equals(Path.GetFullPath(run), Path.GetFullPath(planned), StringComparison.OrdinalIgnoreCase)
+            || File.ReadAllText(run).ReplaceLineEndings() == File.ReadAllText(planned).ReplaceLineEndings();
     }
 
     private string? BesidePath(BddVideoScene scene)
