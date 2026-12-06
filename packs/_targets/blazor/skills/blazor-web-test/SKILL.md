@@ -29,10 +29,20 @@ description: Write a test of a Blazor page through the app started in the test's
    shown in, by name and in order, with each `title` attribute (a tip the reader sees), leaving out what the old
    framework writes and no reader is shown (a script, a hidden field, a form, a box left empty without them); each
    link's address and each image's address and alt. An address on the app is resolved against the page and compared
-   by its path and query; one on another host or scheme (`mailto:`) is compared whole, since its path is empty. Write
-   that definition in the comparison's comment, and give the comparison its own tests on small answers: a changed
-   `mailto:`, a changed `title`, an element swapped or removed with the text kept must each fail it (seen once:
-   Contact). Leave out what the exchange's Left out rows leave out.
+   by its path and query; one on another host or scheme (`mailto:`) is compared whole, since its path is empty.
+   Each element also carries whether it is hidden - the attribute `hidden`, a `style` with `display:none`,
+   `visibility:hidden` or `opacity:0`, or a class from a list in the test of the classes whose rule in the old app's
+   own style sheets hides (found by searching them; eShop: `esh-pager-item--hidden`) - and its form state: `value`,
+   and `selected`, `checked`, `disabled`, `readonly` when there. The page's text alone does not tell a hidden link from
+   a shown one, nor a field's value; the pages with forms depend on this, so it is in the comparison before the first
+   form is compared (seen once: Default's review, before eShop's forms). Read every attribute through one reader that
+   takes double quotes, single quotes and bare values, the links' `href` too. Other attributes (`id`, `name`, other
+   classes) are not read. Write that definition in the comparison's comment, and give the comparison its own tests on
+   small answers: a changed `mailto:`, a changed `title`, an element swapped or removed with the text kept, an
+   element hidden each way, a changed value, a moved `selected`, a `checked` or `disabled` added, and a single-quoted
+   link changed must each fail it (seen once: Contact and Default). Leave out what the exchange's Left out rows
+   leave out. A difference the comparison shows on the real pages is a finding: stop and report it; do not loosen the
+   comparison to pass it.
    Name the known difference the test holds: `[Trait("Rule", "KD-nn")]`.
    A second page with the same kind of difference gets its own row: put the comparison in one method, and one
    theory per row over the row's exchanges, so each case names only its own row (seen once: KD-19 and KD-21).
