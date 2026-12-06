@@ -23,6 +23,7 @@ internal static class MigrateCommands
         NextCommand.Next(io),
         NextCommand.Exceptions(io),
         TickCommand.Build(io),
+        TickCommand.Gate(io),
         PyramidCommand.Build(io),
         ProxyCommand.Build(io),
         StartCommand.Setup(io),

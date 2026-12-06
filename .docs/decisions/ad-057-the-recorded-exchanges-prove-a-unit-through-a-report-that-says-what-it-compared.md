@@ -21,7 +21,8 @@ one of them is not Built, and a unit is not Switched while a difference due with
 
 A row of the route table names a unit at an address the inventory gives that unit (`at`); the one row `*` names a
 unit that a decision names together with `route-table`. While the table has a finding, no unit is Switched. The
-gate of a switch asks the app that will answer (`compare --unit`) and reads the exit of that run.
+gate of a unit proven by its exchanges asks the app that will answer (`compare --unit`) and reads the exit of that
+run; what the gate reads by `Proven by`, and the marks without comments, are AD-061.
 
 **Why:** the check must be able to run anywhere and give the same ticks, so its evidence is a file; and a file that
 a check sets a tick from must not be one a hand can write. A commit in a report is a line anyone can type, and

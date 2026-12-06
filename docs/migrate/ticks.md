@@ -33,7 +33,7 @@ Paths are from the `.migration` folder.
 | Unit | The unit's id |
 | Described by | A spec's journey id (`AUT.01`), a transform rule (`T-003`) for a unit without behaviour of its own, a decision (`D-011`), or the word `exchanges`: [the recorded exchanges](exchanges.md) that the table of requests files under the unit |
 | Built in | The files of the target that hold its new version. `file#name` is a file whose code holds that name as a word: not in a comment (`//`, `#`, `*`, `--`, `<!--` at the start of a line) and not in a text between quotes. Units that share a file are told apart by a function each has in it, so a unit whose handler was taken out is not built although its file is there. Pick a name that is the unit's own |
-| Proven by | A spec, other units for a unit that is proven when what uses it is, or the word `exchanges`: the unit's exchanges in [the compare report](exchanges.md#comparing) |
+| Proven by | A spec, other units for a unit that is proven when what uses it is, or the word `exchanges`: the unit's exchanges in [the compare report](exchanges.md#comparing). It also says what [the gate of a switch](exchanges.md#the-gate-of-a-switch) asks: the exchanges, of the new app, only when it names `exchanges` |
 
 ## What each tick needs
 

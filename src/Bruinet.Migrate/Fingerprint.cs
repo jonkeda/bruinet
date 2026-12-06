@@ -4,8 +4,10 @@ using System.Text;
 namespace Bruinet.Migrate;
 
 // What a set of files was when something was made from them: a mark per file, and one mark of all. A report or a
-// stamp keeps it, and a check computes it again: the report is of these files or it is not, whatever git says.
-internal sealed record Fingerprint(IReadOnlyDictionary<string, string> Files)
+// stamp keeps it, and a check computes it again: the report is of these files or it is not, whatever git says. A
+// file of code is marked without its comments (AD-061). Bytes has, for such a file as it is now, the mark of its
+// bytes as well: a report or a stamp written before AD-061 has that one.
+internal sealed record Fingerprint(IReadOnlyDictionary<string, string> Files, IReadOnlyDictionary<string, string>? Bytes = null)
 {
     // One mark of every file and its name.
     public string All => Mark(Encoding.UTF8.GetBytes(string.Join('\n', Files.OrderBy(pair => pair.Key, StringComparer.Ordinal).Select(pair => $"{pair.Key} {pair.Value}"))));
@@ -20,7 +22,7 @@ internal sealed record Fingerprint(IReadOnlyDictionary<string, string> Files)
                 return $"`{file}` is no longer there";
             }
 
-            if (other != mark)
+            if (other != mark && now.Bytes?.GetValueOrDefault(file) != mark)
             {
                 return $"`{file}` is not what was compared";
             }
@@ -34,6 +36,7 @@ internal sealed record Fingerprint(IReadOnlyDictionary<string, string> Files)
     public static Fingerprint Of(string root, IEnumerable<string> places, IReadOnlyList<string> leftOut)
     {
         var files = new SortedDictionary<string, string>(StringComparer.Ordinal);
+        var bytes = new SortedDictionary<string, string>(StringComparer.Ordinal);
         var skipped = leftOut.Select(Path.GetFullPath).ToList();
         bool Skipped(string path) => skipped.Exists(left => path.Equals(left, StringComparison.OrdinalIgnoreCase) || path.StartsWith(left + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase));
         foreach (var place in places.Select(Path.GetFullPath).Distinct(StringComparer.OrdinalIgnoreCase))
@@ -42,13 +45,44 @@ internal sealed record Fingerprint(IReadOnlyDictionary<string, string> Files)
             {
                 if (!Skipped(file))
                 {
-                    files[Path.GetRelativePath(root, file).Replace('\\', '/')] = Mark(File.ReadAllBytes(file));
+                    var name = Path.GetRelativePath(root, file).Replace('\\', '/');
+                    var content = File.ReadAllBytes(file);
+                    var plain = Mark(content);
+                    files[name] = CodeMark(Path.GetExtension(file), content) ?? plain;
+                    if (files[name] != plain)
+                    {
+                        bytes[name] = plain;
+                    }
                 }
             }
         }
 
-        return new Fingerprint(files);
+        return new Fingerprint(files, bytes);
     }
+
+    // The mark of a file of code without its comments; null when its form is not known or it is no UTF-8 text. A file
+    // without comments has the mark of its bytes.
+    public static string? CodeMark(string extension, byte[] content)
+    {
+        if (!CodeText.Extensions.Contains(extension, StringComparer.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        string text;
+        try
+        {
+            text = Strict.GetString(content);
+        }
+        catch (DecoderFallbackException)
+        {
+            return null;
+        }
+
+        return CodeText.WithoutComments(extension, text) is { } code ? Mark(Strict.GetBytes(code)) : null;
+    }
+
+    private static readonly UTF8Encoding Strict = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
     // The mark of some bytes. A line end counts as one whatever its form: a checkout that writes CR LF is the same
     // files.

@@ -34,11 +34,18 @@ way back below was only tried once, by hand, before the first switch.
 4. **Order:** reading before writing, an address before the ones that need it (accounts before what needs a login).
 5. **The address is in scope.** A route that a decision puts out of scope is never switched: its row stays `old`,
    or leaves the table by the record's word. The check has a finding for an out route on `new`.
-6. **The gate, for a unit proven by its recorded exchanges.** Ask the app that will answer the address, now:
-   `bruinet migrate exchanges compare --unit <unit> --app <the new app's address>`. It asks only that unit's
-   exchanges, asks nothing of an app whose bridge does not say `new`, and writes no report. Read its exit code:
-   0, or no switch. Do not read the report of an earlier compare in its place: a report says what was true when it
-   was written.
+6. **The gate.** `bruinet migrate gate <unit> --app <the new app's address>`: 0, or no switch. It reads what the
+   unit's row names in `Proven by` (AD-061). With `exchanges`, it asks that unit's exchanges of the app that will
+   answer, now (`exchanges compare --unit`, which asks nothing of an app whose bridge does not say `new` and writes
+   no report); do not read the report of an earlier compare in its place: a report says what was true when it was
+   written. With a spec (and parity) or other units, it asks no app: the page's exchanges describe it, and an answer
+   that differs from the old app's by a decision is held by its known difference and that difference's test (step
+   2), not by the compare. Do not run `exchanges compare --unit` for such a page and stop on its exit 1: that was
+   F-062. The gate also says no while the unit is not Proven or a difference due with it is not held.
+
+A change of comments only in the new app's code changes no tick: the stamp of the tests and the compare report are
+marks of the code without its comments, for C#, Rust, T-SQL, MSBuild's XML and Razor (AD-061). Any other file is
+marked by its bytes: a change in it asks for the tests and the compare again.
 
 ## The switch
 

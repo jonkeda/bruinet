@@ -450,8 +450,42 @@ public sealed class ExchangesCommandTests : IDisposable
         Assert.Contains("not      auth.route.login: Proven: the compare report is no evidence: the report was changed after it was written, or was not written by the compare", Lines((await Run("migrate", "check", "--why", "--dry-run")).Output));
         File.WriteAllText(report, text);
 
+        // Switched by the route table. A change of comments only in the new app's code leaves every tick: the stamp
+        // and the report are of the code without its comments (AD-061, F-033).
+        Record("../routes.md", "# Routes\n\n| Address | App | Unit |\n|---|---|---|\n| `/login` | new | auth.route.login |\n| `*` | old | main.route.seen |\n");
+        var switched = await Run("migrate", "check", "--why", "--dry-run");
+        Assert.Contains("set      auth.route.login: Switched, by the route table sends it to the new app", Lines(switched.Output));
+        Record("../target/auth.rs", "// the new app, in other words\n/* and a block\n   over two lines */\n");
+        Assert.Equal(Lines(switched.Output), Lines((await Run("migrate", "check", "--why", "--dry-run")).Output));
+        Record("../routes.md", "# Routes\n\n| Address | App | Unit |\n|---|---|---|\n| `/login` | old | auth.route.login |\n| `*` | old | main.route.seen |\n");
+
+        // The gate of a switch reads the unit's `Proven by` (AD-061, F-062). Proven by its exchanges: they are asked of
+        // the new app now, and each holds or the gate is shut.
+        var noApp = await Run("migrate", "gate", "auth.route.login");
+        Assert.NotEqual(0, noApp.Exit);
+        Assert.Contains("auth.route.login is proven by its exchanges: give --app, the new app's own address, to ask them.", noApp.Errors, StringComparison.Ordinal);
+        var open = await Run("migrate", "gate", "auth.route.login", "--app", app, "--mail-port", _port);
+        Assert.Equal((0, "The gate of auth.route.login is open: each of its exchanges holds."), (open.Exit, Lines(open.Errors)[^1]));
+        _app.Password = "changed";
+        var shut = await Run("migrate", "gate", "auth.route.login", "--app", app, "--mail-port", _port);
+        Assert.Equal((1, "The gate of auth.route.login is shut: not every one of its exchanges holds."), (shut.Exit, Lines(shut.Errors)[^1]));
+        Assert.Contains("differs: login.ok", shut.Output, StringComparison.Ordinal);
+
+        // Proven by anything else (a spec and parity, another unit): no exchange is asked, though one would differ.
+        File.WriteAllText(units, table.Replace("| auth.route.reset | exchanges | `auth.rs` | exchanges |", "| auth.route.reset | exchanges | `auth.rs` | auth.route.login |", StringComparison.Ordinal));
+        var askedBefore = _app.Asked.Count;
+        var byOther = await Run("migrate", "gate", "auth.route.reset", "--app", app, "--mail-port", _port);
+        Assert.Equal((0, "The gate of auth.route.reset is open."), (byOther.Exit, Lines(byOther.Errors)[^1]));
+        Assert.Equal("auth.route.reset is proven by auth.route.login (parity of auth.route.login): no exchange compare is its gate", Lines(byOther.Output)[^1]);
+        Assert.Equal(askedBefore, _app.Asked.Count);
+        File.WriteAllText(units, table);
+        _app.Password = "secret";
+        // A unit that is not proven: shut, and nothing asked.
+        var unproven = await Run("migrate", "gate", "main.route.seen", "--app", app, "--mail-port", _port);
+        Assert.Equal((1, "main.route.seen is not Proven: waits for Built"), (unproven.Exit, Lines(unproven.Output)[^1]));
+
         // The new app's code changed after its tests ran and after the compare: neither is of this code.
-        Record("../target/auth.rs", "// the new app, changed\n");
+        Record("../target/auth.rs", "// the new app\nfn changed() {}\n");
         Assert.Contains("not      auth.route.login: Built: `target/auth.rs` is not what was tested", Lines((await Run("migrate", "check", "--why", "--dry-run")).Output));
         // Tested again, the report is still of the other code, by the file's name. The stamp and the results are no
         // code: they change nothing of what was compared.
@@ -572,7 +606,7 @@ public sealed class ExchangesCommandTests : IDisposable
     {
         var output = new StringWriter();
         var errors = new StringWriter();
-        _app.Side = _side ?? (args.Contains("compare") || args.Contains("--decided") ? "new" : "old");
+        _app.Side = _side ?? (args.Contains("compare") || args.Contains("gate") || args.Contains("--decided") ? "new" : "old");
         var exit = await BruinetCommand.RunAsync(args, new CliIo(TextReader.Null, output, errors, _root, Interactive: false));
         return (exit, output.ToString(), errors.ToString());
     }

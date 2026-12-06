@@ -23,30 +23,9 @@ internal static partial class TickCommand
         command.Action(io, parsed =>
         {
             var folder = MigrateCommands.Find(io, parsed.GetValue(migration));
-            var modules = folder.ReadModules();
-            var units = modules.SelectMany(module => module.Units).ToList();
-            var unitsFile = Path.Combine(folder.Root, Architecture, TickCheck.UnitsFile);
-            if (!File.Exists(unitsFile))
-            {
-                throw new ArgumentException($"There is no {unitsFile}: the units table says what describes, builds and proves each unit.");
-            }
-
-            // What is out of scope comes first: such a unit has no row, no ticks, and is no route another unit follows.
-            var decisions = folder.ReadDecisions().Decisions;
-            var ids = units.Select(unit => unit.Id).ToHashSet(StringComparer.Ordinal);
-            var read = Scope.Read(decisions, ids);
-            var change = Scope.Apply(units, read, decisions);
-            var (scoped, nowOut, backInScope) = (change.Units, change.NowOut, change.BackInScope);
-            var (rows, fields, findings) = TickCheck.ReadUnits(unitsFile, ids, [.. scoped.Where(unit => unit.Out is not null).Select(unit => unit.Id)]);
-            var kept = TickCheck.KeptBy(fields, decisions);
-            var routes = Place(folder, fields, "Routes") is { } table && File.Exists(table) ? TickCheck.ReadRouteRows(table) : null;
-            // A unit the route table names has an address of its own, whatever its kind.
-            var routed = routes?.Select(row => row.Unit).ToHashSet(StringComparer.Ordinal);
-            findings = [.. findings, .. read.Findings, .. change.Findings, .. Scope.Check(scoped, rows, decisions, routed)];
-            var routeFindings = TickCheck.RouteFindings(routes ?? [], scoped, decisions);
-            findings = [.. findings, .. routeFindings];
-            var evidence = Evidence(folder, fields, decisions, routes, kept.Decision, scoped) with { RouteFindings = routeFindings.Count };
-            var verdicts = TickCheck.Evaluate(scoped, rows, evidence);
+            var work = Work(folder);
+            var (modules, scoped, verdicts, change, kept, routes) = (work.Modules, work.Scoped, work.Verdicts, work.Change, work.Kept, work.Routes);
+            var (nowOut, backInScope, findings) = (change.NowOut, change.BackInScope, work.Findings);
             var (ticked, set, dropped) = TickCheck.Apply(scoped, verdicts, DateTimeOffset.UtcNow.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
             // A route that is out and still in the route table: out means that its address is never switched.
             var outRoutes = Scope.OutRoutes(ticked, routes, kept.Decision is not null);
@@ -88,6 +67,85 @@ internal static partial class TickCommand
             return findings.Count == 0 && dropped.Count == 0 && backInScope.Count == 0 && change.TicksLost == 0 ? 0 : 1;
         });
         return command;
+    }
+
+    // bruinet migrate gate: whether a unit's address may be switched now, by what its row says proves it.
+    public static Command Gate(CliIo io)
+    {
+        var unit = new Argument<string>("unit") { Description = "The unit whose address is to be switched." };
+        var app = new Option<string?>("--app") { Description = $"The new app's own address, with its bridge: asked when the unit's 'Proven by' names '{TickCheck.ExchangesWord}'." };
+        var key = new Option<string?>("--key") { Description = "The bridge's key, when the app was started with one." };
+        var mailPort = new Option<int?>("--mail-port") { Description = "The port the app sends its mail to, as for 'bruinet migrate exchanges compare'." };
+        var migration = MigrateCommands.MigrationOption();
+        var command = new Command("gate", $"The gate of a switch (AD-061), read from the evidence as 'bruinet migrate check' reads it, writing nothing: the unit is Proven and no known difference due with it is open; and when its row in {TickCheck.UnitsFile} names '{TickCheck.ExchangesWord}' in 'Proven by', its exchanges are asked of the new app now ('bruinet migrate exchanges compare --unit', which needs --app) and each holds. A unit proven by its spec and parity, or by other units, is not held to its exchanges: no app is asked. Exit 0 when the gate is open, 1 when it is shut.")
+        {
+            unit, app, key, mailPort, migration,
+        };
+        command.Action(io, async (parsed, cancel) =>
+        {
+            var folder = MigrateCommands.Find(io, parsed.GetValue(migration));
+            var work = Work(folder);
+            var name = parsed.GetValue(unit)!;
+            var gate = SwitchGate.Of(name, work.Rows, work.Verdicts, work.Evidence.DueNotHeld);
+            await io.Out.WriteLineAsync(gate.Why).ConfigureAwait(false);
+            if (!gate.Holds || !gate.AsksExchanges)
+            {
+                await io.Error.WriteLineAsync(gate.Holds ? $"The gate of {name} is open." : $"The gate of {name} is shut.").ConfigureAwait(false);
+                return gate.Holds ? 0 : 1;
+            }
+
+            if (parsed.GetValue(app) is not { Length: > 0 } address)
+            {
+                throw new ArgumentException($"{name} is proven by its exchanges: give --app, the new app's own address, to ask them.");
+            }
+
+            string[] args = ["migrate", "exchanges", "compare", "--unit", name, "--app", address, "--migration", Path.GetDirectoryName(folder.Root)!];
+            args = [.. args, .. parsed.GetValue(key) is { } given ? new[] { "--key", given } : [], .. parsed.GetValue(mailPort) is { } port ? new[] { "--mail-port", port.ToString(System.Globalization.CultureInfo.InvariantCulture) } : []];
+            var exit = await BruinetCommand.RunAsync(args, io, cancel).ConfigureAwait(false);
+            await io.Error.WriteLineAsync(exit == 0 ? $"The gate of {name} is open: each of its exchanges holds." : $"The gate of {name} is shut: not every one of its exchanges holds.").ConfigureAwait(false);
+            return exit == 0 ? 0 : 1;
+        });
+        return command;
+    }
+
+    // The ticks of every unit worked out from the evidence, and what was read on the way; nothing is written.
+    internal sealed record Worked(
+        IReadOnlyList<MigrationModule> Modules,
+        IReadOnlyList<LedgerUnit> Scoped,
+        IReadOnlyList<UnitRow> Rows,
+        TickEvidence Evidence,
+        IReadOnlyList<TickVerdict> Verdicts,
+        ScopeChange Change,
+        (string? Decision, string? Finding) Kept,
+        IReadOnlyList<RouteRow>? Routes,
+        IReadOnlyList<string> Findings);
+
+    internal static Worked Work(MigrationFolder folder)
+    {
+            var modules = folder.ReadModules();
+        var units = modules.SelectMany(module => module.Units).ToList();
+        var unitsFile = Path.Combine(folder.Root, Architecture, TickCheck.UnitsFile);
+        if (!File.Exists(unitsFile))
+        {
+            throw new ArgumentException($"There is no {unitsFile}: the units table says what describes, builds and proves each unit.");
+        }
+
+        // What is out of scope comes first: such a unit has no row, no ticks, and is no route another unit follows.
+        var decisions = folder.ReadDecisions().Decisions;
+        var ids = units.Select(unit => unit.Id).ToHashSet(StringComparer.Ordinal);
+        var read = Scope.Read(decisions, ids);
+        var change = Scope.Apply(units, read, decisions);
+        var scoped = change.Units;
+        var (rows, fields, findings) = TickCheck.ReadUnits(unitsFile, ids, [.. scoped.Where(unit => unit.Out is not null).Select(unit => unit.Id)]);
+        var kept = TickCheck.KeptBy(fields, decisions);
+        var routes = Place(folder, fields, "Routes") is { } table && File.Exists(table) ? TickCheck.ReadRouteRows(table) : null;
+        // A unit the route table names has an address of its own, whatever its kind.
+        var routed = routes?.Select(row => row.Unit).ToHashSet(StringComparer.Ordinal);
+        findings = [.. findings, .. read.Findings, .. change.Findings, .. Scope.Check(scoped, rows, decisions, routed)];
+        var routeFindings = TickCheck.RouteFindings(routes ?? [], scoped, decisions);
+        findings = [.. findings, .. routeFindings];
+        var evidence = Evidence(folder, fields, decisions, routes, kept.Decision, scoped) with { RouteFindings = routeFindings.Count };
+        return new Worked(modules, scoped, rows, evidence, TickCheck.Evaluate(scoped, rows, evidence), change, kept, routes, findings);
     }
 
     // The file of the target's own test results that a migration's units table names; null without one.

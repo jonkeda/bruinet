@@ -540,15 +540,28 @@ what was tested ``) count for nothing.
 
 ### The Gate Of A Switch
 
-Before an address is switched, its unit's exchanges are asked of the app that will answer it:
+Before an address is switched, the gate reads what proves its unit (the row's `Proven by`):
 
 ```bash
 # working directory: the repository root; the new app is a test instance with the app bridge
-bruinet migrate exchanges compare --unit <unit> --app http://127.0.0.1:5001 --migration <folder>
+bruinet migrate gate <unit> --app http://127.0.0.1:5001 --migration <folder>
 ```
 
-It asks only the exchanges filed under that unit, writes no report, and exits 1 unless each holds. The gate reads
-the exit code of that run, not the report of an earlier one.
+It works the ticks out as `migrate check` does and writes nothing. The unit must be Proven, with no known difference
+due with it that is not held. When its `Proven by` names `exchanges`, its exchanges are asked of the app that will
+answer, now (`bruinet migrate exchanges compare --unit <unit>`, which asks only the exchanges filed under that unit
+and writes no report), and the gate is shut unless each holds: it reads the exit code of that run, not the report of
+an earlier one. A unit proven by its spec and parity, or by other units, is not held to its exchanges: they describe
+it, and an answer of it that may not be the old app's byte for byte is held by a known difference and its test. No
+app is asked for it (AD-061).
+
+### A Change Of Comments
+
+A file of code is marked without its comments: `.cs` and `.rs` (`//` and `/* */`; a doc comment is code), `.sql`
+(`--` and `/* */`), MSBuild's `.csproj`, `.props`, `.targets` and `.slnx` (`<!-- -->`) and Razor's `.razor` and
+`.cshtml` (`@* *@`). A change of comments only leaves the stamp of the tests and the compare report as they were,
+and so every tick. Any other file, and one that cannot be read with certainty, is marked by its bytes. A stamp or a
+report written before this still counts for the same bytes.
 
 ## What It Needs Of The Apps
 

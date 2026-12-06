@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Migrate: `bruinet migrate gate <unit>`, and marks of code without comments** (task 12.34 of Python2Rust, AD-061).
+  The gate of a switch reads the unit's `Proven by`: the unit is Proven and no known difference due with it is open;
+  a unit proven by its exchanges has them asked of the new app now (`exchanges compare --unit`), and one proven by its
+  spec and parity, or by other units, is asked nothing (F-062). A file under `Built from` in C#, Rust, T-SQL, MSBuild's
+  XML or Razor is marked without its comments, so a change of comments only leaves the stamp of the tests, the compare
+  report and every tick (F-033); a stamp or report written before still counts for the same bytes.
 - **`bruinet` from a copy of its build: `bruinet run-copy`, `ProgramCopy` and the `bruinet` launchers** (task 12.33 of
   Python2Rust). A command that runs long from the command line's build folder (an app it started, a parity run) held its
   files, and the next build of Bruinet failed on them (MSB3021, MSB3027). `ProgramCopy.Of` (`Bruinet.Core.Composition`)
