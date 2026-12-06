@@ -1,0 +1,34 @@
+@* Cut from target/src/Eshop.Web/Components/Pages/Catalog/Delete.razor (task 12.23). *@
+@using Microsoft.AspNetCore.Components.Forms
+@* ... *@
+<form method="post" @formname="delete" @onsubmit="Delete_Click">
+    <AntiforgeryToken />
+
+    <h2 class="esh-body-title">Delete</h2>
+@* ... *@
+                <dd class="text-right esh-button-actions">
+                    <a href="/" data-testid="cancel-link" class="btn esh-button esh-button-secondary">[ Cancel ]
+                    </a>
+                    <input type="submit" value="[ Delete ]" class="btn esh-button esh-button-primary" data-testid="delete-button" />
+                </dd>
+@* ... *@
+</form>
+
+@code {
+@* ... *@
+    protected override void OnInitialized()
+    {
+        var productId = Convert.ToInt32(Id, CultureInfo.CurrentCulture);
+        Log.LogInformation("Now loading... /Catalog/Delete.aspx?id={ProductId}", productId);
+        productToDelete = CatalogService.FindCatalogItem(productId)
+            ?? throw new InvalidOperationException($"There is no item {productId}.");
+    }
+
+    // The button's click, on a post of the page's own form with its token: the item goes, and the list answers.
+    private void Delete_Click()
+    {
+        CatalogService.RemoveCatalogItem(productToDelete);
+
+        Navigation.NavigateTo("/");
+    }
+}

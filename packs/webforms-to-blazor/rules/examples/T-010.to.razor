@@ -1,0 +1,9 @@
+@* Cut from target/src/Eshop.Web/Components/Pages/Catalog/Delete.razor (task 12.23). *@
+@inject NavigationManager Navigation
+@* ... *@
+    private void Delete_Click()
+    {
+        CatalogService.RemoveCatalogItem(productToDelete);
+
+        Navigation.NavigateTo(Navigation.BaseUri);
+    }

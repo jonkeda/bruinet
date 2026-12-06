@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **A migration's transform rules in its pack: the units table's `Pack rules`** (task 12.26 of Python2Rust). It names
+  folders of rules outside the migration, with `,` between them; `migrate check` (a row's `Described by`, a spec's
+  Choices), `architecture check` (the rules' form, an id used twice, a route's `By`) and `architecture gap` read the
+  rules there as the migration's own, and a folder that is not there is a finding of both checks. The Web Forms pack
+  holds eShop's fifteen rules with their examples (`packs/webforms-to-blazor/rules`), each marked as seen on one app,
+  and `webforms-unit` names them there.
 - **`migrate status <unit> --why` names each tick the unit has, with what it holds by** (task 12.31 of
   Python2Rust). `migrate check --why` prints only the ticks that do not hold, so the proof of a tick that holds, a
   shared unit's proving page among them, was in the ledger alone.

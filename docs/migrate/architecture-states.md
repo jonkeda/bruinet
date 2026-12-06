@@ -29,7 +29,9 @@ is shown by one worked example.
 
 ## A transform rule
 
-One file per rule, `T-<nnn>.md`, in a folder named `…Transforms` beside the states: a title and a table of fields.
+One file per rule, `T-<nnn>.md`, in a folder named `…Transforms` beside the states: a title and a table of fields. A rule
+that moved to the migration's pack is in the pack's folder, which the units table names in
+[`Pack rules`](ticks.md#the-units-table); the checks read it with the migration's own, and an id is used once over both.
 
 | Field | Holds |
 | --- | --- |
@@ -53,7 +55,8 @@ passes its tests and can ship.
 `bruinet architecture check [folder]` checks every state, rule and route in a folder (a migration's
 `020-architecture` by default): a state's header, sections in order, parts with a `Where`, rule ids of one form and
 never twice, a `Checked by` on every rule; a transform rule's fields and that both examples are there; a route's
-steps naming rules and steps that exist. Exit 1 on a finding.
+steps naming rules and steps that exist. In a migration the rules of its `Pack rules` are checked with its own. Exit 1
+on a finding.
 
 A state with `Contracts` or `Table owners` is held to its borders too. By form: a contract id of the form `C-1` and
 never twice, with who offers it, whom it is for and what holds it; a table once, with one owner. A name in `Offers`,

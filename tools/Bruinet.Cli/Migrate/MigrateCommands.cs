@@ -47,7 +47,7 @@ internal static class MigrateCommands
     private static Command ArchitectureCheck(CliIo io)
     {
         var folder = new Argument<string?>("folder") { Description = $"The folder with the states, the route and the transform rules. Default: 020-architecture of this folder's migration.", Arity = ArgumentArity.ZeroOrOne };
-        var command = new Command("check", $"Checks the form of every state (*.arch.md: header, sections in order, parts with a where, rules with an id and a check), every transform rule (its fields, both examples there) and the route (steps that name rules and steps that exist). A state may have the sections Contracts (Id, Offers, For, Holds, Held by) and Table owners (Table, Owner): then a name that is no part and no module, a use of one module's code by another that no contract covers, and a table of the ledger with no owner or two are findings. In a migration it also checks the loop modules' document ({LoopModules.Place}). Exit 1 on a finding.")
+        var command = new Command("check", $"Checks the form of every state (*.arch.md: header, sections in order, parts with a where, rules with an id and a check), every transform rule (its fields, both examples there) and the route (steps that name rules and steps that exist). A state may have the sections Contracts (Id, Offers, For, Holds, Held by) and Table owners (Table, Owner): then a name that is no part and no module, a use of one module's code by another that no contract covers, and a table of the ledger with no owner or two are findings. In a migration it also checks the loop modules' document ({LoopModules.Place}), and reads the transform rules of the folders its units table names in '{TickCommand.PackRulesField}' (its pack's) with its own. Exit 1 on a finding.")
         {
             folder,
         };
@@ -58,7 +58,10 @@ internal static class MigrateCommands
             var later = new List<string>();
             var states = Directory.GetFiles(root, "*" + ArchitectureFiles.StateSuffix).Order(StringComparer.Ordinal).Select(ArchitectureFiles.ReadState).ToList();
             findings.AddRange(states.SelectMany(state => state.Findings));
-            var rules = RuleFiles(root).Select(ArchitectureFiles.ReadRule).ToList();
+            var migration = MigrationOf(root);
+            var (files, inPacks, packFindings) = AllRuleFiles(root, migration);
+            findings.AddRange(packFindings);
+            var rules = files.Select(ArchitectureFiles.ReadRule).ToList();
             findings.AddRange(rules.SelectMany(rule => rule.Findings));
             findings.AddRange(rules.GroupBy(rule => rule.Rule.Id, StringComparer.Ordinal).Where(group => group.Key.Length > 0 && group.Count() > 1).Select(group => $"{group.Key}: the transform rule id is used twice."));
             var targetRules = states.Where(state => !state.State.Observed).SelectMany(state => state.State.Rules.Select(rule => rule.Id)).ToHashSet(StringComparer.Ordinal);
@@ -71,7 +74,6 @@ internal static class MigrateCommands
             // The borders of a state are held to the ledger when the folder is a migration's: what the modules use
             // of each other, and the tables.
             var bordered = states.Where(state => state.State.Contracts is not null || state.State.TableOwners is not null).ToList();
-            var migration = Path.GetFileName(Path.GetDirectoryName(root.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar))) == MigrationFolder.FolderName ? MigrationFolder.Find(root) : null;
             if (migration is not null)
             {
                 var loops = migration.ReadLoops();
@@ -105,7 +107,7 @@ internal static class MigrateCommands
             var borders = bordered.Count == 0 ? string.Empty
                 : $", {bordered.Sum(state => state.State.Contracts?.Count ?? 0)} contracts, {bordered.Sum(state => state.State.TableOwners?.Count ?? 0)} table owners"
                     + (migration is null ? " (no ledger beside this folder: what the modules use and the ledger's tables were not compared)" : string.Empty);
-            io.Error.WriteLine($"{states.Count} states, {rules.Count} transform rules{borders} in {root}; {findings.Count} findings");
+            io.Error.WriteLine($"{states.Count} states, {rules.Count} transform rules{inPacks}{borders} in {root}; {findings.Count} findings");
             return findings.Count == 0 ? 0 : 1;
         });
         return command;
@@ -122,7 +124,8 @@ internal static class MigrateCommands
         command.Action(io, parsed =>
         {
             var target = Path.GetFullPath(parsed.GetValue(to)!, io.CurrentDirectory);
-            var rules = RuleFiles(Path.GetDirectoryName(target)!).Select(file => ArchitectureFiles.ReadRule(file).Rule).ToList();
+            var folder = Path.GetDirectoryName(target)!;
+            var rules = AllRuleFiles(folder, MigrationOf(folder)).Files.Select(file => ArchitectureFiles.ReadRule(file).Rule).ToList();
             foreach (var line in ArchitectureFiles.Gap(ArchitectureFiles.ReadState(Path.GetFullPath(parsed.GetValue(from)!, io.CurrentDirectory)).State, ArchitectureFiles.ReadState(target).State, rules))
             {
                 io.Out.WriteLine(line);
@@ -138,6 +141,26 @@ internal static class MigrateCommands
 
     private static IEnumerable<string> RuleFiles(string architecture)
         => Directory.GetDirectories(architecture, "*Transforms*").SelectMany(folder => Directory.GetFiles(folder, "T*.md")).Order(StringComparer.Ordinal);
+
+    // The migration whose 020-architecture the folder is; null for another folder.
+    private static MigrationFolder? MigrationOf(string architecture)
+        => Path.GetFileName(Path.GetDirectoryName(architecture.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar))) == MigrationFolder.FolderName ? MigrationFolder.Find(architecture) : null;
+
+    // The transform rules of an architecture folder and, in a migration, those of the folders its units table names in
+    // 'Pack rules' (the rules that moved to its pack, the files T*.md in each), with what is said of the latter.
+    private static (IReadOnlyList<string> Files, string Said, IReadOnlyList<string> Findings) AllRuleFiles(string architecture, MigrationFolder? migration)
+    {
+        IReadOnlyList<string> folders = [];
+        IReadOnlyList<string> findings = [];
+        if (migration is not null)
+        {
+            (folders, findings) = TickCommand.PackRuleFolders(migration, TickCommand.UnitsFields(migration));
+        }
+
+        var inPacks = folders.SelectMany(folder => Directory.GetFiles(folder, "T*.md").Order(StringComparer.Ordinal)).ToList();
+        var said = folders.Count == 0 ? string.Empty : $" ({inPacks.Count} of them in {folders.Count} {(folders.Count == 1 ? "folder" : "folders")} of '{TickCommand.PackRulesField}')";
+        return ([.. RuleFiles(architecture), .. inPacks], said, findings);
+    }
 
     private static Command Decisions(CliIo io)
     {

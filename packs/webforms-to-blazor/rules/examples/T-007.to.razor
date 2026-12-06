@@ -1,0 +1,138 @@
+@* Cut from target/src/Eshop.Web/Components/Pages/App/Default.razor (task 12.15). *@
+    @if (!model.Data.Any())
+    {
+        <table>
+            <tr>
+                <td data-testid="empty">No data was returned.</td>
+            </tr>
+        </table>
+    }
+    else
+    {
+        <table class="table">
+            <thead>
+                <tr class="esh-table-header">
+                    <th></th>
+                    <th>Name
+                    </th>
+                    <th>Description
+                    </th>
+                    <th>Brand
+                    </th>
+                    <th>Type
+                    </th>
+                    <th>Price
+                    </th>
+                    <th>Picture name
+                    </th>
+                    <th>Stock
+                    </th>
+                    <th>Restock
+                    </th>
+                    <th>Max stock
+                    </th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in model.Data)
+                {
+                    <tr data-testid="product-row">
+                        <td>
+                            <img class="esh-thumbnail" src="/Pics/@item.PictureFileName" />
+                        </td>
+                        <td>
+                            <p data-testid="product-name">
+                                @item.Name
+                            </p>
+                        </td>
+                        <td>
+                            <p data-testid="product-description">
+                                @item.Description
+                            </p>
+                        </td>
+                        <td>
+                            <p data-testid="product-brand">
+                                @item.CatalogBrand.Brand
+                            </p>
+                        </td>
+                        <td>
+                            <p data-testid="product-type">
+                                @item.CatalogType.Type
+                            </p>
+                        </td>
+                        <td>
+                            <p>
+                                <span class="esh-price" data-testid="product-price">@item.Price</span>
+                            </p>
+                        </td>
+                        <td>
+                            <p data-testid="product-picture">
+                                @item.PictureFileName
+                            </p>
+                        </td>
+                        <td>
+                            <p data-testid="product-stock">
+                                @item.AvailableStock
+                            </p>
+                        </td>
+                        <td>
+                            <p data-testid="product-restock">
+                                @item.RestockThreshold
+                            </p>
+                        </td>
+                        <td>
+                            <p data-testid="product-max-stock">
+                                @item.MaxStockThreshold
+                            </p>
+                        </td>
+                        <td>
+                            <a class="esh-table-link" data-testid="edit-link" href="/Catalog/Edit/@item.Id">
+                                Edit
+                            </a>
+                            |
+                            <a class="esh-table-link" data-testid="details-link" href="/Catalog/Details/@item.Id">
+                                Details
+                            </a>
+                            |
+                            <a class="esh-table-link" data-testid="delete-link" href="/Catalog/Delete/@item.Id">
+                                Delete
+                            </a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+@* ... *@
+@code {
+    private const int DefaultPageIndex = 0;
+    private const int DefaultPageSize = 10;
+    private const string PagerItem = "esh-pager-item esh-pager-item--navigable";
+
+    private PaginatedItemsViewModel<CatalogItem> model = null!;
+    private string previousClass = PagerItem;
+    private string nextClass = PagerItem;
+
+    /// <summary>The route's index, as the old page read <c>RouteData.Values["index"]</c>; none but at the paging route.</summary>
+    [Parameter]
+    public string? Index { get; set; }
+
+    /// <summary>The route's size, as the old page read <c>RouteData.Values["size"]</c>; none but at the paging route.</summary>
+    [Parameter]
+    public string? Size { get; set; }
+
+    protected override void OnInitialized()
+    {
+        if (Index is not null && Size is not null)
+        {
+            var size = Convert.ToInt32(Size, CultureInfo.CurrentCulture);
+            var index = Convert.ToInt32(Index, CultureInfo.CurrentCulture);
+            model = CatalogService.GetCatalogItemsPaginated(size, index);
+            Log.LogInformation("Now loading... /Default.aspx?size={Size}&index={Index}", size, index);
+        }
+        else
+        {
+            model = CatalogService.GetCatalogItemsPaginated(DefaultPageSize, DefaultPageIndex);
+            Log.LogInformation("Now loading... /Default.aspx?size={Size}&index={Index}", DefaultPageSize, DefaultPageIndex);
+        }
+

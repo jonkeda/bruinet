@@ -1,0 +1,56 @@
+@* Cut from target/src/Eshop.Web/Components/Pages/Catalog/Create.razor (task 12.24). *@
+@using System.Globalization
+@* ... *@
+            <div class="form-group">
+                <label class="control-label col-md-2">Name</label>
+                <div class="col-md-3">
+                    <input name="Name" type="text" value="@Written(Name)" class="form-control" data-testid="name-input" />
+@* ... *@
+            <div class="form-group">
+                <label class="control-label col-md-2">Price</label>
+                <div class="col-md-3">
+                    <input name="Price" type="text" value="@Written(Price)" class="form-control" data-testid="price-input" />
+@* ... *@
+
+@code {
+@* ... *@
+    // The fields as the form sent them, under the names its inputs have (T-011, T-012): an empty field is empty, a field
+    // not sent is none. On the page's first answer each text box has what the old one had in its markup: nothing, and
+    // 0.00 or 0 for the numbers.
+    [SupplyParameterFromForm(FormName = "create")]
+    public string? Name { get; set; }
+@* ... *@
+    [SupplyParameterFromForm(FormName = "create")]
+    public string? Price { get; set; }
+@* ... *@
+    protected override void OnInitialized()
+    {
+@* ... *@
+        // A text box the post did not carry keeps the text of its markup, as the old TextBox did; a browser sends each.
+        Price ??= "0.00";
+@* ... *@
+    }
+@* ... *@
+    private void Create_Click()
+    {
+@* ... *@
+        var catalogItem = new CatalogItem
+        {
+            Name = Sent(nameof(Name)),
+            Description = Sent(nameof(Description)),
+@* ... *@
+            Price = decimal.Parse(Sent(nameof(Price)), CultureInfo.CurrentCulture),
+            AvailableStock = int.Parse(Sent(nameof(Stock)), CultureInfo.CurrentCulture),
+@* ... *@
+    // A field's text as the form sent it, as a text box's Text: an empty field is the empty text.
+    private string Sent(string field) => field switch
+    {
+        nameof(Name) => Name,
+@* ... *@
+        nameof(Maxstock) => Maxstock,
+        _ => throw new ArgumentOutOfRangeException(nameof(field), field, "No such field."),
+    } ?? string.Empty;
+
+    // A text box's value: none when it is empty, as the old TextBox wrote none.
+    private static string? Written(string? text) => string.IsNullOrEmpty(text) ? null : text;
+}

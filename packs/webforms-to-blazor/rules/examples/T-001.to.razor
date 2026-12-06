@@ -1,0 +1,109 @@
+@* Catalog/Details.aspx: an item with its brand and type (C-11), at the page's route and its .aspx address (C-31,
+   TGT.R6). As the old page, the route's id is read as a number, 0 when there is none, and the page fails where the old
+   one failed: an id that is no number, no id, an item that is not there (D-009, KD-09). *@
+@page "/Catalog/Details/{Id}"
+@page "/Catalog/Details.aspx"
+@using System.Globalization
+@using Eshop.Models
+@using Eshop.Services
+@inject ICatalogService CatalogService
+@inject ILogger<Details> Log
+
+<PageTitle>Details - Catalog manager (Web Forms)</PageTitle>
+
+<h2 class="esh-body-title">Details</h2>
+
+<div class="container">
+    <div class="row">
+        <img class="col-md-6 esh-picture" data-testid="picture-image" src="/Pics/@product.PictureFileName" />
+        <dl class="col-md-6 dl-horizontal">
+            <dt>Name
+            </dt>
+
+            <dd>
+                <span data-testid="name">@product.Name</span>
+            </dd>
+
+            <dt>Description
+            </dt>
+
+            <dd>
+                <span data-testid="description">@product.Description</span>
+            </dd>
+
+            <dt>Brand
+            </dt>
+
+            <dd>
+                <span data-testid="brand">@product.CatalogBrand.Brand</span>
+            </dd>
+
+            <dt>Type
+            </dt>
+
+            <dd>
+                <span data-testid="type">@product.CatalogType.Type</span>
+            </dd>
+            <dt>Price
+            </dt>
+
+            <dd>
+                <span class="esh-price" data-testid="price">@product.Price</span>
+            </dd>
+
+            <dt>Picture name
+            </dt>
+
+            <dd>
+                <span data-testid="picture">@product.PictureFileName</span>
+            </dd>
+
+            <dt>Stock
+            </dt>
+
+            <dd>
+                <span data-testid="stock">@product.AvailableStock</span>
+            </dd>
+
+            <dt>Restock
+            </dt>
+
+            <dd>
+                <span data-testid="restock">@product.RestockThreshold</span>
+            </dd>
+
+            <dt>Max stock
+            </dt>
+
+            <dd>
+                <span data-testid="max-stock">@product.MaxStockThreshold</span>
+            </dd>
+
+        </dl>
+    </div>
+
+    <div class="form-actions no-color esh-link-list">
+        <a href="/Catalog/Edit/@product.Id" data-testid="edit-link" class="esh-link-item">Edit
+        </a>
+        |
+        <a href="/" data-testid="back-link" class="esh-link-item">Back to list
+        </a>
+    </div>
+
+</div>
+
+@code {
+    private CatalogItem product = null!;
+
+    /// <summary>The route's id, as the old page read <c>RouteData.Values["id"]</c>; none at the .aspx address.</summary>
+    [Parameter]
+    public string? Id { get; set; }
+
+    protected override void OnInitialized()
+    {
+        var productId = Convert.ToInt32(Id, CultureInfo.CurrentCulture);
+        Log.LogInformation("Now loading... /Catalog/Details.aspx?id={ProductId}", productId);
+        product = CatalogService.FindCatalogItem(productId)
+            ?? throw new InvalidOperationException($"There is no item {productId}.");
+    }
+}

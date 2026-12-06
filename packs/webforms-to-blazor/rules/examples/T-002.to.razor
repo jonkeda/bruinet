@@ -1,0 +1,81 @@
+@* Components/App.razor *@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <HeadOutlet />
+    @* The head of Site.Master, each kept file by its own address: the bundle of the styles is not linked (KD-07). *@
+    <script src="/Scripts/modernizr-2.8.3.js"></script>
+    <link href="/Content/bootstrap.css" rel="stylesheet" />
+    <link href="/Content/custom.css" rel="stylesheet" />
+    <link href="/Content/base.css" rel="stylesheet" />
+    <link href="/Content/site.css" rel="stylesheet" />
+    <link href="/favicon.ico" rel="shortcut icon" type="image/x-icon" />
+</head>
+<body>
+    @if (ErrorPage is null)
+    {
+        <Routes />
+    }
+    else
+    {
+        <LayoutView Layout="typeof(Layout.MainLayout)">
+            <DynamicComponent Type="ErrorPage" />
+        </LayoutView>
+    }
+</body>
+</html>
+
+@code {
+    /// <summary>The app's own 404 or 500 page, which the pipeline writes in this document when no page answers.</summary>
+    [Parameter]
+    public Type? ErrorPage { get; set; }
+}
+
+@* Components/Layout/MainLayout.razor *@
+@* The layout of the old app's Site.Master (C-21): its header, hero and footer, and the scripts its ScriptManager wrote
+   that are kept files (jQuery, Bootstrap, Respond). Web Forms' own scripts and bundles are not linked (D-008, KD-07). *@
+@inherits LayoutComponentBase
+
+<script src="/Scripts/jquery-3.3.1.js" type="text/javascript"></script>
+<script src="/Scripts/bootstrap.js" type="text/javascript"></script>
+<script src="/Scripts/respond.js" type="text/javascript"></script>
+
+<header class="navbar navbar-light navbar-static-top">
+    <div class="esh-header-brand">
+        <a href="/" data-testid="home-link">
+            <img src="/images/brand.png" />
+        </a>
+    </div>
+</header>
+
+<section class="esh-app-hero">
+    <div class="container esh-header">
+        <h1 class="esh-header-title">Catalog manager <span>(Web Forms)</span></h1>
+    </div>
+</section>
+
+<div>
+    @Body
+</div>
+
+<footer class="esh-app-footer">
+    <div class="container">
+        <article class="row">
+            <section class="col-sm-6">
+                <img class="esh-app-footer-brand" src="/images/brand_dark.png" />
+            </section>
+            <section class="col-sm-6">
+                <img class="esh-app-footer-text hidden-xs" src="/images/main_footer_text.png" width="335" height="26" alt="footer text image" />
+                <br />
+                <small style="color:white"><span id="SessionInfoLabel" data-testid="session-info">@FooterSession.Text(Context!)</span></small>
+            </section>
+        </article>
+    </div>
+</footer>
+
+@code {
+    [CascadingParameter]
+    private HttpContext? Context { get; set; }
+}

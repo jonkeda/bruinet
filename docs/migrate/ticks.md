@@ -24,6 +24,7 @@ does not apply, `Old code`, and it is held to a decision.
 | Parity | The parity reports, one per head (`040-log/050-Parity.md`, `040-log/050-Parity.http.md`) |
 | Routes | The proxy's route table, with the columns Address, App and Unit, held to the inventory: see [the route table](#the-route-table) |
 | Source | The folder of the old code |
+| Pack rules | Optional: folders of transform rules outside the migration, with `,` between them: the rules that moved to its pack ([migration-rule](../../.github/skills/migration-rule/SKILL.md), step 6), the files `T*.md` in each. A row, a spec's Choices and [the architecture check](architecture-states.md#the-commands) find a rule there as one of the migration's; a folder that is not there is a finding |
 | Old code | Optional: `kept by D-017`, when the old app stays on purpose. The decision must stand and say so itself: its `Touches` holds `old-code`. Then the Retired tick does not apply to any unit |
 
 Paths are from the `.migration` folder.

@@ -22,7 +22,9 @@ example far better than it follows prose, so both sides of a rule are real files
 5. **A thing no rule covers**, met while converting: do not improvise. Write the case as a proposed rule, ask the
    decider if it is a choice, and take another unit.
 6. **Up a level.** A rule starts in the migration. One that is plainly about the two technologies and not about the
-   app moves to the pack in the learn stage, with its examples.
+   app moves to the pack in the learn stage, with its examples, into the pack's `rules/`: it keeps its id, says it was
+   seen on one app, and the migration's units table names the folder in `Pack rules`, so its rows, route and specs
+   still find it. The pack's unit skill names it there.
 
 ## Done when
 

@@ -1,0 +1,38 @@
+@* Cut from target/src/Eshop.Web/Components/Pages/Catalog/Create.razor (task 12.24). *@
+@using System.Globalization
+@inject ICatalogService CatalogService
+@* ... *@
+            <div class="form-group">
+                <label class="control-label col-md-2">Brand</label>
+                <div class="col-md-3">
+                    <select name="Brand" class="form-control" data-testid="brand-select">
+                        @foreach (var brand in brands)
+                        {
+                            <option value="@brand.Id" selected="@Chosen(Brand, brand.Id)">@brand.Brand</option>
+                        }
+                    </select>
+                </div>
+            </div>
+@* ... *@
+
+@code {
+    private IEnumerable<CatalogBrand> brands = [];
+@* ... *@
+    [SupplyParameterFromForm(FormName = "create")]
+    public string? Brand { get; set; }
+@* ... *@
+    protected override void OnInitialized()
+    {
+        brands = CatalogService.GetCatalogBrands();
+@* ... *@
+    }
+@* ... *@
+            CatalogBrandId = int.Parse(Brand ?? First(brands.Select(brand => brand.Id)), CultureInfo.CurrentCulture),
+@* ... *@
+    // A list's value when the post did not carry it: its first item, which the old DropDownList had chosen (read, not asked:
+    // a browser sends each list).
+    private static string First(IEnumerable<int> ids) => ids.First().ToString(CultureInfo.InvariantCulture);
+@* ... *@
+    // An option is chosen when the form sent its value; on the page's first answer none is, and the browser shows the first.
+    private static bool Chosen(string? sent, int id) => sent == id.ToString(CultureInfo.InvariantCulture);
+}

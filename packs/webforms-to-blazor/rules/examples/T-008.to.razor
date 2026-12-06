@@ -1,0 +1,51 @@
+@* Cut from target/src/Eshop.Web/Components/Pages/App/Default.razor (task 12.15). *@
+        <a href="/Catalog/Create" data-testid="create-link" class="btn esh-button esh-button-primary">
+            Create New
+        </a>
+@* ... *@
+                        <td>
+                            <a class="esh-table-link" data-testid="edit-link" href="/Catalog/Edit/@item.Id">
+                                Edit
+                            </a>
+                            |
+                            <a class="esh-table-link" data-testid="details-link" href="/Catalog/Details/@item.Id">
+                                Details
+                            </a>
+                            |
+                            <a class="esh-table-link" data-testid="delete-link" href="/Catalog/Delete/@item.Id">
+                                Delete
+                            </a>
+                        </td>
+@* ... *@
+            <nav>
+                <a class="@previousClass" data-testid="previous-link" href="@PageAddress(model.ActualPage - 1)">
+                    Previous
+                </a>
+
+                <span class="esh-pager-item" data-testid="pager-info">Showing @model.ItemsPerPage of @model.TotalItems products - Page @(model.ActualPage + 1) - @model.TotalPages
+                </span>
+
+                <a class="@nextClass" data-testid="next-link" href="@PageAddress(model.ActualPage + 1)">
+                    Next
+                </a>
+            </nav>
+@* ... *@
+@code {
+    private const int DefaultPageIndex = 0;
+    private const int DefaultPageSize = 10;
+    private const string PagerItem = "esh-pager-item esh-pager-item--navigable";
+
+    private PaginatedItemsViewModel<CatalogItem> model = null!;
+    private string previousClass = PagerItem;
+    private string nextClass = PagerItem;
+
+@* ... *@
+        // The old page's ConfigurePagination: both links always there, the one that leads off the pages hidden.
+        nextClass = PagerItem + (model.ActualPage < model.TotalPages - 1 ? "" : " esh-pager-item--hidden");
+        previousClass = PagerItem + (model.ActualPage > 0 ? "" : " esh-pager-item--hidden");
+    }
+
+    // The route ProductsByPageRoute with its values, as GetRouteUrl wrote it.
+    private string PageAddress(int index)
+        => string.Create(CultureInfo.InvariantCulture, $"/Default/index/{index}/size/{model.ItemsPerPage}");
+}

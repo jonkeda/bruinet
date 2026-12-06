@@ -1,0 +1,85 @@
+@* Cut from target/src/Eshop.Web/Components/Pages/Catalog/Edit.razor (task 12.25): a list and two text boxes of the form,
+   each with the stored item's value when the post did not carry it; the post told by the form's name, and a list's
+   value that is no option of it refused first. *@
+@* ... *@
+                <div class="form-group">
+                    <label class="control-label col-md-4">Brand</label>
+                    <div class="col-md-8">
+                        <select name="BrandDropDownList" class="form-control" data-testid="brand-select">
+                            @foreach (var brand in brands)
+                            {
+                                <option value="@brand.Id" selected="@Chosen(BrandDropDownList, brand.Id)">@brand.Brand</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+@* ... *@
+                <div class="form-group">
+                    <label class="control-label col-md-4">Price</label>
+                    <div class="col-md-8">
+                        <input name="Price" type="text" value="@Written(Price)" class="form-control" data-testid="price-input" />
+@* ... *@
+                <div class="form-group">
+                    <label class="control-label col-md-4">Stock</label>
+                    <div class="col-md-8">
+                        <input name="Stock" type="text" value="@Written(Stock)" class="form-control" data-testid="stock-input" />
+@* ... *@
+
+@code {
+@* ... *@
+    [SupplyParameterFromForm(FormName = "edit")]
+    public string? BrandDropDownList { get; set; }
+@* ... *@
+    [SupplyParameterFromForm(FormName = "edit")]
+    public string? Price { get; set; }
+@* ... *@
+    // The form's name, as Blazor's hidden field `_handler` carries it: bound only on a post of this form, which the
+    // antiforgery check and Blazor's mapping let run only with it (KD-29), and none on the page's first answer. It is
+    // how the page tells its first answer from its post, as the old one asked IsPostBack (blazor-page step 8).
+    [SupplyParameterFromForm(FormName = "edit", Name = "_handler")]
+    public string? Posted { get; set; }
+@* ... *@
+    protected override void OnInitialized()
+    {
+        brands = CatalogService.GetCatalogBrands();
+        types = CatalogService.GetCatalogTypes();
+        if (Posted is not null)
+        {
+            Listed(nameof(BrandDropDownList), BrandDropDownList, brands.Select(brand => brand.Id));
+            Listed(nameof(TypeDropDownList), TypeDropDownList, types.Select(type => type.Id));
+        }
+
+        var productId = Convert.ToInt32(Id, CultureInfo.CurrentCulture);
+        if (Posted is null)
+        {
+            Log.LogInformation("Now loading... /Catalog/Edit.aspx?id={ProductId}", productId);
+        }
+
+        product = CatalogService.FindCatalogItem(productId)
+            ?? throw new InvalidOperationException($"There is no item {productId}.");
+
+        // A text box or a list the post did not carry has the stored item's value, as the old one had it from Page_Load
+        // and its view state (T-015): the price as the decimal's own text under en-US, with the column's two decimals.
+        Name ??= product.Name;
+        Description ??= product.Description;
+        BrandDropDownList ??= product.CatalogBrandId.ToString(CultureInfo.InvariantCulture);
+        TypeDropDownList ??= product.CatalogTypeId.ToString(CultureInfo.InvariantCulture);
+        Price ??= product.Price.ToString(CultureInfo.CurrentCulture);
+        Stock ??= product.AvailableStock.ToString(CultureInfo.CurrentCulture);
+@* ... *@
+    }
+@* ... *@
+
+    // A list's posted value that is none of its options fails as the old event validation failed (KD-43); one not posted
+    // keeps the stored item's (T-015).
+    private static void Listed(string list, string? value, IEnumerable<int> options)
+    {
+        if (value is not null && !options.Any(option => option.ToString(CultureInfo.InvariantCulture) == value))
+        {
+            throw new InvalidOperationException($"Invalid postback or callback argument: '{value}' is no option of {list}.");
+        }
+    }
+
+    // An option is chosen when its value is the list's: the item's on the page's first answer, the post's after it (T-015).
+    private static bool Chosen(string? value, int id) => value == id.ToString(CultureInfo.InvariantCulture);
+}

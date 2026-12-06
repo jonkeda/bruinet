@@ -1,0 +1,47 @@
+@* Cut from target/src/Eshop.Web/Components/Forms/ValidatorMessage.razor and ValidationScript.razor (task 12.24), whole. *@
+@* A validator's message, where the old page's validator wrote its span (T-013): its class and test id as the old one's,
+   hidden until its field fails, as `Display="Dynamic"` wrote it. Its rule is in `data-val-*`, where the app's script reads
+   it (ValidationScript, D-023); the server checks the same (Validator). Shown when the server found the field failing
+   on a post that skipped the script (KD-01, KD-02). The same span for every client (KD-03). *@
+@using Eshop.Web.Components.Forms
+
+<span class="@CssClass" data-testid="@TestId" @attributes="Rule.Data()" style="@(Shown ? "display:inline;" : "display:none;")">@Rule.ErrorMessage</span>
+
+@code {
+    /// <summary>The validator.</summary>
+    [Parameter]
+    [EditorRequired]
+    public Validator Rule { get; set; } = null!;
+
+    /// <summary>The old validator's <c>CssClass</c>.</summary>
+    [Parameter]
+    public string? CssClass { get; set; }
+
+    /// <summary>The old validator's <c>data-testid</c>.</summary>
+    [Parameter]
+    public string? TestId { get; set; }
+
+    /// <summary>Whether the server found the field failing.</summary>
+    [Parameter]
+    public bool Shown { get; set; }
+}
+
+@* ----- ValidationScript.razor ----- *@
+@* The validators' script, written into the page inside one script element (D-023 point 4, T-013): the file
+   Validation.js of this project, built into it, so that it has no address of its own. Put after the form whose
+   messages it hooks. It is a constant of the app, never a value from the database, and is written as it is: Razor would
+   encode a script's text, and a browser does not read entities in a script (D-022 point 4 does not touch it, D-023). *@
+
+@Script
+
+@code {
+    private static readonly MarkupString Script = new("<script>\n" + Read() + "</script>");
+
+    private static string Read()
+    {
+        using var stream = typeof(ValidationScript).Assembly.GetManifestResourceStream("Eshop.Web.Components.Forms.Validation.js")
+            ?? throw new InvalidOperationException("The validators' script is not built into the app.");
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd();
+    }
+}

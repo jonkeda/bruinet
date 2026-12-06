@@ -1,0 +1,49 @@
+@* Cut from target/src/Eshop.Web/Components/Pages/Catalog/Create.razor (task 12.24): the messages where the validators were,
+   the script after the form, and the server's check on the post. *@
+@using Eshop.Web.Components.Forms
+@* ... *@
+<form method="post" @formname="create" @onsubmit="Create_Click">
+    <AntiforgeryToken />
+@* ... *@
+                    <input name="Name" type="text" value="@Written(Name)" class="form-control" data-testid="name-input" />
+                    <ValidatorMessage Rule="nameRequired" CssClass="field-validation-valid text-danger" TestId="name-error" Shown="failed.Contains(nameRequired)" />
+@* ... *@
+                    <input name="Price" type="text" value="@Written(Price)" class="form-control" data-testid="price-input" />
+                    <ValidatorMessage Rule="priceRange" CssClass="text-danger" TestId="price-error" Shown="failed.Contains(priceRange)" />
+@* ... *@
+                    <input name="Stock" type="text" value="@Written(Stock)" class="form-control" data-testid="stock-input" />
+                    <ValidatorMessage Rule="stockRange" CssClass="text-danger" TestId="stock-error" Shown="failed.Contains(stockRange)" />
+@* ... *@
+</form>
+<ValidationScript />
+
+@code {
+    // The old validators, each with its field, message and bounds (T-013).
+    private readonly Validator nameRequired = Validator.Required(nameof(Name), "The Name field is required.");
+    private readonly Validator priceRange = Validator.CurrencyRange(nameof(Price), "The Price must be a positive number with maximum two decimals between 0 and 1 million.", "0", "1000000");
+    private readonly Validator stockRange = Validator.IntegerRange(nameof(Stock), "The field Stock must be between 0 and 10 million.", "0", "10000000");
+    private readonly Validator restockRange = Validator.IntegerRange(nameof(Restock), "The field Restock must be between 0 and 10 million.", "0", "10000000");
+    private readonly Validator maxstockRange = Validator.IntegerRange(nameof(Maxstock), "The field Max stock must be between 0 and 10 million.", "0", "10000000");
+@* ... *@
+    private HashSet<Validator> failed = [];
+@* ... *@
+    // The button's click, on a post of the page's own form with its token. The server checks what the script checked:
+    // a post that skipped it with a value the old validators refuse gets the form again, the values kept and each
+    // failing field's message shown, and saves nothing (KD-01, KD-02, KD-37). What passes is read as the old page read it
+    // (D-023 point 2): an empty number throws, and the app's 500 page answers (D-024). What no validator checks the store
+    // refuses, as the old store did: a name over its 50 characters fails the insert, and the 500 page answers (KD-38).
+    private void Create_Click()
+    {
+        failed = [.. new[] { nameRequired, priceRange, stockRange, restockRange, maxstockRange }.Where(validator => !validator.IsValid(Sent(validator.ControlToValidate)))];
+        if (failed.Count > 0)
+        {
+            return;
+        }
+
+        var catalogItem = new CatalogItem
+        {
+            Name = Sent(nameof(Name)),
+            Description = Sent(nameof(Description)),
+@* ... *@
+    }
+}

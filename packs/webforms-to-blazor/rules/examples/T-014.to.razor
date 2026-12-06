@@ -1,0 +1,43 @@
+@* Cut from target/src/Eshop.Web/Components/Pages/Catalog/Edit.razor (task 12.25): the read-only text box, its value the
+   stored item's, read by the route's id on the page's first answer and on its post; no form property for it. *@
+@* ... *@
+                <div class="form-group">
+                    <label class="control-label col-md-4">Picture name</label>
+                    <div class="col-md-8">
+                        <input name="PictureFileName" type="text" value="@Written(product.PictureFileName)" readonly title="Not allowed for edition" class="form-control" data-testid="picture-input" />
+                    </div>
+                </div>
+@* ... *@
+
+@code {
+    private CatalogItem product = null!;
+
+    /// <summary>The route's id, as the old page read <c>RouteData.Values["id"]</c>; none at the .aspx address.</summary>
+    [Parameter]
+    public string? Id { get; set; }
+
+    // The fields a user can change, as the form sent them, under the names its inputs have (T-011, T-012, D-033 point 1):
+    // an empty field is empty, a field not sent is none. On the page's first answer each has the stored item's value, as
+    // the old page bound it in Page_Load (T-015). The picture name has no property: a posted value is not read (T-014).
+@* ... *@
+    protected override void OnInitialized()
+    {
+@* ... *@
+        var productId = Convert.ToInt32(Id, CultureInfo.CurrentCulture);
+@* ... *@
+        product = CatalogService.FindCatalogItem(productId)
+            ?? throw new InvalidOperationException($"There is no item {productId}.");
+@* ... *@
+    }
+
+    private void Save_Click()
+    {
+@* ... *@
+        product.MaxStockThreshold = int.Parse(Sent(nameof(Maxstock)), CultureInfo.CurrentCulture);
+
+        CatalogService.UpdateCatalogItem(product);
+
+        Navigation.NavigateTo(Navigation.BaseUri);
+    }
+@* ... *@
+}

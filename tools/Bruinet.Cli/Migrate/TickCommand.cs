@@ -122,7 +122,7 @@ internal static partial class TickCommand
 
     internal static Worked Work(MigrationFolder folder)
     {
-            var modules = folder.ReadModules();
+        var modules = folder.ReadModules();
         var units = modules.SelectMany(module => module.Units).ToList();
         var unitsFile = Path.Combine(folder.Root, Architecture, TickCheck.UnitsFile);
         if (!File.Exists(unitsFile))
@@ -141,7 +141,7 @@ internal static partial class TickCommand
         var routes = Place(folder, fields, "Routes") is { } table && File.Exists(table) ? TickCheck.ReadRouteRows(table) : null;
         // A unit the route table names has an address of its own, whatever its kind.
         var routed = routes?.Select(row => row.Unit).ToHashSet(StringComparer.Ordinal);
-        findings = [.. findings, .. read.Findings, .. change.Findings, .. Scope.Check(scoped, rows, decisions, routed)];
+        findings = [.. findings, .. read.Findings, .. change.Findings, .. Scope.Check(scoped, rows, decisions, routed), .. PackRuleFolders(folder, fields).Findings];
         var routeFindings = TickCheck.RouteFindings(routes ?? [], scoped, decisions);
         findings = [.. findings, .. routeFindings];
         var evidence = Evidence(folder, fields, decisions, routes, kept.Decision, scoped) with { RouteFindings = routeFindings.Count };
@@ -159,6 +159,19 @@ internal static partial class TickCommand
         return File.Exists(file) ? TickCheck.ReadUnits(file, new HashSet<string>(StringComparer.Ordinal), []).Fields : new Dictionary<string, string>(StringComparer.Ordinal);
     }
 
+    // The folders of transform rules outside the migration that its units table names in 'Pack rules': its pack's rules,
+    // which moved there from the migration (the skill migration-rule, step 6). A rule there is the migration's as well:
+    // a row, a route's step and a spec's Choices may name it. A folder that is not there is a finding.
+    internal static (IReadOnlyList<string> Folders, IReadOnlyList<string> Findings) PackRuleFolders(MigrationFolder folder, IReadOnlyDictionary<string, string> fields)
+    {
+        var named = (fields.GetValueOrDefault(PackRulesField) ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(path => path.Trim('`', ' ')).Where(path => path.Length > 0).ToList();
+        var folders = named.Select(path => Path.GetFullPath(path, folder.Root)).ToList();
+        var findings = named.Where((path, index) => !Directory.Exists(folders[index])).Select(path => $"{TickCheck.UnitsFile}: '{PackRulesField}' names {path}, which is no folder.").ToList();
+        return ([.. folders.Where(Directory.Exists)], findings);
+    }
+
+    internal const string PackRulesField = "Pack rules";
+
     private static string? Place(MigrationFolder folder, IReadOnlyDictionary<string, string> fields, string field)
         => fields.TryGetValue(field, out var value) && value.Trim('`', ' ') is { Length: > 0 } path ? Path.GetFullPath(path, folder.Root) : null;
 
@@ -170,9 +183,11 @@ internal static partial class TickCommand
         var target = Place(folder, fields, "Target");
         var source = Place(folder, fields, "Source");
         var results = Place(folder, fields, "Target results");
-        var rules = Directory.Exists(Path.Combine(folder.Root, Architecture))
-            ? Directory.GetFiles(Path.Combine(folder.Root, Architecture), "T-*.md", SearchOption.AllDirectories).Select(file => Path.GetFileNameWithoutExtension(file)).ToHashSet(StringComparer.Ordinal)
-            : [];
+        var rules = (Directory.Exists(Path.Combine(folder.Root, Architecture))
+            ? Directory.GetFiles(Path.Combine(folder.Root, Architecture), "T-*.md", SearchOption.AllDirectories)
+            : [])
+            .Concat(PackRuleFolders(folder, fields).Folders.SelectMany(pack => Directory.GetFiles(pack, "T-*.md")))
+            .Select(file => Path.GetFileNameWithoutExtension(file)).ToHashSet(StringComparer.Ordinal);
         return new TickEvidence(
             Specs(folder.Root, Places("Suite").Where(Directory.Exists).ToList()),
             rules,
