@@ -88,6 +88,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`improvement-review`).
 
 ### Added
+- **Packs: the Web Forms unit skill and the Blazor target's skills.** `packs/webforms-to-blazor/skills/webforms-unit`
+  (which rule covers a page or a control, how the old app is recorded, what Web Forms and IIS do by themselves), and
+  `packs/_targets/blazor` with `blazor-page`, `blazor-web-test` and `blazor-build-triage`. Written after eShop's
+  pilot page; a fresh agent built its About page from them in one round.
 - `packs/_shared/retire/`: removal of the old app proven on a copy, every pack's. The copy of the last commit
   outside the repository, exact edits that must each match once, Bruinet linked in for the checks, and `RETIRED.md`.
   Moved out of Flaskr's `make_retired.py` when eShop needed it.

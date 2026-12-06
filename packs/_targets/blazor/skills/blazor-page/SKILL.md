@@ -1,0 +1,40 @@
+---
+name: blazor-page
+description: Write one page of a Blazor app with static server rendering - its @page addresses, its data through the app's service, its title, its markup and test ids, its log line, and where it fails - in the target's folder for its module. Use when building a Razor page in a Blazor target, when a migrated page must answer at the old app's addresses, when a page needs the app's own 404 or 500 page, or when a page must be written without an interactive render mode.
+---
+
+# A page of static server rendering
+
+The migration's rule says what the old page becomes (for Web Forms: T-001 and the control rules). This is how the
+page is written on the target.
+
+## Steps
+
+1. **The folder** is the module's, as the target state says (eShop: `Components/Pages/<Module>`). One file per page,
+   named as the old page.
+2. **Its addresses**: one `@page` per address of the unit, with the route's parameters as `{Name}` and a
+   `[Parameter] string? Name`. Read it as the old code read it; do not add a route constraint the old route did not
+   have, or an address the old app answered becomes the 404 page.
+3. **No render mode.** Nothing interactive: no `@rendermode`, no `@onclick`, no `EventCallback`. The architecture test
+   reads every `.razor` file (TGT.R1 in eShop).
+4. **Data** through the app's service interface, by `@inject` (TGT.R3 in eShop): never the database context.
+   Load it in `OnInitialized`; static rendering writes the page once, after it.
+5. **The title** with `<PageTitle>`, the whole text the old `<title>` had.
+6. **The markup** as the old answer had it, element for element, with each `data-testid` the suite reads. Values with
+   `@`: Razor encodes them. A number is written under the request's culture (seen once: `8.50` under en-US).
+7. **Where the old page failed**, throw: the app's exception handler writes its own 500 page. Do not catch and show a
+   page of your own; that is an answer the old app did not give.
+8. **The log line** with `ILogger<Page>`, the old text as its message template.
+9. **A comment** at the top: the old page, and the decisions and rules it follows.
+
+## Done when
+
+The page's tests pass (`blazor-web-test`), its exchanges compare as `same` or as decided, and the suite's scenarios of
+its spec are `same` on both heads in a parity run.
+
+## Never
+
+- Use an interactive render mode to make something work. Ask the decider; it changes the target state.
+- Write a value with `MarkupString`.
+- Read a request's `HttpContext` in a page for anything but what the layout reads; a page gets its values as
+  parameters (seen once: the footer reads the session through the cascaded `HttpContext`).

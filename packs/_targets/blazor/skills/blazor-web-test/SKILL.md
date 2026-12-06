@@ -1,0 +1,40 @@
+---
+name: blazor-web-test
+description: Write a test of a Blazor page through the app started in the test's own process on a free port, on a LocalDB database of its own that the app makes and seeds, with an HttpClient - its status, its page, its headers - and, while the old app exists, compared with the old app's recorded answer as a browser would see it. Use when a page or an address of a Blazor target needs a test, when a known difference needs a test that holds it, or when deciding whether a test belongs here or in the Bruinet suite.
+---
+
+# A test of a page, through the running app
+
+## Which tier
+
+| The test is about | It goes |
+|---|---|
+| A rule of a class that needs nothing from outside | `Core/`, a plain test |
+| A query, the schema, the ids | `Data/`, on a LocalDB database of the test's own |
+| One address: its status, its page, its headers, its log | `Web/`, through the app started in the process |
+| Several pages after each other, a form filled and sent in a browser | The Bruinet suite: a scenario |
+
+## Steps
+
+1. **The app in the process**: a fixture builds it with the app's own `Builder` and `Pipeline`, a connection string
+   to a database of its own, and `http://127.0.0.1:0`; it starts it and keeps the address and the lines it logs. One
+   per test class (`IClassFixture`); a class that changes data has its own (seen once: eShop's `RunningApp`).
+2. **A client per browser**: an `HttpClient` with the app's address; its own cookies are one session.
+3. **Assert what a browser or a proxy acts on**: the status, the page's elements by their `data-testid`, the title,
+   and the headers that matter (`Set-Cookie` where a session must not begin).
+4. **While the old app exists, compare with its recording**: read the exchange's file, and compare what a browser
+   shows and follows - the title, the text without scripts and with the whitespace collapsed, each link's address and
+   each image's address and alt, resolved against the page. Leave out what the exchange's Left out rows leave out.
+   Name the known difference the test holds: `[Trait("Rule", "KD-nn")]`.
+   A second page with the same kind of difference gets its own row: put the comparison in one method, and one
+   theory per row over the row's exchanges, so each case names only its own row (seen once: KD-19 and KD-21).
+5. **A difference on purpose** gets a test with a value that shows it (seen once: a name with markup in it, found
+   encoded).
+6. **See it fail** once, by a break in the page, before it is trusted.
+
+## Never
+
+- Start the app with `dotnet run` or on a fixed port in a test.
+- Share a database between test classes that change it.
+- Compare whole answers byte for byte with the old app's: the old framework writes what the new one does not; that is
+  a row of the known differences, not a test that is always red.
