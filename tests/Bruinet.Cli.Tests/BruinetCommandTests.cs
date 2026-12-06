@@ -107,6 +107,7 @@ public sealed class BruinetCommandTests : IDisposable
     [InlineData("data describe TodoDto --json")]
     [InlineData("data references Backend --json")]
     [InlineData("mcp-host --build .bruinet/mcp --solution .")]
+    [InlineData("run-copy")]
     [InlineData("controls generate src/Controls more --members state")]
     [InlineData("mcp --solution .")]
     [InlineData("lsp")]

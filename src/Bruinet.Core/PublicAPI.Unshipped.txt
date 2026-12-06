@@ -1393,3 +1393,10 @@ static Bruinet.Core.Recording.ActionPacing.Type(string? text, System.Action<stri
 static Bruinet.Core.Recording.ActionPacing.Typing.get -> System.TimeSpan?
 static Bruinet.Core.Recording.ActionPacing.TypingTime(string? text) -> System.TimeSpan
 static readonly Bruinet.Core.Recording.ActionPacing.LongestTyping -> System.TimeSpan
+Bruinet.Core.Composition.ProgramCopy
+const Bruinet.Core.Composition.ProgramCopy.MarkFile = ".bruinet-copy" -> string!
+static Bruinet.Core.Composition.ProgramCopy.Fresh.get -> System.TimeSpan
+static Bruinet.Core.Composition.ProgramCopy.Hold(string? folder = null) -> System.IDisposable?
+static Bruinet.Core.Composition.ProgramCopy.IsHeld(string! copy) -> bool
+static Bruinet.Core.Composition.ProgramCopy.Of(string! build, string? copies = null) -> string!
+static Bruinet.Core.Composition.ProgramCopy.Stamp(string! build) -> string!

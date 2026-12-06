@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **`bruinet` from a copy of its build: `bruinet run-copy`, `ProgramCopy` and the `bruinet` launchers** (task 12.33 of
+  Python2Rust). A command that runs long from the command line's build folder (an app it started, a parity run) held its
+  files, and the next build of Bruinet failed on them (MSB3021, MSB3027). `ProgramCopy.Of` (`Bruinet.Core.Composition`)
+  copies a build folder once per build, beside it in `run/<build>`, and a later start removes the copies nobody holds;
+  the command line holds the copy it runs from (`ProgramCopy.Hold`). `bruinet run-copy` prints the copy's
+  `bruinet.dll`; `bruinet` and `bruinet.cmd` at the root run the command line from it, in Git Bash, PowerShell and cmd.
+  A suite that starts `bruinet` uses `ProgramCopy.Of` on the build it references.
 - **Migrate: `bruinet migrate retire`, removal of the old app proven on a copy, in C#** (D-027 of eShop, AD-060). From
   the settings' new `retire` part: what the copy holds (the last commit, in a new folder outside the repository), the
   folders linked in for the checks (a junction on Windows, unlinked before anything is removed), the moves, the

@@ -41,6 +41,7 @@ internal static class BruinetCommand
             GenerateCommand.Build(io),
             ServerCommands.Mcp(io),
             ServerCommands.McpHost(io),
+            ServerCommands.RunCopy(io),
             ServerCommands.Lsp(),
         };
         HelpWhenBare(root);

@@ -48,6 +48,23 @@ internal static class ServerCommands
         return command;
     }
 
+    /// <summary>
+    /// For scripts and suites: a copy of this build of the command line that a build of Bruinet does not lock, made once per
+    /// build (<see cref="Bruinet.Core.Composition.ProgramCopy"/>); prints its <c>bruinet.dll</c>, to run with <c>dotnet</c>.
+    /// </summary>
+    public static Command RunCopy(CliIo io)
+    {
+        var command = new Command("run-copy", "For scripts: a copy of this build of bruinet that a build does not lock; prints its bruinet.dll, to run with dotnet.");
+        command.Action(io, async (_, _) =>
+        {
+            var here = Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory);
+            var copy = File.Exists(Path.Combine(here, Bruinet.Core.Composition.ProgramCopy.MarkFile)) ? here : Bruinet.Core.Composition.ProgramCopy.Of(here);
+            await io.Out.WriteLineAsync(Path.Combine(copy, "bruinet.dll")).ConfigureAwait(false);
+            return 0;
+        });
+        return command;
+    }
+
     /// <summary>The language server every IDE talks to about feature and step files, and the Scraper view.</summary>
     public static Command Lsp()
     {

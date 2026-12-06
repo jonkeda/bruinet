@@ -1,0 +1,13 @@
+#!/bin/sh
+# bruinet from this checkout's source, run from a copy of its build that a build of Bruinet does not lock
+# (`bruinet run-copy`, docs/run/cli.md). Builds the command line first only when it was never built: after a
+# change, `dotnet build tools/Bruinet.Cli`, which goes through while this runs.
+#
+#   bruinet/bruinet migrate status --migration examples/eshop
+here=$(cd "$(dirname "$0")" && pwd)
+built="$here/tools/Bruinet.Cli/bin/Debug/net10.0/bruinet.dll"
+if [ ! -f "$built" ]; then
+  (cd "$here" && dotnet build tools/Bruinet.Cli -nologo -v q -clp:ErrorsOnly) >&2 || exit 2
+fi
+copy=$(dotnet "$built" run-copy) || exit 2
+exec dotnet "$copy" "$@"

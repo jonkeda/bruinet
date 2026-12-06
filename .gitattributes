@@ -1,0 +1,3 @@
+# The launchers of the command line from source (docs/run/cli.md): the shell one must keep LF to run.
+/bruinet text eol=lf
+/bruinet.cmd text eol=crlf

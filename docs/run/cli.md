@@ -27,6 +27,20 @@ Inside Bruinet's own repository, run it from source (working directory: the Brui
 pwsh tools/Scripts/bruinet.ps1 --help
 ```
 
+From a checkout of Bruinet as a submodule, where a command runs while Bruinet is built again (an app it started, a
+parity run), use the launcher beside this repository's root, in Git Bash, PowerShell or cmd:
+
+```powershell
+bruinet/bruinet migrate status --migration examples/eshop
+```
+
+It runs the command line from a copy of its build (`tools/Bruinet.Cli/bin/Debug/run/<build>`), so
+`dotnet build tools/Bruinet.Cli` goes through while a command runs; from the build folder itself, the build fails on
+locked files (MSB3021, MSB3027). It builds the command line only when it was never built: after a change, build it.
+`bruinet run-copy` makes that copy, once per build, and prints its `bruinet.dll`; a suite that starts `bruinet` does
+the same with `ProgramCopy.Of(<build folder>)` (`Bruinet.Core.Composition`). A copy is kept while a process runs from
+it, and removed by a later start once nobody holds it.
+
 The Scraper drives Playwright's Chromium. Install it once per machine with
 `bruinet scrape install-browser`.
 
@@ -162,6 +176,7 @@ For tools, not people:
 | `bruinet lsp` | The Visual Studio and VS Code extensions: the language server, over stdio |
 | `bruinet mcp [--solution <folder>]` | Copilot, Claude and other agents: the MCP server, over stdio (`.mcp.json`, `.vscode/mcp.json`) |
 | `bruinet mcp-host --build <folder> [--solution <folder>] [--runs <folder>]` | The MCP server while Bruinet is developed: runs `bruinet mcp` from a snapshot of the build folder (`--runs`, default its sibling `run`) and starts it again when a new `mcp.stamp` appears there, the session kept and told its tools changed; nothing holds the build folder |
+| `bruinet run-copy` | Scripts and suites: a copy of this build of `bruinet` that a build of Bruinet does not lock, made once per build beside the build folder (`run/<build>`); prints its `bruinet.dll`, to run with `dotnet`. Copies nobody runs from are removed by a later one |
 
 ## Options Every Command Spells The Same
 
