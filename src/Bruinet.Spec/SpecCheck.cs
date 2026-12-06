@@ -261,6 +261,9 @@ public static partial class SpecCheck
         var at = -1;
         var seen = new HashSet<string>();
 
+        // Whether the Then after the last When says which page is open: then the example goes on there with a When.
+        var landed = false;
+
         foreach (var step in steps)
         {
             // A step's table: its rows belong to the step above them.
@@ -287,9 +290,24 @@ public static partial class SpecCheck
                 continue;
             }
 
+            if (keyword == "Then" && at < index)
+            {
+                landed = NamesThePage().IsMatch(step.Text.Trim());
+            }
+
+            if (keyword == "When" && at == 2 && landed)
+            {
+                // A journey across pages: "Then the Delete page is open", what it shows, and the next When there.
+                at = index;
+                landed = false;
+                continue;
+            }
+
             if (index < at)
             {
-                findings.Add(new(step.Number, "gherkin-order", $"In R{number}'s example, {keyword} comes after {order[at]}; Given, When and Then go in that order."));
+                findings.Add(new(step.Number, "gherkin-order", keyword == "When"
+                    ? $"In R{number}'s example, When comes after a Then that does not say which page is open; Given, When and Then go in that order, and a When goes on after a Then only when that Then is \"the ... page is open\"."
+                    : $"In R{number}'s example, {keyword} comes after {order[at]}; Given, When and Then go in that order."));
             }
 
             at = Math.Max(at, index);
@@ -300,7 +318,16 @@ public static partial class SpecCheck
         {
             findings.Add(new(steps[0].Number, "gherkin-incomplete", $"R{number}'s example has no {keyword}."));
         }
+
+        if (at == 1 && seen.Contains("Then"))
+        {
+            findings.Add(new(steps[^1].Number, "gherkin-incomplete", $"R{number}'s example ends with a When; a Then says what it led to."));
+        }
     }
+
+    // A Then that names the page the steps before it landed on.
+    [GeneratedRegex("^Then the .+ page is open$")]
+    private static partial Regex NamesThePage();
 
     private static void CheckOpenQuestions(SpecDocument spec, List<SpecFinding> findings)
     {

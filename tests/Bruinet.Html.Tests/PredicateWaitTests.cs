@@ -74,4 +74,15 @@ public class PredicateWaitTests
         _logger.Verify(l => l.Write(It.Is<LogEvent>(e => e.Kind == LogEventKind.Exit && e.Action == "WaitAttribute" && e.Result == LogResult.Error && (e.Message != null && e.Message.Contains("value '0'")))),
             Times.Once);
     }
+
+    [Fact]
+    public void A_text_is_read_without_the_space_at_its_ends_as_every_head_reads_it()
+    {
+        // A browser gives a span's text with the space before its end; the plain HTML head gives it without (F-006).
+        GivenTarget().Setup(e => e.Text).Returns("Showing 10 of 12 products - Page 1 - 2 ");
+
+        Assert.Equal("Showing 10 of 12 products - Page 1 - 2", Status().TryGetText());
+        Status().AssertText("Showing 10 of 12 products - Page 1 - 2", timeoutMs: 200);
+        Status().AssertTextEndsWith("- 2", timeoutMs: 200);
+    }
 }

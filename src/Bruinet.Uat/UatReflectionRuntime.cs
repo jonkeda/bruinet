@@ -192,6 +192,17 @@ public sealed class UatReflectionRuntime
             catalog.Register(BddEffectiveStepKeyword.Then, phrase, "Builtin.Page.AssertOpen", handler: AssertPageAsync, namesPage: true);
         }
 
+        // An address opened, and the page it is: the steps after it are on that page, with no Then between.
+        foreach (var phrase in new[] { "I am on the {page} page at {path}", "{user} is on the {page} page at {path}" })
+        {
+            catalog.Register(BddEffectiveStepKeyword.Given, phrase, "Builtin.Page.OpenAt", handler: OpenPageAtAsync, namesPage: true);
+        }
+
+        foreach (var phrase in new[] { "I open the {page} page at {path}", "{user} opens the {page} page at {path}" })
+        {
+            catalog.Register(BddEffectiveStepKeyword.When, phrase, "Builtin.Page.OpenAt", handler: OpenPageAtAsync, namesPage: true);
+        }
+
         foreach (var phrase in new[] { "I should see {text}", "{user} should see {text}" })
         {
             catalog.Register(
@@ -507,6 +518,47 @@ public sealed class UatReflectionRuntime
         return Task.FromResult(BddStepResult.Passed(invocation));
     }
 
+    // "I open the {page} page at {path}": the address, then the page there, made current. A page that is not at it fails.
+    private Task<BddStepResult> OpenPageAtAsync(
+        BddExecutionContext context,
+        BddStepInvocation invocation,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        if (!invocation.Arguments.TryGetValue("page", out var pageName) ||
+            FindPage(pageName) is not { } page)
+        {
+            return Task.FromResult(BddStepResult.Failed(
+                invocation,
+                $"Page '{pageName}' was not found. Available pages: {FormatPageNames()}."));
+        }
+
+        var path = invocation.Arguments["path"];
+        if (GetPageInstance(context, page) is not Bruinet.Core.Scopes.IOpenablePage openable)
+        {
+            return Task.FromResult(BddStepResult.Failed(invocation, $"Page '{page.Name}' cannot be opened at an address: it is no page that opens itself."));
+        }
+
+        try
+        {
+            openable.OpenAt(path);
+        }
+        catch (Exception ex) when (ex is NotSupportedException or InvalidOperationException)
+        {
+            return Task.FromResult(BddStepResult.Failed(invocation, $"Page '{page.Name}' could not be opened at '{path}': {ex.Message}", ex));
+        }
+
+        if (!WaitPageReady(openable))
+        {
+            return Task.FromResult(BddStepResult.Failed(invocation, $"'{path}' is not the {page.Name} page: it did not become ready there."));
+        }
+
+        MakeCurrent(context, page);
+        context.Diagnostics.Add($"page:{page.Key}");
+        return Task.FromResult(BddStepResult.Passed(invocation));
+    }
+
     /// <summary>
     /// Opens a page as "I am on the ... page" does: the fixture's navigation, else the page opens itself when the app is not
     /// at its address; then waits until it is ready and makes it current. Null when it opened, else why not.
@@ -605,8 +657,6 @@ public sealed class UatReflectionRuntime
         BddStepInvocation invocation,
         UatStepBinding binding)
     {
-        var (methodName, valueArgumentName, valueType) = (binding.MethodName, binding.ValueArgumentName, binding.ValueType);
-        object? literalArgument = binding.Literal;
         var found = binding.NamesControl
             ? TryGetCurrentControl(context, invocation, UatCatalogBuilder.ControlParameter, out var controlResult)
             : TryGetDeclaringControl(context, invocation, binding, out controlResult);
@@ -614,6 +664,14 @@ public sealed class UatReflectionRuntime
         {
             return Task.FromResult(controlResult.Result);
         }
+
+        // A phrase on several kinds of control runs the method this control has.
+        var controlType = controlResult.Control!.GetType();
+        binding = binding.AndAlternatives.FirstOrDefault(candidate => Fits(controlType, candidate))
+            ?? binding.AndAlternatives.FirstOrDefault(candidate => HasMethod(controlType, candidate))
+            ?? binding;
+        var (methodName, valueArgumentName, valueType) = (binding.MethodName, binding.ValueArgumentName, binding.ValueType);
+        object? literalArgument = binding.Literal;
 
         object? value;
         try
@@ -840,7 +898,24 @@ public sealed class UatReflectionRuntime
         return true;
     }
 
+    // Whether a control of this type is one the binding was declared for: its extension verb applies, or it is (or
+    // implements) the type that declares the verb.
+    private static bool Fits(Type controlType, UatStepBinding binding)
+        => binding.Extension is { } extension
+            ? BddExtensionVerbs.For(extension, controlType) is not null
+            : binding.DeclaringType is { } declaring && SelfBasesAndInterfaces(controlType).Any(type =>
+                type == declaring || (declaring.IsGenericTypeDefinition && type.IsGenericType && type.GetGenericTypeDefinition() == declaring));
+
+    // Whether a control of this type has a method of the binding's name, as the binder checks it.
+    private static bool HasMethod(Type controlType, UatStepBinding binding)
+        => binding.Extension is null && controlType.GetMethods(BindingFlags.Instance | BindingFlags.Public).Any(method => method.Name == binding.MethodName);
+
+    private static IEnumerable<Type> SelfBasesAndInterfaces(Type type) => SelfAndBaseTypes(type).Concat(type.GetInterfaces());
+
     private static bool Declares(Type type, UatStepBinding binding)
+        => binding.AndAlternatives.Any(candidate => DeclaresOne(type, candidate));
+
+    private static bool DeclaresOne(Type type, UatStepBinding binding)
         => binding.Extension is { } extension ? BddExtensionVerbs.For(extension, type) is not null : type.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly)
             .Any(method => method.Name == binding.MethodName &&
                            method.GetCustomAttributes<BddStepAttribute>(inherit: false)

@@ -93,9 +93,13 @@ internal static class UatPageScope
         return control.NavigatesTo;
     }
 
-    // The method the runtime would invoke: an extension verb's, when it applies to the control's type; else by name,
-    // taking the step's arguments.
+    // The method the runtime would invoke: the first of the verb and its alternatives that the control has.
     private static MethodInfo? Method(Type controlType, BddControlVerb verb)
+        => new[] { verb }.Concat(verb.Alternatives).Select(candidate => OwnMethod(controlType, candidate)).FirstOrDefault(method => method is not null);
+
+    // A verb's method on a control: an extension verb's, when it applies to the control's type; else by name, taking the
+    // step's arguments.
+    private static MethodInfo? OwnMethod(Type controlType, BddControlVerb verb)
         => verb.Extension is { } extension ? BddExtensionVerbs.For(extension, controlType) : controlType
             .GetMethods(BindingFlags.Instance | BindingFlags.Public)
             .FirstOrDefault(method => method.Name == verb.MethodName &&
@@ -104,9 +108,10 @@ internal static class UatPageScope
 
     private static bool Declares(Type controlType, BddCommandPattern pattern)
     {
-        if (pattern.ControlVerb?.Extension is { } extension)
+        if (pattern.ControlVerb is { } verb && new[] { verb }.Concat(verb.Alternatives)
+                .Any(candidate => candidate.Extension is { } extension && BddExtensionVerbs.For(extension, controlType) is not null))
         {
-            return BddExtensionVerbs.For(extension, controlType) is not null;
+            return true;
         }
 
         for (Type? type = controlType; type is not null && type != typeof(object); type = type.BaseType)

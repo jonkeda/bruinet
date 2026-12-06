@@ -382,6 +382,12 @@ public sealed record BddControlVerb(string MethodName, int ArgumentCount, bool N
 {
     /// <summary>For an extension verb (<c>[BddVerbs]</c>): the static method, whose first parameter is the control; null for a control's own method.</summary>
     public System.Reflection.MethodInfo? Extension { get; init; }
+
+    /// <summary>
+    /// The other methods of the same phrase, on other kinds of control ("{control} is empty" of a text field and of a table):
+    /// the control a step names runs the first of this verb and these that it has.
+    /// </summary>
+    public IReadOnlyList<BddControlVerb> Alternatives { get; init; } = [];
 }
 
 [System.Diagnostics.CodeAnalysis.Experimental("BRUINET010", UrlFormat = "https://github.com/jonkeda/bruinet/blob/main/docs/experimental.md#{0}")]

@@ -30,6 +30,22 @@ public abstract class PageObjectBase<TSelf> : ObjectBase, IHtmlPage<TSelf>, Brui
     {
         _context = context ?? throw new ArgumentNullException(nameof(context));
         Url = url;
+        Addresses = [url];
+    }
+
+    /// <summary>
+    /// A page at more than one address (<c>/Catalog/Create</c> and <c>/Catalog/Create.aspx</c>): it opens at the first, and
+    /// the browser at any of them, in any letters, is on the page.
+    /// </summary>
+    /// <param name="context">The test context.</param>
+    /// <param name="url">The page's first address, where it opens.</param>
+    /// <param name="alsoAt">Its other addresses.</param>
+    protected PageObjectBase(IHtmlTestContext context, string url, params string[] alsoAt)
+        : this(context, url)
+    {
+        ArgumentNullException.ThrowIfNull(alsoAt);
+        Addresses = [url, .. alsoAt];
+        _anyLetters = true;
     }
 
     public override IHtmlTestContext Context => _context;
@@ -37,6 +53,12 @@ public abstract class PageObjectBase<TSelf> : ObjectBase, IHtmlPage<TSelf>, Brui
     public TSelf Self => (TSelf)this;
 
     public string? Url { get; }
+
+    /// <summary>Every address of the page, <see cref="Url"/> first; none for a page without one.</summary>
+    public IReadOnlyList<string> Addresses { get; } = [];
+
+    // A page given several addresses matches each in any letters.
+    private readonly bool _anyLetters;
 
     /// <summary>
     /// Whether the page has a path of its own, and so can open itself. A path with an id in it
@@ -63,7 +85,19 @@ public abstract class PageObjectBase<TSelf> : ObjectBase, IHtmlPage<TSelf>, Brui
             throw new InvalidOperationException($"{Name} has no path to open; give it one, or a fixture method NavigateTo{GetType().Name.Replace("Page", string.Empty, StringComparison.Ordinal)}.");
         }
 
-        if (Uri.TryCreate(url, UriKind.Absolute, out var absolute) && absolute.Scheme is "http" or "https")
+        OpenAt(url);
+    }
+
+    /// <summary>
+    /// Opens the page at an address a step names; a path is taken on the site the browser is on now. Whether the page is
+    /// there is for its readiness to say.
+    /// </summary>
+    /// <param name="address">A path, or a whole address.</param>
+    /// <exception cref="InvalidOperationException">A path, and the browser is on no site yet.</exception>
+    public void OpenAt(string address)
+    {
+        ArgumentNullException.ThrowIfNull(address);
+        if (Uri.TryCreate(address, UriKind.Absolute, out var absolute) && absolute.Scheme is "http" or "https")
         {
             _context.NavigateTo(absolute.ToString());
             return;
@@ -71,10 +105,10 @@ public abstract class PageObjectBase<TSelf> : ObjectBase, IHtmlPage<TSelf>, Brui
 
         if (!Uri.TryCreate(_context.CurrentUrl, UriKind.Absolute, out var current) || current.Scheme is not ("http" or "https"))
         {
-            throw new InvalidOperationException($"{Name} is at the path '{url}', and the browser is on no site yet ({_context.CurrentUrl}): open the site first.");
+            throw new InvalidOperationException($"{Name} is at the path '{address}', and the browser is on no site yet ({_context.CurrentUrl}): open the site first.");
         }
 
-        _context.NavigateTo(new Uri(current, url).ToString());
+        _context.NavigateTo(new Uri(current, address).ToString());
     }
 
     public virtual string Name => GetType().Name;
@@ -102,15 +136,21 @@ public abstract class PageObjectBase<TSelf> : ObjectBase, IHtmlPage<TSelf>, Brui
         }
 
         var uri = new Uri(_context.CurrentUrl);
-        if (PageAddress.HasId(Url))
+        var letters = _anyLetters ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        return Addresses.Any(address => IsAt(address, uri, letters));
+    }
+
+    private static bool IsAt(string address, Uri uri, StringComparison letters)
+    {
+        if (PageAddress.HasId(address))
         {
-            return PageAddress.Matches(Url, uri);
+            return PageAddress.Matches(address, uri, letters);
         }
 
         // A page of a hash route (/contact#/create) is that route: its path and fragment both.
-        return Url.Contains('#', StringComparison.Ordinal)
-            ? string.Equals(uri.LocalPath + uri.Fragment, Url, StringComparison.Ordinal)
-            : uri.LocalPath == Url;
+        return address.Contains('#', StringComparison.Ordinal)
+            ? string.Equals(uri.LocalPath + uri.Fragment, address, letters)
+            : string.Equals(uri.LocalPath, address, letters);
     }
 
     /// <summary>The probe of the attempt <see cref="ProbeReadiness"/> is making, which <see cref="IsLoaded"/> reads.</summary>

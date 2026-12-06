@@ -8,6 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **The step language says what a migration's specs could not** (task 12.36 of Python2Rust, 03d changes 2, 3, 4 and
+  7). `When I open the {page} page at {path}` (and `Given I am on the {page} page at {path}`) opens an address and
+  names the page there, so the steps after it bind on that page with no Then between; `IOpenablePage.OpenAt`. The
+  spec check takes a When after `Then the {page} page is open`, so an example that crosses pages stays whole.
+  `{control} is empty` for a text field or a label (`ITextControlObject.AssertTextEmpty`); one phrase may now be
+  declared on several kinds of control, and the control a step names runs the one it has (a table's
+  `{control} is empty` stays). A web page object at more than one address names them all
+  (`PageObjectBase(context, url, params alsoAt)`, `Addresses`): the browser at any of them, in any letters, is on it.
 - **Migrate: `bruinet migrate prove <unit> [--switch]`, the proof and switch of a unit as one command** (task 12.35 of
   Python2Rust, 03c 2.1). Its steps are the migration's own commands in a fixed order, each where the settings and the
   record have what it needs: the old app's answers for new request rows recorded and all proven again, the decided
@@ -74,6 +82,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `start-new` and `start-both` are gone.
 
 ### Changed
+- **A web control's text is read without white space at its ends, on every head** (task 12.36 of Python2Rust, 03d
+  change 7). A browser's text of an element may keep the space before the element's end; the plain HTML and bUnit
+  heads give it without, so `says` and `should equal` failed on one head or the other.
 - **Migrate: a skipped test holds no known difference** (eShop's Delete review, F-047). In a TRX, a theory with a
   skipped case is skipped, not passed; `migrate differences` holds a row only when no test that names it was skipped:
   while a unit the row is due with is not Built it is a line under Due later ("a test that names it was skipped"), then

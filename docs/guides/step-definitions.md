@@ -328,23 +328,24 @@ and `phrases` lists callables with their types.
 
 ## Built-In Phrases
 
-The 19 built-in phrases have two sources. Three page verbs and the pause are registered
+The built-in phrases have two sources. The page verbs and the pause are registered
 directly by `UatReflectionRuntime.CreateCommandCatalog()` and
 `UatGenericCatalog.RegisterDefault()`, since they do not bind to control
-methods. The other fifteen are `[BddWhen]` / `[BddThen]` attributes on `Bruinet.Core` control
+methods. The others are `[BddWhen]` / `[BddThen]` attributes on `Bruinet.Core` control
 interfaces. `UatCatalogBuilder` discovers them for the runtime catalog, the
 generic catalog and the Presenter's preview, so the phrase and its method cannot
 drift apart. To add a control verb, annotate its method rather than registering
 another catalog entry. See
 [AD-011](../../.docs/decisions/ad-011-uat-vocabulary-is-attribute-declared.md).
 
-Four phrases are the engine's own. They bind to no control method, so they are
+These phrases are the engine's own. They bind to no control method, so they are
 registered directly in the runtime and generic catalogs:
 
 | Keyword | Phrase | What it does |
 | --- | --- | --- |
 | `Given` | `I am on the {page} page` | Opens or asserts the page and sets the current page: the fixture's `NavigateTo<Page>()` when it has one; else a page with a path (a web page's `Url`) that is not open yet opens itself on the current site. |
-| `Then` | `I should be on the {page} page` | Asserts the page and sets the current page. |
+| `When`, `Given` | `I open the {page} page at {path}`, `I am on the {page} page at {path}` | Opens the address (a path on the current site, or a whole address), waits until it is the page, and sets the current page: the steps after it are on that page, with no Then between. An address that is not one of the page's fails, saying so. The page opens itself (`IOpenablePage.OpenAt`; a web page does). |
+| `Then` | `I should be on the {page} page`, `the {page} page is open` | Asserts the page and sets the current page. In a spec's example, `Then the {page} page is open` lets a When follow: the example goes on there ([the spec format](../spec/spec-format.md#examples)). |
 | `Then` | `I should see {text}` | Searches controls on the current page with `GetText()`. |
 | `Then` | `the run pauses here` | Nothing: a Step-through stays paused before it after the steps above (what `set_state` ends with). |
 
@@ -352,8 +353,8 @@ A fourth is registered only when the fixture hosts several apps (`IBddSessionHos
 `{app} uses the app`, as a `Given` or a `When`, makes an app of the config's `Apps` table current.
 See [Several Apps In One Scenario](bdd-suite-guide.md#several-apps-in-one-scenario).
 
-Everything else is discovered. The built-in set is 15 phrases over 13 methods on
-six interfaces in `Bruinet.Core/Interfaces/`:
+Everything else is discovered. The built-in set is these phrases, on the
+interfaces in `Bruinet.Core/Interfaces/` and the web controls:
 
 | Keyword | Phrase | Declared on | Method called |
 | --- | --- | --- | --- |
@@ -366,7 +367,8 @@ six interfaces in `Bruinet.Core/Interfaces/`:
 | `When` | `I leave {control}` | `IFocusableControlObject` | `Blur()` |
 | `When` | `I press Enter in {control}` | any web control (`KeyVerbs`, Bruinet.Html) | `PressKey("Enter")` |
 | `When` | `I select {value} from {control}` | `ISelectorControlObject` | `SelectByText(value)` |
-| `Then` | `{control} should equal {value}` | `ITextControlObject` | `AssertText(value)` |
+| `Then` | `{control} should equal {value}`, `{control} says {value}` | `ITextControlObject` | `AssertText(value)`. A web control's text is read without white space at its ends, the same on every head (a browser may keep a space before an element's end) |
+| `Then` | `{control} is empty` | `ITextControlObject` (a text field, a label) | `AssertTextEmpty(true)`; a table's `{control} is empty` (`TableVerbs`) is the same phrase, and the control a step names runs the one it has |
 | `Then` | `{control} should contain {value}` | `ITextControlObject` | `AssertTextContains(value)` |
 | `Then` | `{control} should have selected {value}` | `ISelectorControlObject` | `AssertSelectedText(value)` |
 | `Then` | `{control} has {value} chosen` | `ISelectorControlObject` | `AssertSelectedText(value)` |
@@ -547,6 +549,7 @@ out before anything runs, by reading the steps in order:
 | `Given I am on the X page`, `Then I should be on the X page` | X |
 | a page phrase or control verb whose method returns a page object | that page |
 | a tap on a control marked `[BddNavigatesTo(typeof(XPage))]` | X |
+| `When I open the X page at {path}` | X |
 | a call to a callable phrase | the page its steps end on |
 | another verb marked `Navigates = true` (`I tap {control}`, `I choose {value} in {control}`) | a guess: still the same page, until a step does not fit it |
 | any other step | unchanged |
@@ -704,6 +707,13 @@ type `ContentDialog`).
 
 A step may put "the" before a control name: `the dialog` finds `Dialog`. A control whose
 name itself starts with "The" is matched first.
+
+A web page is where its address is. A page at more than one address names them all:
+
+| Page object | Is the page at |
+| --- | --- |
+| `PageObjectBase<T>(context, "/invoice")` | `/invoice`, in these letters |
+| `PageObjectBase<T>(context, "/Catalog/Create", "/Catalog/Create.aspx")` | either address, each in any letters (`/catalog/create.ASPX`); it opens at the first, and `I open the Create page at /Catalog/Create.aspx` at the other |
 
 ## Page Flow
 

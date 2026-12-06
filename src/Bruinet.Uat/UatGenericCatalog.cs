@@ -21,6 +21,10 @@ public static class UatGenericCatalog
         catalog.Register(BddEffectiveStepKeyword.Given, "{user} is on the {page} page", "Generic.Page.Open", namesPage: true);
         catalog.Register(BddEffectiveStepKeyword.When, "I open the {page} page", "Generic.Page.Open", namesPage: true);
         catalog.Register(BddEffectiveStepKeyword.When, "{user} opens the {page} page", "Generic.Page.Open", namesPage: true);
+        catalog.Register(BddEffectiveStepKeyword.Given, "I am on the {page} page at {path}", "Generic.Page.OpenAt", namesPage: true);
+        catalog.Register(BddEffectiveStepKeyword.Given, "{user} is on the {page} page at {path}", "Generic.Page.OpenAt", namesPage: true);
+        catalog.Register(BddEffectiveStepKeyword.When, "I open the {page} page at {path}", "Generic.Page.OpenAt", namesPage: true);
+        catalog.Register(BddEffectiveStepKeyword.When, "{user} opens the {page} page at {path}", "Generic.Page.OpenAt", namesPage: true);
         catalog.Register(BddEffectiveStepKeyword.Then, "I should be on the {page} page", "Generic.Page.AssertOpen", namesPage: true);
         catalog.Register(BddEffectiveStepKeyword.Then, "{user} should be on the {page} page", "Generic.Page.AssertOpen", namesPage: true);
         catalog.Register(BddEffectiveStepKeyword.Then, "the {page} page is open", "Generic.Page.AssertOpen", namesPage: true);

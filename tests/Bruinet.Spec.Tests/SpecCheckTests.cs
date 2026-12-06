@@ -117,6 +117,70 @@ public sealed class SpecCheckTests
         Assert.Equal(8, Assert.Single(findings).Line);
     }
 
+    private const string R5 = """
+        Given a new todo's form showing "Title is required"
+        When I type "B" in the title
+        Then no error is shown
+        """;
+
+    // R5's example with these steps in place of its Then.
+    private static string R5Then(string steps) => Tod02.Replace(R5.ReplaceLineEndings("\n"), R5.ReplaceLineEndings("\n").Replace("Then no error is shown", steps.ReplaceLineEndings("\n").TrimEnd('\n')));
+
+    [Fact]
+    public void A_when_goes_on_after_a_then_that_says_which_page_is_open()
+    {
+        // A journey across pages in one example: the page it lands on, what it shows, and the next When there.
+        var across = R5Then("""
+            Then the Todo page is open
+            And no error is shown
+            When I press Save
+            Then the Todo List page is open
+            And the list shows "B"
+            """);
+
+        Assert.NotEqual(Tod02, across);
+        Assert.Empty(SpecCheck.Check(across));
+    }
+
+    [Fact]
+    public void A_when_after_a_then_that_does_not_say_the_page_is_refused()
+    {
+        var after = R5Then("""
+            Then no error is shown
+            When I press Save
+            Then the list shows "B"
+            """);
+
+        var finding = Assert.Single(SpecCheck.Check(after));
+
+        Assert.Equal("gherkin-order", finding.Code);
+        Assert.Contains("the ... page is open", finding.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_example_that_ends_with_a_when_after_the_page_is_incomplete()
+    {
+        var unfinished = R5Then("""
+            Then the Todo page is open
+            When I press Save
+            """);
+
+        Assert.Equal("gherkin-incomplete", Assert.Single(SpecCheck.Check(unfinished)).Code);
+    }
+
+    [Fact]
+    public void A_given_after_a_then_that_says_the_page_is_still_refused()
+    {
+        var given = R5Then("""
+            Then the Todo page is open
+            Given a new todo's form
+            When I press Save
+            Then no error is shown
+            """);
+
+        Assert.Contains(SpecCheck.Check(given), finding => finding.Code == "gherkin-order");
+    }
+
     [Fact]
     public void A_step_may_have_a_table_under_it()
     {

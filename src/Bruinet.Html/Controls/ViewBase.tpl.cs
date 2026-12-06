@@ -395,13 +395,16 @@ public abstract partial class ViewBase<TScope> : ObjectBase, IControlObject<TSco
 
     #region Text
 
-    /// <summary>The control's text.</summary>
+    /// <summary>
+    /// The control's text, without white space at its ends: every head reads it so. A browser's text of an element may
+    /// keep the space before the element's end ("Page 1 - 2 "); the plain HTML and bUnit heads give it without.
+    /// </summary>
     /// <param name="element">The pre-found element.</param>
     [GenerateComparisons(Comparison.EqualTo | Comparison.Contains | Comparison.StartsWith
         | Comparison.EndsWith | Comparison.Empty)]
     protected virtual string? GetTextCore(IHtmlElement element)
     {
-        return element.Text;
+        return element.Text?.Trim();
     }
 
     /// <summary>The text now, or <c>null</c> when the control is not there. Does not wait (R7).</summary>

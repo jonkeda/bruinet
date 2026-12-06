@@ -45,6 +45,21 @@ rule is there, in the person's terms. Then a `gherkin` block with `Given`, `When
 `And`, in the words on the screen: the buttons' names, the messages as shown, the values typed.
 More than one example of a rule go in the same block, separated by a blank line.
 
+An example that crosses pages stays one example. A step that opens or leaves a page says where it lands: `When I open
+the Create page at /Catalog/Create.aspx`, or `Then the Delete page is open`. After a Then that says which page is
+open, and what that page shows, the example goes on there with a When, and ends with a Then:
+
+```gherkin
+Given I am on the Catalog page
+When I delete product "Roslyn Red Sheet"
+Then the Delete page is open
+And Name says "Roslyn Red Sheet"
+When I tap Delete
+Then the Catalog page is open
+```
+
+Any other Then is followed by nothing but And, But and the next example.
+
 Examples that start the same way may go in a **chapter**: a `### Chapter: <name>` heading, an optional paragraph, and
 a `gherkin` block of Given and When steps, no Then; then its examples as `#### R<n> <short name>`, each with the
 steps that follow the chapter's (often only Then). A reader reads an example as the Background's steps, the
@@ -68,7 +83,7 @@ section and becomes a rule, an example or a choice. A spec is `accepted` only wi
 
 `bruinet spec check <spec or folder>` checks all of the above that can be checked without a model: the
 title and table, the sections and their order, the rule ids, a sentence per rule, an example per
-rule with a paragraph and Given, When and Then in order, a proposal per open question, and the
+rule with a paragraph and Given, When and Then in order (a When again only after "Then the ... page is open"), a proposal per open question, and the
 words below. It names each finding with its line.
 
 ## The trace

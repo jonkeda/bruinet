@@ -31,6 +31,22 @@ internal sealed record UatStepBinding(
 
     /// <summary>How many arguments the step passes: the item, then the value or literal.</summary>
     public int ArgumentCount => (ItemArgumentName is null ? 0 : 1) + (ValueArgumentName is null && Literal is null ? 0 : 1);
+
+    /// <summary>The control type or interface that declares the verb; null for an extension verb.</summary>
+    public Type? DeclaringType { get; init; }
+
+    /// <summary>The same phrase's methods on other kinds of control, tried in order after this one.</summary>
+    public IReadOnlyList<UatStepBinding> Alternatives { get; init; } = [];
+
+    /// <summary>This binding and its alternatives, in the order a control is tried against them.</summary>
+    public IEnumerable<UatStepBinding> AndAlternatives => [this, .. Alternatives];
+
+    /// <summary>The verb the binder checks a control against.</summary>
+    public BddControlVerb ToVerb() => new(MethodName, ArgumentCount, NamesControl, Navigates)
+    {
+        Extension = Extension,
+        Alternatives = [.. Alternatives.Select(alternative => alternative.ToVerb())],
+    };
 }
 
 /// <summary>
@@ -80,7 +96,7 @@ internal static class UatCatalogBuilder
                 commandIdPrefix + binding.CommandSuffix,
                 allowsTable: false,
                 handler: handlerFactory?.Invoke(binding),
-                controlVerb: new BddControlVerb(binding.MethodName, binding.ArgumentCount, binding.NamesControl, binding.Navigates) { Extension = binding.Extension },
+                controlVerb: binding.ToVerb(),
                 parameters: [
                     .. binding.ItemArgumentName is { } item
                         ? [new BddPhraseParameter(item, typeof(string), BddParameterSource.Phrase, Optional: false, AllowsNull: false)]
@@ -95,7 +111,7 @@ internal static class UatCatalogBuilder
     public static IReadOnlyList<UatStepBinding> DiscoverBindings(IEnumerable<Type> stepTypes, Action<BddUnmatchableDeclaration>? unmatchable = null)
     {
         List<UatStepBinding> bindings = [];
-        HashSet<(BddEffectiveStepKeyword Keyword, string Phrase)> seen = [];
+        Dictionary<(BddEffectiveStepKeyword Keyword, string Phrase), int> seen = [];
 
         foreach (var type in stepTypes)
         {
@@ -123,16 +139,11 @@ internal static class UatCatalogBuilder
                         continue;
                     }
 
-                    if (!seen.Add((attribute.Keyword, attribute.Phrase)))
-                    {
-                        continue;
-                    }
-
                     var names = BddCommandPattern.ParameterNames(attribute.Phrase);
                     var itemArgument = names.Contains(ItemParameter) ? ItemParameter : null;
                     var valueArgument = ResolveValueArgument(names);
                     var valueIndex = (itemArgument is null ? 0 : 1) + (extensions ? 1 : 0);
-                    bindings.Add(new UatStepBinding(
+                    var binding = new UatStepBinding(
                         attribute.Keyword,
                         attribute.Phrase,
                         attribute.CommandId ?? method.Name,
@@ -145,7 +156,23 @@ internal static class UatCatalogBuilder
                         NamesControl = names.Contains(ControlParameter),
                         Navigates = attribute.Navigates,
                         Extension = extensions ? method : null,
-                    });
+                        DeclaringType = extensions ? null : type,
+                    };
+
+                    // One phrase on several kinds of control ("{control} is empty" of a text field and of a table) is one
+                    // step: the control it names runs the method it has. The same method declared again adds nothing.
+                    if (seen.TryGetValue((attribute.Keyword, attribute.Phrase), out var first))
+                    {
+                        if (bindings[first].AndAlternatives.All(known => known.MethodName != binding.MethodName || known.Extension != binding.Extension))
+                        {
+                            bindings[first] = bindings[first] with { Alternatives = [.. bindings[first].Alternatives, binding] };
+                        }
+
+                        continue;
+                    }
+
+                    seen[(attribute.Keyword, attribute.Phrase)] = bindings.Count;
+                    bindings.Add(binding);
                 }
             }
         }

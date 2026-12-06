@@ -71,6 +71,45 @@ public sealed class ExtensionVerbTests
         Assert.Contains(bind.Diagnostics, diagnostic => diagnostic.Message.Contains("cannot", StringComparison.Ordinal));
     }
 
+    [Fact]
+    public async Task One_phrase_on_two_kinds_of_control_runs_the_method_each_has()
+    {
+        // "{control} is empty" is a text field's (Bruinet.Core) and a shelf's (the extension verb below), as it is a text
+        // field's and a table's in Bruinet.Html.
+        var fixture = new ShelfFixture();
+        var catalog = UatReflectionRuntime.FromRoot(fixture).CreateCommandCatalog();
+
+        var result = await RunAsync(catalog, """
+            Given I am on the Shelf page
+            Then the books is empty
+            And Note is empty
+            """);
+
+        Assert.True(result.Passed, Format(result));
+        Assert.Equal(["empty"], fixture.ShelfPage.Books.Calls);
+        Assert.Equal([true], fixture.ShelfPage.NoteField.EmptyAsked);
+    }
+
+    [Fact]
+    public void One_phrase_on_two_kinds_of_control_is_still_a_bind_error_on_a_control_with_neither()
+    {
+        var catalog = UatReflectionRuntime.FromRoot(new ShelfFixture()).CreateCommandCatalog();
+        var parse = BddMarkdownParser.Parse("""
+            # Feature: Shelf
+
+            ## Scenario: Lamp
+            ```gherkin
+            Given I am on the Shelf page
+            Then the lamp is empty
+            ```
+            """);
+
+        var bind = BddBinder.Bind(parse.Document!, catalog);
+
+        Assert.False(bind.Success);
+        Assert.Contains(bind.Diagnostics, diagnostic => diagnostic.Message.Contains("cannot", StringComparison.Ordinal));
+    }
+
     private static async Task<BddScenarioRunResult> RunAsync(BddCommandCatalog catalog, string steps)
     {
         var parse = BddMarkdownParser.Parse($"""
@@ -114,6 +153,16 @@ public sealed class LampControl
     }
 }
 
+/// <summary>A text field: what it was asked of being empty.</summary>
+public sealed class NoteText
+{
+    /// <summary>Each time it was asked, what was expected.</summary>
+    public List<bool?> EmptyAsked { get; } = [];
+
+    /// <summary>The text field's own verb, named as <c>ITextControlObject</c>'s is.</summary>
+    public void AssertTextEmpty(bool? expected = true, string? message = null, int? timeoutMs = null) => EmptyAsked.Add(expected);
+}
+
 /// <summary>Extension verbs written once for every shelf.</summary>
 [BddVerbs]
 public static class ShelfVerbs
@@ -125,6 +174,10 @@ public static class ShelfVerbs
     /// <summary>One of the shelves holds this many: two values, the count read as a number.</summary>
     [BddThen("{control} holds {count} on the shelf {shelf}")]
     public static void HoldsOn<T>(this ShelfBase<T> books, int count, string shelf) => books.Calls.Add($"holds {count} on {shelf}");
+
+    /// <summary>The shelf holds nothing: the phrase a text field has too.</summary>
+    [BddThen("{control} is empty")]
+    public static void IsEmpty<T>(this ShelfBase<T> shelf) => shelf.Calls.Add("empty");
 
     /// <summary>The page's one shelf is dusted.</summary>
     [BddWhen("I dust the shelf")]
@@ -141,6 +194,8 @@ internal sealed class ShelfPage
     public BookShelf Books { get; } = new();
 
     public LampControl Lamp { get; } = new();
+
+    public NoteText NoteField { get; } = new();
 
     public bool WaitReady(int? timeoutMs = null) => true;
 }

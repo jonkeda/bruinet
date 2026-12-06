@@ -235,6 +235,8 @@ Bruinet.Bdd.BddConfigTemplate.Project.get -> string!
 Bruinet.Bdd.BddConfigTemplate.Project.init -> void
 Bruinet.Bdd.BddConfigWriter
 Bruinet.Bdd.BddControlVerb
+Bruinet.Bdd.BddControlVerb.Alternatives.get -> System.Collections.Generic.IReadOnlyList<Bruinet.Bdd.BddControlVerb!>!
+Bruinet.Bdd.BddControlVerb.Alternatives.init -> void
 Bruinet.Bdd.BddControlVerb.ArgumentCount.get -> int
 Bruinet.Bdd.BddControlVerb.ArgumentCount.init -> void
 Bruinet.Bdd.BddControlVerb.BddControlVerb(string! MethodName, int ArgumentCount, bool NamesControl, bool Navigates) -> void

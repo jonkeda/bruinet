@@ -24,7 +24,8 @@ internal static class PageAddress
     /// </summary>
     /// <param name="address">The page's address, with <c>{id}</c> where a record's id is.</param>
     /// <param name="location">Where the browser is.</param>
-    public static bool Matches(string address, Uri location)
+    /// <param name="letters">How the letters of a segment compare: as they are, or in any letters.</param>
+    public static bool Matches(string address, Uri location, StringComparison letters = StringComparison.Ordinal)
     {
         ArgumentNullException.ThrowIfNull(address);
         ArgumentNullException.ThrowIfNull(location);
@@ -41,6 +42,6 @@ internal static class PageAddress
         var wanted = address.TrimEnd('/').Split('/');
         var found = actual.TrimEnd('/').Split('/');
         return wanted.Length == found.Length
-            && wanted.Zip(found).All(pair => pair.First == Id ? pair.Second.Length > 0 : string.Equals(pair.First, pair.Second, StringComparison.Ordinal));
+            && wanted.Zip(found).All(pair => pair.First == Id ? pair.Second.Length > 0 : string.Equals(pair.First, pair.Second, letters));
     }
 }

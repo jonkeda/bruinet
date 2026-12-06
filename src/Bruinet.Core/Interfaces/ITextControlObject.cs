@@ -47,6 +47,7 @@ public interface ITextControlObject<TScope> : IControlObject<TScope>
     /// <param name="message">Optional custom assertion message.</param>
     /// <param name="timeoutMs">Optional timeout in milliseconds.</param>
     /// <returns>The containing scope for fluent chaining.</returns>
+    [BddThen("{control} is empty", HasLiteral = true, Literal = true, CommandId = "Control.AssertTextEmpty")]
     TScope AssertTextEmpty(bool? expected = true, string? message = null, int? timeoutMs = null);
 
     /// <summary>
