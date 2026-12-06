@@ -64,16 +64,35 @@ internal sealed record BddSlideContent
         }
     }
 
+    /// <summary>How high the files of a pair may be together when one stands above the other, in pixels.</summary>
+    public const int StackHeight = 760;
+
+    /// <summary>
+    /// How two files share a slide: side by side when both fit half its width at a size a phone reads, else one above
+    /// the other, each as wide as the slide, at the size that fits both their lines and their height.
+    /// </summary>
+    /// <param name="left">The first file.</param>
+    /// <param name="right">The second.</param>
+    public static (bool Stacked, double Left, double Right) Pair(BddSlideContent left, BddSlideContent right)
+    {
+        if (left.HalfLetterSize >= LeastLetterSize && right.HalfLetterSize >= LeastLetterSize)
+        {
+            return (false, left.HalfLetterSize, right.HalfLetterSize);
+        }
+
+        // Each line is one and a half letters high; each file has its name and its padding above and round it.
+        var fits = Math.Floor(StackHeight / (((left.Lines.Count + right.Lines.Count) * 1.5) + 4));
+        var size = Math.Min(Math.Min(left.LetterSize, right.LetterSize), fits);
+        return (true, size, size);
+    }
+
     /// <summary>The CSS that sets the size of a file's or a terminal's letters, so its longest line fits.</summary>
     public string FontSize => string.Create(CultureInfo.InvariantCulture, $"font-size:{LetterSize:0}px");
 
-    /// <summary>The same, for a file that shares the slide with another.</summary>
-    public string HalfFontSize => string.Create(CultureInfo.InvariantCulture, $"font-size:{HalfLetterSize:0}px");
-
     /// <summary>What a viewer on a phone cannot read on the slide: letters too small, or a line cut short; null when all can be read.</summary>
     /// <param name="slide">The slide, or one side of it.</param>
-    /// <param name="half">Whether the file shares the slide with another.</param>
-    public string? Unreadable(BddVideoSlide slide, bool half = false)
+    /// <param name="letters">The size its letters are drawn at; null for the size a file alone on the slide has.</param>
+    public string? Unreadable(BddVideoSlide slide, double? letters = null)
     {
         if (Lines.Count == 0 || slide.Layout is not (BddSlideLayout.File or BddSlideLayout.Terminal))
         {
@@ -86,7 +105,7 @@ internal sealed record BddSlideContent
             return $"Line {longest.Number} of '{slide.Source ?? slide.Output}' on the slide '{slide.Title}' is cut at {MaxLineLength} characters: show fewer lines, or a shorter one.";
         }
 
-        var size = half ? HalfLetterSize : LetterSize;
+        var size = letters ?? LetterSize;
         return size < LeastLetterSize
             ? string.Create(CultureInfo.InvariantCulture, $"The letters of '{slide.Source ?? slide.Output}' on the slide '{slide.Title}' are {size:0} pixels high, under the {LeastLetterSize} a phone reads, for line {longest.Number}'s {longest.Text.Length} characters: show shorter lines.")
             : null;

@@ -412,9 +412,15 @@ public static class BddSlideScenes
 
     // Two files side by side, each under its name and in letters that fit half the slide: a file before and after,
     // or the old app's and the new app's.
+    // Files whose lines are too long for half the slide stand one above the other.
     private static string Paired(BddVideoSlide slide, BddSlideContent left, BddSlideContent right, BddVideoSlide rightSide)
-        => $"<div class=\"pair\"><div class=\"side\"><p class=\"name\">{Encode(Path.GetFileName(slide.Source))}</p><div class=\"file\" style=\"{left.HalfFontSize}\">{FileLines(left.Lines, slide.Mark)}</div></div>"
-           + $"<div class=\"side\"><p class=\"name\">{Encode(Path.GetFileName(rightSide.Source))}</p><div class=\"file\" style=\"{right.HalfFontSize}\">{FileLines(right.Lines, rightSide.Mark)}</div></div></div>";
+    {
+        var (stacked, leftSize, rightSize) = BddSlideContent.Pair(left, right);
+        return $"<div class=\"pair{(stacked ? " stacked" : string.Empty)}\"><div class=\"side\"><p class=\"name\">{Encode(Path.GetFileName(slide.Source))}</p><div class=\"file\" style=\"{Size(leftSize)}\">{FileLines(left.Lines, slide.Mark)}</div></div>"
+           + $"<div class=\"side\"><p class=\"name\">{Encode(Path.GetFileName(rightSide.Source))}</p><div class=\"file\" style=\"{Size(rightSize)}\">{FileLines(right.Lines, rightSide.Mark)}</div></div></div>";
+
+        static string Size(double pixels) => string.Create(CultureInfo.InvariantCulture, $"font-size:{pixels:0}px");
+    }
 
     // The lines of a file, each with its number; a marked line keeps its look and the rest dims.
     private static string FileLines(IReadOnlyList<BddSlideLine> lines, BddSlideMark? mark)

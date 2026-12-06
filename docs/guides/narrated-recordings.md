@@ -243,7 +243,8 @@ that is not there, a section without a table and a mark that names nothing are e
 and a change in the file makes it another slide.
 
 `Right` puts a second file beside the first, each under its name and with its own `RightLines` and `RightMark`: a
-file before and after a change, or the old app's and the new app's. Its letters fit half the slide.
+file before and after a change, or the old app's and the new app's. Side by side when both fit half the slide at
+a size a phone reads; else one above the other, each as wide as the slide.
 
 The check also says what a phone cannot read (`VID047`): a line longer than 124 characters, which is cut, or
 letters under 22 pixels high because a line is long. Show fewer lines, or shorter ones.

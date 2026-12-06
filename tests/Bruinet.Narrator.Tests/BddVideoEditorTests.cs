@@ -63,7 +63,10 @@ public sealed class BddVideoEditorTests : IDisposable
 
         Assert.Empty(Unreadable("| Source | fine.txt |"));
         Assert.Empty(Unreadable("| Source | wide.txt |"));
-        Assert.Contains("are 17 pixels high, under the 22", Assert.Single(Unreadable("| Source | wide.txt |\n| Right | fine.txt |")).Message, StringComparison.Ordinal);
+        // Too wide for half the slide, the pair stands one above the other, readable; with many lines it cannot.
+        Assert.Empty(Unreadable("| Source | wide.txt |\n| Right | fine.txt |"));
+        File.WriteAllText(Path.Combine(_folder, "many.txt"), string.Concat(Enumerable.Repeat(new string('z', 70) + "\n", 15)));
+        Assert.Contains("are 15 pixels high, under the 22", Unreadable("| Source | many.txt |\n| Right | many.txt |")[0].Message, StringComparison.Ordinal);
         Assert.Contains("Line 1 of 'long.txt'", Assert.Single(Unreadable("| Source | long.txt |")).Message, StringComparison.Ordinal);
     }
 

@@ -144,6 +144,20 @@ public sealed class BddSourceSlideTests : IDisposable
         Assert.Equal(3 + 1, Count(page, "<div class=\"line\">") + Count(page, "<div class=\"line dim\">"));
     }
 
+    [Fact]
+    public void Two_files_whose_lines_do_not_fit_half_the_slide_stand_one_above_the_other_at_a_size_a_phone_reads()
+    {
+        File.WriteAllText(Path.Combine(_folder, "steps.md"), "Given I am on the page\nWhen I tap Add\n");
+        File.WriteAllText(Path.Combine(_folder, "page.cs"), "public ButtonControl<CounterPage> IncrementButton => new(this, \"[data-testid='increment-btn']\");\n");
+        var check = Check(Slide("| Layout | File |\n| Source | steps.md |\n| Right | page.cs |"));
+
+        var page = BddSlideScenes.Page(check.Script!.Scenes[0].Slide!, _folder);
+
+        Assert.DoesNotContain(check.Diagnostics, diagnostic => diagnostic.Code == BddSlideCheck.UnreadableCode);
+        Assert.Contains("<div class=\"pair stacked\">", page, StringComparison.Ordinal);
+        Assert.Contains("style=\"font-size:25px\"", page, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("| Layout | File |\n| Source | register.screen.md |\n| Right | gone.md |", BddSlideCheck.NoImageCode)]
     [InlineData("| Layout | Text |\n| Right | register.screen.md |\n\n- One", BddSlideCheck.MissingPartCode)]

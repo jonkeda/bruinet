@@ -74,8 +74,7 @@ public static class BddSlideCheck
             report(BddDiagnosticSeverity.Error, NoImageCode, $"No page '{page}' beside the file ({baseFolder}).", slide.LayoutLine);
         }
 
-        CheckSource(slide, baseFolder, report);
-        CheckRight(slide, baseFolder, report);
+        CheckFiles(slide, baseFolder, report);
 
         if (slide.Image is { } image && !File.Exists(Path.GetFullPath(Path.Combine(baseFolder, image))))
         {
@@ -148,7 +147,15 @@ public static class BddSlideCheck
         }
     }
 
-    private static void CheckRight(BddVideoSlide slide, string baseFolder, Action<BddDiagnosticSeverity, string, string, int> report)
+    // The files a slide shows; a File slide with a second file has the letters the pair shares.
+    private static void CheckFiles(BddVideoSlide slide, string baseFolder, Action<BddDiagnosticSeverity, string, string, int> report)
+    {
+        var pair = slide is { Layout: BddSlideLayout.File, RightSide: { } side } ? BddSlideContent.Pair(BddSlideContent.Of(slide, baseFolder), BddSlideContent.Of(side, baseFolder)) : default((bool, double Left, double Right)?);
+        CheckSource(slide, baseFolder, report, pair?.Left);
+        CheckRight(slide, baseFolder, report, pair?.Right);
+    }
+
+    private static void CheckRight(BddVideoSlide slide, string baseFolder, Action<BddDiagnosticSeverity, string, string, int> report, double? letters)
     {
         if (slide.RightSide is not { } right)
         {
@@ -161,10 +168,10 @@ public static class BddSlideCheck
             return;
         }
 
-        CheckSource(right, baseFolder, report);
+        CheckSource(right, baseFolder, report, letters);
     }
 
-    private static void CheckSource(BddVideoSlide slide, string baseFolder, Action<BddDiagnosticSeverity, string, string, int> report)
+    private static void CheckSource(BddVideoSlide slide, string baseFolder, Action<BddDiagnosticSeverity, string, string, int> report, double? letters = null)
     {
         // A Source is a file of the repository: it is there when the script is checked. An Output and a number's
         // file are written by the run, so they are not.
@@ -190,8 +197,7 @@ public static class BddSlideCheck
                 report(BddDiagnosticSeverity.Warning, TooMuchCode, leftOut, slide.SourceLine);
             }
 
-            // The side of a File slide that has a Right file is half as wide.
-            if (shown.Problem is null && shown.Unreadable(slide, half: slide.Right is not null) is { } unreadable)
+            if (shown.Problem is null && shown.Unreadable(slide, letters) is { } unreadable)
             {
                 report(BddDiagnosticSeverity.Warning, UnreadableCode, unreadable, slide.SourceLine);
             }
