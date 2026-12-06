@@ -4,7 +4,8 @@ namespace Bruinet.Migrate.Tests;
 
 /// <summary>
 /// The section <c>Left out</c> of the exchanges' settings: what an answer draws at random is stored and compared as the
-/// id of a named row, for the exchanges the row names, and everything else stays byte for byte.
+/// id of a named row, for the exchanges the row names or covers by a pattern or a kind, and everything else stays byte
+/// for byte.
 /// </summary>
 public sealed class ExchangeLeftOutTests : IDisposable
 {
@@ -81,6 +82,79 @@ public sealed class ExchangeLeftOutTests : IDisposable
         Assert.Equal(["other"], ExchangeRun.Record(settings, _app.Address, bridge, check: true));
     }
 
+    [Fact]
+    public void A_row_by_a_pattern_covers_a_new_exchange_without_naming_it_and_an_answer_where_it_finds_nothing_is_no_fault()
+    {
+        Request("random", "/random");
+        Request("seen", "/seen");
+        var settings = Settings(Rows.Replace("| `random` | tests |", "| `rand*` | tests |", StringComparison.Ordinal)
+            .Replace("| `random` | not testable", "| `*` | not testable", StringComparison.Ordinal)
+            + "\n| LO-3 | body | `<p>seen: ([a-z]+)</p>` | `seen` | tests |\n");
+        using var bridge = _app.Bridge();
+        ExchangeRun.Record(settings, _app.Address, bridge, check: false);
+
+        // A new exchange of the page: no row is edited, and it is the same after another recording.
+        Request("random-again", "/random");
+        Assert.Equal(["random-again"], ExchangeRun.Record(settings, _app.Address, bridge, check: false));
+        Assert.Empty(ExchangeRun.Record(settings, _app.Address, bridge, check: true));
+        Assert.Equal("<!doctype html><html><body><p>draw LO-1</p><p>fixed</p></body></html>", ExchangeRun.Load(settings.Folder, "random-again").ResponseBody);
+        Assert.StartsWith("sid=LO-2;", ExchangeRun.Load(settings.Folder, "random-again").ResponseHeaderList!.First(header => header[0] == "Set-Cookie")[1], StringComparison.Ordinal);
+
+        // `seen` is named by LO-3 and covered by LO-2's `*`: it has no cookie, and that is no fault of a pattern.
+        Assert.Equal(3, ExchangeRun.LeftOutCount(settings));
+        Assert.Empty(LeftOut.Findings(settings.LeftOut, settings.Folder));
+    }
+
+    [Fact]
+    public void A_row_by_a_kind_takes_the_answers_of_its_method_and_status_and_not_leaves_one_out()
+    {
+        Request("random", "/random");
+        Request("lines", "/lines");
+        Request("missing", "/nowhere");
+        var settings = Settings("""
+            ## Left out
+
+            | Id | Where | Pattern | Exchanges | Held by |
+            |---|---|---|---|---|
+            | LO-1 | body | `<p>draw ([0-9a-f]+)</p>` | `GET 2xx`, `not lines` | tests |
+            | LO-2 | body | `<p>(none)</p>` | `404` | tests |
+            | LO-3 | body | `<p>(none)</p>` | `200 *` | tests |
+            | LO-4 | body | `<p>draw ([0-9a-f]+)</p>` | `*` | tests |
+            | LO-5 | header Set-Cookie | `^sid=([^;]+)` | `GET random` | tests |
+            """);
+        using var bridge = _app.Bridge();
+
+        ExchangeRun.Record(settings, _app.Address, bridge, check: false);
+
+        Assert.Contains("<p>draw LO-1</p>", ExchangeRun.Load(settings.Folder, "random").ResponseBody, StringComparison.Ordinal);
+        Assert.Contains("<p>LO-2</p>", ExchangeRun.Load(settings.Folder, "missing").ResponseBody, StringComparison.Ordinal);
+
+        // `not lines` leaves it to LO-4, which takes what LO-1 did not and leaves LO-1's id as it is.
+        Assert.Contains("<p>draw LO-4</p>", ExchangeRun.Load(settings.Folder, "lines").ResponseBody, StringComparison.Ordinal);
+        Assert.Empty(ExchangeRun.Record(settings, _app.Address, bridge, check: true));
+        Assert.Equal(3, ExchangeRun.LeftOutCount(settings));
+    }
+
+    [Theory]
+    [InlineData("`create.*`, `*.path-info`, `not *.good`", new[] { "create.page", "about.path-info" }, new[] { "create.good", "about.ok" })]
+    [InlineData("`POST *`", new[] { "create.good" }, new[] { "create.page" })]
+    [InlineData("`5xx`, `404 about.*`", new[] { "edit.missing", "about.no-aspx" }, new[] { "create.page", "about.ok" })]
+    public void A_pattern_and_a_kind_take_in_the_exchanges_they_fit(string cell, string[] taken, string[] left)
+    {
+        var path = Path.Combine(_root, "070-Exchanges.md");
+        File.WriteAllText(path, "# Exchanges\n\n| Field | Value |\n|---|---|\n| Folder | `exchanges` |\n| Seed | `s` |\n\n## Left out\n\n| Id | Where | Pattern | Exchanges | Held by |\n|---|---|---|---|---|\n| LO-1 | body | `<p>(a)</p>` | " + cell + " | tests |\n");
+        var row = Assert.Single(ExchangeSettings.Read(path).Settings!.LeftOut);
+        static HttpExchange Answer(string name) => new()
+        {
+            Method = name.EndsWith(".good", StringComparison.Ordinal) ? "POST" : "GET",
+            Status = name switch { "edit.missing" => 500, "about.no-aspx" => 404, _ => 200 },
+        };
+
+        Assert.All(taken, name => Assert.True(row.Takes(name, Answer(name)), name));
+        Assert.All(left, name => Assert.False(row.Takes(name, Answer(name)), name));
+        Assert.Empty(row.Exchanges);
+    }
+
     [Theory]
     [InlineData("| LO-1 | body | `<p>nothing ([0-9]+)</p>` | `random` | tests |", "LO-1", "its pattern matches nothing in the body")]
     [InlineData("| LO-3 | header ETag | `^(.*)$` | `random` | tests |", "LO-3", "the answer has no header ETag")]
@@ -150,6 +224,7 @@ public sealed class ExchangeLeftOutTests : IDisposable
             | LO-1 | body | `<p>draw ([0-9a-f]+)</p>` | `random` | |
             | LO-2 | header Set-Cookie | `^sid=([^;]+)` | `random`, `gone` | exchange `nowhere`; tests |
             | LO-3 | body | `<p>(fixed)</p>` | `random` | not testable: it is drawn |
+            | LO-4 | body | `<p>(fixed)</p>` | `rand*`, `POST gone.*`, `not *` | tests |
             """);
 
         var findings = LeftOut.Findings(settings.LeftOut, settings.Folder);
@@ -159,6 +234,7 @@ public sealed class ExchangeLeftOutTests : IDisposable
                 "LO-1: it has no 'Held by': what holds the value that is left out (an exchange, tests, or 'not testable: why').",
                 "LO-2: it is for the exchange 'gone', and there is no such exchange.",
                 "LO-2: 'Held by' names the exchange 'nowhere', and there is no such exchange.",
+                "LO-4: `POST gone.*` takes in no exchange: no name fits 'gone.*'.",
             ],
             findings);
     }
@@ -169,6 +245,9 @@ public sealed class ExchangeLeftOutTests : IDisposable
     [InlineData("| LO-1 | body | `(a` | `a` | tests |", "LO-1: its pattern cannot be read")]
     [InlineData("| LO-1 | cookie | `(a)` | `a` | tests |", "LO-1: its 'Where' is 'cookie'; it is 'body' or 'header <name>'.")]
     [InlineData("| LO-1 | body | `(a)` | | tests |", "LO-1: it names no exchange")]
+    [InlineData("| LO-1 | body | `(a)` | `not a.*` | tests |", "LO-1: it names no exchange, pattern or kind")]
+    [InlineData("| LO-1 | body | `(a)` | `post *` | tests |", "LO-1: 'post *': 'post' is no kind: a kind is a method in capitals")]
+    [InlineData("| LO-1 | body | `(a)` | `a.* 500` | tests |", "LO-1: 'a.* 500': 'a.*' is no kind: a kind is a method in capitals")]
     [InlineData("| L1 | body | `(a)` | `a` | tests |", "its Id is 'L1'; it is LO- and a number")]
     [InlineData("| LO-1 | body | `(a)` | `a` | tests |\n| LO-1 | body | `(b)` | `a` | tests |", "LO-1: it is there twice.")]
     public void A_row_that_cannot_be_used_is_said_when_the_settings_are_read(string rows, string expected)

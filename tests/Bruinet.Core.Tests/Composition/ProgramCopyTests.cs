@@ -115,6 +115,52 @@ public sealed class ProgramCopyTests : IDisposable
     }
 
     [Fact]
+    public void A_move_denied_for_a_moment_is_tried_again_and_leaves_no_making_folder()
+    {
+        var denied = 0;
+        var copy = ProgramCopy.Of(_build, null, (making, target) =>
+        {
+            // A scanner holds the new files for a moment: the move is denied, then goes through.
+            if (denied++ < 2)
+            {
+                throw new UnauthorizedAccessException($"Access to the path '{making}' is denied.");
+            }
+
+            Directory.Move(making, target);
+        }, TimeSpan.FromSeconds(10));
+
+        Assert.Equal(3, denied);
+        Assert.Equal("one", File.ReadAllText(Path.Combine(copy, "tool.dll")));
+        Assert.Equal([copy], Directory.GetDirectories(_copies));
+    }
+
+    [Fact]
+    public void A_move_denied_for_longer_than_the_patience_fails_and_leaves_no_making_folder()
+    {
+        var failed = Assert.Throws<IOException>(() => ProgramCopy.Of(_build, null, (making, _) =>
+            throw new UnauthorizedAccessException($"Access to the path '{making}' is denied."), TimeSpan.Zero));
+
+        Assert.Contains("could not be moved", failed.Message, StringComparison.Ordinal);
+        Assert.Empty(Directory.GetDirectories(_copies));
+    }
+
+    [Fact]
+    public void A_copy_another_process_made_first_is_used_and_the_own_making_folder_removed()
+    {
+        var copy = ProgramCopy.Of(_build, null, (making, target) =>
+        {
+            // The other process's copy lands first; the move onto it is denied.
+            Directory.CreateDirectory(target);
+            File.WriteAllText(Path.Combine(target, "tool.dll"), "the other one");
+            File.WriteAllText(Path.Combine(target, ProgramCopy.MarkFile), string.Empty);
+            throw new UnauthorizedAccessException($"Access to the path '{making}' is denied.");
+        }, TimeSpan.FromSeconds(10));
+
+        Assert.Equal("the other one", File.ReadAllText(Path.Combine(copy, "tool.dll")));
+        Assert.Equal([copy], Directory.GetDirectories(_copies));
+    }
+
+    [Fact]
     public void A_missing_build_folder_says_build_first()
     {
         var missing = Assert.Throws<DirectoryNotFoundException>(() => ProgramCopy.Of(Path.Combine(_root, "none")));

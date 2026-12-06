@@ -73,7 +73,7 @@ never the same twice. It is recorded with a row in the section `Left out` of the
 | Id | `LO-` and a number |
 | Where | `body`, or `header <name>` |
 | Pattern | A regular expression with one group, around what is left out. A bar in it is written with a backslash before it, as in every table of a migration |
-| Exchanges | The exchanges it is for, by name, with `,` between them. An exchange no row names has nothing left out |
+| Exchanges | The exchanges it is for, with `,` between them: by name, or by [a pattern or a kind](#a-row-by-a-pattern-or-a-kind). An exchange no row names or covers has nothing left out |
 | Held by | What holds the value that is not compared, in the words of the known differences: ``exchange `name` ``, `tests`, `not testable: why` |
 | Side | Optional: whose answers the row is for. `old`, `new`, or `both`, which an empty cell or a missing column means |
 
@@ -105,6 +105,28 @@ pattern such as `^s(.*)$` passes the refusals and is seen there.
 
 A row without `Held by`, and a row for an exchange that is not there, are findings of `bruinet migrate differences`.
 How many exchanges have something left out is printed with every run.
+
+### A Row By A Pattern Or A Kind
+
+A row may cover its exchanges by what they are, not by their names, so that a new exchange of a page needs no row
+edited before it is recorded (AD-062). An item of `Exchanges` is then:
+
+| Item | Covers |
+|---|---|
+| `create.*`, `*.path-info`, `*` | the exchanges whose name fits; `*` stands for any characters |
+| `POST *`, `GET list.*` | of those, the requests of that method, in capitals |
+| `500 *`, `5xx`, `404` | of those, the answers of that status, of the app the row is applied to; `x` is any digit, and a kind alone is `*` |
+| `not *.path-info` | not the exchanges the item after `not` covers, whatever else covers them |
+
+In an exchange a row names, its pattern must find something, as above, and a `not` does not take it out. In one it
+only covers, the row leaves out what its pattern finds, and an answer where it finds nothing is no fault: `*` on the
+old app's `__VIEWSTATE` is every page of Web Forms and no error page. A value that is already a row's id was left out
+by a row before it, and a row that covers the exchange does not take it again. The refusals of what a group matches
+hold for both.
+
+A pattern of a name that no exchange of the folder fits is a finding of `bruinet migrate differences`, as a name that
+is not there is. How many exchanges have something left out counts, for a row that covers an exchange, those whose
+recorded answer holds the row's id.
 
 ## The Requests
 

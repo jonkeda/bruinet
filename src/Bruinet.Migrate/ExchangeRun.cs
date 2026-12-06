@@ -241,9 +241,14 @@ internal static class ExchangeRun
 
     public static string FileOf(string folder, string name) => Path.Combine(folder, name + ".json");
 
-    // How many exchanges of the folder have something left out by a row.
+    // How many exchanges of the folder have something left out by a row: a row names it, or covers it and left
+    // something out of its recorded answer.
     public static int LeftOutCount(ExchangeSettings settings)
-        => Names(settings.Folder).Count(name => settings.LeftOut.Any(row => row.Exchanges.Contains(name, StringComparer.Ordinal)));
+        => Names(settings.Folder).Count(name =>
+        {
+            HttpExchange? recorded = null;
+            return settings.LeftOut.Any(row => LeftOut.LeftSomethingOut(row, name, () => recorded ??= Load(settings.Folder, name)));
+        });
 
     // The one exchange of a file. What is wrong with the file is said by its name.
     public static HttpExchange Load(string folder, string name)

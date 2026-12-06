@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Migrate: a row of `Left out` covers its exchanges by a pattern or a kind** (task 12.32 of Python2Rust, AD-062). An
+  item of its `Exchanges` may be a pattern of names (`create.*`, `*`), with a request's method or an answer's status
+  before it (`POST *`, `500 *`, `5xx`), or `not` and one of those; in an exchange it covers, the row leaves out what
+  its pattern finds, and finding nothing is no fault. A named exchange is held to a match as before. A new exchange of
+  a page is recorded with no row edited; a pattern no name fits is a finding of `migrate differences`.
 - **Migrate: `bruinet migrate gate <unit>`, and marks of code without comments** (task 12.34 of Python2Rust, AD-061).
   The gate of a switch reads the unit's `Proven by`: the unit is Proven and no known difference due with it is open;
   a unit proven by its exchanges has them asked of the new app now (`exchanges compare --unit`), and one proven by its
@@ -753,6 +758,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   clip, so a person can see which hash-named clip says what. `ClipLibrary.Lines` lists the lines a voice was asked for.
 
 ### Fixed
+- **`ProgramCopy.Of` moves its copy into place on Windows** (F-080 of Python2Rust's eShop): a move denied while a
+  scanner holds the new files is tried again for half a minute, a copy another process made first is used, and the
+  folder the copy was made in is never left behind.
 - `migrate exchanges compare` stopped at the first request whose form's page the new app did not have yet, so a
   migration part-way through had no compare report. That exchange now differs, with the page's status, and the
   others are still asked; a recording still stops there.

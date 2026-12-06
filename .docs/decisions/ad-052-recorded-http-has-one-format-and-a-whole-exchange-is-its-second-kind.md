@@ -43,7 +43,8 @@ A whole recording is the same bytes on every machine: it is written with line fe
 
 **What an answer draws at random** (a first visit's session and token) is not fixed at its source and not left out
 by kind. A migration's settings name it, a row each (`Left out`): where, a pattern with one group, the exchanges it
-is for by name, and what holds the value that is then not compared. What the group matches is stored as the row's id,
+is for (by name, or by a pattern or a kind, AD-062), and what holds the value that is then not compared. What the
+group matches is stored as the row's id,
 and the rest of the answer stays byte for byte. A request carries a session wherever its case allows one, so such
 rows are few. A row that does not fit an exchange it names (it matches nothing, or its group eats a line, a whole
 header or nothing) stops a recording, and in a comparison is that exchange's difference.
@@ -76,8 +77,8 @@ beside this one. Two formats for recorded HTTP are two readers, two reviews and 
   with test data;
 - making an app draw the same "random" value twice (a bridge verb for it): the new app would have to copy the
   inside of the old app's library for no user;
-- leaving a part of an answer out without a named row, by a header's or a field's kind, or for every exchange: that
-  is where a difference hides;
+- leaving a part of an answer out without a named row, or by a header's or a field's kind: that is where a
+  difference hides (a row may cover every exchange, AD-062);
 - comparing a mail by its raw bytes, or by its subject and recipient alone: the first differs on every run, the
   second leaves the link unheld;
 - storing "no mail" because a wait ran out;
@@ -89,5 +90,5 @@ beside this one. Two formats for recorded HTTP are two readers, two reviews and 
 **Broken when:** a whole recording is made of a real service or holds real data; a version 1 recording's bytes or
 hash change without its calls changing; a review accepts a whole exchange whose header or row changed; the whole
 recorder gets a client library, a redirect or a cookie jar; a comparison of whole exchanges has a part that no test
-makes fail; a value is left out of an exchange no row names, or a row has nothing that holds it and
+makes fail; a value is left out of an exchange no row names or covers, or a row has nothing that holds it and
 `bruinet migrate differences` passes; a late mail is counted for the next exchange; or a second format for recorded HTTP appears.
