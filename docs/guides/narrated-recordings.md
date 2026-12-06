@@ -247,7 +247,8 @@ file before and after a change, or the old app's and the new app's. Side by side
 a size a phone reads; else one above the other, each as wide as the slide.
 
 The check also says what a phone cannot read (`VID047`): a line longer than 124 characters, which is cut, or
-letters under 22 pixels high because a line is long. Show fewer lines, or shorter ones.
+letters under 22 pixels high because a line is long. Show fewer lines, or shorter ones. A `Terminal` slide's output is
+not there when the script is checked, so the same is said as a warning when the slide is drawn.
 
 `Mark` names a row by the text of its first cell or its number, a column by its heading or its number, and lines
 by their number in the file or by words they hold. What is marked stays bright; the rest is dimmed.

@@ -28,8 +28,7 @@ From the morning's first rule to next year's new stack: one day in a team that t
 | Layout | File |
 | Subtitle | 9:00 · The product owner |
 | Source | ../../../../samples/Todo/specs/TOD.02.spec.md |
-| Lines | 21-27 |
-| Mark | line 23 |
+| Lines | 23 |
 | Motion | on |
 
 The product owner writes the rules of a screen in plain Markdown. A title is required.
