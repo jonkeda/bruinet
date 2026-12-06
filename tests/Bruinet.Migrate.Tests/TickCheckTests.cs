@@ -126,6 +126,19 @@ public sealed class TickCheckTests
     }
 
     [Fact]
+    public void A_table_or_a_sequence_that_both_apps_use_stays_and_is_not_retired_while_the_old_code_has_its_file()
+    {
+        LedgerUnit[] units = [.. Units, Unit("sequence.post_hilo", "sequence", "db")];
+        UnitRow[] rows = [.. Rows, new("sequence.post_hilo", ["D-011"], ["crates/store/src/ids.rs"], ["table.user"])];
+
+        var verdicts = TickCheck.Evaluate(units, rows, Evidence(sourceHas: file => file is "table.py" or "sequence.py"));
+
+        Assert.Equal("does not apply: the table stays", Why(verdicts, "table.user", Tick.Retired));
+        Assert.Equal("does not apply: the sequence stays", Why(verdicts, "sequence.post_hilo", Tick.Retired));
+        Assert.True(verdicts.Single(verdict => verdict.Unit == "sequence.post_hilo" && verdict.Tick == Tick.Retired).Holds);
+    }
+
+    [Fact]
     public void A_tick_is_set_once_kept_with_its_first_proof_and_taken_away_when_it_no_longer_holds()
     {
         var (first, set, dropped) = TickCheck.Apply(Units, TickCheck.Evaluate(Units, Rows, Evidence()), "2026-12-02");

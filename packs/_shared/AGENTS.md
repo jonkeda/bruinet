@@ -9,6 +9,8 @@ before: the proxy came from the Flask pack when the Web Forms pack needed it (eS
 |---|---|
 | [proxy/proxy.py](proxy/proxy.py) | The proxy in front of both apps: it sends each address to the app the migration's route table names. Standard library only |
 | [proxy/tests/](proxy/tests/) | The proxy's tests, on two small apps made for them, with a form of addresses of the tests' own |
+| [retire/retire.py](retire/retire.py) | Removal of the old app proven on a copy: the copy, the exact edits, the checks and `RETIRED.md`. Standard library only |
+| [retire/tests/](retire/tests/) | Its tests, on a small git repository they make |
 
 ## The proxy
 
@@ -40,12 +42,32 @@ A script that starts both apps imports it instead: `make_server(port, apps, rout
 It is no production proxy: one request per thread, and every body read whole, and no WebSockets: an interactive
 page needs another.
 
+## Removal on a copy
+
+An example keeps its old app. That the new app stands alone is shown on a throwaway copy, and an
+example's `run.py retire` gives only what it removes and what it checks; the rest is here. It
+came from Flaskr's `tools/make_retired.py` when eShop was the second case (eShop's D-020).
+
+```python
+copy = retire.Copy.make(out, repository, ["examples/<app>", "AGENTS.md"])  # the last commit
+copy.tree.replace(path, old, new)  # each text found exactly once, or `Stale`
+copy.tree.move(source, target); copy.tree.delete(path)
+report = retire.Report()
+with copy.linked("bruinet", repository / "bruinet"):  # unlinked before anything is removed
+    report.run("the new app's tests", [...], cwd, environment, says="Passed!")
+report.write(copy, "run.py retire", "What was removed.")  # RETIRED.md in the copy
+copy.discard()  # with --discard
+```
+
+`wait_for`, `free_port` and `stop` start and stop an app for a check.
+
 ## Running the tests
 
 From Bruinet's root, with any Python 3.10 or later:
 
 ```text
 python -m unittest discover -s packs/_shared/proxy/tests
+python -m unittest discover -s packs/_shared/retire/tests
 ```
 
 Bruinet's own test run does the same (`tests/Bruinet.Migrate.Tests`, `PackTests`), with each pack's form of

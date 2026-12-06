@@ -40,6 +40,17 @@ public sealed class PackTests
         Assert.True(exit == 0, output);
     }
 
+    // Removal of the old app on a copy, every pack's: on a small git repository the test makes.
+    [PythonFact]
+    public void The_retire_tools_own_tests_pass()
+    {
+        var tests = Path.Combine(Repository.Root, "packs", "_shared", "retire", "tests");
+
+        var (exit, output) = Python.Run(Repository.Root, "-m", "unittest", "discover", "-s", tests);
+
+        Assert.True(exit == 0, output);
+    }
+
     // Each pack's form of a route table's address: Flask's by case, ASP.NET's without.
     [PythonFact]
     public void The_Flask_form_of_addresses_passes_its_own_tests() => PackPythonTests("flask-to-axum", "proxy", "tests");

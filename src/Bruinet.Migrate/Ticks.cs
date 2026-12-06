@@ -427,10 +427,10 @@ internal static partial class TickCheck
 
     private static (bool, string) Retired(LedgerUnit unit, TickEvidence evidence)
     {
-        // A table that both apps use stays: there is nothing to retire.
-        if (unit.Kind == "table")
+        // A table or a sequence that both apps use stays in the database: there is nothing to retire.
+        if (unit.Kind is "table" or "sequence")
         {
-            return (true, "does not apply: the table stays");
+            return (true, $"does not apply: the {unit.Kind} stays");
         }
 
         // A migration whose old code stays by a decision retires nothing: the tick does not apply, and says by what.

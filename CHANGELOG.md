@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- `migrate check`: the Retired tick does not apply to a sequence that both apps use, as to a table: it stays in the
+  database.
 - **Migrate: a Left-out row has a side, and decided answers are recorded by unit.** A row of `Left out` may say in
   `Side` whose answers it is for: `old`, `new` or `both`, the default. Before, every row was applied to the new app's
   answers too, so a row for what only the old app writes (its stack, its checkout's folder) found nothing in the new
@@ -86,6 +88,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`improvement-review`).
 
 ### Added
+- `packs/_shared/retire/`: removal of the old app proven on a copy, every pack's. The copy of the last commit
+  outside the repository, exact edits that must each match once, Bruinet linked in for the checks, and `RETIRED.md`.
+  Moved out of Flaskr's `make_retired.py` when eShop needed it.
 - **Html: where a link leads.** `LinkControl` has `GetAddress`, `WaitAddress` and `AssertAddress`: its `href` resolved
   against the page's own address, as a browser follows it, as a path with its query on the page's own site. Links
   written differently that lead to the same page (`../../` and `/`) lead to the same address. The step
