@@ -280,7 +280,7 @@ internal static class MigrateCommands
     private static Command Status(CliIo io)
     {
         var what = new Argument<string?>("module-or-unit") { Description = "A module, to list its units; or a unit, with --why. Default: every module, a line each.", Arity = ArgumentArity.ZeroOrOne };
-        var why = new Option<bool>("--why") { Description = "Say for each unit that is not done which tick it waits for and what is open." };
+        var why = new Option<bool>("--why") { Description = "Say for each unit that is not done which tick it waits for and what is open; for one unit, also each tick it has and what it holds by." };
         var check = new Option<bool>("--check") { Description = "For the build: change nothing, and exit 1 when a generated status file is missing, edited by hand or behind the ledger." };
         var loopModule = new Option<string?>("--module") { Description = $"One module of the loops: its units, what it uses, the shared units it needs, and whether it is Built and Proven. Exit 0 only when it is. The loop modules are those of {LoopModules.Place}, or the reader's modules when that file is not there." };
         var json = new Option<bool>("--json") { Description = $"The same facts as JSON: migration, units (total, inScope, done, doing, todo, out), ticks (the units in scope that have each tick and to which it applies), kinds, modules, outOfScope, outRoutes, decisions, friction (the rows of {StatusFacts.FrictionFile}, by status and type) and metrics (the 'By unit' table of {StatusFacts.MetricsFile}: tokens per unit); friction and metrics are null without their file. With a module: the module and its units; with a unit: the unit and why it is not done. Not with --module or --check." };

@@ -207,6 +207,24 @@ public sealed class MigrationTests : IDisposable
     }
 
     [Fact]
+    public void Why_of_one_unit_names_each_tick_it_has_with_what_it_holds_by()
+    {
+        var unit = new LedgerUnit("table.user", "table", "db", [], new LedgerSource("app/db.py", 10, null), new Dictionary<string, TickProof>(), [])
+            .With(Tick.Described, new TickProof("D-006", "2026-12-05"))
+            .With(Tick.Proven, new TickProof("parity of auth.route.login", "2026-12-06"));
+        IReadOnlyList<MigrationModule> modules = [new("db", "M01-db", [unit])];
+
+        Assert.Equal(
+            [
+                "table.user is not done: waits for Built (then Switched, Retired); in the old code at app/db.py:10",
+                "  Described: by D-006, 2026-12-05",
+                "  Proven: by parity of auth.route.login, 2026-12-06",
+            ],
+            StatusReport.Lines(modules, "table.user", why: true));
+        Assert.Single(StatusReport.Lines(modules, "table.user", why: false));
+    }
+
+    [Fact]
     public void A_ledger_row_that_is_not_one_names_its_file_and_line()
     {
         var path = Path.Combine(_folder, LedgerFile.FileName);

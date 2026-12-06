@@ -40,9 +40,14 @@ internal static class StatusReport
         }
 
         return modules.SelectMany(module => module.Units).FirstOrDefault(unit => unit.Id == what) is { } unit
-            ? [NotDone(unit) ? Why(unit) : unit.Out is { } decision ? $"{unit.Id} is out of scope by {decision}." : $"{unit.Id} is {MigrationFolder.Word(unit.State)}."]
+            ? [NotDone(unit) ? Why(unit) : unit.Out is { } decision ? $"{unit.Id} is out of scope by {decision}." : $"{unit.Id} is {MigrationFolder.Word(unit.State)}.", .. why ? Held(unit) : []]
             : throw new ArgumentException($"'{what}' is no module and no unit of this migration. Modules: {string.Join(", ", modules.Select(module => module.Name))}.");
     }
+
+    // A line per tick the unit has, with what it holds by and the day: the proof the check wrote when it set it.
+    private static IEnumerable<string> Held(LedgerUnit unit)
+        => Enum.GetValues<Tick>().Where(unit.Has).Select(tick => unit.Ticks[LedgerUnit.Name(tick)]
+            is var proof && proof.Run is { } run ? $"  {tick}: by {proof.By}, {run}" : $"  {tick}: by {proof.By}");
 
     // The table of units with their ticks, and under it the units that are out of scope.
     internal static IReadOnlyList<string> UnitLines(IReadOnlyList<LedgerUnit> units)

@@ -110,6 +110,9 @@ What the check finds, each a `finding`:
   (D-021)`.
 - With `--why`: every tick that does not hold, with why not.
 
+A tick that still holds is not printed again: its proof is in the ledger. `bruinet migrate status <unit> --why` says
+it, a line per tick the unit has, with what it holds by and the day the check set it.
+
 ## What is left, by loop
 
 A loop is the work that sets one tick: `spec` sets Described, `migration` Built, `integration` Proven, `release`

@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **`migrate status <unit> --why` names each tick the unit has, with what it holds by** (task 12.31 of
+  Python2Rust). `migrate check --why` prints only the ticks that do not hold, so the proof of a tick that holds, a
+  shared unit's proving page among them, was in the ledger alone.
 - **`migration-close`: the close-out of a migration, after its last Retired tick** (task 12.45 of Python2Rust, 03e
   point 4). It sorts the migration's files and the parts around the two apps into kept (the specs, the target state
   with its known differences, the decisions that still hold, the charter shortened), the pack's and removed; moves
