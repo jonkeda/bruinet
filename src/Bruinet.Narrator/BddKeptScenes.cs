@@ -98,11 +98,7 @@ public static class BddKeptScenes
             Add(BddVideoScriptCheck.Written(step));
             Add(plan.Says.TryGetValue(step.Source.LineNumber, out var line) ? line.Say : null);
 
-            // Only where a step has one, so a scene kept before Speed existed is not out of date.
-            if (line?.Speed is { } speed)
-            {
-                Add(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"speed: {speed}"));
-            }
+            // A step's Speed is not here: it is read from the script when the video is stitched (BddSceneSpeed.WithSpeeds).
         }
 
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text.ToString())))[..16];

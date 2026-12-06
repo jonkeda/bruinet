@@ -103,7 +103,7 @@ public sealed class BddKeptScenesTests : IDisposable
     }
 
     [Fact]
-    public void A_scene_is_out_of_date_when_a_steps_speed_is_set_or_changes()
+    public void A_steps_speed_leaves_the_kept_scene_current_it_is_read_when_the_video_is_stitched()
     {
         var plan = Plans("First.")[0];
         BddVideoScenePlan With(double? speed) => plan with
@@ -111,9 +111,9 @@ public sealed class BddKeptScenesTests : IDisposable
             Says = plan.Says.ToDictionary(pair => pair.Key, pair => pair.Value with { Speed = speed }),
         };
 
-        Assert.Equal(Hash(plan), Hash(With(null)));
-        Assert.NotEqual(Hash(plan), Hash(With(8)));
-        Assert.NotEqual(Hash(With(8)), Hash(With(BddSceneSpeed.Cut)));
+        Assert.Equal(Hash(plan), Hash(With(8)));
+        Assert.Equal(Hash(With(8)), Hash(With(BddSceneSpeed.Cut)));
+        Assert.Equal(Hash(plan), Hash(With(BddSceneSpeed.Hide)));
     }
 
     private static string Hash(BddVideoScenePlan plan) => BddKeptScenes.Hash(plan, null, TimeSpan.FromMilliseconds(600));

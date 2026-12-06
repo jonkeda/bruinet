@@ -1,0 +1,17 @@
+> bruinet migrate status --migration examples/eshop
+M01-app                    0 of 8   done, 7 out   doing
+M02-bundles                0 of 0   done, 3 out   done
+M03-catalog                0 of 4   done   doing
+M04-content                0 of 15  done, 1 out   doing
+M05-db                     6 of 6   done   done
+M06-fonts                  0 of 10  done   doing
+M07-images                 0 of 4   done   doing
+M08-models                 0 of 4   done   doing
+M09-modules                0 of 0   done, 1 out   done
+M10-pics                   0 of 13  done   doing
+M11-scripts                0 of 45  done, 21 out   doing
+M12-services               0 of 2   done, 1 out   doing
+M13-setup                  0 of 0   done, 4 out   done
+M14-viewmodel              0 of 1   done   doing
+6 of 112 units done, 38 out of scope (D-008), in 14 modules
+app uses db, models, services, viewmodel; names addresses of catalog, images, scripts

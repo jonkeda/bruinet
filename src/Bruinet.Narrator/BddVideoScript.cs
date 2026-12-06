@@ -35,6 +35,12 @@ public sealed record BddVideoScript(string FilePath, string Title, string? Voice
     /// <summary>The fields the suite's settings files gave before the script's own were read (<see cref="BddVideoSettings"/>), in the order they were applied.</summary>
     public IReadOnlyList<BddVideoSetting> Settings { get; init; } = [];
 
+    /// <summary>The most the video may last (<c>Length</c>, such as <c>2:00</c>): the check warns when its parts add up to more; null for no budget.</summary>
+    public TimeSpan? Length { get; init; }
+
+    /// <summary>The <c>Length</c> row's line in the script; 1 when there is none.</summary>
+    public int LengthLine { get; init; } = 1;
+
     /// <summary>When a step's line is said (<c>Say</c>: <c>while</c> or <c>before</c>); null for while.</summary>
     public BddSayMode? Say { get; init; }
 

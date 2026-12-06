@@ -74,4 +74,33 @@ public sealed class BddVideoLengthTests
     [Fact]
     public void A_script_with_errors_is_not_made_into_a_draft()
         => Assert.Equal("no script", BddVideoDraft.WithoutScenes("no script", "how.video.md"));
+
+    [Theory]
+    [InlineData("2:00", 120)]
+    [InlineData("0:45", 45)]
+    [InlineData("90", 90)]
+    public void A_length_is_minutes_and_seconds_or_seconds(string text, int seconds)
+        => Assert.Equal(TimeSpan.FromSeconds(seconds), BddVideoLength.TryParse(text));
+
+    [Theory]
+    [InlineData("2:5")]
+    [InlineData("two minutes")]
+    [InlineData("0")]
+    [InlineData("1:2:3")]
+    public void What_is_no_length_is_refused(string text) => Assert.Null(BddVideoLength.TryParse(text));
+
+    [Fact]
+    public void A_script_longer_than_its_Length_is_warned_naming_its_longest_part()
+    {
+        static string With(string length) => Script.Replace("# Video: How it works", "# Video: How it works\n\n| Field | Value |\n| --- | --- |\n| Length | " + length + " |", StringComparison.Ordinal);
+        var over = BddVideoScriptCheck.Check(With("0:05"), "how.video.md", configDirectory: Path.GetTempPath());
+        var within = BddVideoScriptCheck.Check(With("2:00"), "how.video.md", configDirectory: Path.GetTempPath());
+
+        var warning = Assert.Single(over.Diagnostics, diagnostic => diagnostic.Code == BddVideoScriptCheck.LengthCode);
+        Assert.Equal(BddDiagnosticSeverity.Warning, warning.Severity);
+        Assert.Contains("over the Length of 0:05", warning.Message, StringComparison.Ordinal);
+        Assert.Contains("'Adding'", warning.Message, StringComparison.Ordinal);
+        Assert.Equal(5, warning.Location.LineNumber);
+        Assert.DoesNotContain(within.Diagnostics, diagnostic => diagnostic.Code == BddVideoScriptCheck.LengthCode);
+    }
 }

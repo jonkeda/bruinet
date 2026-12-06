@@ -1,0 +1,4 @@
+> bruinet scrape draft -p Bruinet.Blazor.UITests --page /counter
+Reverted  CounterPage (/counter): 15 members, 0 left out; The project did not build; the errors are not in the drafts.
+          line 15: CS1061 'CounterPage' does not contain a definition for 'IncrementButton' and no accessible extension method 'IncrementButton' accepting a first argument of type 'CounterPage' could be found (are you missing a using directive or an assembly reference?)
+          line 33: CS1061 'CounterPage' does not contain a definition for 'IncrementButton' and no accessible extension method 'IncrementButton' accepting a first argument of type 'CounterPage' could be found (are you missing a using directive or an assembly reference?)

@@ -1,0 +1,2 @@
+> $env:BRUINET_HEAD = "bunit"; dotnet test --filter "BddScenario~counter-basic|FullyQualifiedName~CounterPageTests"
+Passed!  - Failed:     0, Passed:     9, Skipped:     0, Total:     9, Duration: 485 ms

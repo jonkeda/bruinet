@@ -1,0 +1,25 @@
+> bruinet tests affected -p tests/Bruinet.Blazor.UITests --files .../Pages/Counter.razor
+Controls.ButtonClickTests.Button_AssertEnabled_PassesForEnabledButton: uses increment-btn of Components/Pages/Counter.razor
+Controls.ButtonClickTests.Button_Click_TriggersAction: uses count-display of Components/Pages/Counter.razor
+Controls.ButtonClickTests.Button_Click_WorksOnEnabledButton: uses increment-btn of Components/Pages/Counter.razor
+Controls.ButtonClickTests.Button_Click_WorksOnVisibleButton: uses reset-btn of Components/Pages/Counter.razor
+Controls.ButtonClickTests.Button_IsVisible_ReturnsTrueForVisibleButton: uses increment-btn of Components/Pages/Counter.razor
+Controls.ButtonClickTests.Button_MultipleClicks_AllRegister: uses count-display of Components/Pages/Counter.razor
+Controls.ControlStateTests.Control_AssertEnabled_PassesForEnabledControl: uses reset-btn of Components/Pages/Counter.razor
+Controls.ControlStateTests.Control_AssertExists_PassesForExistingControl: uses increment-btn of Components/Pages/Counter.razor
+Controls.ControlStateTests.Control_AssertVisible_PassesForVisibleControl: uses counter-title of Components/Pages/Counter.razor
+Controls.ControlStateTests.Control_IsEnabled_ReturnsTrueForEnabledControl: uses increment-btn of Components/Pages/Counter.razor
+Controls.ControlStateTests.Control_IsExists_ReturnsTrueForExistingControl: uses increment-btn of Components/Pages/Counter.razor
+Controls.ControlStateTests.Control_IsVisible_ReturnsTrueForVisibleControl: uses increment-btn of Components/Pages/Counter.razor
+Controls.ControlStateTests.Control_WaitEnabled_WaitsForControlToBeEnabled: uses reset-btn of Components/Pages/Counter.razor
+Controls.ControlStateTests.Control_WaitExists_WaitsForControlToExist: uses increment-btn of Components/Pages/Counter.razor
+Controls.ControlStateTests.Control_WaitVisible_WaitsForControlToBeVisible: uses counter-title of Components/Pages/Counter.razor
+Pages.CounterPageTests.Counter_ClickIncrement_IncreasesCount: uses count-display of Components/Pages/Counter.razor
+Pages.CounterPageTests.Counter_ClickReset_ResetsToZero: uses count-display of Components/Pages/Counter.razor
+Pages.CounterPageTests.Counter_CountDisplay_UpdatesAfterClick: uses count-display of Components/Pages/Counter.razor
+Pages.CounterPageTests.Counter_IncrementButton_IsVisibleAndEnabled: uses increment-btn of Components/Pages/Counter.razor
+Pages.CounterPageTests.Counter_InitialState_ShowsZero: uses count-display of Components/Pages/Counter.razor
+Pages.CounterPageTests.Counter_MultipleIncrements_AccumulatesCorrectly: uses count-display of Components/Pages/Counter.razor
+Pages.CounterPageTests.Counter_NavigateToPage_ShowsCounterTitle: uses counter-title of Components/Pages/Counter.razor
+Pages.CounterPageTests.Counter_ResetButton_IsVisibleAndEnabled: uses reset-btn of Components/Pages/Counter.razor
+Counter increments from the button: uses count-display of Components/Pages/Counter.razor

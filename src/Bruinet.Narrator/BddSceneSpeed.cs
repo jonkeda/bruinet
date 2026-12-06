@@ -20,6 +20,9 @@ public static class BddSceneSpeed
     /// <summary>The <c>Speed</c> of a step whose wait is left out.</summary>
     public const double Cut = 0;
 
+    /// <summary>The <c>Speed</c> of a step left out whole (<c>hide</c>): from the end of the step before it to its own end.</summary>
+    public const double Hide = -1;
+
     /// <summary>The least a step may be sped up: less is not worth a row.</summary>
     public const double Slowest = 1.5;
 
@@ -32,9 +35,9 @@ public static class BddSceneSpeed
     // A wait shorter than this is left as it is.
     private const double Shortest = 1.0;
 
-    /// <summary>Reads a <c>Speed</c> cell: <c>8x</c>, <c>8</c>, <c>2.5x</c> or <c>cut</c>.</summary>
+    /// <summary>Reads a <c>Speed</c> cell: <c>8x</c>, <c>8</c>, <c>2.5x</c>, <c>cut</c> or <c>hide</c>.</summary>
     /// <param name="cell">The cell.</param>
-    /// <param name="speed">The speed; <see cref="Cut"/> for <c>cut</c>; null for an empty cell.</param>
+    /// <param name="speed">The speed; <see cref="Cut"/> for <c>cut</c>, <see cref="Hide"/> for <c>hide</c>; null for an empty cell.</param>
     /// <returns>Whether the cell is empty or a speed.</returns>
     public static bool TryParse(string? cell, out double? speed)
     {
@@ -48,6 +51,12 @@ public static class BddSceneSpeed
         if (text.Equals("cut", StringComparison.OrdinalIgnoreCase))
         {
             speed = Cut;
+            return true;
+        }
+
+        if (text.Equals("hide", StringComparison.OrdinalIgnoreCase))
+        {
+            speed = Hide;
             return true;
         }
 
@@ -71,21 +80,54 @@ public static class BddSceneSpeed
         ArgumentNullException.ThrowIfNull(scene);
         var spans = new List<BddSpedSpan>();
         var after = 0d;
-        foreach (var step in scene.Steps.Where(step => step.Speed is not null).OrderBy(step => step.Start))
+        var ordered = scene.Steps.OrderBy(step => step.Start).ToList();
+        for (var index = 0; index < ordered.Count; index++)
         {
+            var step = ordered[index];
+            if (step.Speed is not { } speed)
+            {
+                continue;
+            }
+
+            var end = Math.Min(step.End, scene.Duration);
+            if (speed <= Hide)
+            {
+                // The whole step, its start included: from where the step before it ended.
+                var from = Math.Max(after, index > 0 ? Math.Min(ordered[index - 1].End, step.Start) : step.Start);
+                if (end > from)
+                {
+                    spans.Add(new BddSpedSpan(from, end, Cut));
+                    after = end;
+                }
+
+                continue;
+            }
+
             var said = scene.Clips.Where(clip => clip.Start < step.End && clip.End > step.Start).Select(clip => clip.End).DefaultIfEmpty(step.Start).Max();
             var start = Math.Max(after, Math.Max(step.Start, said) + LeadIn);
-            var end = Math.Min(step.End, scene.Duration);
             if (end - start < Shortest)
             {
                 continue;
             }
 
-            spans.Add(new BddSpedSpan(start, end, step.Speed!.Value));
+            spans.Add(new BddSpedSpan(start, end, speed));
             after = end;
         }
 
         return spans;
+    }
+
+    /// <summary>
+    /// A kept scene with the speeds the script says now, read when the video is stitched: a step's <c>Speed</c> is set,
+    /// changed or taken away without recording the scene again.
+    /// </summary>
+    /// <param name="scene">The kept scene.</param>
+    /// <param name="speeds">The script's speeds, by the step's line in its feature file.</param>
+    public static BddSceneTimeline WithSpeeds(BddSceneTimeline scene, IReadOnlyDictionary<int, double> speeds)
+    {
+        ArgumentNullException.ThrowIfNull(scene);
+        ArgumentNullException.ThrowIfNull(speeds);
+        return scene with { Steps = [.. scene.Steps.Select(step => step with { Speed = speeds.TryGetValue(step.Line, out var speed) ? speed : null })] };
     }
 
     /// <summary>Where a moment of the recorded scene is in the made video.</summary>
@@ -131,7 +173,9 @@ public static class BddSceneSpeed
             Steps = [.. scene.Steps.Select(step => step with { Start = At(step.Start), End = At(step.End) })],
             // A line keeps its length: it is laid in at its new start and plays at its own speed.
             Clips = [.. scene.Clips.Select(clip => clip with { Start = At(clip.Start), End = At(clip.Start) + (clip.End - clip.Start) })],
-            Interactions = scene.Interactions?.Select(interaction => interaction with { At = At(interaction.At) }).ToList(),
+            // A mark inside what is left out would flash at the jump: it goes, and the pointer moves on to the next.
+            Interactions = scene.Interactions?.Where(interaction => !spans.Any(span => span.Speed <= Cut && interaction.At > span.Start && interaction.At < span.End))
+                .Select(interaction => interaction with { At = At(interaction.At) }).ToList(),
             Sped = [.. spans.Select(span => new BddSpedSpan(At(span.Start), At(span.End), span.Speed))],
         };
     }

@@ -5,7 +5,7 @@ using Bruinet.Blazor.UITests.TestBase;
 using Bruinet.Html.Testing;
 
 [TestModuleScan(typeof(CounterPage), NamespacePrefix = "Bruinet.Blazor.UITests.PageObjects")]
-public sealed class BlazorUatFixture : IDisposable
+public sealed class BlazorUatFixture : IDisposable, Bruinet.Core.Recording.IRecordable
 {
     private readonly WebAppHost? _host;
     private readonly IHtmlTestContext _context;
@@ -48,6 +48,9 @@ public sealed class BlazorUatFixture : IDisposable
     }
 
     public TestComposition Composition { get; }
+
+    // What a recorded scenario shows: the browser's page; the bUnit head has none.
+    public Bruinet.Core.Recording.RecordingTarget? RecordingTarget => (_context as Bruinet.Core.Recording.IRecordable)?.RecordingTarget;
 
     public void NavigateToCounter()
     {

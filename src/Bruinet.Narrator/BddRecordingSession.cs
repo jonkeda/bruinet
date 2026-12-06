@@ -283,11 +283,49 @@ public sealed class BddRecordingSession
         }
     }
 
+    /// <summary>
+    /// Makes the video of a script from its kept scenes, outside a test run: its slides are drawn (a kept one of the
+    /// same hash is reused) and every part is stitched with the script's look. Nothing is run, so no test's time
+    /// limit cuts the drawing short; a scene recorded again replaces only itself.
+    /// </summary>
+    /// <param name="cancellationToken">Cancels the drawing and the stitch.</param>
+    /// <returns>The video.</returns>
+    /// <exception cref="InvalidOperationException">The session keeps no scenes, or a scene of the script was never recorded.</exception>
+    public async Task<BddComposedVideo> StitchKeptAsync(CancellationToken cancellationToken = default)
+    {
+        var script = Script?.Script ?? throw new InvalidOperationException("Only a video script's kept scenes can be stitched.");
+        if (!KeepScenes)
+        {
+            throw new InvalidOperationException($"The scenes are not kept: set {KeepVariable}.");
+        }
+
+        var missing = script.Scenes.Select((scene, index) => (Scene: scene, Number: index + 1))
+            .Where(pair => pair.Scene.Slide is null && !File.Exists(Path.Combine(SceneFolder(pair.Number), BddSceneTimeline.FileName)))
+            .Select(pair => $"{pair.Number} '{pair.Scene.Name}'")
+            .ToList();
+        if (missing.Count > 0)
+        {
+            throw new InvalidOperationException($"Not recorded in {ScenesFolder}: scene {string.Join(", ", missing)}. Record the script with {KeepVariable}=1 first.");
+        }
+
+        await _composing.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            _composed = true;
+            return await ComposeScriptAsync(cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            _composing.Release();
+        }
+    }
+
     // The script's slides drawn, then its scenes and slides made into the one video.
     private async Task<BddComposedVideo> ComposeScriptAsync(CancellationToken cancellationToken)
     {
         var script = Script!.Script!;
         await RenderSlidesAsync(cancellationToken).ConfigureAwait(false);
+        ApplySpeeds();
         if (KeepScenes)
         {
             var video = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(ScenesFolder))!, $"{BddKeptScenes.NameOf(script.FilePath)}.mp4");
@@ -307,6 +345,21 @@ public sealed class BddRecordingSession
         }
 
         return video;
+    }
+
+    // Each recorded scene gets the speeds the script says now, so a Speed changed after recording needs only a new stitch.
+    private void ApplySpeeds()
+    {
+        var scenes = Script!.Script!.Scenes;
+        foreach (var plan in Script.Scenes)
+        {
+            var path = Path.Combine(SceneFolder(IndexOf(scenes, plan.Scene) + 1), BddSceneTimeline.FileName);
+            if (File.Exists(path))
+            {
+                var speeds = plan.Says.Where(pair => pair.Value.Speed is not null).ToDictionary(pair => pair.Key, pair => pair.Value.Speed!.Value);
+                BddSceneSpeed.WithSpeeds(BddSceneTimeline.Load(path), speeds).Save(path);
+            }
+        }
     }
 
     private string SceneFolder(int number) => Path.Combine(ScenesFolder, $"scene-{number:00}");

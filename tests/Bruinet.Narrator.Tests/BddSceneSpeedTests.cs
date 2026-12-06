@@ -13,6 +13,8 @@ public sealed class BddSceneSpeedTests
     [InlineData("16×", 16)]
     [InlineData("cut", 0)]
     [InlineData("Cut", 0)]
+    [InlineData("hide", -1)]
+    [InlineData("Hide", -1)]
     public void A_speed_is_a_number_of_times_or_cut(string cell, double expected)
     {
         Assert.True(BddSceneSpeed.TryParse(cell, out var speed));
@@ -89,7 +91,8 @@ public sealed class BddSceneSpeedTests
 
         Assert.Equal(40 - 15.6, made.Duration, 3);
         Assert.Equal(14.4, made.Steps[0].End, 3);
-        Assert.Equal(14.4, made.Interactions![0].At, 3);
+        // The tap inside the cut is left out; the next one is where the shorter video has it.
+        Assert.Equal(33 - 15.6, Assert.Single(made.Interactions!).At, 3);
         var cut = Assert.Single(made.Sped!);
         Assert.Equal(cut.Start, cut.End, 3);
     }
@@ -176,6 +179,62 @@ public sealed class BddSceneSpeedTests
 
     // 40 s: a step from 10 to 30 whose line is said 10 to 14, an action in the middle of its wait; then a
     // step at 31 with a line at 32 and an action at 33.
+    [Fact]
+    public void A_hidden_step_is_left_out_whole_from_the_end_of_the_step_before_it()
+    {
+        var scene = Build(speed: null) with
+        {
+            Steps =
+            [
+                new BddTimedStep(5, "Given I start", 2, 9, BddStepResultStatus.Passed),
+                new BddTimedStep(6, "When I clear the state", 10, 30, BddStepResultStatus.Passed) { Speed = BddSceneSpeed.Hide },
+                new BddTimedStep(7, "Then I see it", 31, 35, BddStepResultStatus.Passed),
+            ],
+            Clips = [new BddTimedClip("There it is.", "line-7.wav", 32, 34)],
+        };
+
+        var span = Assert.Single(BddSceneSpeed.Spans(scene));
+        var made = BddSceneSpeed.Apply(scene, [span]);
+
+        Assert.Equal(new BddSpedSpan(9, 30, BddSceneSpeed.Cut), span);
+        Assert.Equal(40 - 21, made.Duration, 3);
+        Assert.Equal(33 - 21, Assert.Single(made.Interactions!).At, 3);
+    }
+
+    [Fact]
+    public void A_scenes_speeds_are_the_scripts_when_it_is_stitched()
+    {
+        var recorded = Build(speed: 8);
+
+        var changed = BddSceneSpeed.WithSpeeds(recorded, new Dictionary<int, double> { [7] = BddSceneSpeed.Cut });
+
+        Assert.Null(changed.Steps[0].Speed);
+        Assert.Equal(BddSceneSpeed.Cut, changed.Steps[1].Speed);
+    }
+
+    [Fact]
+    public void A_hidden_step_with_a_line_is_an_error()
+    {
+        var parse = BddVideoScriptParser.Parse(
+            """
+            # Video: Setup
+
+            ## Scene: Start
+
+            Scenario: Features/a.feature.md#A
+
+            | Step | Say | Speed |
+            | --- | --- | --- |
+            | Given I clear the state | It clears. | hide |
+            | Given I clear the cache | | hide |
+            """,
+            "a.video.md");
+
+        var error = Assert.Single(parse.Diagnostics, diagnostic => diagnostic.Severity == BddDiagnosticSeverity.Error);
+        Assert.Contains("hidden", error.Message, StringComparison.Ordinal);
+        Assert.Equal(BddSceneSpeed.Hide, parse.Script!.Scenes[0].Lines[^1].Speed);
+    }
+
     private static BddSceneTimeline Build(double? speed)
         => new(1, "Build", "Features/A.feature.md#A.1", "video.mp4", 40, BddStepResultStatus.Passed,
             [

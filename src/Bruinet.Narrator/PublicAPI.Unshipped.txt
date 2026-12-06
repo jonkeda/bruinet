@@ -1086,3 +1086,12 @@ Bruinet.Narrator.BddReelPart.Beside.get -> string?
 Bruinet.Narrator.BddReelPart.Beside.init -> void
 Bruinet.Narrator.BddReelPart.Labels.get -> string?
 Bruinet.Narrator.BddReelPart.Labels.init -> void
+Bruinet.Narrator.BddRecordingSession.StitchKeptAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Bruinet.Narrator.BddComposedVideo!>!
+const Bruinet.Narrator.BddSceneSpeed.Hide = -1 -> double
+static Bruinet.Narrator.BddSceneSpeed.WithSpeeds(Bruinet.Narrator.BddSceneTimeline! scene, System.Collections.Generic.IReadOnlyDictionary<int, double>! speeds) -> Bruinet.Narrator.BddSceneTimeline!
+Bruinet.Narrator.BddVideoScript.Length.get -> System.TimeSpan?
+Bruinet.Narrator.BddVideoScript.Length.init -> void
+Bruinet.Narrator.BddVideoScript.LengthLine.get -> int
+Bruinet.Narrator.BddVideoScript.LengthLine.init -> void
+const Bruinet.Narrator.BddVideoScriptCheck.LengthCode = "VID070" -> string!
+static Bruinet.Narrator.BddVideoLength.TryParse(string? text) -> System.TimeSpan?

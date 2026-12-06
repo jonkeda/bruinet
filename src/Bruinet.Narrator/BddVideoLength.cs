@@ -41,6 +41,22 @@ public static partial class BddVideoLength
         return parts.Aggregate(TimeSpan.Zero, (sum, part) => sum + part.Length);
     }
 
+    /// <summary>A length written as minutes and seconds (<c>2:05</c>) or seconds (<c>125</c>); null when it is neither, or not more than nothing.</summary>
+    /// <param name="text">The written length.</param>
+    public static TimeSpan? TryParse(string? text)
+    {
+        var parts = (text ?? string.Empty).Trim().Split(':');
+        if (parts.Length is < 1 or > 2 || parts.Any(part => part.Length == 0 || !part.All(char.IsAsciiDigit)))
+        {
+            return null;
+        }
+
+        var seconds = parts.Length == 2
+            ? (int.Parse(parts[0], CultureInfo.InvariantCulture) * 60) + int.Parse(parts[1], CultureInfo.InvariantCulture)
+            : int.Parse(parts[0], CultureInfo.InvariantCulture);
+        return (parts.Length == 2 && parts[1].Length != 2) || seconds == 0 ? null : TimeSpan.FromSeconds(seconds);
+    }
+
     /// <summary>A length as minutes and seconds, such as <c>2:05</c>.</summary>
     /// <param name="length">The length.</param>
     public static string Show(TimeSpan length)

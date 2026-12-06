@@ -134,3 +134,4 @@ Bruinet.Recording.IFrameRenderer.RenderAsync(Bruinet.Recording.FrameRequest! req
 const Bruinet.Recording.FrameRenderers.HowToGet = "no frame renderer is loaded: reference Bruinet.Html.Playwright from the suite (or put it in BRUINET_RECORDERS) and install its Chromium." -> string!
 const Bruinet.Recording.FrameRequest.FilePattern = "frame-%05d.png" -> string!
 static Bruinet.Recording.FrameRenderers.Discover() -> Bruinet.Recording.IFrameRenderer?
+const Bruinet.Recording.RecordingPackages.BesideFolder = "recorders" -> string!

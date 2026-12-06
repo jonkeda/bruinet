@@ -65,6 +65,9 @@ public sealed record BddVideoScriptCheck(
     /// <summary>The script's style (<c>Instructions</c>) is not one the Azure Speech voice lists.</summary>
     public const string UnknownStyleCode = "VID030";
 
+    /// <summary>Warning: the parts add up to more than the script's <c>Length</c>.</summary>
+    public const string LengthCode = "VID070";
+
     /// <summary>Whether nothing is wrong enough to stop a recording.</summary>
     public bool Success => Script is not null && Diagnostics.All(diagnostic => diagnostic.Severity != BddDiagnosticSeverity.Error);
 
@@ -92,6 +95,12 @@ public sealed record BddVideoScriptCheck(
         foreach (var (spoken, line, scene) in script.Scenes.SelectMany(scene => Spoken(scene)))
         {
             Markup(spoken, line, script.Voice, Report);
+        }
+
+        if (script.Length is { } budget && BddVideoLength.Of(script) is var parts && BddVideoLength.Total(parts) > budget)
+        {
+            var over = BddVideoLength.Total(parts);
+            Report(BddDiagnosticSeverity.Warning, LengthCode, $"The parts add up to {(parts.Any(part => part.AtLeast) ? "at least " : string.Empty)}{BddVideoLength.Show(over)}, over the Length of {BddVideoLength.Show(budget)}: the longest is '{parts.MaxBy(part => part.Length)!.Name}' ({BddVideoLength.Show(parts.Max(part => part.Length))}).", script.LengthLine);
         }
 
         var scriptFolder = Path.GetDirectoryName(Path.GetFullPath(filePath))!;

@@ -70,6 +70,8 @@ public static class BddVideoScriptParser
         TimeSpan? pause = null;
         TimeSpan? typing = null;
         BddSayMode? say = null;
+        TimeSpan? length = null;
+        var lengthLine = 1;
         var look = BddVideoLook.None;
         string? avatarPage = null;
         var avatarName = BddAvatar.BuiltIn;
@@ -215,6 +217,8 @@ public static class BddVideoScriptParser
                 Pause = pause,
                 Typing = typing,
                 Say = say,
+                Length = length,
+                LengthLine = lengthLine,
                 Settings = settings,
                 Look = avatar ? look with { Avatar = Avatar() } : look,
             },
@@ -313,6 +317,13 @@ public static class BddVideoScriptParser
                 case "blur":
                     Report(BddDiagnosticSeverity.Error, BadValueCode, $"Blur is one or more areas of the picture as x,y,width,height in the video's pixels, separated by ';': not '{cells[1]}'.", number);
                     break;
+                case "length" when BddVideoLength.TryParse(cells[1]) is { } budget:
+                    length = budget;
+                    lengthLine = number;
+                    break;
+                case "length":
+                    Report(BddDiagnosticSeverity.Error, BadValueCode, $"Length is the most the video may last, as minutes and seconds (2:00) or seconds (120): not '{cells[1]}'.", number);
+                    break;
                 case "fade" when int.TryParse(cells[1], NumberStyles.None, CultureInfo.InvariantCulture, out var fadeMs) && fadeMs <= BddVideoLook.MaxFadeMs:
                     look = look with { Fade = TimeSpan.FromMilliseconds(fadeMs) };
                     break;
@@ -375,7 +386,7 @@ public static class BddVideoScriptParser
                     Report(BddDiagnosticSeverity.Error, BadValueCode, $"AvatarSize is the avatar's height as a percentage of the video's, {BddAvatar.MinSize} to {BddAvatar.MaxSize}: not '{cells[1]}'.", number);
                     break;
                 default:
-                    Report(BddDiagnosticSeverity.Warning, UnknownFieldCode, $"'{cells[0]}' is not a video field: Voice, Instructions, Beat, Pause, Typing, Say, Touches, TouchColor, Focus, Blur, Fade, Music, MusicVolume, Avatar, AvatarPlace, AvatarSize, Outputs and Failures are.", number);
+                    Report(BddDiagnosticSeverity.Warning, UnknownFieldCode, $"'{cells[0]}' is not a video field: Voice, Instructions, Beat, Pause, Typing, Say, Touches, TouchColor, Focus, Blur, Fade, Music, MusicVolume, Avatar, AvatarPlace, AvatarSize, Outputs, Failures and Length are.", number);
                     break;
             }
         }
@@ -433,7 +444,11 @@ public static class BddVideoScriptParser
             if (cells.Count > 2 && !BddSceneSpeed.TryParse(cells[2], out speed))
             {
                 report(BddDiagnosticSeverity.Error, BadValueCode,
-                    string.Create(CultureInfo.InvariantCulture, $"Speed is how many times faster a step's wait plays ({BddSceneSpeed.Slowest} to {BddSceneSpeed.Fastest}, as 8x), or cut: not '{cells[2]}'."), number);
+                    string.Create(CultureInfo.InvariantCulture, $"Speed is how many times faster a step's wait plays ({BddSceneSpeed.Slowest} to {BddSceneSpeed.Fastest}, as 8x), cut (its wait left out) or hide (the whole step left out): not '{cells[2]}'."), number);
+            }
+            else if (speed is BddSceneSpeed.Hide && cells[1].Length > 0)
+            {
+                report(BddDiagnosticSeverity.Error, BadValueCode, $"The step '{cells[0]}' is hidden, so its line would be said over another step's picture: leave its Say empty, or play it faster instead.", number);
             }
 
             // A step that is only sped up has a row with nothing to say.

@@ -14,7 +14,53 @@ internal static class VideoCommands
         Settings(io),
         Avatars(io),
         Slides(io),
+        Stitch(io),
     };
+
+    private static Command Stitch(CliIo io)
+    {
+        var file = new Argument<string>("file") { Description = "A video script (*.video.md) whose scenes were recorded and kept." };
+        var recordings = new Option<string?>("--recordings") { Description = "The Recordings folder the scenes were kept in. Default: TestResults/recordings beside the suite's bdd.config.md." };
+        var command = new Command("stitch", "Make a script's video from its kept scenes: its slides drawn (kept ones reused) and every part stitched with the script's look. Nothing is run.") { file, recordings };
+        command.Action(io, (parsed, cancellationToken) => StitchAsync(
+            io,
+            Path.GetFullPath(parsed.GetValue(file)!, io.CurrentDirectory),
+            parsed.GetValue(recordings) is { } given ? Path.GetFullPath(given, io.CurrentDirectory) : null,
+            Environment.GetEnvironmentVariable,
+            cancellationToken));
+        return command;
+    }
+
+    /// <summary>Makes a script's video from its kept scenes. Exit 0 made, 1 the script has errors or a scene is not kept.</summary>
+    internal static async Task<int> StitchAsync(CliIo io, string path, string? recordings, Func<string, string?> read, CancellationToken cancellationToken)
+    {
+        var config = BddVideoScriptCheck.FindConfigDirectory(Path.GetDirectoryName(path)) ?? Path.GetDirectoryName(path)!;
+        var folder = recordings ?? Path.Combine(config, "TestResults", "recordings");
+        try
+        {
+            var session = BddRecordingSession.FromEnvironment(config, name => name switch
+            {
+                BddRecordingSession.Variable => path,
+                BddRecordingSession.FolderVariable => folder,
+                BddRecordingSession.KeepVariable => "1",
+                BddRecordingSession.OutputVariable or BddVideoDraft.Variable => null,
+                _ => read(name),
+            }) ?? throw new InvalidOperationException("No recording session could be made for the script.");
+            var made = await session.StitchKeptAsync(cancellationToken).ConfigureAwait(false);
+            foreach (var warning in made.Warnings)
+            {
+                await io.Error.WriteLineAsync($"warning: {warning}").ConfigureAwait(false);
+            }
+
+            await io.Out.WriteLineAsync(made.Video).ConfigureAwait(false);
+            return 0;
+        }
+        catch (InvalidOperationException exception)
+        {
+            await io.Error.WriteLineAsync($"error: {exception.Message}").ConfigureAwait(false);
+            return 1;
+        }
+    }
 
     private static Command Slides(CliIo io)
     {

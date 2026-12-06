@@ -1,0 +1,24 @@
+> bruinet spec trace samples/Todo/specs/TOD.02.spec.md samples/Todo/tests/Bruinet.Samples.Todo.Uat/Features
+TOD.02.R1: 1 test(s)
+  TOD.02.1 Add opens an empty edit form with status Open (TOD.02-create-a-todo.feature.md:22)
+TOD.02.R2: 1 test(s)
+  TOD.02.3 An empty or whitespace title shows "Title is required" and does not save (TOD.02-create-a-todo.feature.md:46)
+TOD.02.R3: no test
+TOD.02.R4: 1 test(s)
+  TOD.02.3 An empty or whitespace title shows "Title is required" and does not save (TOD.02-create-a-todo.feature.md:46)
+TOD.02.R5: 1 test(s)
+  TOD.02.1 Add opens an empty edit form with status Open (TOD.02-create-a-todo.feature.md:22)
+TOD.02.R6: no test
+TOD.02.R7: 1 test(s)
+  TOD.02.5 A due date is optional; switching it off clears it (TOD.02-create-a-todo.feature.md:73)
+TOD.02.R8: no test
+TOD.02.R9: no test
+TOD.02.R10: 1 test(s)
+  TOD.02.2 Saving a valid title returns to the list, which shows the new todo (TOD.02-create-a-todo.feature.md:31)
+TOD.02.R11: no test
+6 of 11 rules reached by a test, 5 finding(s)
+  TOD.02.R3 is reached by no test. (rule-untested)
+  TOD.02.R6 is reached by no test. (rule-untested)
+  TOD.02.R8 is reached by no test. (rule-untested)
+  TOD.02.R9 is reached by no test. (rule-untested)
+  TOD.02.R11 is reached by no test. (rule-untested)
