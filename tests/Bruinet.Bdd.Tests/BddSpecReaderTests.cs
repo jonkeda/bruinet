@@ -151,6 +151,70 @@ public sealed class BddSpecReaderTests
         Assert.DoesNotContain(BddSpecReader.ThenOnlyTag, document.Scenarios[2].Tags);
     }
 
+    private const string Several = """
+        # Spec: B7.CON.01 Find a contact
+
+        ## Rules
+
+        | Id | Rule |
+        | --- | --- |
+        | B7.CON.01.R1 | The page shows "Contacts". |
+        | B7.CON.01.R4 | A text in the filter above Name narrows the list. |
+
+        ## Examples
+
+        ### R1 The page at a glance
+
+        The person sees where they are.
+
+        ```gherkin
+        Example: The title
+        When I open the Contacts page
+        Then I see the title "Contacts"
+
+        Example: The title after a reload
+        When I open the Contacts page
+        And I reload the page
+        Then I see the title "Contacts"
+        ```
+
+        ### Chapter: Filtering
+
+        ```gherkin
+        Given I am on the Contacts page
+        ```
+
+        #### R4 Part of a name is enough
+
+        ```gherkin
+        When I type "arend" in the filter above Name
+        Then the list shows only "Arend de Krom"
+
+        When I type "krom" in the filter above Name
+        Then the list shows only "Arend de Krom"
+        ```
+        """;
+
+    [Fact]
+    public void Each_example_of_a_block_is_a_scenario_of_its_own_named_by_its_example_line_or_its_place()
+    {
+        var document = Read(Several);
+
+        Assert.Equal(
+            ["B7.CON.01.R1 The title", "B7.CON.01.R1 The title after a reload", "B7.CON.01.R4 Part of a name is enough", "B7.CON.01.R4 Part of a name is enough (2)"],
+            document.Scenarios.Select(s => s.Name));
+        Assert.Equal(["I open the Contacts page", "I reload the page", "I see the title \"Contacts\""], document.Scenarios[1].Steps.Select(s => s.Text));
+        Assert.All(document.Scenarios.Take(2), scenario => Assert.Contains("B7.CON.01.R1", scenario.Tags));
+
+        // A chapter's steps go before each of its examples; every step keeps its line, and a scenario starts at its own.
+        Assert.Equal(["I am on the Contacts page", "I type \"krom\" in the filter above Name", "the list shows only \"Arend de Krom\""], document.Scenarios[3].Steps.Select(s => s.Text));
+        var lines = Several.ReplaceLineEndings("\n").Split('\n');
+        var krom = Array.FindIndex(lines, line => line.Contains("\"krom\"", StringComparison.Ordinal)) + 1;
+        Assert.Equal(krom, document.Scenarios[3].Steps[1].Source.LineNumber);
+        Assert.Equal(krom, document.Scenarios[3].Source.LineNumber);
+        Assert.Equal(Array.FindIndex(lines, line => line.Contains("Example: The title after", StringComparison.Ordinal)) + 1, document.Scenarios[1].Source.LineNumber);
+    }
+
     [Fact]
     public void A_spec_is_known_by_its_file_name_and_by_its_title()
     {

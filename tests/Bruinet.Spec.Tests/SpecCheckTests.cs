@@ -182,6 +182,28 @@ public sealed class SpecCheckTests
     }
 
     [Fact]
+    public void An_example_of_several_in_a_block_may_be_named_by_an_example_line()
+    {
+        var r5 = R5.ReplaceLineEndings("\n");
+        var named = Tod02.Replace(r5, "Example: The error goes on the next key\n" + r5 + "\n\nExample: The error goes again\n" + r5);
+
+        Assert.NotEqual(Tod02, named);
+        Assert.Empty(SpecCheck.Check(named));
+    }
+
+    [Theory]
+    [InlineData("Example: Same\n", "Example: Same\n", "example-name-twice")]
+    [InlineData("Example:\n", "", "example-name")]
+    [InlineData("Example: Alone\n\n", "", "gherkin-incomplete")]
+    public void An_example_line_that_names_nothing_or_a_name_twice_is_found(string first, string second, string code)
+    {
+        var r5 = R5.ReplaceLineEndings("\n");
+        var broken = Tod02.Replace(r5, first + r5 + "\n\n" + second + r5);
+
+        Assert.Contains(SpecCheck.Check(broken), finding => finding.Code == code);
+    }
+
+    [Fact]
     public void A_step_may_have_a_table_under_it()
     {
         var withTable = Tod02.Replace("When I type \"B\" in the title", "When I type \"B\" in the title\n  | Field | Value |\n  | ----- | ----- |\n  | Title | B     |");

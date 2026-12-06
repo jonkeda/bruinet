@@ -65,3 +65,15 @@ const Bruinet.Spec.Format.SpecReader.Extension = ".spec.md" -> string!
 static Bruinet.Spec.Format.SpecReader.IsSpecFile(string? path) -> bool
 static Bruinet.Spec.Format.SpecReader.Read(string! text) -> Bruinet.Spec.Format.SpecDocument!
 static Bruinet.Spec.Format.SpecReader.TableRows(System.Collections.Generic.IEnumerable<Bruinet.Spec.Format.SpecLine!>! lines) -> System.Collections.Generic.IReadOnlyList<Bruinet.Spec.Format.SpecRow!>!
+Bruinet.Spec.Format.SpecExample.Scenarios.get -> System.Collections.Generic.IReadOnlyList<Bruinet.Spec.Format.SpecScenario!>!
+const Bruinet.Spec.Format.SpecExample.ExampleKeyword = "Example:" -> string!
+Bruinet.Spec.Format.SpecScenario
+Bruinet.Spec.Format.SpecScenario.Line.get -> int
+Bruinet.Spec.Format.SpecScenario.Line.init -> void
+Bruinet.Spec.Format.SpecScenario.Name.get -> string!
+Bruinet.Spec.Format.SpecScenario.Name.init -> void
+Bruinet.Spec.Format.SpecScenario.Named.get -> bool
+Bruinet.Spec.Format.SpecScenario.Named.init -> void
+Bruinet.Spec.Format.SpecScenario.SpecScenario(int Line, string! Name, bool Named, System.Collections.Generic.IReadOnlyList<Bruinet.Spec.Format.SpecLine!>! Steps) -> void
+Bruinet.Spec.Format.SpecScenario.Steps.get -> System.Collections.Generic.IReadOnlyList<Bruinet.Spec.Format.SpecLine!>!
+Bruinet.Spec.Format.SpecScenario.Steps.init -> void

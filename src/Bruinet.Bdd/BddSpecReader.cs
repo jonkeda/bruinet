@@ -38,7 +38,48 @@ public static class BddSpecReader
         ArgumentNullException.ThrowIfNull(markdown);
         var (feature, chapters) = ToFeature(markdown);
         var result = BddMarkdownParser.ParseFeature(feature, filePath);
-        return result.Document is null || chapters.Count == 0 ? result : new BddParseResult(WithChapters(result.Document, chapters), result.Diagnostics);
+        if (result.Document is null)
+        {
+            return result;
+        }
+
+        var document = Split(result.Document, SpecReader.Read(markdown), filePath);
+        return new BddParseResult(chapters.Count == 0 ? document : WithChapters(document, chapters), result.Diagnostics);
+    }
+
+    // Each example of a block is a scenario of its own, named by its "Example:" line or after its heading; its steps are
+    // the ones on its lines. A block of one unnamed example stays as it was read.
+    private static BddDocument Split(BddDocument document, SpecDocument spec, string? filePath)
+    {
+        Dictionary<string, (string RuleId, IReadOnlyList<SpecScenario> Scenarios)> byName = new(StringComparer.Ordinal);
+        foreach (var example in spec.Examples.Where(example => example.RuleNumber is not null))
+        {
+            var ruleId = $"{spec.JourneyId}.R{example.RuleNumber}";
+            byName.TryAdd($"{ruleId} {example.Name}".TrimEnd(), (ruleId, example.Scenarios));
+        }
+
+        List<BddScenario> scenarios = [];
+        foreach (var scenario in document.Scenarios)
+        {
+            if (!byName.TryGetValue(scenario.Name, out var found) || found.Scenarios is [{ Named: false }] or [])
+            {
+                scenarios.Add(scenario);
+                continue;
+            }
+
+            foreach (var one in found.Scenarios)
+            {
+                var lines = one.Steps.Select(line => line.Number).ToHashSet();
+                scenarios.Add(scenario with
+                {
+                    Name = $"{found.RuleId} {one.Name}".TrimEnd(),
+                    Steps = [.. scenario.Steps.Where(step => lines.Contains(step.Source.LineNumber))],
+                    Source = new BddSourceLocation(filePath, one.Line),
+                });
+            }
+        }
+
+        return document with { Scenarios = scenarios };
     }
 
     /// <summary>
@@ -82,6 +123,12 @@ public static class BddSpecReader
                 var ruleId = $"{id}.R{number}";
                 lines[example.Line - 1] = $"## Scenario: {ruleId} {example.Name}".TrimEnd();
                 Tag(lines, example.Line - 1, example.ChapterName is null ? $"@{ruleId} @{SpecTag} @{OutsideChapterTag}" : $"@{ruleId} @{SpecTag}");
+
+                // An example's name is no step: Split names the scenario by it.
+                foreach (var named in example.Scenarios.Where(scenario => scenario.Named))
+                {
+                    lines[named.Line - 1] = string.Empty;
+                }
             }
         }
 

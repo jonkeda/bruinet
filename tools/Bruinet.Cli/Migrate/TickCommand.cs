@@ -207,6 +207,7 @@ internal static partial class TickCommand
             return specs;
         }
 
+        var runs = RunnableSpecs(suites);
         foreach (var file in Directory.GetFiles(modules, "*.spec.md", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
         {
             var text = File.ReadAllText(file);
@@ -215,17 +216,27 @@ internal static partial class TickCommand
                 continue;
             }
 
-            var trace = RuleTrace.TraceFile(file, suites);
+            // A spec the suite runs (its config's Specs row) is a source of scenarios too, each named as the runner names it.
+            var trace = RuleTrace.TraceFile(file, suites, runs.Contains(Path.GetFullPath(file)));
             // A scenario is what the parity run runs; a test in code that names a rule is the push down, not parity.
             var scenarios = trace.Rules.ToDictionary(
                 rule => rule.Key,
-                rule => (IReadOnlyList<string>)[.. rule.Value.Where(reach => reach.File.Contains(".feature", StringComparison.OrdinalIgnoreCase)).Select(reach => reach.Name).Distinct(StringComparer.Ordinal)],
+                rule => (IReadOnlyList<string>)[.. rule.Value.Where(reach => reach.File.Contains(".feature", StringComparison.OrdinalIgnoreCase) || reach.File.EndsWith(".spec.md", StringComparison.OrdinalIgnoreCase)).Select(reach => reach.Name).Distinct(StringComparer.Ordinal)],
                 StringComparer.Ordinal);
             specs[id] = new SpecFact(id, Accepted().IsMatch(text), SpecCheck.Check(text).Count, scenarios);
         }
 
         return specs;
     }
+
+    // The specs a suite runs as runnable specs: those in the folders its configs' Specs rows name, read from its source
+    // and not from build output.
+    private static HashSet<string> RunnableSpecs(IReadOnlyList<string> suites) => suites
+        .SelectMany(suite => Directory.EnumerateFiles(suite, "*.config.md", SearchOption.AllDirectories))
+        .Where(config => BddFileFormat.IsConfigFileName(Path.GetFileName(config)) && !config.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).Any(part => part is "bin" or "obj"))
+        .SelectMany(config => BddScenarioSource.SpecFiles(Path.GetDirectoryName(config)!))
+        .Select(Path.GetFullPath)
+        .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
     [GeneratedRegex(@"^\|\s*Status\s*\|\s*accepted\b", RegexOptions.Multiline | RegexOptions.CultureInvariant)]
     private static partial Regex Accepted();

@@ -43,7 +43,9 @@ steps go in front of every example.
 One `### R<n> <short name>` per rule, at least one example each. A short paragraph says why the
 rule is there, in the person's terms. Then a `gherkin` block with `Given`, `When`, `Then` and
 `And`, in the words on the screen: the buttons' names, the messages as shown, the values typed.
-More than one example of a rule go in the same block, separated by a blank line.
+More than one example of a rule go in the same block, separated by a blank line. An example may start with a line
+`Example: <name>`, which names it; the names in a block are different. Run as a runnable spec, each example is a
+scenario, named by that line or after the heading.
 
 An example that crosses pages stays one example. A step that opens or leaves a page says where it lands: `When I open
 the Create page at /Catalog/Create.aspx`, or `Then the Delete page is open`. After a Then that says which page is
@@ -83,7 +85,7 @@ section and becomes a rule, an example or a choice. A spec is `accepted` only wi
 
 `bruinet spec check <spec or folder>` checks all of the above that can be checked without a model: the
 title and table, the sections and their order, the rule ids, a sentence per rule, an example per
-rule with a paragraph and Given, When and Then in order (a When again only after "Then the ... page is open"), a proposal per open question, and the
+rule with a paragraph and Given, When and Then in order (a When again only after "Then the ... page is open"), an `Example:` line with a name and no name twice in a block, a proposal per open question, and the
 words below. It names each finding with its line.
 
 ## The trace

@@ -27,6 +27,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   each part will be, and a reel's `Beside` and `Labels` show one scene as recorded on two apps in one picture
   ([Narrated Recordings](docs/guides/narrated-recordings.md#slides-from-a-file), AD-047, AD-024). The CLI writes
   UTF-8 whatever the console's code page is.
+- **A suite runs its specs whole: each example a scenario, named, tagged by the suite** (task 12.37 of Python2Rust,
+  03d change 1). Several examples in one `gherkin` block of a runnable spec run as a scenario each, not as one; an
+  example may start with `Example: <name>`, which names its scenario (`CAT.04.R1 A created product comes last`), and
+  one without is named after the heading and its place (`… (2)`); the spec check finds an `Example:` line without a
+  name and a name twice in a block (`SpecExample.Scenarios`, `SpecScenario`). A suite's config gives a rule's scenarios
+  tags in a `## Rule Tags` table (`| CAT.04.R1, CAT.05 | browser |`), which count when a run decides what it skips
+  (`BddConfig.RuleTags`, `WithRuleTags`). `bruinet spec trace --runnable` names each example as the runner does, and
+  `bruinet migrate check` reads a spec that a suite's `Specs` row names (in its source, not in build output) as the
+  source of its rules' scenarios, so the parity rows of those names prove them.
 - **The step language says what a migration's specs could not** (task 12.36 of Python2Rust, 03d changes 2, 3, 4 and
   7). `When I open the {page} page at {path}` (and `Given I am on the {page} page at {path}`) opens an address and
   names the page there, so the steps after it bind on that page with no Then between; `IOpenablePage.OpenAt`. The

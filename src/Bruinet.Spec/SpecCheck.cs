@@ -248,10 +248,26 @@ public static partial class SpecCheck
             return;
         }
 
-        var steps = body.Skip(fence + 1).TakeWhile(line => !line.Text.StartsWith("```", StringComparison.Ordinal)).ToList();
-        foreach (var scenario in SplitOnBlankLines(steps))
+        // Each example of the block is a scenario of its own; one named by "Example:" carries its name (runnable specs).
+        foreach (var scenario in example.Scenarios)
         {
-            CheckScenario([.. prefix, .. scenario], number, findings);
+            if (scenario.Named && scenario.Name.Length == 0)
+            {
+                findings.Add(new(scenario.Line, "example-name", $"R{number}'s \"{SpecExample.ExampleKeyword}\" line names the example after it."));
+            }
+
+            if (scenario.Steps.Count == 0)
+            {
+                findings.Add(new(scenario.Line, "gherkin-incomplete", $"R{number}'s example \"{scenario.Name}\" has no steps."));
+                continue;
+            }
+
+            CheckScenario([.. prefix, .. scenario.Steps], number, findings);
+        }
+
+        foreach (var twice in example.Scenarios.GroupBy(scenario => scenario.Name, StringComparer.Ordinal).Where(group => group.Count() > 1))
+        {
+            findings.Add(new(twice.Skip(1).First().Line, "example-name-twice", $"R{number} has two examples named \"{twice.Key}\"; each runs as a scenario of that name."));
         }
     }
 
@@ -389,31 +405,6 @@ public static partial class SpecCheck
 
     private static IEnumerable<SpecLine> Bullets(IEnumerable<SpecLine> lines) =>
         lines.Where(line => line.Text.StartsWith("- ", StringComparison.Ordinal));
-
-    private static IEnumerable<List<SpecLine>> SplitOnBlankLines(List<SpecLine> lines)
-    {
-        var current = new List<SpecLine>();
-        foreach (var line in lines)
-        {
-            if (string.IsNullOrWhiteSpace(line.Text))
-            {
-                if (current.Count > 0)
-                {
-                    yield return current;
-                    current = [];
-                }
-            }
-            else
-            {
-                current.Add(line);
-            }
-        }
-
-        if (current.Count > 0)
-        {
-            yield return current;
-        }
-    }
 
     // A journey id may carry a product before it (B7.HRS.01): upper-case parts, then the journey's number.
     [GeneratedRegex(@"^# Spec: ((?:[A-Z][A-Z0-9]*\.)+\d+) \S")]

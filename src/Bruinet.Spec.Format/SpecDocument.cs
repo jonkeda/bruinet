@@ -37,7 +37,61 @@ public abstract record SpecBlock(int Line, string Heading, IReadOnlyList<SpecLin
 /// <param name="Name">The example's name, after the rule's number.</param>
 /// <param name="ChapterName">The name of the chapter it is in; null for an example at the Examples' own level.</param>
 public sealed record SpecExample(int Line, string Heading, IReadOnlyList<SpecLine> Body, int? RuleNumber, string Name, string? ChapterName)
-    : SpecBlock(Line, Heading, Body);
+    : SpecBlock(Line, Heading, Body)
+{
+    /// <summary>The word that names one example of several in a block: <c>Example: Cancel keeps the product</c>.</summary>
+    public const string ExampleKeyword = "Example:";
+
+    /// <summary>
+    /// The scenarios its first <c>gherkin</c> block runs as: one per example, the examples separated by a blank line. An
+    /// example may start with <c>Example: &lt;name&gt;</c>; one without takes the heading's name, the second and later
+    /// with their place after it (<c>Create, from the list (2)</c>). None when the example has no block.
+    /// </summary>
+    public IReadOnlyList<SpecScenario> Scenarios
+    {
+        get
+        {
+            var fence = Body.ToList().FindIndex(line => line.Text.TrimStart().StartsWith("```", StringComparison.Ordinal));
+            if (fence < 0)
+            {
+                return [];
+            }
+
+            List<List<SpecLine>> groups = [[]];
+            foreach (var line in Body.Skip(fence + 1).TakeWhile(line => !line.Text.TrimStart().StartsWith("```", StringComparison.Ordinal)))
+            {
+                if (line.Text.Trim().Length == 0)
+                {
+                    groups.Add([]);
+                }
+                else
+                {
+                    groups[^1].Add(line);
+                }
+            }
+
+            List<SpecScenario> scenarios = [];
+            foreach (var group in groups.Where(group => group.Count > 0))
+            {
+                var first = group[0];
+                var named = first.Text.Trim().StartsWith(ExampleKeyword, StringComparison.Ordinal);
+                var name = named ? first.Text.Trim()[ExampleKeyword.Length..].Trim()
+                    : scenarios.Count == 0 ? Name
+                    : string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{Name} ({scenarios.Count + 1})");
+                scenarios.Add(new(first.Number, name, named, named ? group[1..] : group));
+            }
+
+            return scenarios;
+        }
+    }
+}
+
+/// <summary>One example of a block, run as a scenario of its own.</summary>
+/// <param name="Line">Its first line: its <c>Example:</c> line, or its first step.</param>
+/// <param name="Name">Its name: the <c>Example:</c> line's, or else the heading's (with its place after the first).</param>
+/// <param name="Named">Whether it has an <c>Example:</c> line.</param>
+/// <param name="Steps">Its step lines, a step's table rows included.</param>
+public sealed record SpecScenario(int Line, string Name, bool Named, IReadOnlyList<SpecLine> Steps);
 
 /// <summary>
 /// A chapter, <c>### Chapter: The list at a glance</c>: steps that go before each of its examples (<c>#### R1 …</c>).

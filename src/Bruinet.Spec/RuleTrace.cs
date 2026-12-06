@@ -44,8 +44,9 @@ public static partial class RuleTrace
     }
 
     /// <summary>
-    /// A runnable spec as a test source: each example's heading (<c>### R1 …</c>, or <c>#### R1 …</c> in a chapter) is a
-    /// test of its rule, tagged as a feature file's scenario is.
+    /// A runnable spec as a test source: each example (<c>### R1 …</c>, or <c>#### R1 …</c> in a chapter, and each example
+    /// of several in one block) is a test of its rule, tagged as a feature file's scenario is and named as the runner
+    /// names its scenario (<c>B7.INV.01.R1 The page at a glance</c>).
     /// </summary>
     public static string SpecAsSource(string spec)
     {
@@ -53,9 +54,19 @@ public static partial class RuleTrace
         var lines = spec.ReplaceLineEndings("\n").Split('\n');
         foreach (var example in read.Examples.Where(example => example.RuleNumber is not null))
         {
-            // The tag, then the name the test case starts with: the rule's id and a space, so R1 is not R10.
             var id = $"{read.JourneyId}.R{example.RuleNumber}";
-            lines[example.Line - 1] = $"@{id}\n## Scenario: {id} ";
+            var scenarios = example.Scenarios;
+            if (scenarios.Count == 0)
+            {
+                lines[example.Line - 1] = $"@{id}\n## Scenario: {id} {example.Name}";
+                continue;
+            }
+
+            // The first at the heading, the others at their own first line: this text is only read for its tags and names.
+            for (var i = 0; i < scenarios.Count; i++)
+            {
+                lines[(i == 0 ? example.Line : scenarios[i].Line) - 1] = $"@{id}\n## Scenario: {id} {scenarios[i].Name}";
+            }
         }
 
         return string.Join('\n', lines);

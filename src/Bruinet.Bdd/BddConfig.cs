@@ -36,6 +36,31 @@ public sealed record BddConfig(
     /// </summary>
     public IReadOnlyList<BddDependency> Dependencies { get; init; } = [];
 
+    /// <summary>
+    /// Tags the suite gives the scenarios of a rule, from the <c>## Rule Tags</c> table: a spec says what, so how its
+    /// examples run (<c>@browser</c>) is the suite's to say. Empty for a suite with no table.
+    /// </summary>
+    public IReadOnlyList<BddRuleTags> RuleTags { get; init; } = [];
+
+    /// <summary>The tags, normalized, with the ones <see cref="RuleTags"/> gives the rules among them.</summary>
+    /// <param name="tags">A scenario's tags, with or without <c>@</c>.</param>
+    public IReadOnlySet<string> WithRuleTags(IEnumerable<string> tags)
+    {
+        ArgumentNullException.ThrowIfNull(tags);
+        HashSet<string> normalized = new(StringComparer.OrdinalIgnoreCase);
+        foreach (var tag in tags.Select(BddTagConventions.NormalizeTag).Where(tag => tag.Length > 0))
+        {
+            normalized.Add(tag);
+        }
+
+        foreach (var row in RuleTags.Where(row => row.Covers(normalized)))
+        {
+            normalized.UnionWith(row.Tags);
+        }
+
+        return normalized;
+    }
+
     /// <summary>The suite's <c>Features</c> folder, trimmed; null when it names none (then it is <c>Features</c>).</summary>
     public string? FeaturesFolder => Runtime.TryGetValue(BddConfigFields.Features, out var folder) && folder.Trim() is { Length: > 0 } trimmed ? trimmed : null;
 
@@ -56,7 +81,7 @@ public sealed record BddConfig(
     {
         ArgumentNullException.ThrowIfNull(tags);
         return SuiteHead is not { } suiteHead ||
-            BddTagConventions.WhyNotOnHead(tags.Select(BddTagConventions.NormalizeTag).ToHashSet(StringComparer.OrdinalIgnoreCase), suiteHead) is null;
+            BddTagConventions.WhyNotOnHead(WithRuleTags(tags), suiteHead) is null;
     }
 
     public BddSkipDecision EvaluateSkip(
@@ -65,15 +90,7 @@ public sealed record BddConfig(
     {
         ArgumentNullException.ThrowIfNull(tags);
 
-        HashSet<string> normalizedTags = new(StringComparer.OrdinalIgnoreCase);
-        foreach (var tag in tags)
-        {
-            var normalized = BddTagConventions.NormalizeTag(tag);
-            if (normalized.Length > 0)
-            {
-                normalizedTags.Add(normalized);
-            }
-        }
+        var normalizedTags = WithRuleTags(tags);
 
         if (SuiteHead is { } suiteHead && BddTagConventions.WhyNotOnHead(normalizedTags, suiteHead) is { } reason)
         {
@@ -219,6 +236,22 @@ public sealed record BddSkipRule
     public string Tag { get; init; }
 
     public string EnvironmentVariable { get; init; }
+}
+
+/// <summary>A row of a suite's <c>## Rule Tags</c> table: the tags its rules' scenarios get.</summary>
+/// <param name="Rules">Rule ids (<c>CAT.04.R1</c>), or journey ids (<c>CAT.04</c>) for every rule of the journey.</param>
+/// <param name="Tags">The tags, without <c>@</c>.</param>
+[System.Diagnostics.CodeAnalysis.Experimental("BRUINET010", UrlFormat = "https://github.com/jonkeda/bruinet/blob/main/docs/experimental.md#{0}")]
+public sealed record BddRuleTags(IReadOnlyList<string> Rules, IReadOnlyList<string> Tags)
+{
+    /// <summary>Whether a scenario with these tags is of one of the row's rules.</summary>
+    /// <param name="normalizedTags">The scenario's tags without <c>@</c>.</param>
+    public bool Covers(IEnumerable<string> normalizedTags)
+    {
+        ArgumentNullException.ThrowIfNull(normalizedTags);
+        return normalizedTags.Any(tag => Rules.Any(rule =>
+            string.Equals(tag, rule, StringComparison.Ordinal) || tag.StartsWith(rule + ".R", StringComparison.Ordinal)));
+    }
 }
 
 [System.Diagnostics.CodeAnalysis.Experimental("BRUINET010", UrlFormat = "https://github.com/jonkeda/bruinet/blob/main/docs/experimental.md#{0}")]
@@ -467,6 +500,7 @@ public static class BddConfigParser
             Apps = apps,
             Usings = usings,
             Dependencies = sections.TryGetValue("Dependencies", out var dependencies) ? ReadDependencies(dependencies) : [],
+            RuleTags = sections.TryGetValue("Rule Tags", out var ruleTags) ? ReadRuleTags(ruleTags) : [],
         };
     }
 
@@ -495,6 +529,13 @@ public static class BddConfigParser
             Apps = TestAppDefinition.ReadMarkdownFile(path).Select(app => new BddAppConfig(app.Name, app.Values)).ToArray(),
         };
     }
+
+    private static List<BddRuleTags> ReadRuleTags(BddTable table)
+        => [.. table.Rows
+            .Select(row => new BddRuleTags(
+                [.. Cell(row, "Rules").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(rule => rule.Trim('`', '@'))],
+                [.. Cell(row, "Tags").Split([',', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(BddTagConventions.NormalizeTag).Where(tag => tag.Length > 0)]))
+            .Where(row => row.Rules.Count > 0 && row.Tags.Count > 0)];
 
     private static List<BddDependency> ReadDependencies(BddTable table)
         => [.. table.Rows

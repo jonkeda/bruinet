@@ -1281,3 +1281,13 @@ static Bruinet.Bdd.Runner.BddShadowCopy.ProcessOwner.get -> string!
 static readonly Bruinet.Bdd.BddDependency.ModesByKind -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyList<string!>!>!
 static readonly Bruinet.Bdd.Runner.BddRunnerClient.CancelGrace -> System.TimeSpan
 static readonly Bruinet.Bdd.Runner.BddRunnerClient.ConnectTimeout -> System.TimeSpan
+Bruinet.Bdd.BddConfig.RuleTags.get -> System.Collections.Generic.IReadOnlyList<Bruinet.Bdd.BddRuleTags!>!
+Bruinet.Bdd.BddConfig.RuleTags.init -> void
+Bruinet.Bdd.BddConfig.WithRuleTags(System.Collections.Generic.IEnumerable<string!>! tags) -> System.Collections.Generic.IReadOnlySet<string!>!
+Bruinet.Bdd.BddRuleTags
+Bruinet.Bdd.BddRuleTags.BddRuleTags(System.Collections.Generic.IReadOnlyList<string!>! Rules, System.Collections.Generic.IReadOnlyList<string!>! Tags) -> void
+Bruinet.Bdd.BddRuleTags.Covers(System.Collections.Generic.IEnumerable<string!>! normalizedTags) -> bool
+Bruinet.Bdd.BddRuleTags.Rules.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Bruinet.Bdd.BddRuleTags.Rules.init -> void
+Bruinet.Bdd.BddRuleTags.Tags.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Bruinet.Bdd.BddRuleTags.Tags.init -> void

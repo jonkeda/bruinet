@@ -165,6 +165,31 @@ public sealed class BddConfigParserTests
         Assert.Contains("bUnit", decision.Reason);
     }
 
+    [Theory]
+    [InlineData("@CAT.04.R1", true)]
+    [InlineData("@CAT.05.R3", true)]
+    [InlineData("@CAT.05.R30", false)]
+    [InlineData("@CAT.05.R2", false)]
+    [InlineData("@CAT.040.R1", false)]
+    public void EvaluateSkip_ARuleTheSuiteTagsForTheBrowser_IsSkippedOnThePlainHtmlHead(string rule, bool skipped)
+    {
+        var config = BddConfigParser.Parse("""
+            # BDD Config
+
+            ## Rule Tags
+
+            | Rules | Tags |
+            | --- | --- |
+            | CAT.04, CAT.05.R3 | @browser |
+            """);
+
+        var decision = config.EvaluateSkip([rule, "@spec"], name => name == "BRUINET_HEAD" ? "http" : null);
+
+        Assert.Equal(skipped, decision.ShouldSkip);
+        Assert.Equal(["browser"], Assert.Single(config.RuleTags).Tags);
+        Assert.False(config.EvaluateSkip([rule], _ => null).ShouldSkip);
+    }
+
     [Fact]
     public void EvaluateSkip_BrowserTagOnThePlainHtmlHead_Skips()
     {

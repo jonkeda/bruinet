@@ -35,12 +35,44 @@ rules and an example per rule.
 | In the spec | Runs as |
 | --- | --- |
 | `### R1 The page at a glance` and its `gherkin` block | the scenario `B7.INV.01.R1 The page at a glance`, tagged `@B7.INV.01.R1` |
+| Several examples in one block, a blank line between them | a scenario each: `… The page at a glance`, `… The page at a glance (2)` |
+| `Example: The total at the bottom` on an example's first line | that example's scenario `B7.INV.01.R1 The total at the bottom` |
 | `## Background` | steps before every example |
 | `### Chapter: Creator opens the invoices` with Given and When | steps before each of its examples, `#### R1 …` |
 | `### R5 …` after a chapter | an example outside the chapter |
 | Intent, Rules, Choices, Not in this journey, Open questions | nothing: they are for readers and `bruinet spec check` |
 
 Every step keeps its line, so a failure, the editors and `bruinet data validate` point into the spec.
+
+A scenario's name is what a run reports and what a parity report and `bruinet migrate check` match by, so name
+the examples of a block with `Example:` when the names must stay: one taken from a feature file keeps its title, after
+its rule's id. The names in a block are different (`bruinet spec check`).
+
+## Tags by rule
+
+A spec says what; how its examples run is the suite's. A suite gives a rule's scenarios tags in its config:
+
+```markdown
+## Rule Tags
+
+| Rules | Tags |
+| --- | --- |
+| CAT.04.R1, CAT.04.R2, CAT.05 | browser |
+```
+
+A rule's id names its scenarios, a journey's id (`CAT.05`) every rule of it. The tags count as the scenario's own when
+the run decides what it skips: `browser` skips them on a head without a browser, a head's tag runs them only there.
+
+## In a migration
+
+`bruinet migrate check` reads the suite's configs (`Suite` in the units table), as written in the source and not in
+build output: a spec in a folder that a `Specs` row names is run by the suite, and its examples are its rules'
+scenarios, by the names above. Name both the copy in the build output and the source folder, so a run from either
+finds them:
+
+```markdown
+| Specs | Specs, ../../.migration/030-modules |
+```
 
 ## Making a step run
 
@@ -125,4 +157,3 @@ being written, and leaves the loop's state alone.
 - A chapter's examples each run its steps again; sharing one run between a chapter's Then-only examples (they are
   tagged `chapter-then` and `chapter:<name>` for it) is planned, not built. With a fixture that keeps its signed-in
   browser between scenarios (Bouw7's `NonOwningContext`), the repeat costs a page load.
-- One example per `gherkin` block: two examples in one block, separated by a blank line, run as one scenario.

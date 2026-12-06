@@ -114,6 +114,46 @@ public sealed class SpecReaderTests
     public void AChapterHeading_IsCaseSensitive() =>
         Assert.Empty(SpecReader.Read("# Spec: A.1 X\n\n## Examples\n\n### chapter: lower\n").Chapters);
 
+    [Fact]
+    public void A_blocks_examples_are_its_scenarios_named_by_their_example_line_or_by_the_heading_and_their_place()
+    {
+        var example = SpecReader.Read("""
+            # Spec: A.1 X
+
+            ## Examples
+
+            ### R1 Create, from the list
+
+            Why.
+
+            ```gherkin
+            Given I am on the Catalog page
+            When I tap Create New
+            Then the Create page is open
+
+            Example: A created product comes last
+            Given I am on the Create page
+            When I tap Create
+            Then the Catalog page is open
+
+            Given I am on the Create page
+            | a table row |
+            When I tap Cancel
+            Then the Catalog page is open
+            ```
+            """).Examples.Single();
+
+        Assert.Equal(
+            [("Create, from the list", false, 3), ("A created product comes last", true, 3), ("Create, from the list (3)", false, 4)],
+            example.Scenarios.Select(scenario => (scenario.Name, scenario.Named, scenario.Steps.Count)));
+        Assert.Equal(["Given I am on the Create page", "When I tap Create", "Then the Catalog page is open"], example.Scenarios[1].Steps.Select(line => line.Text));
+        Assert.Equal(example.Scenarios[1].Steps[0].Number - 1, example.Scenarios[1].Line);
+    }
+
+    [Fact]
+    public void An_example_without_a_block_has_no_scenarios() =>
+        Assert.Empty(SpecReader.Read("# Spec: A.1 X\n\n## Examples\n\n### R1 Nothing\n\nWhy.\n").Examples.Single().Scenarios);
+
     [Theory]
     [InlineData("Modules/Contacts/Specs/B7.CON.01.spec.md", true)]
     [InlineData("B7.CON.01.SPEC.MD", true)]

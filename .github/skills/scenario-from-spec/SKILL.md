@@ -12,7 +12,9 @@ finds for every rule, passing on the app.
 
 - **The spec runs itself** (`docs/guides/runnable-specs.md`). The suite's config names the specs' folder
   (`Specs | ../specs, Specs`) and the project copies the spec; each example is then a scenario named and
-  tagged with its rule. Your work is to make every step bind: `bruinet data validate Specs/<id>.spec.md`
+  tagged with its rule; each example of a block is a scenario of its own, named by its `Example:` line. Never copy
+  an example into a feature file: a rule that runs only in a browser gets its tag from the config's `## Rule Tags`
+  table, not from a copy. Your work is to make every step bind: `bruinet data validate Specs/<id>.spec.md`
   from the output folder lists the steps that don't.
 - **Make a step bind, in this order:** a word the vocabulary already has (`bruinet data phrases`: say
   the step that way, the rule's meaning unchanged); a control name on the component
