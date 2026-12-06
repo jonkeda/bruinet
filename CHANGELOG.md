@@ -8,6 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Migrate: `bruinet migrate prove <unit> [--switch]`, the proof and switch of a unit as one command** (task 12.35 of
+  Python2Rust, 03c 2.1). Its steps are the migration's own commands in a fixed order, each where the settings and the
+  record have what it needs: the old app's answers for new request rows recorded and all proven again, the decided
+  answers that are due and the compare on one start of the new app, the known differences, parity on each head, the
+  check (the unit Built and Proven) and the gate; with `--switch` the unit's word in the route table, `routes check`,
+  the suite through the proxy on each head and the check again (Switched). It stops at the first step that fails,
+  names it and says what to do; a step after the switch that fails takes the switch back. `--plan` prints the steps,
+  `--from` starts at one. The `migration-switch` skill runs it.
 - **Migrate: a row of `Left out` covers its exchanges by a pattern or a kind** (task 12.32 of Python2Rust, AD-062). An
   item of its `Exchanges` may be a pattern of names (`create.*`, `*`), with a request's method or an answer's status
   before it (`POST *`, `500 *`, `5xx`), or `not` and one of those; in an exchange it covers, the row leaves out what

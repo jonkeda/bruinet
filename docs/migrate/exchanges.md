@@ -577,6 +577,40 @@ an earlier one. A unit proven by its spec and parity, or by other units, is not 
 it, and an answer of it that may not be the old app's byte for byte is held by a known difference and its test. No
 app is asked for it (AD-061).
 
+### The Proof And Switch Of A Unit, As One Command
+
+The steps from a unit's other cases to its switch are commands that exist, in a fixed order. One command runs them:
+
+```bash
+# working directory: the repository root
+bruinet migrate prove <unit> --switch --migration <folder>
+```
+
+The steps, each where the settings and the record have what it needs (`--plan` prints them and runs nothing):
+
+1. `record`: the old app's answers for the rows of the table of requests that have none (`exchanges run --record`);
+   left out when every row has its answer, so that an answer is never written over only to be proven;
+2. `prove-old`: every old answer again after another start and in both orders (`exchanges run --prove`);
+3. `decided` and `compare`, on one start of the new app with its bridge: the decided answers that are due for the
+   unit and every unit that is Built (`exchanges record --decided --unit`), then every exchange (`exchanges compare`),
+   which writes the report the check reads. The step reads that report, not the compare's exit: it fails on an
+   exchange that differs from its decided answer, and on one that differs from the old answer where its unit is proven
+   by its exchanges or no known difference names it (a page proven by its spec differs by its known differences, held
+   by their tests, AD-061);
+4. `differences`: the known differences;
+5. `parity-http` and `parity-browser`: parity on each head (`--head` chooses);
+6. `check`: `migrate check --why`, after which the unit must be Built and Proven;
+7. `gate`: `migrate gate <unit>`, with the new app's address when its `Proven by` names `exchanges`;
+8. with `--switch`: `switch`, the unit's word `new` in the route table; `routes`, `routes check`; `proxy-http` and
+   `proxy-browser`, the suite through the proxy on each head; and `switched`, the check again, after which the unit
+   must be Switched.
+
+It stops at the first step that fails, names it, says what it said and what to do, and prints a line per step with
+its exit and its minutes. A step after the switch that fails takes the switch back. That failure is where an agent is
+called: it mends what is the unit's or the data's, writes a row in the migration's friction log, and runs the command
+again, from the step that failed with `--from <step>` when nothing before it changed. A parity report carries no mark
+of the code, so after a change of the new app the run starts again before parity.
+
 ### A Change Of Comments
 
 A file of code is marked without its comments: `.cs` and `.rs` (`//` and `/* */`; a doc comment is code), `.sql`

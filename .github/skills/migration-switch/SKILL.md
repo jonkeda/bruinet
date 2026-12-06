@@ -21,6 +21,24 @@ proxy keeps the last table it could read.
 Written after Flaskr's nine addresses were switched in three stages. None of them had to be taken back, so the
 way back below was only tried once, by hand, before the first switch.
 
+## One command
+
+`bruinet migrate prove <unit> --switch --migration <folder>` runs the unit's proof and its switch, the steps of this
+page in their order: the old app's answers for new rows recorded and all proven again, the decided answers that are
+due and the compare on the new app, the known differences, parity on both heads, the check, the gate (step 6 below),
+the word in the route table, `routes check`, the suite through the proxy on both heads, and the check that sets
+Switched. Run it; do not run its steps by hand. `--plan` prints them; the steps it leaves out (no old app, no suite)
+are named on a line each.
+
+It stops at the first step that fails and names it, with what to do. That failure is the only place an agent is
+called, and each call gets a row in the migration's friction log, when it is made. The agent mends what is the unit's
+or the data's, never the old app, and runs the command again (`--from <step>` when nothing before the step changed; a
+change of the new app runs it again from the start, since a parity report carries no mark of the code). A difference
+that no decision covers is not mended by recording a decided answer: the agent stops and it is decided first
+(`migration-decide`). A step after the switch that fails takes the switch back by itself.
+
+The sections below are what the command checks, and why; read them when it stops.
+
 ## Before a switch
 
 1. `bruinet migrate status <unit> --why`: the address's unit is **Proven**. The check withholds Switched otherwise,
