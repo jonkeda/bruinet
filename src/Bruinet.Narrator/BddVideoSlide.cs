@@ -113,6 +113,33 @@ public sealed record BddVideoSlide(string Title, BddSlideLayout Layout)
     /// <summary>The <c>Mark</c> row's line; the heading's when there is none.</summary>
     internal int MarkLine { get; init; }
 
+    /// <summary>A second file shown beside <see cref="Source"/> on a File slide (<c>Right</c>), found as it is; null for none.</summary>
+    public string? Right { get; init; }
+
+    /// <summary>The <c>Right</c> row's line; the heading's when there is none.</summary>
+    public int RightLine { get; init; }
+
+    /// <summary>The line numbers of <see cref="Right"/> that are shown (<c>RightLines</c>); null for all.</summary>
+    public (int From, int To)? RightRange { get; init; }
+
+    /// <summary>What the slide marks in <see cref="Right"/> (<c>RightMark</c>): lines; null for nothing.</summary>
+    internal BddSlideMark? RightMark { get; init; }
+
+    /// <summary>The <c>RightMark</c> row's line; the heading's when there is none.</summary>
+    internal int RightMarkLine { get; init; }
+
+    /// <summary>The right file as a slide of its own, read and checked as a File slide's Source is; null when there is none.</summary>
+    internal BddVideoSlide? RightSide => Right is null ? null : this with
+    {
+        Source = Right,
+        SourceLine = RightLine,
+        Section = null,
+        LineRange = RightRange,
+        Mark = RightMark,
+        MarkLine = RightMarkLine,
+        Right = null,
+    };
+
     /// <summary>
     /// The file a run wrote a command and its output to (<c>Output</c>), found as <c>Data</c> is. A first line
     /// that starts with <c>&gt; </c> or <c>$ </c> is the command. It is not there when the script is checked.
@@ -183,6 +210,11 @@ internal sealed class BddSlideSection(string title, int line)
     private BddSlideMark? _mark;
     private int _markLine;
     private string? _output;
+    private string? _right;
+    private int _rightLine;
+    private (int From, int To)? _rightRange;
+    private BddSlideMark? _rightMark;
+    private int _rightMarkLine;
     private IReadOnlyList<BddBuildItem> _build = [];
     private int _buildLine;
     private int _tableLine;
@@ -272,6 +304,11 @@ internal sealed class BddSlideSection(string title, int line)
             Mark = _mark,
             MarkLine = _markLine == 0 ? Line : _markLine,
             Output = _output,
+            Right = _right,
+            RightLine = _rightLine == 0 ? Line : _rightLine,
+            RightRange = _rightRange,
+            RightMark = _rightMark,
+            RightMarkLine = _rightMarkLine == 0 ? Line : _rightMarkLine,
             Build = _build,
             BuildLine = _buildLine == 0 ? Line : _buildLine,
             Lines = _lines,
@@ -351,7 +388,7 @@ internal sealed class BddSlideSection(string title, int line)
                     break;
                 }
 
-                report(BddDiagnosticSeverity.Warning, BddVideoScriptParser.UnknownFieldCode, $"'{cells[0]}' is not a slide field: Layout, Subtitle, Image, Caption, Data, Hold, Motion, Avatar, Page, Source, Section, Lines, Mark, Output and Build are.", number);
+                report(BddDiagnosticSeverity.Warning, BddVideoScriptParser.UnknownFieldCode, $"'{cells[0]}' is not a slide field: Layout, Subtitle, Image, Caption, Data, Hold, Motion, Avatar, Page, Source, Section, Lines, Mark, Right, RightLines, RightMark, Output and Build are.", number);
                 break;
         }
     }
@@ -377,6 +414,23 @@ internal sealed class BddSlideSection(string title, int line)
                 return true;
             case "build":
                 report(BddDiagnosticSeverity.Error, BddVideoScriptParser.BadValueCode, $"Build is the ids of the picture's parts in the order they come in, each with the words that bring it quoted after it: proxy \"the proxy\", old, new. Not '{cells[1]}'.", number);
+                return true;
+            case "right":
+                _right = value;
+                _rightLine = number;
+                return true;
+            case "rightlines" when BddSlideSource.Range(cells[1]) is { } rightRange:
+                _rightRange = rightRange;
+                return true;
+            case "rightlines":
+                report(BddDiagnosticSeverity.Error, BddVideoScriptParser.BadValueCode, $"RightLines is the line numbers of the Right file that are shown, e.g. 12-20 or 7: not '{cells[1]}'.", number);
+                return true;
+            case "rightmark" when BddSlideMark.Parse(cells[1]) is { OfTable: false } rightMark:
+                _rightMark = rightMark;
+                _rightMarkLine = number;
+                return true;
+            case "rightmark":
+                report(BddDiagnosticSeverity.Error, BddVideoScriptParser.BadValueCode, $"RightMark is lines of the Right file (line 14, lines 3-5, text \"words\"): not '{cells[1]}'.", number);
                 return true;
             case "lines" when BddSlideSource.Range(cells[1]) is { } range:
                 _range = range;

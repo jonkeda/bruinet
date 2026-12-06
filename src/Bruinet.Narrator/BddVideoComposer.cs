@@ -464,18 +464,28 @@ public static class BddVideoComposer
             graph.Append(shortened).Append(CultureInfo.InvariantCulture, $"{source}{fit}setsar=1,fps=30{fades}[v{index}];");
         }
 
-        for (var index = 0; index < scenes.Count; index++)
+        var crossFade = look.Join == BddVideoJoin.Fade && scenes.Count > 1;
+        if (!crossFade)
         {
-            graph.Append(CultureInfo.InvariantCulture, $"[v{index}]");
+            for (var index = 0; index < scenes.Count; index++)
+            {
+                graph.Append(CultureInfo.InvariantCulture, $"[v{index}]");
+            }
         }
 
         // What is drawn on the joined video, one after the other: the scenes' own videos stay clean.
         var drawn = sized ? Blurred(scenes, look, width, height) : [];
+        var zoom = look.Zoom && sized ? BddVideoZoom.Filter(Zooms(scenes, width, height), width, height) : null;
         var avatarParts = string.Empty;
+        var avatarOverlays = new List<string>();
         if (avatarInput >= 0 && sized)
         {
-            (avatarParts, var overlays) = AvatarOverlays(look.Avatar!, scenes, avatarInput, width, height);
-            drawn.AddRange(overlays);
+            (avatarParts, avatarOverlays) = AvatarOverlays(look.Avatar!, scenes, avatarInput, width, height);
+        }
+
+        if (zoom is null)
+        {
+            drawn.AddRange(avatarOverlays);
         }
 
         if (touches)
@@ -483,7 +493,15 @@ public static class BddVideoComposer
             drawn.Add("subtitles=filename={touches}");
         }
 
-        graph.Append(CultureInfo.InvariantCulture, $"concat=n={scenes.Count}:v=1:a=0[{(drawn.Count == 0 ? "video" : "joined")}]").Append(avatarParts);
+        // A zoom takes the marks closer with the picture; the avatar stands on top of it, the same size throughout.
+        if (zoom is not null)
+        {
+            drawn.Add(zoom);
+            drawn.AddRange(avatarOverlays);
+        }
+
+        var joined = drawn.Count == 0 ? "video" : "joined";
+        graph.Append(crossFade ? CrossFaded(scenes, joined) : $"concat=n={scenes.Count}:v=1:a=0[{joined}]").Append(avatarParts);
         for (var index = 0; index < drawn.Count; index++)
         {
             var from = index == 0 ? "joined" : $"d{index}";
@@ -492,6 +510,50 @@ public static class BddVideoComposer
         }
 
         return graph.ToString();
+    }
+
+    /// <summary>How long one part fades into the next when a script joins them by a fade (<c>Join | fade</c>).</summary>
+    public const double JoinFadeSeconds = 0.3;
+
+    // Each part's last picture is held while the next part fades in over it: the next part starts when it
+    // would after a cut, so no line, mark or chapter moves.
+    private static string CrossFaded(List<(string Folder, BddSceneTimeline Scene)> scenes, string output)
+    {
+        var graph = new StringBuilder();
+        var from = "v0";
+        var offset = 0d;
+        for (var index = 1; index < scenes.Count; index++)
+        {
+            offset += scenes[index - 1].Scene.Duration;
+            var to = index == scenes.Count - 1 ? output : $"x{index}";
+            graph.Append(CultureInfo.InvariantCulture,
+                $"[{from}]tpad=stop_mode=clone:stop_duration={Seconds(JoinFadeSeconds)}[h{index}];[h{index}][v{index}]xfade=transition=fade:duration={Seconds(JoinFadeSeconds)}:offset={Seconds(offset)}[{to}]");
+            if (index < scenes.Count - 1)
+            {
+                graph.Append(';');
+            }
+
+            from = to;
+        }
+
+        return graph.ToString();
+    }
+
+    // The stretches to zoom: each recorded scene's actions on the video's one clock.
+    private static IReadOnlyList<BddZoomWindow> Zooms(List<(string Folder, BddSceneTimeline Scene)> scenes, int width, int height)
+    {
+        var interactions = new List<BddTimedInteraction>();
+        var offset = 0d;
+        foreach (var (_, scene) in scenes)
+        {
+            // The driver's boxes, where they land in the composed picture: a scene may be scaled to fit it.
+            interactions.AddRange((scene.Interactions ?? [])
+                .Select(interaction => BddTouchOverlay.InFrame(scene, interaction.Bounds, width, height) is { } box ? interaction with { At = interaction.At + offset, Bounds = box } : null)
+                .OfType<BddTimedInteraction>());
+            offset += scene.Duration;
+        }
+
+        return BddVideoZoom.Windows(interactions, width, height, offset);
     }
 
     private const int BlurSmallestCell = 8;

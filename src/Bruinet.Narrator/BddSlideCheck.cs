@@ -72,6 +72,7 @@ public static class BddSlideCheck
         }
 
         CheckSource(slide, baseFolder, report);
+        CheckRight(slide, baseFolder, report);
 
         if (slide.Image is { } image && !File.Exists(Path.GetFullPath(Path.Combine(baseFolder, image))))
         {
@@ -142,6 +143,22 @@ public static class BddSlideCheck
             var item = slide.Build.First(build => build.Id == cue.Id);
             report(BddDiagnosticSeverity.Warning, BuildCode, $"The line of '{slide.Title}' does not say \"{item.Cue}\", so '{item.Id}' comes in between the parts around it.", slide.BuildLine);
         }
+    }
+
+    private static void CheckRight(BddVideoSlide slide, string baseFolder, Action<BddDiagnosticSeverity, string, string, int> report)
+    {
+        if (slide.RightSide is not { } right)
+        {
+            return;
+        }
+
+        if (slide.Layout != BddSlideLayout.File)
+        {
+            report(BddDiagnosticSeverity.Error, MissingPartCode, $"The slide '{slide.Title}' has a Right file, and only a File slide shows one beside its Source.", slide.RightLine);
+            return;
+        }
+
+        CheckSource(right, baseFolder, report);
     }
 
     private static void CheckSource(BddVideoSlide slide, string baseFolder, Action<BddDiagnosticSeverity, string, string, int> report)

@@ -141,8 +141,10 @@ public static class BddSlideScenes
         }
 
         var shown = BddSlideContent.Of(slide, baseFolder, data);
+        var paired = slide is { Layout: BddSlideLayout.File, RightSide: { } rightSide } ? Paired(slide, shown, BddSlideContent.Of(rightSide, baseFolder), rightSide) : null;
         var image = slide.Image is { } path ? new Uri(Path.GetFullPath(Path.Combine(baseFolder, path))).AbsoluteUri : string.Empty;
         return Resource(slide.Layout.ToString().ToLowerInvariant() + ".html")
+            .Replace(FilePanel, paired ?? FilePanel, StringComparison.Ordinal)
             .Replace("<body class=\"slide ", slide.AvatarBeside ? "<body class=\"slide with-avatar " : "<body class=\"slide ", StringComparison.Ordinal)
             .Replace("{{style}}", css.Replace("</", "<\\/", StringComparison.Ordinal), StringComparison.Ordinal)
             .Replace("{{title}}", Encode(data?.Title ?? slide.Title), StringComparison.Ordinal)
@@ -268,7 +270,14 @@ public static class BddSlideScenes
             return Failed(unread);
         }
 
-        var kept = data is null && slide.Output is null && !BddSlideContent.ReadsNumbers(slide);
+        var right = slide.RightSide is { } rightSide ? BddSlideContent.Of(rightSide, request.BaseFolder) : null;
+        if (right?.Problem is { } rightUnread)
+        {
+            return Failed(rightUnread);
+        }
+
+        // An Output's lines are in the page, and the page is in the hash: a slide whose output is the same is kept.
+        var kept = data is null && !BddSlideContent.ReadsNumbers(slide);
         var hash = kept ? Hash(scene, request.BaseFolder, request.Voice, request.Beat, request.Instructions) : null;
         if (request.Reuse && hash is not null && File.Exists(timelinePath))
         {
@@ -307,6 +316,10 @@ public static class BddSlideScenes
         }
 
         Warn(slide, shown, data, warnings);
+        if (right is not null)
+        {
+            Warn(slide.RightSide!, right, null, warnings);
+        }
 
         var timeline = new BddSceneTimeline(request.Number, scene.Name, null, "video.mp4", duration.TotalSeconds, BddStepResultStatus.Passed, [], clips, warnings, Width, Height, hash)
         {
@@ -394,6 +407,14 @@ public static class BddSlideScenes
 
         return rows.Count == 0 && columns.Count == 0 ? string.Empty : html.Append("</tbody>").ToString();
     }
+
+    private const string FilePanel = "<div class=\"file\" style=\"{{size}}\">{{file}}</div>";
+
+    // Two files side by side, each under its name and in letters that fit half the slide: a file before and after,
+    // or the old app's and the new app's.
+    private static string Paired(BddVideoSlide slide, BddSlideContent left, BddSlideContent right, BddVideoSlide rightSide)
+        => $"<div class=\"pair\"><div class=\"side\"><p class=\"name\">{Encode(Path.GetFileName(slide.Source))}</p><div class=\"file\" style=\"{left.HalfFontSize}\">{FileLines(left.Lines, slide.Mark)}</div></div>"
+           + $"<div class=\"side\"><p class=\"name\">{Encode(Path.GetFileName(rightSide.Source))}</p><div class=\"file\" style=\"{right.HalfFontSize}\">{FileLines(right.Lines, rightSide.Mark)}</div></div></div>";
 
     // The lines of a file, each with its number; a marked line keeps its look and the rest dims.
     private static string FileLines(IReadOnlyList<BddSlideLine> lines, BddSlideMark? mark)

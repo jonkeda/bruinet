@@ -127,6 +127,30 @@ public sealed class BddSourceSlideTests : IDisposable
         Assert.Contains("<span class=\"no\">3</span>Some words first.", page);
     }
 
+    [Fact]
+    public void A_file_slide_shows_a_second_file_beside_the_first_each_under_its_name_with_its_own_mark()
+    {
+        File.WriteAllText(Path.Combine(_folder, "after.md"), "One\nTwo, changed\nThree\n");
+        var check = Check(Slide("| Layout | File |\n| Source | register.screen.md |\n| Lines | 1-3 |\n| Right | after.md |\n| RightLines | 1-2 |\n| RightMark | line 2 |"));
+        var slide = check.Script!.Scenes[0].Slide!;
+
+        var page = BddSlideScenes.Page(slide, _folder);
+
+        Assert.Empty(check.Diagnostics);
+        Assert.Contains("<div class=\"pair\"><div class=\"side\"><p class=\"name\">register.screen.md</p>", page, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"name\">after.md</p>", page, StringComparison.Ordinal);
+        Assert.Contains("<div class=\"line mark\"><span class=\"no\">2</span>Two, changed</div>", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("Three", page, StringComparison.Ordinal);
+        Assert.Equal(3 + 1, Count(page, "<div class=\"line\">") + Count(page, "<div class=\"line dim\">"));
+    }
+
+    [Theory]
+    [InlineData("| Layout | File |\n| Source | register.screen.md |\n| Right | gone.md |", BddSlideCheck.NoImageCode)]
+    [InlineData("| Layout | Text |\n| Right | register.screen.md |\n\n- One", BddSlideCheck.MissingPartCode)]
+    [InlineData("| Layout | File |\n| Source | register.screen.md |\n| Right | register.screen.md |\n| RightMark | line 999 |", BddSlideCheck.NoMarkCode)]
+    public void A_right_file_that_is_not_there_on_another_layout_or_marked_where_it_has_no_line_is_an_error(string fields, string code)
+        => Assert.Contains(Check(Slide(fields)).Diagnostics, diagnostic => diagnostic.Code == code && diagnostic.Severity == BddDiagnosticSeverity.Error);
+
     [Theory]
     [InlineData("| Layout | File |", BddSlideCheck.MissingPartCode)]
     [InlineData("| Layout | Terminal |", BddSlideCheck.MissingPartCode)]

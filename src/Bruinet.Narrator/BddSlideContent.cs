@@ -52,6 +52,17 @@ internal sealed record BddSlideContent
         }
     }
 
+    /// <summary>The same, for a file that shares the slide with another.</summary>
+    public string HalfFontSize
+    {
+        get
+        {
+            var longest = Lines.Select(line => Cut(line.Text).Length + 6).DefaultIfEmpty(1).Max();
+            var size = Math.Clamp(760.0 / (longest * 0.6), 16, 30);
+            return string.Create(CultureInfo.InvariantCulture, $"font-size:{size:0}px");
+        }
+    }
+
     /// <summary>How long a moving Terminal slide takes to show all of itself.</summary>
     public TimeSpan MotionLength => TypingStart + TypingTime(Cut(Command ?? string.Empty)) + OutputStart + (Lines.Count * OutputStep) + TimeSpan.FromSeconds(1);
 

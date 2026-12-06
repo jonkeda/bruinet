@@ -68,6 +68,21 @@ public sealed record BddAvatar(string? Page, BddAvatarPlace Place, int Size)
     public const string BuiltIn = "bruin";
 }
 
+/// <summary>How one part of a video goes over into the next (<c>Join</c>).</summary>
+public enum BddVideoJoin
+{
+    /// <summary>A cut: the next part's first picture follows the last one's.</summary>
+    Cut,
+
+    /// <summary>A short cross-fade: the next part fades in over the last picture of the one before.</summary>
+    Fade,
+}
+
+/// <summary>A lower third: who or what a recorded scene shows, along its bottom while it plays (<c>Label:</c> in a scene).</summary>
+/// <param name="Number">The scene's number in the script, from 1.</param>
+/// <param name="Text">The line.</param>
+public sealed record BddSceneLabel(int Number, string Text);
+
 /// <summary>
 /// How a video is put together beyond its marks: what a script says about blurred areas, fades between
 /// scenes, music under the voice, a spotlight on what is acted on, an avatar, the files made beside
@@ -99,6 +114,18 @@ public sealed record BddVideoLook
 
     /// <summary>Whether the picture is dimmed round the control an action is on (<c>Focus</c>).</summary>
     public bool Focus { get; init; }
+
+    /// <summary>How one part goes over into the next (<c>Join</c>).</summary>
+    public BddVideoJoin Join { get; init; }
+
+    /// <summary>Whether the picture comes closer round the control an action is on (<c>Zoom</c>).</summary>
+    public bool Zoom { get; init; }
+
+    /// <summary>Whether a recorded scene shows which step of how many it is at, in its top-left corner (<c>Counter</c>).</summary>
+    public bool Counter { get; init; }
+
+    /// <summary>The lower thirds: a line of text along the bottom of a recorded scene (<c>Label:</c> in a scene).</summary>
+    public IReadOnlyList<BddSceneLabel> Labels { get; init; } = [];
 
     /// <summary>Whether a failed scene stops the video from being made (<c>Failures | stop</c>).</summary>
     public bool StopOnFailure { get; init; }

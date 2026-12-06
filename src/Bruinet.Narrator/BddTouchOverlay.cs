@@ -111,7 +111,8 @@ public static class BddTouchOverlay
     {
         ArgumentNullException.ThrowIfNull(timeline);
         ArgumentNullException.ThrowIfNull(marks);
-        if (marks.Mode == BddTouchMode.Off || width <= 0 || height <= 0)
+        var overlays = marks.Look.Labels.Count > 0 || marks.Look.Counter;
+        if ((marks.Mode == BddTouchMode.Off && !overlays) || width <= 0 || height <= 0)
         {
             return null;
         }
@@ -122,7 +123,8 @@ public static class BddTouchOverlay
         foreach (var scene in timeline.Scenes)
         {
             var sceneEnd = sceneStart + scene.Duration;
-            if (scene.Interactions is { Count: > 0 } interactions && Frame.Of(scene, width, height) is { } frame)
+            Overlays(draw, scene, marks.Look, sceneStart, sceneEnd);
+            if (marks.Mode != BddTouchMode.Off && scene.Interactions is { Count: > 0 } interactions && Frame.Of(scene, width, height) is { } frame)
             {
                 var shown = new List<BddTimedInteraction>();
                 for (var index = 0; index < interactions.Count; index++)
@@ -162,7 +164,7 @@ public static class BddTouchOverlay
             }
 
             // A stretch that plays faster says so while it does: the picture is not what the clock was.
-            foreach (var span in scene.Sped ?? [])
+            foreach (var span in marks.Mode == BddTouchMode.Off ? [] : scene.Sped ?? [])
             {
                 draw.Faster(span);
             }
@@ -171,6 +173,28 @@ public static class BddTouchOverlay
         }
 
         return draw.Lines == 0 ? null : draw.ToString();
+    }
+
+    // Over a recorded scene, not a slide (a slide has its own title and subtitle): its lower third and step counter.
+    private static void Overlays(Drawing draw, BddSceneTimeline scene, BddVideoLook look, double sceneStart, double sceneEnd)
+    {
+        if (scene.Scenario is null)
+        {
+            return;
+        }
+
+        if (look.Labels.LastOrDefault(label => label.Number == scene.Number) is { } label)
+        {
+            draw.Lower(sceneStart, sceneEnd, label.Text);
+        }
+
+        if (look.Counter)
+        {
+            for (var index = 0; index < scene.Steps.Count; index++)
+            {
+                draw.Counter(scene.Steps[index].Start, scene.Steps[index].End, index + 1, scene.Steps.Count);
+            }
+        }
     }
 
     /// <summary>An <c>#RRGGBB</c> colour as ASS writes it: <c>&amp;HBBGGRR&amp;</c>.</summary>
@@ -184,6 +208,22 @@ public static class BddTouchOverlay
 
         var text = color.Trim();
         return $"&H{text[5..7]}{text[3..5]}{text[1..3]}&".ToUpperInvariant();
+    }
+
+    /// <summary>Where a box of a scene's driver coordinates lands in the composed picture; null when the scene has no size.</summary>
+    /// <param name="scene">The scene.</param>
+    /// <param name="box">The box, as the driver reported it.</param>
+    /// <param name="width">The composed video's width.</param>
+    /// <param name="height">The composed video's height.</param>
+    internal static BddBox? InFrame(BddSceneTimeline scene, BddBox box, int width, int height)
+    {
+        if (Frame.Of(scene, width, height) is not { } frame)
+        {
+            return null;
+        }
+
+        var (x, y, w, h) = frame.Box(box);
+        return new BddBox((int)Math.Round(x), (int)Math.Round(y), (int)Math.Round(w), (int)Math.Round(h));
     }
 
     // Where a scene's driver coordinates land in the composed frame: through the area its video
@@ -419,6 +459,7 @@ public static class BddTouchOverlay
                 .Append("Style: Mark,Arial,20,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,5,0,0,0,1\n")
                 .Append(CultureInfo.InvariantCulture, $"Style: Chip,Segoe UI Symbol,{size},&H00FFFFFF,&H00FFFFFF,{Opaque(_accent)},&H64000000,1,0,0,0,100,100,0,0,3,{Math.Round(size / 3)},0,3,24,24,24,1\n\n")
                 .Append(CultureInfo.InvariantCulture, $"Style: Keys,Segoe UI,{Math.Round(size * 1.5)},&H00FFFFFF,&H00FFFFFF,&H00202020,&H64000000,1,0,0,0,100,100,1,0,3,{Math.Round(size / 2)},0,2,24,24,{Math.Round(size * 1.6)},1\n\n")
+                .Append(CultureInfo.InvariantCulture, $"Style: Lower,Segoe UI,{Math.Round(size * 1.3)},&H00FFFFFF,&H00FFFFFF,&H30202020,&H64000000,1,0,0,0,100,100,0,0,3,{Math.Round(size / 2)},0,1,24,24,24,1\n\n")
                 .Append("[Events]\n")
                 .Append("Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n")
                 .Append(_events);
@@ -632,6 +673,25 @@ public static class BddTouchOverlay
 
             var times = span.Speed.ToString("0.#", CultureInfo.InvariantCulture);
             Event(3, span.Start, span.End, $"{{\\an9\\pos({F(_width - 24)},24)\\fad(80,150)}}▶▶ {times}×", style: "Chip");
+        }
+
+        // A lower third: a line along the bottom-left of a recorded scene, in and out with a fade.
+        public void Lower(double start, double end, string text)
+        {
+            var (from, to) = (start + 0.3, end - 0.3);
+            if (to > from)
+            {
+                Event(5, from, to, $"{{\\an1\\pos({F(_width * 0.04)},{F(_height * 0.93)})\\fad(300,300)}}{Escape(text)}", style: "Lower");
+            }
+        }
+
+        // In the top-left corner while a step runs: which step of how many.
+        public void Counter(double start, double end, int step, int steps)
+        {
+            if (end > start)
+            {
+                Event(5, start, end, $"{{\\an7\\pos(24,24)}}Step {step} of {steps}", style: "Chip");
+            }
         }
 
         // A chip in the bottom-right corner: Enter, Back, Menu.

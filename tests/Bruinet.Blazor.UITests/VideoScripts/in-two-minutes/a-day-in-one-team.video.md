@@ -8,6 +8,8 @@
 | Fade | 300 |
 | Avatar | emma |
 | AvatarSize | 20 |
+| Zoom | on |
+| Counter | on |
 
 ## Slide: A day in one team
 
@@ -104,6 +106,7 @@ They run without a browser, on the b-unit head, in half a second.
 ## Scene: The gate runs it in a browser
 
 Scenario: Features/counter-basic.feature.md#Counter-increments-from-the-button
+Label: 16:00 · The gate
 
 At the gate, the same scenario runs in a real browser.
 

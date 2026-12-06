@@ -34,6 +34,7 @@ public static class BddVideoScriptParser
     public const string AvatarVoiceCode = "VID006";
 
     private const string AvatarPrefix = "Avatar:";
+    private const string LabelPrefix = "Label:";
 
     private const string TitlePrefix = "# Video:";
     private const string ScenePrefix = "## Scene:";
@@ -78,6 +79,7 @@ public static class BddVideoScriptParser
         BddAvatarInfo? avatarInfo = null;
         var avatarLine = 1;
         var avatarScenes = new List<BddAvatarScene>();
+        var labels = new List<BddSceneLabel>();
         var avatar = false;
         var avatarPlace = BddAvatarPlace.BottomRight;
         var avatarSize = BddAvatar.DefaultSize;
@@ -192,6 +194,17 @@ public static class BddVideoScriptParser
                 continue;
             }
 
+            if (line.StartsWith(LabelPrefix, StringComparison.OrdinalIgnoreCase) && !scene.TableSeen)
+            {
+                var value = line[LabelPrefix.Length..].Trim();
+                if (value.Length > 0)
+                {
+                    labels.Add(new BddSceneLabel(scenes.Count + 1, value));
+                }
+
+                continue;
+            }
+
             scene.Text(line);
         }
 
@@ -220,7 +233,7 @@ public static class BddVideoScriptParser
                 Length = length,
                 LengthLine = lengthLine,
                 Settings = settings,
-                Look = avatar ? look with { Avatar = Avatar() } : look,
+                Look = (avatar ? look with { Avatar = Avatar() } : look) is var told && labels.Count > 0 ? told with { Labels = labels } : told,
             },
             diagnostics);
 
@@ -348,6 +361,24 @@ public static class BddVideoScriptParser
                 case "focus":
                     Report(BddDiagnosticSeverity.Error, BadValueCode, $"Focus is on (the picture dims round what an action is on) or off: not '{cells[1]}'.", number);
                     break;
+                case "join" when cells[1].Equals("cut", StringComparison.OrdinalIgnoreCase) || cells[1].Equals("fade", StringComparison.OrdinalIgnoreCase):
+                    look = look with { Join = cells[1].Equals("fade", StringComparison.OrdinalIgnoreCase) ? BddVideoJoin.Fade : BddVideoJoin.Cut };
+                    break;
+                case "join":
+                    Report(BddDiagnosticSeverity.Error, BadValueCode, $"Join is cut or fade (each part fades into the next, without moving anything in time): not '{cells[1]}'.", number);
+                    break;
+                case "zoom" when cells[1].Equals("on", StringComparison.OrdinalIgnoreCase) || cells[1].Equals("off", StringComparison.OrdinalIgnoreCase):
+                    look = look with { Zoom = cells[1].Equals("on", StringComparison.OrdinalIgnoreCase) };
+                    break;
+                case "zoom":
+                    Report(BddDiagnosticSeverity.Error, BadValueCode, $"Zoom is on (the picture comes closer round what an action is on) or off: not '{cells[1]}'.", number);
+                    break;
+                case "counter" when cells[1].Equals("on", StringComparison.OrdinalIgnoreCase) || cells[1].Equals("off", StringComparison.OrdinalIgnoreCase):
+                    look = look with { Counter = cells[1].Equals("on", StringComparison.OrdinalIgnoreCase) };
+                    break;
+                case "counter":
+                    Report(BddDiagnosticSeverity.Error, BadValueCode, $"Counter is on (a recorded scene shows which step of how many it is at) or off: not '{cells[1]}'.", number);
+                    break;
                 case "failures" when cells[1].Equals("stop", StringComparison.OrdinalIgnoreCase) || cells[1].Equals("show", StringComparison.OrdinalIgnoreCase):
                     look = look with { StopOnFailure = cells[1].Equals("stop", StringComparison.OrdinalIgnoreCase) };
                     break;
@@ -386,7 +417,7 @@ public static class BddVideoScriptParser
                     Report(BddDiagnosticSeverity.Error, BadValueCode, $"AvatarSize is the avatar's height as a percentage of the video's, {BddAvatar.MinSize} to {BddAvatar.MaxSize}: not '{cells[1]}'.", number);
                     break;
                 default:
-                    Report(BddDiagnosticSeverity.Warning, UnknownFieldCode, $"'{cells[0]}' is not a video field: Voice, Instructions, Beat, Pause, Typing, Say, Touches, TouchColor, Focus, Blur, Fade, Music, MusicVolume, Avatar, AvatarPlace, AvatarSize, Outputs, Failures and Length are.", number);
+                    Report(BddDiagnosticSeverity.Warning, UnknownFieldCode, $"'{cells[0]}' is not a video field: Voice, Instructions, Beat, Pause, Typing, Say, Touches, TouchColor, Focus, Blur, Fade, Join, Music, MusicVolume, Avatar, AvatarPlace, AvatarSize, Zoom, Counter, Outputs, Failures and Length are.", number);
                     break;
             }
         }

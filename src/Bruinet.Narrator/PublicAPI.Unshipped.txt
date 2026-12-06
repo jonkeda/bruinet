@@ -1121,3 +1121,47 @@ static Bruinet.Narrator.BddSlideCues.Parse(string? cell) -> System.Collections.G
 static Bruinet.Narrator.BddSlideCues.Style(System.Collections.Generic.IReadOnlyList<Bruinet.Narrator.BddCue!>! cues) -> string!
 static Bruinet.Narrator.BddSlideCues.Times(System.Collections.Generic.IReadOnlyList<Bruinet.Narrator.BddBuildItem!>! items, string? line, System.TimeSpan? speech, System.TimeSpan duration) -> System.Collections.Generic.IReadOnlyList<Bruinet.Narrator.BddCue!>!
 const Bruinet.Narrator.BddSlideCheck.BuildCode = "VID045" -> string!
+Bruinet.Narrator.BddSceneLabel
+Bruinet.Narrator.BddSceneLabel.BddSceneLabel(int Number, string! Text) -> void
+Bruinet.Narrator.BddSceneLabel.Number.get -> int
+Bruinet.Narrator.BddSceneLabel.Number.init -> void
+Bruinet.Narrator.BddSceneLabel.Text.get -> string!
+Bruinet.Narrator.BddSceneLabel.Text.init -> void
+Bruinet.Narrator.BddVideoLook.Counter.get -> bool
+Bruinet.Narrator.BddVideoLook.Counter.init -> void
+Bruinet.Narrator.BddVideoLook.Labels.get -> System.Collections.Generic.IReadOnlyList<Bruinet.Narrator.BddSceneLabel!>!
+Bruinet.Narrator.BddVideoLook.Labels.init -> void
+Bruinet.Narrator.BddVideoLook.Zoom.get -> bool
+Bruinet.Narrator.BddVideoLook.Zoom.init -> void
+Bruinet.Narrator.BddVideoZoom
+Bruinet.Narrator.BddZoomWindow
+Bruinet.Narrator.BddZoomWindow.BddZoomWindow(double Start, double End, double Factor, double CenterX, double CenterY) -> void
+Bruinet.Narrator.BddZoomWindow.CenterX.get -> double
+Bruinet.Narrator.BddZoomWindow.CenterX.init -> void
+Bruinet.Narrator.BddZoomWindow.CenterY.get -> double
+Bruinet.Narrator.BddZoomWindow.CenterY.init -> void
+Bruinet.Narrator.BddZoomWindow.End.get -> double
+Bruinet.Narrator.BddZoomWindow.End.init -> void
+Bruinet.Narrator.BddZoomWindow.Factor.get -> double
+Bruinet.Narrator.BddZoomWindow.Factor.init -> void
+Bruinet.Narrator.BddZoomWindow.Start.get -> double
+Bruinet.Narrator.BddZoomWindow.Start.init -> void
+const Bruinet.Narrator.BddVideoZoom.After = 1.4 -> double
+const Bruinet.Narrator.BddVideoZoom.Before = 0.8 -> double
+const Bruinet.Narrator.BddVideoZoom.LeastFactor = 1.15 -> double
+const Bruinet.Narrator.BddVideoZoom.MaxFactor = 2 -> double
+const Bruinet.Narrator.BddVideoZoom.Ramp = 0.4 -> double
+static Bruinet.Narrator.BddVideoZoom.Filter(System.Collections.Generic.IReadOnlyList<Bruinet.Narrator.BddZoomWindow!>! windows, int width, int height) -> string?
+static Bruinet.Narrator.BddVideoZoom.Windows(System.Collections.Generic.IEnumerable<Bruinet.Narrator.BddTimedInteraction!>! interactions, int width, int height, double duration) -> System.Collections.Generic.IReadOnlyList<Bruinet.Narrator.BddZoomWindow!>!
+Bruinet.Narrator.BddVideoJoin
+Bruinet.Narrator.BddVideoJoin.Cut = 0 -> Bruinet.Narrator.BddVideoJoin
+Bruinet.Narrator.BddVideoJoin.Fade = 1 -> Bruinet.Narrator.BddVideoJoin
+Bruinet.Narrator.BddVideoLook.Join.get -> Bruinet.Narrator.BddVideoJoin
+Bruinet.Narrator.BddVideoLook.Join.init -> void
+const Bruinet.Narrator.BddVideoComposer.JoinFadeSeconds = 0.3 -> double
+Bruinet.Narrator.BddVideoSlide.Right.get -> string?
+Bruinet.Narrator.BddVideoSlide.Right.init -> void
+Bruinet.Narrator.BddVideoSlide.RightLine.get -> int
+Bruinet.Narrator.BddVideoSlide.RightLine.init -> void
+Bruinet.Narrator.BddVideoSlide.RightRange.get -> (int From, int To)?
+Bruinet.Narrator.BddVideoSlide.RightRange.init -> void
