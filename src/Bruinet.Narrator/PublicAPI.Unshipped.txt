@@ -965,7 +965,7 @@ static Bruinet.Narrator.BddSlideData.Resolve(string! data, string! baseFolder) -
 static Bruinet.Narrator.BddSlideScenes.Duration(System.TimeSpan? speech, System.TimeSpan beat, System.TimeSpan? hold) -> System.TimeSpan
 static Bruinet.Narrator.BddSlideScenes.FrameArguments(string! frames, string! video) -> System.Collections.Generic.IReadOnlyList<string!>!
 static Bruinet.Narrator.BddSlideScenes.Hash(Bruinet.Narrator.BddVideoScene! scene, string! baseFolder, string? voice, System.TimeSpan beat, string? instructions = null) -> string!
-static Bruinet.Narrator.BddSlideScenes.Page(Bruinet.Narrator.BddVideoSlide! slide, string! baseFolder, Bruinet.Narrator.BddSlideData? data = null) -> string!
+static Bruinet.Narrator.BddSlideScenes.Page(Bruinet.Narrator.BddVideoSlide! slide, string! baseFolder, Bruinet.Narrator.BddSlideData? data = null, System.Collections.Generic.IReadOnlyList<Bruinet.Narrator.BddCue!>? cues = null) -> string!
 static Bruinet.Narrator.BddSlideScenes.RenderAsync(Bruinet.Narrator.BddSlideRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Bruinet.Narrator.BddSceneTimeline!>!
 static Bruinet.Narrator.BddSlideScenes.VideoArguments(string! picture, string! video, System.TimeSpan duration) -> System.Collections.Generic.IReadOnlyList<string!>!
 static Bruinet.Narrator.BddTimedInteraction.Of(Bruinet.Core.Recording.Interaction! interaction, long videoStart) -> Bruinet.Narrator.BddTimedInteraction!
@@ -1095,3 +1095,29 @@ Bruinet.Narrator.BddVideoScript.LengthLine.get -> int
 Bruinet.Narrator.BddVideoScript.LengthLine.init -> void
 const Bruinet.Narrator.BddVideoScriptCheck.LengthCode = "VID070" -> string!
 static Bruinet.Narrator.BddVideoLength.TryParse(string? text) -> System.TimeSpan?
+Bruinet.Narrator.BddSlideLayout.Diagram = 9 -> Bruinet.Narrator.BddSlideLayout
+Bruinet.Narrator.BddVideoSlide.Build.get -> System.Collections.Generic.IReadOnlyList<Bruinet.Narrator.BddBuildItem!>!
+Bruinet.Narrator.BddVideoSlide.Build.init -> void
+Bruinet.Narrator.BddVideoSlide.BuildLine.get -> int
+Bruinet.Narrator.BddVideoSlide.BuildLine.init -> void
+Bruinet.Narrator.BddBuildItem
+Bruinet.Narrator.BddBuildItem.BddBuildItem(string! Id, string? Words) -> void
+Bruinet.Narrator.BddBuildItem.Cue.get -> string!
+Bruinet.Narrator.BddBuildItem.Id.get -> string!
+Bruinet.Narrator.BddBuildItem.Id.init -> void
+Bruinet.Narrator.BddBuildItem.Words.get -> string?
+Bruinet.Narrator.BddBuildItem.Words.init -> void
+Bruinet.Narrator.BddCue
+Bruinet.Narrator.BddCue.BddCue(string! Id, double At, bool Found) -> void
+Bruinet.Narrator.BddCue.At.get -> double
+Bruinet.Narrator.BddCue.At.init -> void
+Bruinet.Narrator.BddCue.Found.get -> bool
+Bruinet.Narrator.BddCue.Found.init -> void
+Bruinet.Narrator.BddCue.Id.get -> string!
+Bruinet.Narrator.BddCue.Id.init -> void
+Bruinet.Narrator.BddSlideCues
+const Bruinet.Narrator.BddSlideCues.FadeSeconds = 0.5 -> double
+static Bruinet.Narrator.BddSlideCues.Parse(string? cell) -> System.Collections.Generic.IReadOnlyList<Bruinet.Narrator.BddBuildItem!>?
+static Bruinet.Narrator.BddSlideCues.Style(System.Collections.Generic.IReadOnlyList<Bruinet.Narrator.BddCue!>! cues) -> string!
+static Bruinet.Narrator.BddSlideCues.Times(System.Collections.Generic.IReadOnlyList<Bruinet.Narrator.BddBuildItem!>! items, string? line, System.TimeSpan? speech, System.TimeSpan duration) -> System.Collections.Generic.IReadOnlyList<Bruinet.Narrator.BddCue!>!
+const Bruinet.Narrator.BddSlideCheck.BuildCode = "VID045" -> string!

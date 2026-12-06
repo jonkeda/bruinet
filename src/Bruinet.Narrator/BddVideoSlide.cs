@@ -31,6 +31,9 @@ public enum BddSlideLayout
 
     /// <summary>A title, a command and its output, both read from the file a run wrote (<c>Output</c>).</summary>
     Terminal,
+
+    /// <summary>A title and an SVG picture (<c>Image</c>) whose parts come in one by one at the words that name them (<c>Build</c>).</summary>
+    Diagram,
 }
 
 /// <summary>A slide in a video script or a reel (<c>## Slide: title</c>): a still page, drawn from a standard layout, with a spoken line.</summary>
@@ -116,8 +119,17 @@ public sealed record BddVideoSlide(string Title, BddSlideLayout Layout)
     /// </summary>
     public string? Output { get; init; }
 
-    /// <summary>Whether the slide is drawn as frames, not as one picture: it moves, or is a page of the suite's own.</summary>
-    public bool Moves => Motion || Layout == BddSlideLayout.Html;
+    /// <summary>
+    /// The parts of the picture or page that come in one by one (<c>Build</c>), each at the words of the slide's line
+    /// that name it (<see cref="BddSlideCues"/>); empty for none.
+    /// </summary>
+    public IReadOnlyList<BddBuildItem> Build { get; init; } = [];
+
+    /// <summary>The <c>Build</c> row's line; the heading's when there is none.</summary>
+    public int BuildLine { get; init; }
+
+    /// <summary>Whether the slide is drawn as frames, not as one picture: it moves, builds up, or is a page of the suite's own.</summary>
+    public bool Moves => Motion || Build.Count > 0 || Layout is BddSlideLayout.Html or BddSlideLayout.Diagram;
 
     /// <summary>The bullet lines.</summary>
     public IReadOnlyList<string> Lines { get; init; } = [];
@@ -171,6 +183,8 @@ internal sealed class BddSlideSection(string title, int line)
     private BddSlideMark? _mark;
     private int _markLine;
     private string? _output;
+    private IReadOnlyList<BddBuildItem> _build = [];
+    private int _buildLine;
     private int _tableLine;
     private TableKind _current;
     private bool _fieldsRead;
@@ -258,6 +272,8 @@ internal sealed class BddSlideSection(string title, int line)
             Mark = _mark,
             MarkLine = _markLine == 0 ? Line : _markLine,
             Output = _output,
+            Build = _build,
+            BuildLine = _buildLine == 0 ? Line : _buildLine,
             Lines = _lines,
             Columns = _table.Count > 0 ? _table[0] : [],
             Rows = [.. _table.Skip(1)],
@@ -335,7 +351,7 @@ internal sealed class BddSlideSection(string title, int line)
                     break;
                 }
 
-                report(BddDiagnosticSeverity.Warning, BddVideoScriptParser.UnknownFieldCode, $"'{cells[0]}' is not a slide field: Layout, Subtitle, Image, Caption, Data, Hold, Motion, Avatar, Page, Source, Section, Lines, Mark and Output are.", number);
+                report(BddDiagnosticSeverity.Warning, BddVideoScriptParser.UnknownFieldCode, $"'{cells[0]}' is not a slide field: Layout, Subtitle, Image, Caption, Data, Hold, Motion, Avatar, Page, Source, Section, Lines, Mark, Output and Build are.", number);
                 break;
         }
     }
@@ -354,6 +370,13 @@ internal sealed class BddSlideSection(string title, int line)
                 return true;
             case "output":
                 _output = value;
+                return true;
+            case "build" when BddSlideCues.Parse(cells[1]) is { } build:
+                _build = build;
+                _buildLine = number;
+                return true;
+            case "build":
+                report(BddDiagnosticSeverity.Error, BddVideoScriptParser.BadValueCode, $"Build is the ids of the picture's parts in the order they come in, each with the words that bring it quoted after it: proxy \"the proxy\", old, new. Not '{cells[1]}'.", number);
                 return true;
             case "lines" when BddSlideSource.Range(cells[1]) is { } range:
                 _range = range;

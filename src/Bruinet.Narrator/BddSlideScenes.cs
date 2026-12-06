@@ -88,7 +88,7 @@ public static class BddSlideScenes
 
     // The suite's own page: as it is, with its folder as the base of what it links to, and what the
     // slide says as window.bruinetSlide before any of its script runs.
-    private static string OwnPage(BddVideoSlide slide, string baseFolder, BddSlideData? data)
+    private static string OwnPage(BddVideoSlide slide, string baseFolder, BddSlideData? data, IReadOnlyList<BddCue>? cues)
     {
         var path = Path.GetFullPath(Path.Combine(baseFolder, slide.Page ?? throw new InvalidOperationException($"The slide '{slide.Title}' has no Page.")));
         var html = File.ReadAllText(path);
@@ -98,8 +98,14 @@ public static class BddSlideScenes
             subtitle = data?.Subtitle ?? slide.Subtitle,
             caption = data?.Note ?? slide.Caption,
             lines = slide.Lines,
+            // What a page of the suite's own draws from: the slide's table or its Data file's, and when each part comes in.
+            columns = data?.Columns ?? slide.Columns,
+            rows = data?.Rows ?? slide.Rows,
+            numbers = (data?.Numbers ?? slide.Numbers).Select(number => new { label = number.Label, value = number.Value }),
+            cues = (cues ?? []).ToDictionary(cue => cue.Id, cue => cue.At),
         });
-        var head = $"<base href=\"{Encode(new Uri(Path.GetDirectoryName(path)! + Path.DirectorySeparatorChar).AbsoluteUri)}\"><script>window.bruinetSlide = {said.Replace("</", "<\\/", StringComparison.Ordinal)};</script>";
+        var style = cues is { Count: > 0 } ? $"<style>{BddSlideCues.Style(cues)}</style>" : string.Empty;
+        var head = $"<base href=\"{Encode(new Uri(Path.GetDirectoryName(path)! + Path.DirectorySeparatorChar).AbsoluteUri)}\"><script>window.bruinetSlide = {said.Replace("</", "<\\/", StringComparison.Ordinal)};</script>{style}";
         var at = html.IndexOf("<head>", StringComparison.OrdinalIgnoreCase);
         return at < 0 ? head + html : html.Insert(at + "<head>".Length, head);
     }
@@ -108,12 +114,13 @@ public static class BddSlideScenes
     /// <param name="slide">The slide.</param>
     /// <param name="baseFolder">The folder of the script or reel: the picture and <c>slides.css</c> are found there.</param>
     /// <param name="data">What its Data file holds; null for none.</param>
-    public static string Page(BddVideoSlide slide, string baseFolder, BddSlideData? data = null)
+    /// <param name="cues">When each part of <see cref="BddVideoSlide.Build"/> comes in; null for all at once.</param>
+    public static string Page(BddVideoSlide slide, string baseFolder, BddSlideData? data = null, IReadOnlyList<BddCue>? cues = null)
     {
         ArgumentNullException.ThrowIfNull(slide);
         if (slide.Layout == BddSlideLayout.Html)
         {
-            return OwnPage(slide, baseFolder, data);
+            return OwnPage(slide, baseFolder, data, cues);
         }
 
         var css = Resource("slides.css");
@@ -128,6 +135,11 @@ public static class BddSlideScenes
             css += "\n" + Resource("motion.css");
         }
 
+        if (cues is { Count: > 0 })
+        {
+            css += "\n" + BddSlideCues.Style(cues);
+        }
+
         var shown = BddSlideContent.Of(slide, baseFolder, data);
         var image = slide.Image is { } path ? new Uri(Path.GetFullPath(Path.Combine(baseFolder, path))).AbsoluteUri : string.Empty;
         return Resource(slide.Layout.ToString().ToLowerInvariant() + ".html")
@@ -137,6 +149,7 @@ public static class BddSlideScenes
             .Replace("{{subtitle}}", Encode(data?.Subtitle ?? slide.Subtitle), StringComparison.Ordinal)
             .Replace("{{caption}}", Encode(data?.Note ?? slide.Caption), StringComparison.Ordinal)
             .Replace("{{image}}", Encode(image), StringComparison.Ordinal)
+            .Replace("{{svg}}", slide.Layout == BddSlideLayout.Diagram ? Svg(slide, baseFolder) : string.Empty, StringComparison.Ordinal)
             .Replace("{{lines}}", string.Concat(slide.Lines.Take(BddVideoSlide.MaxLines).Select(line => $"<li>{Encode(line)}</li>")), StringComparison.Ordinal)
             .Replace("<table>", TableTag(shown), StringComparison.Ordinal)
             .Replace("{{table}}", Table(shown.Columns, shown.Rows, shown.MaxColumns, slide.Mark), StringComparison.Ordinal)
@@ -144,6 +157,20 @@ public static class BddSlideScenes
             .Replace("{{file}}", FileLines(shown.Lines, slide.Mark), StringComparison.Ordinal)
             .Replace("{{terminal}}", Terminal(shown, slide), StringComparison.Ordinal)
             .Replace("{{numbers}}", string.Concat(shown.Numbers.Take(BddVideoSlide.MaxNumbers).Select(number => $"<div class=\"number\"><span class=\"value\">{Encode(number.Value)}</span><span class=\"label\">{Encode(number.Label)}</span></div>")), StringComparison.Ordinal);
+    }
+
+    // A diagram's SVG, in the page itself so its parts are found by id; a picture that is not there draws nothing.
+    private static string Svg(BddVideoSlide slide, string baseFolder)
+    {
+        var path = slide.Image is { } image ? Path.GetFullPath(Path.Combine(baseFolder, image)) : null;
+        if (path is null || !File.Exists(path))
+        {
+            return string.Empty;
+        }
+
+        var svg = File.ReadAllText(path);
+        var at = svg.IndexOf("<svg", StringComparison.OrdinalIgnoreCase);
+        return at < 0 ? string.Empty : svg[at..];
     }
 
     // A table read from a file is drawn smaller as it gets wider, and denser past six rows: its cells are as
@@ -271,7 +298,8 @@ public static class BddSlideScenes
         var page = Path.Combine(request.Folder, "slide.html");
         var picture = Path.Combine(request.Folder, "slide.png");
         var video = Path.Combine(request.Folder, "video.mp4");
-        await File.WriteAllTextAsync(page, Page(slide, request.BaseFolder, data), cancellationToken).ConfigureAwait(false);
+        var cues = slide.Build.Count > 0 ? BddSlideCues.Times(slide.Build, scene.Intro, speech, duration) : null;
+        await File.WriteAllTextAsync(page, Page(slide, request.BaseFolder, data, cues), cancellationToken).ConfigureAwait(false);
         var warnings = new List<string>();
         if (await DrawAsync(request, slide, page, picture, video, duration, cancellationToken).ConfigureAwait(false) is { } drawnStill)
         {

@@ -18,6 +18,9 @@ public static class BddSlideCheck
     /// <summary>A slide's mark names nothing of what it shows.</summary>
     public const string NoMarkCode = "VID044";
 
+    /// <summary>A part to build is not in the picture or page, or its words are not in the slide's line (a warning).</summary>
+    public const string BuildCode = "VID045";
+
     /// <summary>Reports what is wrong with <paramref name="slide"/>.</summary>
     /// <param name="slide">The slide.</param>
     /// <param name="line">The slide heading's line.</param>
@@ -56,7 +59,12 @@ public static class BddSlideCheck
             case BddSlideLayout.Html when slide.Page is null:
                 Missing("a Page");
                 break;
+            case BddSlideLayout.Diagram when slide.Image is null || !slide.Image.EndsWith(".svg", StringComparison.OrdinalIgnoreCase):
+                Missing("an Image that is an SVG");
+                break;
         }
+
+        CheckBuild(slide, baseFolder, report);
 
         if (slide.Page is { } page && !File.Exists(Path.GetFullPath(Path.Combine(baseFolder, page))))
         {
@@ -82,6 +90,57 @@ public static class BddSlideCheck
         else if (slide.Rows.Count > BddVideoSlide.MaxRows || slide.Columns.Count > BddVideoSlide.MaxColumns)
         {
             report(BddDiagnosticSeverity.Error, TooMuchCode, $"A slide's table shows at most {BddVideoSlide.MaxRows} rows and {BddVideoSlide.MaxColumns} columns: '{slide.Title}' has {slide.Rows.Count} and {slide.Columns.Count}.", slide.TableLine);
+        }
+    }
+
+    // Each part to build is an id of the picture (a Diagram) or of the page (Html), and its words should be in the line.
+    private static void CheckBuild(BddVideoSlide slide, string baseFolder, Action<BddDiagnosticSeverity, string, string, int> report)
+    {
+        if (slide.Build.Count == 0)
+        {
+            return;
+        }
+
+        var file = slide.Layout switch
+        {
+            BddSlideLayout.Diagram => slide.Image,
+            BddSlideLayout.Html => slide.Page,
+            _ => null,
+        };
+        if (file is null)
+        {
+            report(BddDiagnosticSeverity.Error, BuildCode, $"Build brings in the parts of a Diagram's picture or an Html slide's page: '{slide.Title}' is a {slide.Layout} slide.", slide.BuildLine);
+            return;
+        }
+
+        var path = Path.GetFullPath(Path.Combine(baseFolder, file));
+        var text = File.Exists(path) ? File.ReadAllText(path) : null;
+        foreach (var item in slide.Build)
+        {
+            if (text is not null && !text.Contains($"id=\"{item.Id}\"", StringComparison.Ordinal) && !text.Contains($"id='{item.Id}'", StringComparison.Ordinal))
+            {
+                report(BddDiagnosticSeverity.Error, BuildCode, $"'{file}' has no part with the id '{item.Id}' to build.", slide.BuildLine);
+            }
+        }
+    }
+
+    /// <summary>Warns of each part to build whose words the slide's line does not say: it comes in between its neighbours.</summary>
+    /// <param name="slide">The slide.</param>
+    /// <param name="line">Its spoken line; null for none.</param>
+    /// <param name="report">Takes a problem.</param>
+    internal static void CheckCues(BddVideoSlide slide, string? line, Action<BddDiagnosticSeverity, string, string, int> report)
+    {
+        ArgumentNullException.ThrowIfNull(slide);
+        ArgumentNullException.ThrowIfNull(report);
+        if (slide.Build.Count == 0 || line is null)
+        {
+            return;
+        }
+
+        foreach (var cue in BddSlideCues.Times(slide.Build, line, TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(12)).Where(cue => !cue.Found))
+        {
+            var item = slide.Build.First(build => build.Id == cue.Id);
+            report(BddDiagnosticSeverity.Warning, BuildCode, $"The line of '{slide.Title}' does not say \"{item.Cue}\", so '{item.Id}' comes in between the parts around it.", slide.BuildLine);
         }
     }
 

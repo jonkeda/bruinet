@@ -107,6 +107,7 @@ public sealed record BddVideoScriptCheck(
         foreach (var scene in script.Scenes.Where(scene => scene.Slide is not null))
         {
             BddSlideCheck.Check(scene.Slide!, scene.Line, scriptFolder, Report);
+            BddSlideCheck.CheckCues(scene.Slide!, scene.Intro, Report);
         }
 
         // A script in another language follows the script it translates, when that one is beside it.
