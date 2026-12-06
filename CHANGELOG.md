@@ -22,6 +22,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   what and when, a row in the `AGENTS.md` above it, every relative link resolves, a line resting on one migration's
   record says it was seen once, and every rule id is a file of `--rules` (AD-064;
   [the command line](docs/run/cli.md), [friction-log](.github/skills/friction-log/SKILL.md)).
+- **Video: `In` for a `Run` slide, `Lines` for a `Change` slide, a silent scene says so.** `In` is the folder a
+  `Run` slide's command runs from; `Lines` keeps a `Change` slide to that part of the file, by its line numbers now.
+  A scene recorded where no voice made a clip gets a warning and no voice name, so a stitch does not take it for
+  one recorded in the script's voice.
 - **Video: what a two-minute video needed.** A `Diagram` slide holds an SVG whose parts come in when the voice
   names them (`Build`, also on an `Html` page, which now gets the slide's table, numbers and cues; `VID045`);
   `Zoom | on` brings the picture closer round what an action is on; a scene's `Label:` is a lower third and

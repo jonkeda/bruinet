@@ -18,6 +18,19 @@ public sealed class BddSlideChangeTests : IDisposable
     }
 
     [Fact]
+    public void Lines_keep_the_change_to_that_part_of_the_file()
+    {
+        var lines = BddSlideChange.Diff(["intro", "| / | old |", "| /a | old |"], ["intro changed", "| / | old |", "| /a | new |"]);
+
+        var all = lines.Count(line => line.Kind != ' ');
+        var table = BddSlideChange.Within(lines, (2, 3));
+
+        Assert.Equal(4, all);
+        Assert.Equal(["| / | old |", "| /a | new |", "| /a | old |"], table.Select(line => line.Text).Order(StringComparer.Ordinal));
+        Assert.DoesNotContain(table, line => line.Text.StartsWith("intro", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void The_diff_keeps_the_lines_both_have_and_says_what_went_and_what_came()
     {
         var lines = BddSlideChange.Diff(["a", "b", "c", "d"], ["a", "c", "x", "d"]);

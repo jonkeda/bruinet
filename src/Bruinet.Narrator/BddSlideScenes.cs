@@ -560,7 +560,8 @@ public static class BddSlideScenes
             return (scene, []);
         }
 
-        var (output, warning) = await BddSlideRun.RunAsync(command, request.BaseFolder, request.Folder, cancellationToken).ConfigureAwait(false);
+        var folder = slide.RunIn is { } runIn ? Path.GetFullPath(Path.Combine(request.BaseFolder, runIn)) : request.BaseFolder;
+        var (output, warning) = await BddSlideRun.RunAsync(command, folder, request.Folder, cancellationToken).ConfigureAwait(false);
         return (scene with { Slide = slide with { Output = output } }, warning is null ? [] : [warning]);
     }
 

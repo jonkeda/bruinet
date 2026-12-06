@@ -142,13 +142,19 @@ public sealed class BddSceneRecording : IBddStepPacer, IAsyncDisposable
             source = result.Source is { } area ? BddBox.Of(area) : null;
         }
 
+        var silent = Silent(_request.Clips);
+        if (silent)
+        {
+            _warnings.Add($"No voice made a clip here, so the scene's lines have no sound{(_request.Voice is null ? "" : $" and it is not recorded in '{_request.Voice}'")}; on Windows, set {RecordingPackages.Variable} to a folder with Bruinet.Narrator.Windows and record it again.");
+        }
+
         var interactions = video is null ? null : _interactions.Taken.Select(interaction => BddTimedInteraction.Of(interaction, _startedAt)).ToList();
         var timeline = _pacer.Timeline(_request.Number, _request.Name, _request.Scenario, video, _startedAt, end, _warnings) with
         {
             Width = size.Width,
             Height = size.Height,
             Hash = _request.Hash,
-            Voice = _request.Voice,
+            Voice = silent ? null : _request.Voice,
             Interactions = interactions,
             Source = source,
         };
@@ -218,6 +224,13 @@ public sealed class BddSceneRecording : IBddStepPacer, IAsyncDisposable
         {
             _beside.Add((Stopwatch.GetTimestamp(), text));
         }
+    }
+
+    // Lines to say, and not one of them made into sound: no voice was found where the scene was recorded.
+    internal static bool Silent(BddSceneClips clips)
+    {
+        var all = clips.Says.Values.Append(clips.Intro).Append(clips.Outro).OfType<SpeechClip>().ToList();
+        return all.Count > 0 && all.All(clip => clip.WavPath is null);
     }
 
     private BddScenePane? BesidePane()

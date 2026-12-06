@@ -168,6 +168,9 @@ public sealed record BddVideoSlide(string Title, BddSlideLayout Layout)
     /// </summary>
     public string? Run { get; init; }
 
+    /// <summary>Where a <see cref="Run"/> command runs, relative to the script (<c>In</c>); null for the script's folder.</summary>
+    public string? RunIn { get; init; }
+
     /// <summary>
     /// The parts of the picture or page that come in one by one (<c>Build</c>), each at the words of the slide's line
     /// that name it (<see cref="BddSlideCues"/>); empty for none.
@@ -235,6 +238,7 @@ internal sealed class BddSlideSection(string title, int line)
     private int _markLine;
     private string? _output;
     private string? _run;
+    private string? _runIn;
     private string? _right;
     private int _rightLine;
     private (int From, int To)? _rightRange;
@@ -333,6 +337,7 @@ internal sealed class BddSlideSection(string title, int line)
             MarkLine = _markLine == 0 ? Line : _markLine,
             Output = _output,
             Run = _run,
+            RunIn = _runIn,
             Right = _right,
             RightLine = _rightLine == 0 ? Line : _rightLine,
             RightRange = _rightRange,
@@ -471,7 +476,7 @@ internal sealed class BddSlideSection(string title, int line)
                     break;
                 }
 
-                report(BddDiagnosticSeverity.Warning, BddVideoScriptParser.UnknownFieldCode, $"'{cells[0]}' is not a slide field: Layout, Subtitle, Image, Caption, Data, Hold, Motion, Avatar, Page, Source, Section, Lines, Mark, Right, RightLines, RightMark, Pair, Before, Output, Run, Kind and Build are.", number);
+                report(BddDiagnosticSeverity.Warning, BddVideoScriptParser.UnknownFieldCode, $"'{cells[0]}' is not a slide field: Layout, Subtitle, Image, Caption, Data, Hold, Motion, Avatar, Page, Source, Section, Lines, Mark, Right, RightLines, RightMark, Pair, Before, Output, Run, In, Kind and Build are.", number);
                 break;
         }
     }
@@ -493,6 +498,9 @@ internal sealed class BddSlideSection(string title, int line)
                 return true;
             case "run":
                 _run = value;
+                return true;
+            case "in":
+                _runIn = value;
                 return true;
             case "build" when BddSlideCues.Parse(cells[1]) is { } build:
                 _build = build;

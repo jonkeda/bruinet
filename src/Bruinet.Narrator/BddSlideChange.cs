@@ -33,7 +33,7 @@ internal static class BddSlideChange
             return new() { Problem = $"What '{slide.Source}' was at '{slide.Before}' could not be read for the slide '{slide.Title}': Before is a git revision of the file's repository, or another file." };
         }
 
-        var changes = Shown(Diff(before, File.ReadAllLines(path)), out var leftOut);
+        var changes = Shown(Within(Diff(before, File.ReadAllLines(path)), slide.LineRange), out var leftOut);
         return changes.Count == 0
             ? new() { Problem = $"'{slide.Source}' is the same as at '{slide.Before}': the slide '{slide.Title}' has no change to show." }
             : new() { Changes = changes, LeftOut = leftOut ? $"The slide '{slide.Title}' has more changed lines than {BddVideoSlide.MaxFileLines}; it shows the first." : null };
@@ -111,6 +111,32 @@ internal static class BddSlideChange
         }
 
         return lines;
+    }
+
+    // With Lines, only the part of the file in that range as it is now, and what was removed inside it.
+    internal static List<BddChangeLine> Within(List<BddChangeLine> lines, (int From, int To)? range)
+    {
+        if (range is not { } shown)
+        {
+            return lines;
+        }
+
+        var (from, to) = shown;
+
+        var first = lines.FindIndex(line => line.Kind != '-' && line.Number >= from);
+        var last = lines.FindLastIndex(line => line.Kind != '-' && line.Number <= to);
+        if (first < 0 || last < first)
+        {
+            return [];
+        }
+
+        // The diff puts a removed line after what replaced it: one right after the range's last line was in it.
+        while (last + 1 < lines.Count && lines[last + 1].Kind == '-')
+        {
+            last++;
+        }
+
+        return lines.GetRange(first, last - first + 1);
     }
 
     // From three lines before the first change to three after the last, at most as many as a File slide shows.

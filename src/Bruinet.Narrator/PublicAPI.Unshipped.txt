@@ -1405,3 +1405,5 @@ Bruinet.Narrator.BddReelItem.Others.get -> System.Collections.Generic.IReadOnlyL
 Bruinet.Narrator.BddReelItem.Others.init -> void
 const Bruinet.Narrator.BddReelPart.MostBeside = 3 -> int
 static Bruinet.Narrator.BddReelPart.BesideFolders(string! beside) -> System.Collections.Generic.IReadOnlyList<string!>!
+Bruinet.Narrator.BddVideoSlide.RunIn.get -> string?
+Bruinet.Narrator.BddVideoSlide.RunIn.init -> void

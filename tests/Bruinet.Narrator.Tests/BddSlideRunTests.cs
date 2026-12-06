@@ -53,11 +53,12 @@ public sealed class BddSlideRunTests : IDisposable
             | --- | --- |
             | Layout | Terminal |
             | Run | bruinet migrate parity --head http |
+            | In | ../.. |
             | Motion | on |
             """, Path.Combine(_folder, "v.video.md"));
 
         var slide = Assert.Single(parse.Script!.Scenes).Slide!;
-        Assert.Equal("bruinet migrate parity --head http", slide.Run);
+        Assert.Equal(("bruinet migrate parity --head http", "../.."), (slide.Run, slide.RunIn));
         Assert.DoesNotContain(parse.Diagnostics, diagnostic => diagnostic.Severity == BddDiagnosticSeverity.Error);
 
         var output = Path.Combine(_folder, "run.txt");

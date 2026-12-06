@@ -118,6 +118,7 @@ A todo moves through three statuses.
 | `Mark` | what stays bright while the rest is dimmed: `row "password"`, `column "Left out"`, both with a comma between, `line 14`, `lines 3-5` or `text "words"` |
 | `Output` | for `Layout \| Terminal`: a text file a step of the run writes, with a command and what it printed |
 | `Run` | for `Layout \| Terminal`: a command run for real when the video is made, in the script's folder; the slide shows what it wrote, as it came |
+| `In` | with `Run`: the folder the command runs in, relative to the script; the script's folder when left out |
 | `Right`, `RightLines`, `RightMark` | for `Layout \| File`: a second file beside the `Source`, its lines and its mark ([Slides From A File](#slides-from-a-file)) |
 | `Pair` | with `Right`: lines of the `Source` and the lines of the `Right` file they match, as `18 = 16; 3-5 = 7-9`: a line is drawn between each pair |
 | `Before` | for `Layout \| Change`: what the `Source` was, a git revision (`HEAD~1`, a commit) or another file |
@@ -267,7 +268,8 @@ rules a language, not a parser: a line is coloured on its own, so a comment over
 `Layout | Change` shows a change to a file: `Source` as it is against `Before`, a git revision of the file's repository
 (`HEAD~1`, a commit) or another file. The changed lines and three around them are shown: a removed line struck through
 on red with `-`, an added one on green with `+`. With `Motion | on` the removed lines go out, then the added ones come
-in. So the one word changed in a route table, or a skill's mend, is shown as it was committed. A revision that cannot
+in. So the one word changed in a route table, or a skill's mend, is shown as it was committed. `Lines | 21-36` keeps
+the change to those lines of the file as it is now: the table, and not the prose above it that changed too. A revision that cannot
 be read, or a file with no change, is an error of the check.
 
 `Layout | Chart` draws one series, the rows of a `Label | Value` table or the numbers of its `Data`, as bars
@@ -290,7 +292,8 @@ is missing, that slide is left out with a warning. A Terminal slide is kept whil
 shows is in its page, and the page is in its hash.
 
 `Run | bruinet migrate parity --migration examples/eshop --head http` runs the command when the video is made, in the
-script's folder (with `cmd /c` on Windows, `sh -c` elsewhere), and the slide shows what it wrote: `run.txt` in the
+script's folder, or in the folder `In` names relative to the script (`In | ../../..` for the repository's root), with
+`cmd /c` on Windows and `sh -c` elsewhere, and the slide shows what it wrote: `run.txt` in the
 slide's folder, with `run.txt.times.json` beside it, when each line came. With `Motion | on` each line comes at the
 moment it came; a wait longer than a second and a half is shortened to it and marked with how long it really was
 (`⏩ 14 s`). So a long command is shown as it ran, at a size a phone reads, without its waits. A command that fails, or

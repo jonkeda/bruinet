@@ -9,6 +9,17 @@ namespace Bruinet.Narrator.Tests;
 public sealed class BddNarrationPacerTests
 {
     [Fact]
+    public void A_scene_whose_lines_no_voice_made_is_silent()
+    {
+        var estimated = new SpeechClip("It opens the page,", null, TimeSpan.FromSeconds(1));
+        var spoken = new SpeechClip("It opens the page,", "line-16.wav", TimeSpan.FromSeconds(1));
+
+        Assert.True(BddSceneRecording.Silent(new BddSceneClips(estimated, new Dictionary<int, SpeechClip> { [16] = estimated }, null)));
+        Assert.False(BddSceneRecording.Silent(new BddSceneClips(estimated, new Dictionary<int, SpeechClip> { [16] = spoken }, null)));
+        Assert.False(BddSceneRecording.Silent(BddSceneClips.Silent));
+    }
+
+    [Fact]
     public async Task A_line_is_waited_for_before_its_step_and_a_beat_after_it()
     {
         var scenario = Scenarios.Bind();
