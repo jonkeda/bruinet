@@ -138,7 +138,7 @@ public sealed class DefaultTestArtifactPathProvider : ITestArtifactPathProvider
 
         while (directory is not null)
         {
-            if (Directory.Exists(Path.Combine(directory.FullName, ".git")) ||
+            if (Path.Exists(Path.Combine(directory.FullName, ".git")) ||
                 Directory.GetFiles(directory.FullName, "*.sln").Length > 0)
             {
                 return directory.FullName;

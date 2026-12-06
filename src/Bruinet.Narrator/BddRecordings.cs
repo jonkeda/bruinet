@@ -20,7 +20,7 @@ public static class BddRecordings
 
         for (var folder = new DirectoryInfo(projectDirectory); folder is not null; folder = folder.Parent)
         {
-            if (Directory.Exists(Path.Combine(folder.FullName, ".git")) || folder.EnumerateFiles("*.sln").Any())
+            if (Path.Exists(Path.Combine(folder.FullName, ".git")) || folder.EnumerateFiles("*.sln").Any())
             {
                 return Path.Combine(folder.FullName, "TestResults", "recordings");
             }

@@ -25,7 +25,7 @@ public sealed record TestArtifactOptions(
 
         for (var folder = new DirectoryInfo(directory); folder is not null; folder = folder.Parent)
         {
-            if (Directory.Exists(Path.Combine(folder.FullName, ".git")) || (folder.Exists && folder.EnumerateFiles("*.sln").Any()))
+            if (Path.Exists(Path.Combine(folder.FullName, ".git")) || (folder.Exists && folder.EnumerateFiles("*.sln").Any()))
             {
                 return Path.Combine(folder.FullName, "TestResults");
             }
