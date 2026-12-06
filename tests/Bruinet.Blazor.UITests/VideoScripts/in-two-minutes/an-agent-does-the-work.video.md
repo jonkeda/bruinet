@@ -10,6 +10,8 @@
 | Zoom | on |
 | Join | fade |
 | Length | 2:00 |
+| Number | 4 of 5 |
+| Next | Bruinet, eleven things in two minutes |
 
 ## Slide: An agent does the work
 

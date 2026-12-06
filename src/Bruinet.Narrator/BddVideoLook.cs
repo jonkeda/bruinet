@@ -78,6 +78,12 @@ public enum BddVideoJoin
     Fade,
 }
 
+/// <summary>A callout pinned to the control a step acts on (<c>Note: When I tap Save | the old app's answer</c> in a scene).</summary>
+/// <param name="Number">The scene's number in the script, from 1.</param>
+/// <param name="Step">The step, as the feature file writes it.</param>
+/// <param name="Text">What the callout says.</param>
+public sealed record BddSceneNote(int Number, string Step, string Text);
+
 /// <summary>A lower third: who or what a recorded scene shows, along its bottom while it plays (<c>Label:</c> in a scene).</summary>
 /// <param name="Number">The scene's number in the script, from 1.</param>
 /// <param name="Text">The line.</param>
@@ -124,20 +130,23 @@ public sealed record BddVideoLook
     /// <summary>Whether a recorded scene shows which step of how many it is at, in its top-left corner (<c>Counter</c>).</summary>
     public bool Counter { get; init; }
 
+    /// <summary>The callouts: a line of text pinned to the control a step acts on (<c>Note:</c> in a scene).</summary>
+    public IReadOnlyList<BddSceneNote> Notes { get; init; } = [];
+
     /// <summary>The lower thirds: a line of text along the bottom of a recorded scene (<c>Label:</c> in a scene).</summary>
     public IReadOnlyList<BddSceneLabel> Labels { get; init; } = [];
 
     /// <summary>Whether a failed scene stops the video from being made (<c>Failures | stop</c>).</summary>
     public bool StopOnFailure { get; init; }
 
-    /// <summary>The files made beside the video: <c>vtt</c>, <c>thumbnail</c>, <c>webm</c>, <c>gif</c> (<c>Outputs</c>).</summary>
+    /// <summary>The files made beside the video: <c>vtt</c>, <c>thumbnail</c>, <c>webm</c>, <c>gif</c>, <c>captions</c>, <c>upright</c>, <c>chapters</c> (<c>Outputs</c>).</summary>
     public IReadOnlyList<string> Outputs { get; init; } = [];
 
     /// <summary>The avatar; null for none.</summary>
     public BddAvatar? Avatar { get; init; }
 
     /// <summary>The outputs a script may ask for.</summary>
-    public static IReadOnlyList<string> KnownOutputs { get; } = ["vtt", "thumbnail", "webm", "gif"];
+    public static IReadOnlyList<string> KnownOutputs { get; } = ["vtt", "thumbnail", "webm", "gif", "captions", "upright", "chapters"];
 
     /// <summary>A script's <c>Blur</c> value: areas as <c>x,y,width,height</c>, several separated by <c>;</c>. Null when it is not that.</summary>
     /// <param name="value">The value.</param>

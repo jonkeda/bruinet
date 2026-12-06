@@ -56,6 +56,32 @@ table:has(tbody tr:nth-child(7)) :is(th, td) { padding: 6px 28px; }
 .number .value { display: block; font-size: 120px; font-weight: 700; color: var(--slide-foreground); line-height: 1; }
 .number .label { display: block; margin-top: 24px; color: var(--slide-muted); font-size: 40px; }
 
+/* A pair's matching lines (Pair), and code coloured by its file's extension. */
+.pair { position: relative; }
+.pair-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.pair-lines path { fill: none; stroke: var(--slide-accent); stroke-width: 4; opacity: 0.9; }
+.pair-lines rect { fill: var(--slide-accent); }
+.file .k { color: #7cc4ff; }
+.file .s { color: #ffc98b; }
+.file .c { color: #7f8ea3; font-style: italic; }
+.file .t { color: #9be3a3; }
+
+/* Change: removed lines struck through on red, added ones on green, each with its sign. */
+.file .sign { display: inline-block; width: 1.4ch; color: var(--slide-muted); }
+.file .line.del { background: rgba(228, 0, 43, 0.22); text-decoration: line-through; text-decoration-color: rgba(255, 255, 255, 0.45); }
+.file .line.add { background: rgba(46, 160, 67, 0.28); }
+.file .line.del .sign { color: #ff8a9a; }
+.file .line.add .sign { color: #8be39b; }
+
+/* Chart: one series as bars or a line, drawn as SVG. */
+.chart-panel { width: 100%; }
+.chart { width: 100%; height: auto; display: block; overflow: visible; }
+.chart .chart-bar { fill: var(--slide-accent); }
+.chart .chart-line { fill: none; stroke: var(--slide-accent); stroke-width: 8; stroke-linejoin: round; stroke-linecap: round; }
+.chart .chart-dot { fill: var(--slide-foreground); }
+.chart .chart-label { fill: var(--slide-muted); font: 34px var(--slide-font); }
+.chart .chart-value { fill: var(--slide-foreground); font: 700 38px var(--slide-font); }
+
 .layout-split main { flex-direction: row; align-items: center; gap: 80px; }
 .layout-split .lines { flex: 1; }
 .layout-split figure { flex: 1; height: 100%; }
@@ -87,6 +113,7 @@ td.mark { outline: 4px solid var(--slide-accent); outline-offset: -4px; font-wei
 .terminal .command { color: var(--slide-foreground); font-weight: 600; }
 .terminal .out { color: var(--slide-muted); min-height: 1.5em; }
 .terminal .out.mark { color: var(--slide-foreground); }
+.terminal .waited { color: var(--slide-accent); margin-right: 1.5ch; font-size: 0.8em; }
 
 /* Two recordings of one scene, side by side (a reel's Beside): the pictures are laid over the two boxes. */
 .layout-compare { padding: 64px 48px; }
@@ -95,6 +122,16 @@ td.mark { outline: 4px solid var(--slide-accent); outline-offset: -4px; font-wei
 .layout-compare .side.left { left: 48px; }
 .layout-compare .side.right { left: 976px; }
 .layout-compare .label { font-size: 44px; font-weight: 600; height: 72px; padding-left: 20px; border-left: 8px solid var(--slide-accent); line-height: 56px; }
+.layout-grid { padding: 36px 48px; }
+.layout-grid header { margin-bottom: 0; }
+.layout-grid header h1 { font-size: 56px; }
+.layout-grid .cell { position: absolute; width: 704px; }
+.layout-grid .c0, .layout-grid .c2 { left: 232px; }
+.layout-grid .c1, .layout-grid .c3 { left: 984px; }
+.layout-grid .c0, .layout-grid .c1 { top: 136px; }
+.layout-grid .c2, .layout-grid .c3 { top: 600px; }
+.layout-grid .label { font-size: 30px; font-weight: 600; height: 44px; margin: 0; padding-left: 14px; border-left: 6px solid var(--slide-accent); line-height: 44px; }
+.layout-grid .picture { display: block; width: 704px; height: 396px; margin-top: 8px; background: #182840; border-radius: 4px; }
 .layout-compare .picture { display: block; width: 896px; height: 504px; margin-top: 12px; background: #182840; border-radius: 4px; }
 
 /* A diagram: the SVG itself in the page, so its parts can be brought in by id. */

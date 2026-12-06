@@ -166,6 +166,39 @@ public sealed class BddReelTests : IDisposable
     }
 
     [Fact]
+    public void Beside_names_up_to_three_folders_and_the_scene_is_shown_in_a_grid_of_four()
+    {
+        var script = Scenes("Web.UITests", "intro.video.md");
+        foreach (var folder in (string[])["recordings", "android", "windows", "ios"])
+        {
+            Keep(script, 1, "Jenny", folder);
+        }
+
+        var plan = Plan("Jenny", "Web.UITests › intro.video.md", "| Recordings | recordings |\n| Beside | android; windows; ios |\n| Labels | Browser, Android, Windows, iOS |");
+        var five = Plan("Jenny", "Web.UITests › intro.video.md", "| Recordings | recordings |\n| Beside | android; windows; ios; mac |");
+
+        Assert.True(plan.Success, string.Join("\n", plan.Diagnostics));
+        Assert.Equal(
+            [Path.Combine(_root, "android", "intro.scenes", "scene-01"), Path.Combine(_root, "windows", "intro.scenes", "scene-01"), Path.Combine(_root, "ios", "intro.scenes", "scene-01")],
+            plan.Items[1].Others.Select(other => other.Folder));
+        Assert.Equal(plan.Items[1].Others[0].Folder, plan.Items[1].BesideFolder);
+        Assert.Contains(five.Diagnostics, diagnostic => diagnostic.Code == BddVideoScriptParser.BadValueCode && diagnostic.Message.Contains("at most 3", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_grid_puts_each_recording_in_its_cell_and_holds_the_shorter_ones_last_picture()
+    {
+        var arguments = BddComparedScene.GridArguments("g.png", [("web.mp4", 5), ("android.mp4", 6), ("windows.mp4", 4)], "out.mp4").ToList();
+        var filter = arguments[arguments.IndexOf("-filter_complex") + 1];
+
+        Assert.Equal("6", arguments[arguments.IndexOf("-t") + 1]);
+        Assert.Contains("[3:v]scale=704:396", filter);
+        Assert.Contains("stop_duration=3[c2]", filter);
+        Assert.Contains("[0:v][c0]overlay=232:188[t0]", filter);
+        Assert.Contains("[t1][c2]overlay=232:652[g]", filter);
+    }
+
+    [Fact]
     public void A_scene_that_is_not_in_the_folder_beside_stops_the_reel()
     {
         var script = Scenes("Web.UITests", "intro.video.md");

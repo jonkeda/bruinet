@@ -35,36 +35,9 @@ public static class BddSlideCheck
         ArgumentNullException.ThrowIfNull(report);
         void Missing(string what) => report(BddDiagnosticSeverity.Error, MissingPartCode, $"A {slide.Layout} slide needs {what}: '{slide.Title}' has none.", slide.LayoutLine);
 
-        var hasTable = slide.Rows.Count > 0;
-        switch (slide.Layout)
+        if (Needs(slide) is { } need)
         {
-            case BddSlideLayout.Text when slide.Lines.Count == 0:
-                Missing("bullet lines (- …)");
-                break;
-            case BddSlideLayout.Image when slide.Image is null:
-                Missing("an Image");
-                break;
-            case BddSlideLayout.Table when !hasTable && slide.Data is null && slide.Source is null:
-                Missing("a table, a Data file or a Source");
-                break;
-            case BddSlideLayout.File when slide.Source is null:
-                Missing("a Source");
-                break;
-            case BddSlideLayout.Terminal when slide.Output is null:
-                Missing("an Output");
-                break;
-            case BddSlideLayout.Numbers when !hasTable && slide.Data is null:
-                Missing("a Label | Value table or a Data file");
-                break;
-            case BddSlideLayout.Split when slide.Lines.Count == 0 || slide.Image is null:
-                Missing("bullet lines and an Image");
-                break;
-            case BddSlideLayout.Html when slide.Page is null:
-                Missing("a Page");
-                break;
-            case BddSlideLayout.Diagram when slide.Image is null || !slide.Image.EndsWith(".svg", StringComparison.OrdinalIgnoreCase):
-                Missing("an Image that is an SVG");
-                break;
+            Missing(need);
         }
 
         CheckBuild(slide, baseFolder, report);
@@ -97,6 +70,26 @@ public static class BddSlideCheck
     }
 
     // Each part to build is an id of the picture (a Diagram) or of the page (Html), and its words should be in the line.
+
+    // What the slide's layout needs that it has not; null when it has it all.
+    private static string? Needs(BddVideoSlide slide)
+    {
+        var hasTable = slide.Rows.Count > 0;
+        return slide.Layout switch
+        {
+            BddSlideLayout.Text when slide.Lines.Count == 0 => "bullet lines (- …)",
+            BddSlideLayout.Image when slide.Image is null => "an Image",
+            BddSlideLayout.Table when !hasTable && slide.Data is null && slide.Source is null => "a table, a Data file or a Source",
+            BddSlideLayout.Change when slide.Source is null || slide.Before is null => "a Source and what it was Before",
+            BddSlideLayout.File when slide.Source is null => "a Source",
+            BddSlideLayout.Terminal when slide.Output is null && slide.Run is null => "an Output or a command to Run",
+            BddSlideLayout.Numbers or BddSlideLayout.Chart when !hasTable && slide.Data is null => "a Label | Value table or a Data file",
+            BddSlideLayout.Split when slide.Lines.Count == 0 || slide.Image is null => "bullet lines and an Image",
+            BddSlideLayout.Html when slide.Page is null => "a Page",
+            BddSlideLayout.Diagram when slide.Image is null || !slide.Image.EndsWith(".svg", StringComparison.OrdinalIgnoreCase) => "an Image that is an SVG",
+            _ => null,
+        };
+    }
     private static void CheckBuild(BddVideoSlide slide, string baseFolder, Action<BddDiagnosticSeverity, string, string, int> report)
     {
         if (slide.Build.Count == 0)

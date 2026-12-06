@@ -211,8 +211,12 @@ public sealed class NarratorViewModel : ViewModelBase
     /// <param name="resetChecks">Whether to check exactly the scenes that are not recorded and current.</param>
     public void RefreshStates(string? scenesFolder, string? voice, TimeSpan beat, bool resetChecks)
     {
+        var made = ScriptPath is { } path && scenesFolder is not null && Path.GetDirectoryName(Path.GetFullPath(scenesFolder)) is { } recordings
+            ? BddVideoTimelineView.ForScript(path, recordings)
+            : null;
         foreach (var scene in Scenes)
         {
+            Pictured(scene, made);
             if (scene.Plan is not { } plan || Check?.Script is not { } script)
             {
                 continue;
@@ -239,6 +243,17 @@ public sealed class NarratorViewModel : ViewModelBase
 
         OnPropertyChanged(nameof(CanStitch));
         RefreshChecks();
+    }
+
+    // A part's picture from the made video beside its row (E1); a slide's row says its length and whether it changed since.
+    private static void Pictured(NarratorSceneViewModel scene, BddTimelineView? made)
+    {
+        var part = made is { Estimated: false } ? made.Parts.FirstOrDefault(candidate => candidate.Line == scene.Scene.Line) : null;
+        scene.Node.Picture = part?.Picture;
+        if (part is not null && scene.Plan is null)
+        {
+            scene.Node.Detail = $"{(scene.Scene.Slide is null ? "no scenario" : "slide")}, {TimeSpan.FromSeconds(part.End - part.Start):m\\:ss} in the made video{(part.Stale ? ", changed since" : string.Empty)}";
+        }
     }
 
     /// <summary>The scenes whose checkbox is on and that can run, in the script's order.</summary>

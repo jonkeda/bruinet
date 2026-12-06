@@ -53,7 +53,8 @@ public static partial class BddSlideCues
     /// <param name="line">The slide's spoken line (its markup is not said); null for none.</param>
     /// <param name="speech">How long the line lasts; null when it has none.</param>
     /// <param name="duration">How long the slide shows.</param>
-    public static IReadOnlyList<BddCue> Times(IReadOnlyList<BddBuildItem> items, string? line, TimeSpan? speech, TimeSpan duration)
+    /// <param name="words">When the voice said each word, when it reported it (<see cref="BddSpokenWords"/>); null to place a cue at its words' share of the line.</param>
+    public static IReadOnlyList<BddCue> Times(IReadOnlyList<BddBuildItem> items, string? line, TimeSpan? speech, TimeSpan duration, IReadOnlyList<BddSpokenWord>? words = null)
     {
         ArgumentNullException.ThrowIfNull(items);
         if (line is null || speech is not { } said || said <= TimeSpan.Zero)
@@ -66,8 +67,16 @@ public static partial class BddSlideCues
         var plain = SpokenLine.Parse(line).Plain;
         var found = new double?[items.Count];
         var from = 0;
+        var fromWord = 0;
         for (var index = 0; index < items.Count; index++)
         {
+            // The voice's own time for the words, when it told them; else their place in the line.
+            if (words is not null && BddSpokenWords.Find(words, items[index].Cue, ref fromWord) is { } spoken)
+            {
+                found[index] = BddSlideScenes.Lead.TotalSeconds + spoken;
+                continue;
+            }
+
             var at = Find(plain, items[index].Cue, from);
             if (at >= 0)
             {

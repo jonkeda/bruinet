@@ -37,6 +37,8 @@ public static class BddVideoScriptParser
     private const string LabelPrefix = "Label:";
     private const string SpeedPrefix = "Speed:";
     private const string HidePrefix = "Hide:";
+    private const string NotePrefix = "Note:";
+    private const string BesidePrefix = "Beside:";
 
     private const string TitlePrefix = "# Video:";
     private const string ScenePrefix = "## Scene:";
@@ -83,6 +85,8 @@ public static class BddVideoScriptParser
         var avatarLine = 1;
         var avatarScenes = new List<BddAvatarScene>();
         var labels = new List<BddSceneLabel>();
+        var notes = new List<BddSceneNote>();
+        var cards = new BddVideoCards.Fields();
         var avatar = false;
         var avatarPlace = BddAvatarPlace.BottomRight;
         var avatarSize = BddAvatar.DefaultSize;
@@ -197,44 +201,8 @@ public static class BddVideoScriptParser
                 continue;
             }
 
-            if (line.StartsWith(SpeedPrefix, StringComparison.OrdinalIgnoreCase) && !scene.TableSeen)
+            if (!scene.TableSeen && scene.Field(line, number, scenes.Count + 1, labels, notes, Report))
             {
-                var value = line[SpeedPrefix.Length..].Trim();
-                if (BddSceneSpeed.TryParse(value, out var speed) && speed is not BddSceneSpeed.Hide)
-                {
-                    scene.Speed = speed;
-                }
-                else
-                {
-                    Report(BddDiagnosticSeverity.Error, BadValueCode, $"A scene's 'Speed:' is the speed of every step without its own (as 4x, 0.5x or cut): not '{value}'.", number);
-                }
-
-                continue;
-            }
-
-            if (line.StartsWith(HidePrefix, StringComparison.OrdinalIgnoreCase) && !scene.TableSeen)
-            {
-                var value = line[HidePrefix.Length..].Trim();
-                if (value.Equals("Background", StringComparison.OrdinalIgnoreCase))
-                {
-                    scene.HideBackground = true;
-                }
-                else
-                {
-                    Report(BddDiagnosticSeverity.Error, BadValueCode, $"A scene's 'Hide:' is Background (the feature's Background steps are left out of the video): not '{value}'.", number);
-                }
-
-                continue;
-            }
-
-            if (line.StartsWith(LabelPrefix, StringComparison.OrdinalIgnoreCase) && !scene.TableSeen)
-            {
-                var value = line[LabelPrefix.Length..].Trim();
-                if (value.Length > 0)
-                {
-                    labels.Add(new BddSceneLabel(scenes.Count + 1, value));
-                }
-
                 continue;
             }
 
@@ -248,6 +216,7 @@ public static class BddVideoScriptParser
             return new BddVideoScriptParse(null, diagnostics);
         }
 
+        cards.Add(title, scenes, ref labels, ref avatarScenes, ref notes);
         if (avatar && avatarInfo is not null && !avatarInfo.GoesWith(voice))
         {
             Report(BddDiagnosticSeverity.Warning, AvatarVoiceCode, $"The avatar '{avatarInfo.Name}' goes with {string.Join(", ", avatarInfo.Voices)}: not with the voice '{voice}'.", avatarLine);
@@ -267,7 +236,7 @@ public static class BddVideoScriptParser
                 LengthLine = lengthLine,
                 Hidden = hidden,
                 Settings = settings,
-                Look = (avatar ? look with { Avatar = Avatar() } : look) is var told && labels.Count > 0 ? told with { Labels = labels } : told,
+                Look = (avatar ? look with { Avatar = Avatar() } : look) is var told && labels.Count > 0 ? told with { Labels = labels } : told is var labelled && notes.Count > 0 ? labelled with { Notes = notes } : labelled,
             },
             diagnostics);
 
@@ -309,6 +278,11 @@ public static class BddVideoScriptParser
         void ReadField(IReadOnlyList<string> cells, int number)
         {
             if (cells.Count < 2 || cells[0].Equals("Field", StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            if (cards.Read(cells, number, Report))
             {
                 return;
             }
@@ -454,7 +428,7 @@ public static class BddVideoScriptParser
                     Report(BddDiagnosticSeverity.Error, BadValueCode, $"AvatarSize is the avatar's height as a percentage of the video's, {BddAvatar.MinSize} to {BddAvatar.MaxSize}: not '{cells[1]}'.", number);
                     break;
                 default:
-                    Report(BddDiagnosticSeverity.Warning, UnknownFieldCode, $"'{cells[0]}' is not a video field: Voice, Instructions, Beat, Pause, Typing, Say, Touches, TouchColor, Focus, Blur, Fade, Join, Music, MusicVolume, Avatar, AvatarPlace, AvatarSize, Zoom, Counter, Hide, Outputs, Failures and Length are.", number);
+                    Report(BddDiagnosticSeverity.Warning, UnknownFieldCode, $"'{cells[0]}' is not a video field: Voice, Instructions, Beat, Pause, Typing, Say, Touches, TouchColor, Focus, Blur, Fade, Join, Music, MusicVolume, Avatar, AvatarPlace, AvatarSize, Zoom, Counter, Card, Series, Number, Next, Hide, Outputs, Failures and Length are.", number);
                     break;
             }
         }
@@ -497,6 +471,8 @@ public static class BddVideoScriptParser
 
         public bool HideBackground { get; set; }
 
+        public string? Beside { get; set; }
+
         public void Row(IReadOnlyList<string> cells, int number, Action<BddDiagnosticSeverity, string, string, int> report)
         {
             _tableSeen = true;
@@ -530,9 +506,72 @@ public static class BddVideoScriptParser
             }
         }
 
+        // A line of the scene before its table that is one of its fields: Speed:, Hide:, Note:, Beside: or Label:.
+        public bool Field(string line, int number, int sceneNumber, List<BddSceneLabel> labels, List<BddSceneNote> notes, Action<BddDiagnosticSeverity, string, string, int> report)
+        {
+            if (Value(line, SpeedPrefix) is { } speedText)
+            {
+                if (BddSceneSpeed.TryParse(speedText, out var speed) && speed is not BddSceneSpeed.Hide)
+                {
+                    Speed = speed;
+                }
+                else
+                {
+                    report(BddDiagnosticSeverity.Error, BadValueCode, $"A scene's 'Speed:' is the speed of every step without its own (as 4x, 0.5x or cut): not '{speedText}'.", number);
+                }
+            }
+            else if (Value(line, HidePrefix) is { } hide)
+            {
+                if (hide.Equals("Background", StringComparison.OrdinalIgnoreCase))
+                {
+                    HideBackground = true;
+                }
+                else
+                {
+                    report(BddDiagnosticSeverity.Error, BadValueCode, $"A scene's 'Hide:' is Background (the feature's Background steps are left out of the video): not '{hide}'.", number);
+                }
+            }
+            else if (Value(line, NotePrefix) is { } note)
+            {
+                Note(note, number, sceneNumber, notes, report);
+            }
+            else if (Value(line, BesidePrefix) is { } beside)
+            {
+                Beside = beside.Length > 0 ? beside : null;
+            }
+            else if (Value(line, LabelPrefix) is { } label)
+            {
+                if (label.Length > 0)
+                {
+                    labels.Add(new BddSceneLabel(sceneNumber, label));
+                }
+            }
+            else
+            {
+                return false;
+            }
+
+            return true;
+
+            static string? Value(string line, string prefix) => line.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ? line[prefix.Length..].Trim() : null;
+        }
+
         public void Text(string text) => (_tableSeen ? _outro : _intro).Add(text);
 
-        public BddVideoScene Build() => new(Name, Scenario, Join(_intro), Join(_outro), _lines, Line, Scenario is null ? Line : ScenarioLine) { Speed = Speed, HideBackground = HideBackground };
+        private static void Note(string note, int number, int sceneNumber, List<BddSceneNote> notes, Action<BddDiagnosticSeverity, string, string, int> report)
+        {
+            var parts = note.Split('|', 2, StringSplitOptions.TrimEntries);
+            if (parts.Length == 2 && parts[0].Length > 0 && parts[1].Length > 0)
+            {
+                notes.Add(new BddSceneNote(sceneNumber, parts[0], parts[1]));
+            }
+            else
+            {
+                report(BddDiagnosticSeverity.Error, BadValueCode, "A scene's 'Note:' is a step and what is said next to the control it acts on: 'Note: When I tap Save | the old app's answer'.", number);
+            }
+        }
+
+        public BddVideoScene Build() => new(Name, Scenario, Join(_intro), Join(_outro), _lines, Line, Scenario is null ? Line : ScenarioLine) { Speed = Speed, HideBackground = HideBackground, Beside = Beside };
 
         private static string? Join(List<string> parts) => parts.Count == 0 ? null : string.Join(' ', parts);
     }

@@ -10,6 +10,8 @@
 | AvatarSize | 20 |
 | Zoom | on |
 | Counter | on |
+| Number | 3 of 5 |
+| Next | An agent does the work, Bruinet judges it |
 
 ## Slide: A day in one team
 

@@ -65,7 +65,9 @@ public sealed class WindowsSpeech : ISsmlSynthesizer
 
     private static SpeechSynthesizer Synthesizer(string? voice)
     {
+        // The voice tells when each word begins: a slide's part comes in on its word (BddSpokenWords).
         var synthesizer = new SpeechSynthesizer();
+        synthesizer.Options.IncludeWordBoundaryMetadata = true;
         if (voice is not null)
         {
             synthesizer.Voice = SpeechSynthesizer.AllVoices.FirstOrDefault(candidate => candidate.DisplayName.Contains(voice, StringComparison.OrdinalIgnoreCase))
@@ -78,9 +80,21 @@ public sealed class WindowsSpeech : ISsmlSynthesizer
     private static async Task<TimeSpan> WriteAsync(global::Windows.Foundation.IAsyncOperation<SpeechSynthesisStream> operation, string wavPath, CancellationToken cancellationToken)
     {
         using (var speech = await operation.AsTask(cancellationToken).ConfigureAwait(false))
-        await using (var file = File.Create(wavPath))
         {
-            await speech.AsStreamForRead().CopyToAsync(file, cancellationToken).ConfigureAwait(false);
+            await using (var file = File.Create(wavPath))
+            {
+                await speech.AsStreamForRead().CopyToAsync(file, cancellationToken).ConfigureAwait(false);
+            }
+
+            var words = speech.TimedMetadataTracks
+                .Where(track => track.Id == "SpeechWord")
+                .SelectMany(track => track.Cues.OfType<global::Windows.Media.Core.SpeechCue>())
+                .Select(cue => new BddSpokenWord(cue.Text, cue.StartTime.TotalSeconds))
+                .ToList();
+            if (words.Count > 0)
+            {
+                BddSpokenWords.Write(wavPath, words);
+            }
         }
 
         return Speech.WavDuration(wavPath);

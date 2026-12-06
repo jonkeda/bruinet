@@ -220,6 +220,36 @@ public sealed class NarratorViewModelTests : IDisposable
         Assert.Equal(2, narrator.CheckedScenes.Count);
     }
 
+    [Fact]
+    public void RefreshStates_ShowsEachPartsPictureFromTheMadeVideo_AndASlidesLength()
+    {
+        var script = Write(Path.Combine("Features", "pic.video.md"),
+            """
+            # Video: Pic
+
+            ## Slide: Hello
+
+            | Field | Value |
+            | --- | --- |
+            | Layout | Title |
+
+            Hello there.
+            """);
+        var recordings = Path.Combine(_root, "recordings");
+        Directory.CreateDirectory(Path.Combine(recordings, "pic.frames"));
+        File.WriteAllText(Path.Combine(recordings, "pic.mp4"), "not a video");
+        File.WriteAllText(Path.Combine(recordings, "pic.frames", "01-hello.png"), "not a picture");
+        new Bruinet.Narrator.BddVideoTimeline("Pic", [new Bruinet.Narrator.BddSceneTimeline(1, "Hello", null, "v.mp4", 7, BddStepResultStatus.Passed, [], [new Bruinet.Narrator.BddTimedClip("Hello there.", null, 0.5, 2)], [])])
+            .Save(Path.Combine(recordings, "pic.timeline.json"));
+        var narrator = new NarratorViewModel();
+        narrator.Open(script);
+
+        narrator.RefreshStates(Path.Combine(recordings, "pic.scenes"), null, TimeSpan.FromMilliseconds(600), resetChecks: false);
+
+        Assert.Equal(Path.Combine(recordings, "pic.frames", "01-hello.png"), narrator.Scenes[0].Node.Picture);
+        Assert.Equal("slide, 0:07 in the made video", narrator.Scenes[0].Node.Detail);
+    }
+
     private static void Record(string scenes, int number, string hash)
     {
         var folder = Bruinet.Narrator.BddKeptScenes.SceneFolder(scenes, number);

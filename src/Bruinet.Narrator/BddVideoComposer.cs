@@ -23,6 +23,12 @@ public sealed record BddVideoComposition(BddVideoTimeline Timeline, string Capti
     /// picture zooms: they are drawn after the zoom, so they stay where they are. Null when they are in <see cref="Touches"/>.
     /// </summary>
     public string? Overlays { get; init; }
+
+    /// <summary>Where the actions are on the video's clock, whether or not it zooms: the upright output follows them.</summary>
+    public IReadOnlyList<BddZoomWindow> Actions { get; init; } = [];
+
+    /// <summary>Whether the video zooms round <see cref="Actions"/>.</summary>
+    public bool Zoomed { get; init; }
 }
 
 /// <summary>What a compose made.</summary>
@@ -116,7 +122,7 @@ public static class BddVideoComposer
         // With a zoom, what marks a control comes closer with it and what labels the scene does not.
         var marks = BddTouchOverlay.Ass(combined, width, height, look.Zoom ? given with { Look = look with { Labels = [], Counter = false } } : given);
         var overlays = look.Zoom ? BddTouchOverlay.Ass(combined, width, height, given with { Mode = BddTouchMode.Off }) : null;
-        return new BddVideoComposition(combined, Captions(combined), Chapters(combined, offsets: Offsets(recorded)), Arguments(recorded, outputVideo, (marks is not null, overlays is not null), spans, look), warnings) { Touches = marks, Overlays = overlays, Avatar = look.Avatar };
+        return new BddVideoComposition(combined, Captions(combined), Chapters(combined, offsets: Offsets(recorded)), Arguments(recorded, outputVideo, (marks is not null, overlays is not null), spans, look), warnings) { Touches = marks, Overlays = overlays, Avatar = look.Avatar, Actions = Zooms(recorded, width, height), Zoomed = look.Zoom };
     }
 
     /// <summary>The extension of a run's scenes folder, removed once its video is made.</summary>
@@ -198,6 +204,7 @@ public static class BddVideoComposer
                 var spots = BddAvatarStage.Spots(avatar, plan.Timeline.Scenes, first.Width, first.Height);
                 await BddAvatarFrames.RenderAsync(plan.Timeline, chosen, avatar, spots, avatarFrames, renderer, cancellationToken).ConfigureAwait(false);
                 said.AddRange(spots.Where(spot => spot.Why is not null).Select(spot => spot.Why!));
+                said.AddRange(await BddFrameCheck.CoveredAsync(chosen, spots, first.Width, first.Height, cancellationToken).ConfigureAwait(false));
                 // A video whose lines all follow the loudness is as its voice makes it; one where only some do has lines made before the voice gave cues.
                 var spoken = plan.Timeline.Scenes.Sum(scene => scene.Clips.Count) - BddAvatarFrames.LinesWithoutSound(plan.Timeline, chosen);
                 if (BddAvatarFrames.LinesWithoutCues(plan.Timeline, chosen) is > 0 and var loud && loud < spoken)
@@ -282,6 +289,22 @@ public static class BddVideoComposer
                 case "webm":
                     await Ffmpeg.RunAsync(["-y", "-i", video, "-c:v", "libvpx-vp9", "-crf", "34", "-b:v", "0", "-row-mt", "1", "-c:a", "libopus", basePath + ".webm"], cancellationToken).ConfigureAwait(false);
                     made.Add(basePath + ".webm");
+                    break;
+
+                case "captions":
+                    // The .srt burned into the picture, for a player that shows no captions of its own.
+                    await Ffmpeg.RunAsync(["-y", "-i", video, "-vf", $"subtitles={FilterPath(basePath + ".srt")}:force_style='FontSize=22,Outline=2,MarginV=40'", "-c:a", "copy", basePath + ".captions.mp4"], cancellationToken).ConfigureAwait(false);
+                    made.Add(basePath + ".captions.mp4");
+                    break;
+
+                case "upright" when plan.Timeline.Scenes[0] is { Width: > 0, Height: > 0 } first:
+                    await Ffmpeg.RunAsync(["-y", "-i", video, "-filter_complex", BddVideoOutputs.UprightFilter(plan.Actions, first.Width, first.Height, plan.Zoomed), "-map", "[up]", "-map", "0:a?", "-c:a", "copy", basePath + ".upright.mp4"], cancellationToken).ConfigureAwait(false);
+                    made.Add(basePath + ".upright.mp4");
+                    break;
+
+                case "chapters":
+                    await File.WriteAllTextAsync(basePath + ".chapters.txt", BddVideoOutputs.ChapterList(plan.Timeline), cancellationToken).ConfigureAwait(false);
+                    made.Add(basePath + ".chapters.txt");
                     break;
 
                 case "gif":

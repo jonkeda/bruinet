@@ -33,7 +33,7 @@ public static partial class BddReviewPage
             <meta name="viewport" content="width=device-width, initial-scale=1">
             <meta name="color-scheme" content="light dark">
             <title>{Encode(title)}</title>
-            <style>{Style}</style>
+            <style>{Style}{BddVideoTimelineView.Style}</style>
             </head>
             <body>
             <main>
@@ -67,7 +67,7 @@ public static partial class BddReviewPage
             WriteVideo(html, folder, Path.GetFullPath(video), number);
         }
 
-        html.Append("</main>\n<script>").Append(Script).Append("</script>\n</body>\n</html>\n");
+        html.Append("</main>\n<script>").Append(Script).Append("</script>\n<script>").Append(BddVideoTimelineView.Script).Append(BddVideoTimelineView.HostBridge).Append("</script>\n</body>\n</html>\n");
         File.WriteAllText(path, html.ToString());
     }
 
@@ -101,6 +101,18 @@ public static partial class BddReviewPage
             html.Append("<p class=\"when\">No timeline beside the video: no chapters or step results.</p>\n</section>\n");
             return;
         }
+
+        // The editor's timeline under the video: a block plays from there and names the script's line (E2).
+        var script = BddVideoTimelineView.FindScript(video);
+        var check = script is null ? null : BddVideoScriptCheck.Check(File.ReadAllText(script), script);
+        var view = BddVideoTimelineView.Of(check, timeline, video, madeAt: File.GetLastWriteTimeUtc(timelinePath));
+        html.Append(BddVideoTimelineView.Html(view, id + "-timeline", new BddTimelineHtmlOptions
+        {
+            VideoElement = id,
+            FileUrl = file => Link(folder, file),
+            EditorLinks = true,
+            Notes = check is not null,
+        }));
 
         foreach (var scene in timeline.Scenes)
         {

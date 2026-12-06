@@ -26,6 +26,9 @@ public sealed record BddSceneRequest(int Number, string Name, string Scenario, s
     /// <summary>The steps whose wait the made video speeds up or cuts, by the step's line in the feature file.</summary>
     public IReadOnlyDictionary<int, double> Speeds { get; init; } = new Dictionary<int, double>();
 
+    /// <summary>The file the scene shows beside its picture, a full path: it is read at each step; null for none.</summary>
+    public string? Beside { get; init; }
+
     /// <summary>The scene's video file.</summary>
     public string VideoPath => Path.Combine(Folder, "video.mp4");
 
@@ -77,6 +80,7 @@ public sealed class BddSceneRecording : IBddStepPacer, IAsyncDisposable
     private IRecording? _recording;
     private IDisposable? _logging;
     private IDisposable? _pacing;
+    private readonly List<(long At, string Text)> _beside = [];
     private bool _started;
     private long _startedAt;
 
@@ -103,12 +107,16 @@ public sealed class BddSceneRecording : IBddStepPacer, IAsyncDisposable
     public async Task BeforeAsync(BddStepInvocation invocation, BddExecutionContext context, CancellationToken cancellationToken)
     {
         await StartAsync(cancellationToken).ConfigureAwait(false);
+        ReadBeside();
         await _pacer.BeforeAsync(invocation, context, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
-    public Task AfterAsync(BddStepResult result, BddExecutionContext context, CancellationToken cancellationToken)
-        => _pacer.AfterAsync(result, context, cancellationToken);
+    public async Task AfterAsync(BddStepResult result, BddExecutionContext context, CancellationToken cancellationToken)
+    {
+        await _pacer.AfterAsync(result, context, cancellationToken).ConfigureAwait(false);
+        ReadBeside();
+    }
 
     /// <summary>After the scenario: the outro, then the video and the timeline are finished.</summary>
     /// <param name="cancellationToken">Cancels the wait.</param>
@@ -144,6 +152,7 @@ public sealed class BddSceneRecording : IBddStepPacer, IAsyncDisposable
             Interactions = interactions,
             Source = source,
         };
+        timeline = timeline with { Beside = BesidePane() };
         timeline = _request.Speeds.Count == 0 ? timeline : timeline with
         {
             Steps = [.. timeline.Steps.Select(step => _request.Speeds.TryGetValue(step.Line, out var speed) ? step with { Speed = speed } : step)],
@@ -194,6 +203,39 @@ public sealed class BddSceneRecording : IBddStepPacer, IAsyncDisposable
 
         // Each action held long enough to be seen on the video.
         _pacing = ActionPacing.Begin(_request.Pacing.Pause, _request.Pacing.Typing);
+    }
+
+    // The file beside the scene, kept each time it is not as it was: the pane shows it from then on.
+    private void ReadBeside()
+    {
+        if (_request.Beside is not { } path)
+        {
+            return;
+        }
+
+        var text = File.Exists(path) ? File.ReadAllText(path) : string.Empty;
+        if (_beside.Count == 0 || _beside[^1].Text != text)
+        {
+            _beside.Add((Stopwatch.GetTimestamp(), text));
+        }
+    }
+
+    private BddScenePane? BesidePane()
+    {
+        if (_request.Beside is not { } path || _beside.Count == 0)
+        {
+            return null;
+        }
+
+        var shots = new List<BddPaneShot>();
+        for (var index = 0; index < _beside.Count; index++)
+        {
+            var name = $"beside-{index + 1:00}.txt";
+            File.WriteAllText(Path.Combine(_request.Folder, name), _beside[index].Text);
+            shots.Add(new BddPaneShot(Math.Max(0, Stopwatch.GetElapsedTime(_startedAt, _beside[index].At).TotalSeconds), name));
+        }
+
+        return new BddScenePane(Path.GetFileName(path), shots);
     }
 
     private void StopLogging()

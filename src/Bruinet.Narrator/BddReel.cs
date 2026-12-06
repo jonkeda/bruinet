@@ -42,7 +42,15 @@ public sealed record BddReelPart(int Line)
     /// </summary>
     public string? Beside { get; init; }
 
-    /// <summary>What stands above the two pictures (<c>Labels</c>, two names with a comma between); null for none.</summary>
+    /// <summary>The most Recordings folders <see cref="Beside"/> names: with the part's own, four pictures in a grid.</summary>
+    public const int MostBeside = 3;
+
+    /// <summary>The Recordings folders a <c>Beside</c> value names, with a semicolon between.</summary>
+    /// <param name="beside">The value.</param>
+    public static IReadOnlyList<string> BesideFolders(string beside)
+        => beside.Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+
+    /// <summary>What stands above the pictures (<c>Labels</c>, a name for each with a comma between); null for none.</summary>
     public string? Labels { get; init; }
 }
 
@@ -237,14 +245,21 @@ public static class BddReelParser
 
         if (cells.Count >= 2 && cells[0].Equals("Beside", StringComparison.OrdinalIgnoreCase))
         {
+            if (BddReelPart.BesideFolders(cells[1]).Count > BddReelPart.MostBeside)
+            {
+                report(BddDiagnosticSeverity.Error, BddVideoScriptParser.BadValueCode, $"Beside is at most {BddReelPart.MostBeside} Recordings folders with a semicolon between: four pictures are the most a picture shows. Not '{cells[1]}'.", number);
+            }
+
             return scenes with { Beside = cells[1].Length > 0 ? cells[1] : null };
         }
 
         if (cells.Count >= 2 && cells[0].Equals("Labels", StringComparison.OrdinalIgnoreCase))
         {
-            if (cells[1].Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Length != 2)
+            var count = cells[1].Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Length;
+            var pictures = 1 + (scenes.Beside is { } beside ? BddReelPart.BesideFolders(beside).Count : 1);
+            if (count != pictures)
             {
-                report(BddDiagnosticSeverity.Error, BddVideoScriptParser.BadValueCode, $"Labels is two names with a comma between, for the left and the right picture: not '{cells[1]}'.", number);
+                report(BddDiagnosticSeverity.Error, BddVideoScriptParser.BadValueCode, $"Labels is a name for each picture, {pictures} with a comma between, the part's own first: not '{cells[1]}'.", number);
             }
 
             return scenes with { Labels = cells[1] };

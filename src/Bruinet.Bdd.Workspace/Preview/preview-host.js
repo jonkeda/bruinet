@@ -248,6 +248,16 @@
     }
   });
 
+  // The video timeline's block or moment: its line in this script, or another file (a note's review file) opened.
+  document.addEventListener("bruinet-open", (event) => {
+    const detail = event.detail || {};
+    if (detail.file && /\.review\.md$/i.test(detail.file)) {
+      host.post({ type: "openScreenshot", path: detail.file });
+    } else if (detail.line) {
+      host.post({ type: "reveal", line: detail.line });
+    }
+  });
+
   picker.addEventListener("change", () => host.post({ type: "pickSuite", suite: picker.value }));
   cancel.addEventListener("click", () => host.post({ type: "cancel" }));
   deleteFile.addEventListener("click", () => host.post({ type: "deleteResults", scope: "file" }));

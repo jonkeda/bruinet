@@ -438,6 +438,14 @@
                                                FontAttributes="Italic"
                                                LineBreakMode="TailTruncation"
                                                Style="{StaticResource PresenterMutedLabel}" />
+                                        <!-- The part as the made video shows it (its frames picture), to look at without playing it. -->
+                                        <Image Source="{Binding Picture}"
+                                               IsVisible="{Binding HasPicture}"
+                                               WidthRequest="224"
+                                               HeightRequest="126"
+                                               Aspect="AspectFit"
+                                               HorizontalOptions="Start"
+                                               SemanticProperties.Description="The part in the made video" />
                                         <Label Text="{Binding Problem}"
                                                ToolTipProperties.Text="{Binding Problem}"
                                                IsVisible="{Binding HasProblem}"

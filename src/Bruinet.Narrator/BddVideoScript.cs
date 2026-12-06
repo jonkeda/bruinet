@@ -83,6 +83,9 @@ public sealed record BddVideoScene(
 
     /// <summary>Whether the feature's Background steps are left out of the video (<c>Hide: Background</c> in the scene).</summary>
     public bool HideBackground { get; init; }
+
+    /// <summary>A file shown in a pane beside the scene's picture, as it is at each step (<c>Beside: proxy/routes.md</c>), relative to the script; null for none.</summary>
+    public string? Beside { get; init; }
 }
 
 /// <summary>What is said at one step.</summary>

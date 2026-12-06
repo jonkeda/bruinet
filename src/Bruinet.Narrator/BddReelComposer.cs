@@ -25,9 +25,17 @@ public sealed record BddReelItem(int Number, string Name)
     /// <summary>The timeline of the scene in <see cref="BesideFolder"/>.</summary>
     public BddSceneTimeline? BesideTimeline { get; init; }
 
+    /// <summary>Every recording shown beside this one, in the order <c>Beside</c> names them: the first is <see cref="BesideFolder"/>.</summary>
+    public IReadOnlyList<BddReelOther> Others { get; init; } = [];
+
     /// <summary>What stands above the left and the right picture of a compared scene.</summary>
     public IReadOnlyList<string> Labels { get; init; } = [];
 }
+
+/// <summary>The same scene as kept in another Recordings folder.</summary>
+/// <param name="Folder">The scene's folder there.</param>
+/// <param name="Timeline">Its timeline.</param>
+public sealed record BddReelOther(string Folder, BddSceneTimeline Timeline);
 
 /// <summary>A reel with its parts found: the scenes it joins, in order, and what stops it.</summary>
 /// <param name="Reel">The reel; null when it could not be read.</param>
@@ -205,9 +213,11 @@ public static class BddReelComposer
             ? Path.GetFullPath(Environment.ExpandEnvironmentVariables(named), reelFolder)
             : read(BddRecordingSession.FolderVariable) is { Length: > 0 } configured ? Path.GetFullPath(configured) : BddRecordings.DefaultFolder(suite);
         var kept = BddKeptScenes.Folder(recordings, scriptPath);
-        var beside = part.Beside is { } other ? BddKeptScenes.Folder(Path.GetFullPath(Environment.ExpandEnvironmentVariables(other), reelFolder), scriptPath) : null;
+        var besides = part.Beside is { } other
+            ? BddReelPart.BesideFolders(other).Select(folder => BddKeptScenes.Folder(Path.GetFullPath(Environment.ExpandEnvironmentVariables(folder), reelFolder), scriptPath)).ToList()
+            : [];
         var labels = part.Labels?.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries) ?? [];
-        var missingBeside = new List<int>();
+        var missingBeside = besides.ToDictionary(folder => folder, _ => new List<int>());
         var scriptFolder = Path.GetDirectoryName(scriptPath)!;
         var missing = new List<int>();
         for (var index = 0; index < script.Scenes.Count; index++)
@@ -234,30 +244,37 @@ public static class BddReelComposer
                     part.Line);
             }
 
-            // A slide is not compared: only a recorded scene has a namesake in the other folder.
-            var compared = beside is not null && scene.Slide is null;
-            var namesake = compared ? BddKeptScenes.Recorded(beside!, index + 1) : null;
-            if (compared && namesake?.Video is null)
+            // A slide is not compared: only a recorded scene has a namesake in the other folders.
+            var others = new List<BddReelOther>();
+            foreach (var beside in scene.Slide is null ? besides : [])
             {
-                missingBeside.Add(index + 1);
+                if (BddKeptScenes.Recorded(beside, index + 1) is { Video: not null } namesake)
+                {
+                    others.Add(new BddReelOther(BddKeptScenes.SceneFolder(beside, index + 1), namesake));
+                }
+                else
+                {
+                    missingBeside[beside].Add(index + 1);
+                }
             }
 
             items.Add(new BddReelItem(items.Count + 1, scene.Name)
             {
                 Folder = BddKeptScenes.SceneFolder(kept, index + 1),
                 Timeline = timeline,
-                BesideFolder = namesake is null ? null : BddKeptScenes.SceneFolder(beside!, index + 1),
-                BesideTimeline = namesake,
+                BesideFolder = others.Count > 0 ? others[0].Folder : null,
+                BesideTimeline = others.Count > 0 ? others[0].Timeline : null,
+                Others = others,
                 Labels = labels,
             });
         }
 
-        if (missingBeside.Count > 0)
+        foreach (var (beside, scenes) in missingBeside.Where(pair => pair.Value.Count > 0))
         {
             report(
                 BddDiagnosticSeverity.Error,
                 NotKeptCode,
-                $"{beside} has no scene {string.Join(", ", missingBeside)} of {Path.GetFileName(scriptPath)} to show beside: record the script there too, with BRUINET_RECORD_KEEP=1.",
+                $"{beside} has no scene {string.Join(", ", scenes)} of {Path.GetFileName(scriptPath)} to show beside: record the script there too, with BRUINET_RECORD_KEEP=1.",
                 part.Line);
         }
 

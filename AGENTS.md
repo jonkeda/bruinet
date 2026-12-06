@@ -64,6 +64,8 @@ Task workflows live in `.github/skills/` (Claude Code reads them through stubs i
 - [narrated-review](.github/skills/narrated-review/SKILL.md) - finish a feature with its
   scenarios recorded on video with a voice-over, and a review page (MCP `record_video`,
   `write_review`).
+- [frame-review](.github/skills/frame-review/SKILL.md) - look at a made video part by part: a picture of every
+  part, the composer's warnings, what a phone cannot read or what an overlay covers; each finding a row of its review file.
 - [app-video](.github/skills/app-video/SKILL.md) - a narrated video of a Windows app the suite did not build:
   its stage, thin page objects, the scenario, the video script and its look, a recording and a look at its frames.
 - [ai-item](.github/skills/ai-item/SKILL.md) - build one item of the AI improvements plan

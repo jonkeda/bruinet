@@ -57,13 +57,17 @@ That was the list.
 | `Length` | the most the video may last, as `2:00` or `120`: the check warns when its parts add up to more (`VID070`) |
 | `Music`, `MusicVolume` | a sound file beside the script, played under the voice, and its loudness as a percentage (12 when left out) |
 | `Avatar`, `AvatarPlace`, `AvatarSize` | a presenter who says the lines: `on`, a name (`bruin`, `emma`, `finn`, or a folder of your own), or `off`; its corner, or `auto`; its height as a percentage of the video's ([The Avatar](#the-avatar)) |
-| `Outputs` | files made beside the video: `vtt`, `thumbnail`, `webm`, `gif` |
+| `Outputs` | files made beside the video: `vtt`, `thumbnail`, `webm`, `gif`, `captions`, `upright`, `chapters` |
+| `Card`, `Series`, `Number`, `Next` | `on`: the video opens on a card of its title, with `Series` and `Number` under it; `Next`: it ends on a card of what to watch next ([The Look](#the-look)) |
 | `Failures` | `stop`: a failed scene stops the video from being made; `show` (the default): it is in the video as recorded |
 | `Typing` | the milliseconds a typed character takes (0 to 500); left out or 0, a field's text is set at once ([Pacing](#pacing)) |
 | `Instructions` | how a cloud voice says the lines: its tone, or for Azure Speech a style name (`narrator`); the settings when left out |
 | `Touches`, `TouchColor` | the touch marks: `on` (the default), `off`, `outline-only` or `pointer` (a mouse pointer, for a desktop app), and their colour as `#RRGGBB`; the settings, then Exact red `#E8111E`, when left out ([Touch Marks](#touch-marks)) |
 | `## Scene:` | a chapter; one scenario, run and recorded |
 | `Avatar:` in a scene | where the avatar stands in that scene: `off`, or a corner ([Where it stands](#where-it-stands)) |
+| `Note:` in a scene | a callout next to the control a step acts on: `Note: When I tap Save \| the old app's answer` ([The Look](#the-look)) |
+| `Beside:` in a scene | a file shown in a pane beside the scene's picture, as it is at each step: `Beside: proxy/routes.md` ([A File Beside A Scene](#a-file-beside-a-scene)) |
+| `Speed:`, `Hide:` in a scene | the speed of every step without its own, and `Hide: Background` ([For Many Steps At Once](#for-many-steps-at-once)) |
 | `Label:` in a scene | a lower third: a line along the bottom of the scene while it plays, such as who is at work ([The Look](#the-look)) |
 | `Scenario:` | the scenario's address: its file relative to the suite's config, `#`, its name with every run of other characters as one `-` (the `BddScenario` trait) |
 | paragraph before the table | said before the first step |
@@ -113,7 +117,11 @@ A todo moves through three statuses.
 | `Lines` | with `Source` or `Output`: only these lines, as `3-12` or `7` |
 | `Mark` | what stays bright while the rest is dimmed: `row "password"`, `column "Left out"`, both with a comma between, `line 14`, `lines 3-5` or `text "words"` |
 | `Output` | for `Layout \| Terminal`: a text file a step of the run writes, with a command and what it printed |
+| `Run` | for `Layout \| Terminal`: a command run for real when the video is made, in the script's folder; the slide shows what it wrote, as it came |
 | `Right`, `RightLines`, `RightMark` | for `Layout \| File`: a second file beside the `Source`, its lines and its mark ([Slides From A File](#slides-from-a-file)) |
+| `Pair` | with `Right`: lines of the `Source` and the lines of the `Right` file they match, as `18 = 16; 3-5 = 7-9`: a line is drawn between each pair |
+| `Before` | for `Layout \| Change`: what the `Source` was, a git revision (`HEAD~1`, a commit) or another file |
+| `Kind` | for `Layout \| Chart`: `bar` (the default) or `line` |
 | `Build` | for `Diagram` and `Html`: the ids of the picture's parts in the order they come in, each when the line says it ([Slides That Move](#slides-that-move)) |
 
 The body: `- ` lines are the slide's lines; the first table after the fields is its table (for
@@ -128,8 +136,10 @@ The body: `- ` lines are the slide's lines; the first table after the fields is 
 | `Numbers` | a table or `Data` | 4 numbers |
 | `Split` | lines and `Image` | 5 lines |
 | `File` | `Source` | 18 lines |
-| `Terminal` | `Output` | 14 lines of output |
+| `Terminal` | `Output` or `Run` | 14 lines of output |
 | `Diagram` | an SVG `Image` | |
+| `Chart` | a table or `Data` | 12 values |
+| `Change` | `Source` and `Before` | 18 lines |
 
 A `Table` slide with a `Source` holds 8 columns; its letters get smaller from the sixth.
 
@@ -180,7 +190,9 @@ The browser asks the proxy, which sends it to the old app or to the new one.
 ```
 
 Each id comes in when the line reaches its words: the id itself, with `-` and `_` as spaces, or the words quoted
-after it. The moment is the words' share of the line's length, which is close for every voice; a part whose words
+after it. A voice that tells when it says each word gives the moment: the Windows voices do, and write it beside
+the clip (`<clip>.wav.words.json`). For any other voice the moment is the words' share of the line's length, which is
+close; a part whose words
 are not said comes in between the parts around it, with a warning (`VID045`). An id the SVG does not have, or a
 `Build` on another layout, is an error. On an `Html` page of the suite's own the same ids are its elements', and the
 page also finds the slide's table, its numbers and the cues in `window.bruinetSlide` (`columns`, `rows`,
@@ -245,7 +257,23 @@ and a change in the file makes it another slide.
 
 `Right` puts a second file beside the first, each under its name and with its own `RightLines` and `RightMark`: a
 file before and after a change, or the old app's and the new app's. Side by side when both fit half the slide at
-a size a phone reads; else one above the other, each as wide as the slide.
+a size a phone reads; else one above the other, each as wide as the slide. `Pair | 18 = 16` draws a line from the
+left file's line 18 to the right file's line 16: the step and the page object's member it calls.
+
+The lines of a `File` or `Change` slide are coloured by the file's extension: keywords, strings, comments, and the tags
+of markup (`.cs`, `.js`, `.ts`, `.py`, `.razor`, `.aspx`, `.cshtml`, `.html`, `.xml`, `.feature.md`, `.md`). It is a few
+rules a language, not a parser: a line is coloured on its own, so a comment over many lines is coloured on its first.
+
+`Layout | Change` shows a change to a file: `Source` as it is against `Before`, a git revision of the file's repository
+(`HEAD~1`, a commit) or another file. The changed lines and three around them are shown: a removed line struck through
+on red with `-`, an added one on green with `+`. With `Motion | on` the removed lines go out, then the added ones come
+in. So the one word changed in a route table, or a skill's mend, is shown as it was committed. A revision that cannot
+be read, or a file with no change, is an error of the check.
+
+`Layout | Chart` draws one series, the rows of a `Label | Value` table or the numbers of its `Data`, as bars
+(`Kind | bar`) or a line (`Kind | line`), with each value written at its bar or point: at most 12. A value is read as the
+number in it (`1,234`, `€ 3.20`, `45%`), and may be `file#key` as a `Numbers` slide's is. With `Motion | on` the bars
+grow, or the line is drawn, from left to right.
 
 The check also says what a phone cannot read (`VID047`): a line longer than 124 characters, which is cut, or
 letters under 22 pixels high because a line is long. Show fewer lines, or shorter ones. A `Terminal` slide's output is
@@ -261,7 +289,15 @@ not there when the script is checked, so, as with `Data`, it is not checked: whe
 is missing, that slide is left out with a warning. A Terminal slide is kept while its output is the same: what it
 shows is in its page, and the page is in its hash.
 
-A number of a `Numbers` slide can be read from a results file of the run: write `file#key` as its value.
+`Run | bruinet migrate parity --migration examples/eshop --head http` runs the command when the video is made, in the
+script's folder (with `cmd /c` on Windows, `sh -c` elsewhere), and the slide shows what it wrote: `run.txt` in the
+slide's folder, with `run.txt.times.json` beside it, when each line came. With `Motion | on` each line comes at the
+moment it came; a wait longer than a second and a half is shortened to it and marked with how long it really was
+(`⏩ 14 s`). So a long command is shown as it ran, at a size a phone reads, without its waits. A command that fails, or
+runs longer than 15 minutes and is stopped, gives a warning, and the slide shows what it wrote until then. It runs each
+time the video is made.
+
+A number of a `Numbers` or `Chart` slide can be read from a results file of the run: write `file#key` as its value.
 
 ```markdown
 | Label | Value |
@@ -273,7 +309,9 @@ A number of a `Numbers` slide can be read from a results file of the run: write 
 ```
 
 For a JUnit file (`.xml`) the keys are `tests`, `passed`, `failed`, `failures`, `errors` and `skipped`, added up
-over its test suites; for a JSON file (`.json`) the key is a property of its object. Such a slide is drawn again
+over its test suites; for a JSON file (`.json`) the key is a property of its object, or a path down it with dots and
+array indexes: `status.json#units.done`, `status.json#metrics.units.0.tokens`. So a slide shows what
+`bruinet migrate status --json` wrote, and is up to date each time the video is made. Such a slide is drawn again
 each time the video is made, and left out with a warning when a file or a key is missing.
 
 ## Pacing
@@ -346,6 +384,20 @@ A script with many setup steps needs no row for each:
 A step with a line of its own is not hidden by `Hide`: its line would be said over another step's picture. A step's
 own `Speed` cell wins over all three. Steps carry no tags in a feature file, so a step is named by its text.
 
+## A File Beside A Scene
+
+`Beside: proxy/routes.md` in a scene shows that file in a pane beside the scene's picture. The file is read before and
+after each step while the scene records; each time it is not as it was, a copy is kept in the scene's folder
+(`beside-01.txt`, ...) with its moment. When the video is made, the picture is fitted on the left and the pane on the
+right shows the file as it was at that moment, coloured as a `File` slide is, with the lines that changed at that step
+marked. A long file shows the lines around its change. So the step that switches an address in the route table is
+seen in the file while the browser on the left shows the new app answering.
+
+The pane is drawn, not recorded: it needs no editor, only the slide renderer. The made picture is `beside.mp4`, and the
+scene's timeline keeps the recorded one, so a new stitch draws it again. The touch marks, the zoom and the callouts land
+on the fitted picture. The path is relative to the script, and it is part of a kept scene's hash: a scene that gets a
+`Beside:` is recorded again.
+
 ## The Look
 
 What a script says about putting the video together is composition, like the touch marks: none of it is part of
@@ -361,9 +413,17 @@ a scene's hash, and changing it needs no new recording, only the video made agai
 | `Label:` in a scene, `Counter \| on` | a line along the bottom of a recorded scene while it plays, and which step of how many it is at in the top-left corner; not on a slide, which has its own title. Drawn after a zoom, and with `Touches \| off` too |
 | `Music \| bed.mp3` | the file plays under the voice for the whole video, again from its start when it ends, and fades out at the end. While a line is said it is pressed down by the line itself |
 | `Outputs \| vtt, thumbnail, gif` | beside the `.mp4`: captions as WebVTT for a web page's player, a picture from a quarter of the way in, a silent GIF at a third of the size, a WebM |
+| `Outputs \| captions, upright, chapters` | `<name>.captions.mp4` with the captions burned into the picture, for a player that shows none; `<name>.upright.mp4`, 1080×1920 for a phone: the whole picture across the middle over a blurred fill of itself, and while an action is on a control, a slice of the full height round it (after a zoom, round where the zoom put it); `<name>.chapters.txt`, a line per part (`0:00 Title`) for a video site's description |
+| `Note:` in a scene | `Note: When I tap Save \| the old app's answer`: a callout above the control the step acts on (below it near the top), with a line to it, from the action to a second and a half after the step. Drawn with the marks, so a zoom brings it closer with the control, and with `Touches \| off` too. A step with no action on a control gets none |
+| `Card \| on`, `Series`, `Number`, `Next` | an opening card of three seconds: the title, and `Series · Number` under it; an end card of four seconds: `Next`, and its value. Both are `Title` slides with nothing said over them. Turning `Card` on adds a part at the start, so kept scenes are numbered one up: record again, or rename their folders |
 | `Failures \| stop` | a scene that failed stops the video, naming the scene and the step. For a video that shows off an app: a tutorial must not show a failure |
 
 ## The Avatar
+
+When the video is made, the part of each slide under the avatar is looked at: when more than 2% of it is not the
+slide's background, the avatar covers words or a picture, and a warning names the scene ("The avatar stands over what
+scene 3 shows"). Move it to another corner, or give the slide fewer or shorter lines. The
+[frame-review](../../.github/skills/frame-review/SKILL.md) skill looks at the rest, part by part.
 
 `Avatar` puts a presenter in the video who says its lines. Bruinet brings three, all drawn for Bruinet and no
 one's likeness:
@@ -523,7 +583,9 @@ scene will be stands a card with its name, for as long as the scene takes at lea
 `<script>.draft.mp4`, with its own kept folder; the script's kept scenes are not touched.
 
 `bruinet video slides <script> --draft` is a quicker draft of the same: no slide moves, no `Build`, no avatar and
-no music, while the voice and the words stay the script's own, so each part is as long as it will be.
+no music, while the voice and the words stay the script's own, so each part is as long as it will be. Its slides and
+cards are drawn at 1280 by 720: the page is laid out as the full slide and drawn two thirds the size, so it looks the
+same, smaller.
 
 `bruinet video stitch <script> [--recordings <folder>]` makes the video of a script whose scenes were recorded and
 kept (`BRUINET_RECORD_KEEP=1`), outside any test: its slides are drawn (kept ones reused), the speeds read, and
@@ -540,6 +602,42 @@ steps take their own time on top of its lines.
 A `<script>.review.md` beside the script holds notes on the made video, for whoever changes the script next: a
 table of `At | Note | Done`, with the time as `1:12`. The check names the part each note falls in (`VID080`), by
 the parts' lengths; a row with something under `Done` is left alone.
+
+### The Timeline
+
+`bruinet video review <script> [--recordings <folder>]` writes `<name>.timeline.html` beside the made video: the video,
+and under it its parts as blocks on one time axis, with a lane each for the lines said, the steps, the actions on the
+app, the zooms, the overlays (the lower thirds and the step counter, read from `overlays.ass`), the stretches played
+at another speed and the notes of `<script>.review.md`. Before anything is made, the parts and lines are where
+`video check`'s lengths put them, marked as estimated.
+
+| You | It |
+| --- | --- |
+| Click a block, or a moment of the track | plays the video from there, and opens the script at the line behind it |
+| Seek in the video | opens the line said at that moment (else its step, else its part) |
+| Look for a dashed, striped block | the script changed that part or line after the video was made |
+
+Opening a line is the host's: the Scenario Preview of VS Code and Visual Studio moves the editor to it, a page in
+the Presenter's or Visual Studio's WebView2 gets `{type: "open", file, line}`, and a plain browser shows an *Open in VS
+Code* link (`vscode://file/...`). VS Code's webview plays no H.264 video, so there the parts' pictures stand in for it.
+
+A part is out of date by the stamp the stitch writes beside the video, `<name>.script.json`: a hash of each part's
+text and of each of its lines. A video made before the stamp existed is judged by its words only: a line the part
+no longer says marks it, and a page says when the script was saved after the video.
+
+The same timeline is in the Scenario Preview of a video script, above its parts, and in the review page under each
+video. With `--png` made, the preview shows each part's picture beside its text, with its length in the made video,
+faded when the part changed since. The pictures are the made video's: they change when the video is made again
+(`video stitch --png`, or `video slides --draft --png` for a quick look); editing a slide does not redraw its picture.
+
+### Notes From The Page
+
+`bruinet video review <script> --serve [--port <n>]` serves the page on `localhost` until Ctrl+C. Pause the video,
+write a note under it, and it is added as a row of `<script>.review.md`: the time, the note, the part, and a
+picture of the moment in `<name>.review/` beside it (taken by ffmpeg; without it, the part's `--png` picture). A
+new review file gets the columns `| At | Note | Done | Part | Picture |`; in a file of three columns the part and the
+picture go after the note. The page on disk, and the review page, have no way back to the file: there the note is
+copied as a row to paste.
 
 ## Languages
 
@@ -898,8 +996,8 @@ its script first with `BRUINET_RECORD_KEEP=1`, and the reel joins what they kept
 | `## Slide:` | a slide as in a video script; its picture, data and `slides.css` relative to the reel |
 | `## Scenes: <suite> › <script>` | every scene of that script, as kept (`>` works for `›`). The suite folder is found beside the reel, else at the repository's root; the script is its path in the suite, else the first file of that name in it outside `bin` and `obj` |
 | `Recordings` | under a `Scenes` part: the suite's Recordings folder, relative to the reel, environment variables expanded |
-| `Beside` | under a `Scenes` part: another Recordings folder with the same script's kept scenes; each scene is shown next to its namesake from there ([One Scenario On Two Apps](#one-scenario-on-two-apps)) |
-| `Labels` | with `Beside`: two names with a comma between, above the left and the right picture |
+| `Beside` | under a `Scenes` part: another Recordings folder with the same script's kept scenes, or up to three with a semicolon between; each scene is shown next to its namesakes from there ([One Scenario On Two Apps](#one-scenario-on-two-apps)) |
+| `Labels` | with `Beside`: a name for each picture with a comma between, the part's own first |
 
 A `Scenes` part takes its scenes from `<Recordings>\<script>.scenes\scene-NN`. Recordings is the
 part's field, else `BRUINET_RECORD_DIR`, else `TestResults\recordings` at the suite's repository
@@ -956,6 +1054,13 @@ scene's. Both start together and neither is cut: the scene lasts as long as the 
 last picture is held. Touch marks are not drawn in a compared scene. A slide of the script is not compared. A
 scene that is not kept in the `Beside` folder stops the reel (`VID055`). Drawing the picture needs the slide
 drawer, as a slide does.
+
+`Beside` may name up to three folders with a semicolon between, for one scenario on three or four screens:
+`| Beside | recordings/android; recordings/windows; recordings/ios |` with
+`| Labels | Browser, Android, Windows, iOS |`. The pictures are then a grid of two by two, each under its label, in
+the order named, the part's own top left. As with two, the part's own recording owns the clock and the shorter ones
+hold their last picture. Each folder must have the scene kept: a head that cannot be recorded here (iOS needs a Mac)
+is recorded where it can be and its folder copied beside the others.
 
 ## Recorders
 

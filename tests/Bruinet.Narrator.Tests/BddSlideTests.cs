@@ -52,11 +52,12 @@ public sealed class BddSlideTests : IDisposable
     }
 
     [Theory]
-    [InlineData("| Layout | Chart |", BddSlideCheck.LayoutCode)]
+    [InlineData("| Layout | Pie |", BddSlideCheck.LayoutCode)]
     [InlineData("| Subtitle | No layout |", BddSlideCheck.LayoutCode)]
     [InlineData("| Layout | Image |", BddSlideCheck.MissingPartCode)]
     [InlineData("| Layout | Table |", BddSlideCheck.MissingPartCode)]
     [InlineData("| Layout | Numbers |", BddSlideCheck.MissingPartCode)]
+    [InlineData("| Layout | Chart |", BddSlideCheck.MissingPartCode)]
     [InlineData("| Layout | Image |\n| Image | missing.png |", BddSlideCheck.NoImageCode)]
     public void A_slide_without_what_its_layout_needs_is_an_error(string fields, string code)
     {
@@ -189,6 +190,34 @@ public sealed class BddSlideTests : IDisposable
     }
 
     private BddVideoScriptCheck Check(string text) => BddVideoScriptCheck.Check(text, Path.Combine(_folder, "v.video.md"));
+
+    [FfmpegFact]
+    public async Task A_draft_slide_is_the_same_page_drawn_at_1280_by_720()
+    {
+        var parse = BddVideoScriptParser.Parse("# Video: V\n\n## Slide: S\n\n- one\n- two\n", Path.Combine(_folder, "v.video.md"));
+        var scene = Assert.Single(parse.Script!.Scenes);
+        var renderer = new SizeRenderer();
+
+        var timeline = await BddSlideScenes.RenderAsync(new BddSlideRequest(scene, 1, Path.Combine(_folder, "scene-01"), _folder, renderer, TimeSpan.Zero) { Small = true });
+
+        Assert.Equal((1280, 720), (renderer.Width, renderer.Height));
+        Assert.Equal((1280, 720), (timeline.Width, timeline.Height));
+        Assert.Contains("zoom: 0.6667", await File.ReadAllTextAsync(Path.Combine(_folder, "scene-01", "slide.html")), StringComparison.Ordinal);
+        Assert.Contains("scale=1280:720,format=yuv420p", BddSlideScenes.VideoArguments("slide.png", "video.mp4", TimeSpan.FromSeconds(2), small: true));
+    }
+
+    private sealed class SizeRenderer : ISlideRenderer
+    {
+        public int Width { get; private set; }
+
+        public int Height { get; private set; }
+
+        public Task RenderAsync(string htmlPath, string pngPath, int width, int height, CancellationToken cancellationToken = default)
+        {
+            (Width, Height) = (width, height);
+            return Ffmpeg.RunAsync(["-y", "-f", "lavfi", "-i", $"color=c=gray:s={width}x{height}", "-frames:v", "1", pngPath], cancellationToken);
+        }
+    }
 
     private sealed class NoRenderer : ISlideRenderer
     {

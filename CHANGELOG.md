@@ -15,7 +15,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Right` shows a second file on a `File` slide; `Length` is a budget the check warns over (`VID070`); `Speed` is
   read when the video is made, takes `hide` and slows a quick step down (`0.5x`), a scene's `Speed:` and
   `Hide: Background` set it for many steps and a `Hide` field (also in `video.settings.md`) hides a setup step in
-  every video; `bruinet video stitch` makes a script's video from kept scenes
+  every video;
+  `Card | on` and `Next` open and end a video on a card; `Outputs` makes `captions` (burned in), `upright` (1080×1920,
+  following the actions) and `chapters` (a list for a video site); a scene's `Note:` is a callout pinned to the
+  control a step acts on; `Layout | Chart` draws a series as bars or a line, `Layout | Change` a file against a git
+  revision or another file, `Pair` joins the matching lines of two files, and a file's code is coloured by its
+  extension; a slide's number reads a dotted key (`status.json#units.done`), and `migrate status --json` and
+  `migrate digest --json` write the migration's facts for it; a Windows voice says when each word is said, and a
+  part comes in on its word; `Beside:` in a scene draws a file in a pane beside the recorded picture, as it was at
+  each step, its changed lines marked; a Terminal slide's `Run` runs its command when the video is made and shows each
+  line when it came, long waits shortened; `--draft` draws at 1280 by 720; the composer warns when the avatar stands
+  over what a slide shows; a reel's `Beside` names up to three folders, shown in a grid of four; `bruinet video stitch` makes a script's video from kept scenes
   outside any test; `video slides --draft` is a quick draft and `--png` a picture of every part; a
   `<script>.review.md` holds notes on the made video, mapped to parts by the check (`VID080`); the check says what a
   phone cannot read (`VID047`). A Terminal slide is kept while its output is the same, and recorder packages are

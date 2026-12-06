@@ -13,6 +13,7 @@ internal sealed class BddVideoScriptPreviewWriter(string text, string filePath, 
     private readonly HashSet<BddDiagnostic> _shown = [];
     private BddVideoScriptCheck _check = null!;
     private IReadOnlyList<BddPartLength> _lengths = [];
+    private BddTimelineView? _timeline;
 
     public BddPreviewResult Write()
     {
@@ -52,6 +53,16 @@ internal sealed class BddVideoScriptPreviewWriter(string text, string filePath, 
         }
 
         _html.Append(BddPreviewRecord.List(options.Recordings));
+        _timeline = Timeline();
+        if (_timeline.Parts.Count > 0)
+        {
+            _html.Append(BddVideoTimelineView.Html(_timeline, "uat-timeline", new BddTimelineHtmlOptions
+            {
+                VideoUrl = _timeline.Video is { } video ? options.ImageUrl(video) : null,
+                FileUrl = options.ImageUrl,
+            }));
+        }
+
         var firstScene = script.Scenes.Count == 0 ? int.MaxValue : script.Scenes[0].Line;
         Diagnostics(line => line < firstScene);
         for (var index = 0; index < script.Scenes.Count; index++)
@@ -71,6 +82,7 @@ internal sealed class BddVideoScriptPreviewWriter(string text, string filePath, 
     {
         var kind = scene.Slide is { } slide ? $"Slide {number}</span> <span class=\"uat-kw\">{slide.Layout}" : $"Scene {number}";
         _html.Append(CultureInfo.InvariantCulture, $"<h2 class=\"uat-scenario\" data-line=\"{scene.Line}\"><span class=\"uat-kw\">{kind}</span> {Encode(scene.Name)}{Length(number)}</h2>\n");
+        Picture(scene);
         if (scene.Slide is { } shown && (shown.Source ?? shown.Output) is { } file)
         {
             // What the slide reads when the video is made: the file, and the part of it.
@@ -109,6 +121,30 @@ internal sealed class BddVideoScriptPreviewWriter(string text, string filePath, 
         {
             _html.Append(CultureInfo.InvariantCulture, $"<p class=\"uat-video-say\" data-line=\"{scene.Line}\">{Said(outro)}</p>\n");
         }
+    }
+
+    // The made video's timeline (E2): the script's own video in the Recordings folder, else the check's estimate.
+    private BddTimelineView Timeline()
+    {
+        var name = BddKeptScenes.NameOf(filePath) + ".mp4";
+        var video = options.Recordings.FirstOrDefault(recording => string.Equals(recording.Name, name, StringComparison.OrdinalIgnoreCase))?.Path
+            ?? BddVideoTimelineView.VideoOf(filePath, Path.Combine(_check.ConfigDirectory ?? Path.GetDirectoryName(filePath)!, "TestResults", "recordings"));
+        var timelinePath = video is null ? null : Path.ChangeExtension(video, ".timeline.json");
+        var timeline = timelinePath is not null && File.Exists(timelinePath) ? BddVideoTimeline.Load(timelinePath) : null;
+        return BddVideoTimelineView.Of(_check, timeline, timeline is null ? null : video, text, timeline is null ? null : File.GetLastWriteTimeUtc(timelinePath!));
+    }
+
+    // A part's picture from the made video (<name>.frames, written by --png) beside its text, with its length, and
+    // marked when the script changed the part since (E1).
+    private void Picture(BddVideoScene scene)
+    {
+        if (_timeline?.Parts.FirstOrDefault(part => part.Line == scene.Line) is not { Picture: { } picture } part || options.ImageUrl(picture) is not { } url)
+        {
+            return;
+        }
+
+        var length = BddVideoLength.Show(TimeSpan.FromSeconds(part.End - part.Start));
+        _html.Append(CultureInfo.InvariantCulture, $"<figure class=\"uat-video-frame{(part.Stale ? " uat-video-stale" : string.Empty)}\" data-line=\"{scene.Line}\"><img src=\"{Encode(url)}\" alt=\"{Encode(scene.Name)}, as the made video shows it\" loading=\"lazy\"><figcaption>{length} in the made video{(part.Stale ? ", changed since: the picture is of the old part" : string.Empty)}</figcaption></figure>\n");
     }
 
     // A part's length beside its name; a scene's is the least it takes.

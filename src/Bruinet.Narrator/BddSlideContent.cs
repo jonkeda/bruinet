@@ -29,8 +29,14 @@ internal sealed record BddSlideContent
 
     public IReadOnlyList<BddSlideNumber> Numbers { get; init; } = [];
 
+    /// <summary>A Change slide's lines: kept, removed and added.</summary>
+    public IReadOnlyList<BddChangeLine> Changes { get; init; } = [];
+
     /// <summary>The lines of a File slide, or the output of a Terminal slide.</summary>
     public IReadOnlyList<BddSlideLine> Lines { get; init; } = [];
+
+    /// <summary>When each line of a Terminal slide's output came, in seconds from the start (<see cref="BddSlideRun"/>); null for an output with no times.</summary>
+    public IReadOnlyList<double>? Times { get; init; }
 
     /// <summary>A Terminal slide's command; null when its output names none.</summary>
     public string? Command { get; init; }
@@ -112,7 +118,12 @@ internal sealed record BddSlideContent
     }
 
     /// <summary>How long a moving Terminal slide takes to show all of itself.</summary>
-    public TimeSpan MotionLength => TypingStart + TypingTime(Cut(Command ?? string.Empty)) + OutputStart + (Lines.Count * OutputStep) + TimeSpan.FromSeconds(1);
+    public TimeSpan MotionLength => TypingStart + TypingTime(Cut(Command ?? string.Empty)) + OutputStart + OutputLength + TimeSpan.FromSeconds(1);
+
+    // The output's lines come one by one; with their times, at the moments they came, a long wait shortened.
+    private TimeSpan OutputLength => Times is { Count: > 0 } times
+        ? TimeSpan.FromSeconds(BddSlideRun.Shown(times)[^1].At)
+        : Lines.Count * OutputStep;
 
     /// <summary>The time a command takes to be typed: 45 ms a character, three seconds at most.</summary>
     public static TimeSpan TypingTime(string command) => TimeSpan.FromSeconds(Math.Min(3, command.Length * 0.045));
@@ -138,6 +149,7 @@ internal sealed record BddSlideContent
             {
                 BddSlideLayout.Table when slide.Source is not null => FromTable(slide, baseFolder),
                 BddSlideLayout.File => FromFile(slide, baseFolder),
+                BddSlideLayout.Change => BddSlideChange.Read(slide, baseFolder),
                 BddSlideLayout.Terminal => FromOutput(slide, baseFolder),
                 _ => content,
             };
@@ -228,8 +240,13 @@ internal sealed record BddSlideContent
             lines = [.. lines.Where(line => line.Number >= range.From && line.Number <= range.To)];
         }
 
+        // A run's lines came at known times: the first shown is at its start.
+        var times = BddSlideRun.ReadTimes(path) is { } all && command is not null && lines.All(line => line.Number <= all.Count)
+            ? lines.Take(BddVideoSlide.MaxOutputLines).Select(line => all[line.Number - 1]).ToList()
+            : null;
         return new()
         {
+            Times = times is { Count: > 0 } ? [.. times.Select(time => time - times[0])] : null,
             Command = command,
             Lines = [.. lines.Take(BddVideoSlide.MaxOutputLines)],
             LeftOut = lines.Count > BddVideoSlide.MaxOutputLines ? $"The slide '{slide.Title}' has {lines.Count} lines of output; it shows the first {BddVideoSlide.MaxOutputLines}. Name fewer with Lines." : null,
@@ -269,7 +286,7 @@ internal sealed record BddSlideContent
     public static bool ReadsNumbers(BddVideoSlide slide) => slide.Layout == BddSlideLayout.Numbers && slide.Numbers.Any(number => Reference(number.Value) is not null);
 
     /// <summary>Whether a slide shows what a run writes (Data, Output, a number from a file): it is drawn each time the video is made, and a reel draws it again.</summary>
-    public static bool ReadWhenMade(BddVideoSlide slide) => slide.Data is not null || slide.Output is not null || ReadsNumbers(slide);
+    public static bool ReadWhenMade(BddVideoSlide slide) => slide.Data is not null || slide.Output is not null || slide.Run is not null || ReadsNumbers(slide);
 
     private static (string File, string Key)? Reference(string value)
     {
@@ -287,10 +304,26 @@ internal sealed record BddSlideContent
     {
         if (path.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
         {
+            // A dotted key goes down the objects, and a number in it into an array: units.done, metrics.units.0.tokens.
             using var document = System.Text.Json.JsonDocument.Parse(File.ReadAllText(path));
-            return document.RootElement.ValueKind == System.Text.Json.JsonValueKind.Object && document.RootElement.TryGetProperty(key, out var value)
-                ? value.ValueKind == System.Text.Json.JsonValueKind.String ? value.GetString() : value.GetRawText()
-                : null;
+            var value = document.RootElement;
+            foreach (var part in key.Split('.'))
+            {
+                if (value.ValueKind == System.Text.Json.JsonValueKind.Object && value.TryGetProperty(part, out var property))
+                {
+                    value = property;
+                }
+                else if (value.ValueKind == System.Text.Json.JsonValueKind.Array && int.TryParse(part, NumberStyles.None, CultureInfo.InvariantCulture, out var index) && index < value.GetArrayLength())
+                {
+                    value = value[index];
+                }
+                else
+                {
+                    return null;
+                }
+            }
+
+            return value.ValueKind == System.Text.Json.JsonValueKind.String ? value.GetString() : value.GetRawText();
         }
 
         // A JUnit file: the numbers of every test suite in it, added up.

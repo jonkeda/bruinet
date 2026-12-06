@@ -10,6 +10,8 @@
 | Zoom | on |
 | Join | fade |
 | Length | 2:00 |
+| Number | 1 of 5 |
+| Next | The video that made itself |
 
 ## Slide: One scenario, every screen
 
@@ -33,6 +35,7 @@ You write a test once, and it runs on every screen your app has.
 | Right | ../../PageObjects/CounterPage.cs |
 | RightLines | 12-18 |
 | RightMark | line 16 |
+| Pair | 18 = 16 |
 
 The scenario is plain Markdown. Each step talks to a page object, which names each control once: no driver, and no sleep.
 
@@ -127,7 +130,7 @@ When the app moves to a new stack, the same suite judges the old app and the new
 | --- | --- |
 | Layout | File |
 | Source | one-scenario-every-screen.video.md |
-| Lines | 49-60 |
-| Mark | lines 58-60 |
+| Lines | 51-62 |
+| Mark | lines 60-62 |
 
 And this video was a test run too: a script says what to say at each step.

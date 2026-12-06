@@ -81,6 +81,12 @@ public static class BddKeptScenes
             Add(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"typing: {(long)pacing.Typing.TotalMilliseconds}"));
         }
 
+        // Only when there is one: a file beside the scene is read while it records.
+        if (plan.Scene.Beside is { } beside)
+        {
+            Add("beside: " + beside);
+        }
+
         // Only when there are any, so a scene kept before instructions existed is not out of date.
         if (instructions is not null)
         {

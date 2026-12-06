@@ -109,14 +109,17 @@ internal static class CloudVoice
     // A clip's mouth cues follow it; a clip without them leaves none behind from an earlier line.
     private static void CopyMouth(string fromClip, string toClip)
     {
-        var (from, to) = (BddMouth.PathOf(fromClip), BddMouth.PathOf(toClip));
-        if (File.Exists(from))
+        // The times of its words go with it too, for a voice that gives them (BddSpokenWords).
+        foreach (var (from, to) in (ReadOnlySpan<(string, string)>)[(BddMouth.PathOf(fromClip), BddMouth.PathOf(toClip)), (BddSpokenWords.FileOf(fromClip), BddSpokenWords.FileOf(toClip))])
         {
-            File.Copy(from, to, overwrite: true);
-        }
-        else
-        {
-            File.Delete(to);
+            if (File.Exists(from))
+            {
+                File.Copy(from, to, overwrite: true);
+            }
+            else
+            {
+                File.Delete(to);
+            }
         }
     }
 

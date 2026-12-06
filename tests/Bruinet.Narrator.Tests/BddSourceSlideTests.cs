@@ -111,8 +111,8 @@ public sealed class BddSourceSlideTests : IDisposable
         File.WriteAllText(Path.Combine(_folder, "register.screen.md"), Screen.Replace("is in use", "is taken", StringComparison.Ordinal));
 
         Assert.Empty(check.Diagnostics);
-        Assert.Contains("<div class=\"line dim\"><span class=\"no\">14</span>| When | Answer |</div>", page);
-        Assert.Contains("<div class=\"line mark\"><span class=\"no\">16</span>| The name is in use", page);
+        Assert.Contains("<div class=\"line dim\" data-no=\"14\"><span class=\"no\">14</span>| When | Answer |</div>", page);
+        Assert.Contains("<div class=\"line mark\" data-no=\"16\"><span class=\"no\">16</span>| The name is in use", page);
         Assert.NotEqual(before, BddSlideScenes.Hash(scene, _folder, null, TimeSpan.Zero));
     }
 
@@ -123,7 +123,7 @@ public sealed class BddSourceSlideTests : IDisposable
 
         var page = BddSlideScenes.Page(slide, _folder);
 
-        Assert.Equal(3, Count(page, "<div class=\"line\">"));
+        Assert.Equal(3, Count(page, "<div class=\"line\" "));
         Assert.Contains("<span class=\"no\">3</span>Some words first.", page);
     }
 
@@ -137,11 +137,11 @@ public sealed class BddSourceSlideTests : IDisposable
         var page = BddSlideScenes.Page(slide, _folder);
 
         Assert.Empty(check.Diagnostics);
-        Assert.Contains("<div class=\"pair\"><div class=\"side\"><p class=\"name\">register.screen.md</p>", page, StringComparison.Ordinal);
+        Assert.Contains("<div class=\"pair\"><div class=\"side left\"><p class=\"name\">register.screen.md</p>", page, StringComparison.Ordinal);
         Assert.Contains("<p class=\"name\">after.md</p>", page, StringComparison.Ordinal);
-        Assert.Contains("<div class=\"line mark\"><span class=\"no\">2</span>Two, changed</div>", page, StringComparison.Ordinal);
+        Assert.Contains("<div class=\"line mark\" data-no=\"2\"><span class=\"no\">2</span>Two, changed</div>", page, StringComparison.Ordinal);
         Assert.DoesNotContain("Three", page, StringComparison.Ordinal);
-        Assert.Equal(3 + 1, Count(page, "<div class=\"line\">") + Count(page, "<div class=\"line dim\">"));
+        Assert.Equal(3 + 1, Count(page, "<div class=\"line\" ") + Count(page, "<div class=\"line dim\" "));
     }
 
     [Fact]
@@ -217,6 +217,17 @@ public sealed class BddSourceSlideTests : IDisposable
         Assert.Contains("<span class=\"value\">31</span><span class=\"label\">The same</span>", page);
         Assert.Contains("<span class=\"value\">3</span><span class=\"label\">Different</span>", page);
         Assert.Contains("<span class=\"value\">12</span><span class=\"label\">Nobody asked</span>", page);
+    }
+
+    [Fact]
+    public void A_number_and_a_chart_read_a_dotted_key_down_a_migrations_status()
+    {
+        File.WriteAllText(Path.Combine(_folder, "status.json"), "{ \"units\": { \"done\": 6 }, \"metrics\": { \"units\": [ { \"tokens\": 412199 }, { \"tokens\": 516238 } ] } }");
+        var numbers = Check(Slide("| Layout | Numbers |") + "\n| Label | Value |\n| --- | --- |\n| Done | status.json#units.done |\n").Script!.Scenes[0].Slide!;
+        var chart = Check(Slide("| Layout | Chart |") + "\n| Label | Value |\n| --- | --- |\n| About | status.json#metrics.units.1.tokens |\n").Script!.Scenes[0].Slide!;
+
+        Assert.Contains("<span class=\"value\">6</span><span class=\"label\">Done</span>", BddSlideScenes.Page(numbers, _folder), StringComparison.Ordinal);
+        Assert.Contains(">516238</text>", BddSlideScenes.Page(chart, _folder), StringComparison.Ordinal);
     }
 
     [Fact]

@@ -11,6 +11,9 @@
 | Counter | on |
 | Join | fade |
 | Length | 2:00 |
+| Number | 2 of 5 |
+| Card | on |
+| Next | A day in one team |
 
 ## Scene: An ordinary demo
 

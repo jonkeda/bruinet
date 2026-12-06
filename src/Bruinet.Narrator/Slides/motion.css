@@ -43,3 +43,17 @@
 @keyframes bruinet-show { from { opacity: 0; } }
 .slide .terminal, .slide .file { animation: bruinet-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) 0.3s both; }
 .slide .terminal .command { display: inline-block; overflow: hidden; vertical-align: bottom; }
+
+/* A chart: the bars grow from their start, the line is drawn from left to right, and each value comes in after its bar. */
+@keyframes bruinet-grow { from { transform: scaleX(0); } to { transform: none; } }
+@keyframes bruinet-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes bruinet-show { from { opacity: 0; } to { opacity: 1; } }
+.chart.moving .chart-bar { transform-box: fill-box; transform-origin: left center; animation: bruinet-grow 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 0.5s both; }
+.chart.moving .chart-line { stroke-dasharray: 1; animation: bruinet-draw 1.6s ease-in-out 0.5s both; }
+.chart.moving .chart-dot, .chart.moving .chart-value { animation: bruinet-show 0.4s ease-out 1.2s both; }
+
+/* A change: the removed lines go out, then the added lines come in, each at the time written on it. */
+@keyframes bruinet-out { from { opacity: 1; text-decoration-color: transparent; } to { opacity: 0.35; } }
+@keyframes bruinet-in { from { opacity: 0; transform: translateX(-32px); } to { opacity: 1; transform: none; } }
+.layout-change .file .line.del { animation: bruinet-out 0.6s ease-out both; }
+.layout-change .file .line.add { animation: bruinet-in 0.5s ease-out both; }

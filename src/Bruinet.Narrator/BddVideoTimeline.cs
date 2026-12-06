@@ -70,6 +70,9 @@ public sealed record BddSceneTimeline(
     /// <summary>In a made video: the stretches that play faster or were cut, on the video's clock. Null in a scene as recorded.</summary>
     public IReadOnlyList<BddSpedSpan>? Sped { get; init; }
 
+    /// <summary>The file shown beside the scene (<c>Beside:</c>), as it was at each step; null for none.</summary>
+    public BddScenePane? Beside { get; init; }
+
     /// <summary>The file a scene's timeline is kept in beside its video.</summary>
     public const string FileName = "timeline.json";
 

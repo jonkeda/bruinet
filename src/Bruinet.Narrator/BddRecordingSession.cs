@@ -130,12 +130,14 @@ public sealed class BddRecordingSession
 
         BddVideoScriptCheck? script = null;
         var name = "scenarios";
+        var small = false;
         if (record is not ("1" or "true" or "TRUE" or "True"))
         {
             var path = Path.IsPathRooted(record) ? record : Path.GetFullPath(Path.Combine(configDirectory, record));
             // A draft has a card where each scene will be, so its slides are made without a run.
             var drafted = read(BddVideoDraft.Variable)?.Trim();
             var draft = drafted is { Length: > 0 } && drafted is not "0";
+            small = drafted == BddVideoDraft.Fast;
             var text = File.ReadAllText(path);
             text = draft ? BddVideoDraft.WithoutScenes(text, path) : text;
             script = BddVideoScriptCheck.Check(drafted == BddVideoDraft.Fast ? BddVideoDraft.Faster(text) : text, path);
@@ -180,7 +182,7 @@ public sealed class BddRecordingSession
             slides = SlideRenderers.Discover() ?? throw new InvalidOperationException(SlideRenderers.HowToGet);
         }
 
-        return new BddRecordingSession(configDirectory, script, scenes, synthesizer, voice, beat, instructions) { KeepScenes = keep, Touches = BddTouchMarks.For(script?.Script, read), Pacing = pacing, Library = library, SlideRenderer = slides };
+        return new BddRecordingSession(configDirectory, script, scenes, synthesizer, voice, beat, instructions) { KeepScenes = keep, Touches = BddTouchMarks.For(script?.Script, read), Pacing = pacing, Library = library, SlideRenderer = slides, Draft = small };
     }
 
     /// <summary>
@@ -213,7 +215,7 @@ public sealed class BddRecordingSession
                 var number = IndexOf(scenes, plan.Scene) + 1;
                 var folder = SceneFolder(number);
                 var clips = await BddSceneClips.SpeakAsync(plan, _synthesizer, Voice, folder, cancellationToken).ConfigureAwait(false);
-                return new BddSceneRequest(number, plan.Scene.Name, address, folder, clips, Beat) { Hash = BddKeptScenes.Hash(plan, Voice, Beat, Instructions, Pacing), Pacing = Pacing, Voice = Voice, Speeds = plan.Says.Where(pair => pair.Value.Speed is not null).ToDictionary(pair => pair.Key, pair => pair.Value.Speed!.Value) };
+                return new BddSceneRequest(number, plan.Scene.Name, address, folder, clips, Beat) { Hash = BddKeptScenes.Hash(plan, Voice, Beat, Instructions, Pacing), Pacing = Pacing, Voice = Voice, Speeds = plan.Says.Where(pair => pair.Value.Speed is not null).ToDictionary(pair => pair.Key, pair => pair.Value.Speed!.Value), Beside = BesidePath(plan.Scene) };
             }
         }
 
@@ -328,6 +330,7 @@ public sealed class BddRecordingSession
         var script = Script!.Script!;
         await RenderSlidesAsync(cancellationToken).ConfigureAwait(false);
         ApplySpeeds();
+        await DrawPanesAsync(cancellationToken).ConfigureAwait(false);
         if (KeepScenes)
         {
             var video = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(ScenesFolder))!, $"{BddKeptScenes.NameOf(script.FilePath)}.mp4");
@@ -344,6 +347,12 @@ public sealed class BddRecordingSession
         {
             (BddVideoTimeline.Load(video.Timeline) with { Speech = use }).Save(video.Timeline);
             Console.WriteLine(use.Summary);
+        }
+
+        // What the script read when the video was made: the editor's timeline marks what changed since.
+        if (Script?.Script is { } script && File.Exists(script.FilePath))
+        {
+            BddVideoTimelineView.WriteStamp(script.FilePath, video.Video);
         }
 
         return video;
@@ -363,6 +372,27 @@ public sealed class BddRecordingSession
             }
         }
     }
+
+    // A scene with a file beside it is drawn into a picture with the pane, once per recording.
+    private async Task DrawPanesAsync(CancellationToken cancellationToken)
+    {
+        var scenes = Script!.Script!.Scenes;
+        for (var number = 1; number <= scenes.Count; number++)
+        {
+            var path = Path.Combine(SceneFolder(number), BddSceneTimeline.FileName);
+            if (scenes[number - 1].Beside is not null && File.Exists(path) && BddSceneTimeline.Load(path) is { Beside: not null } timeline)
+            {
+                var renderer = SlideRenderer ?? throw new InvalidOperationException(SlideRenderers.HowToGet);
+                (await BddScenePanes.DrawAsync(SceneFolder(number), timeline, renderer, cancellationToken).ConfigureAwait(false)).Save(path);
+            }
+        }
+    }
+
+    private string? BesidePath(BddVideoScene scene)
+        => scene.Beside is { } beside ? Path.GetFullPath(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(Script!.Script!.FilePath))!, beside)) : null;
+
+    /// <summary>Whether this is a fast draft (<c>--draft</c>): its slides and cards are drawn at 1280 by 720.</summary>
+    public bool Draft { get; init; }
 
     private string SceneFolder(int number) => Path.Combine(ScenesFolder, $"scene-{number:00}");
 
@@ -398,6 +428,7 @@ public sealed class BddRecordingSession
                     Instructions = Instructions,
                     Pronunciations = pronunciations,
                     Reuse = KeepScenes,
+                    Small = Draft,
                 },
                 cancellationToken).ConfigureAwait(false);
         }

@@ -15,7 +15,66 @@ internal static class VideoCommands
         Avatars(io),
         Slides(io),
         Stitch(io),
+        Review(io),
     };
+
+    private static Command Review(CliIo io)
+    {
+        var file = new Argument<string>("file") { Description = "A video script (*.video.md)." };
+        var recordings = new Option<string?>("--recordings") { Description = "The Recordings folder the video was made in. Default: TestResults/recordings beside the suite's bdd.config.md." };
+        var serve = new Option<bool>("--serve") { Description = "Serve the page on this machine, so a note written on it is added to <script>.review.md with a picture of the moment. Stops with Ctrl+C." };
+        var port = new Option<int>("--port") { Description = "The port --serve listens on, on localhost. Default: a free one." };
+        var command = new Command("review", "The timeline of a script's made video (or, before one is made, of the check's lengths): its parts, lines, steps, actions, zooms and overlays on one axis under the video, a click plays from there and opens the line; what changed in the script since is marked. Writes <name>.timeline.html beside the video, or with --serve takes notes into <script>.review.md.") { file, recordings, serve, port };
+        command.Action(io, (parsed, cancellationToken) => ReviewAsync(
+            io,
+            Path.GetFullPath(parsed.GetValue(file)!, io.CurrentDirectory),
+            parsed.GetValue(recordings) is { } given ? Path.GetFullPath(given, io.CurrentDirectory) : null,
+            parsed.GetValue(serve),
+            parsed.GetValue(port),
+            cancellationToken));
+        return command;
+    }
+
+    /// <summary>Writes the timeline page beside the video, or serves it with notes. Exit 1 when the script cannot be read.</summary>
+    internal static async Task<int> ReviewAsync(CliIo io, string path, string? recordings, bool serve, int port, CancellationToken cancellationToken)
+    {
+        if (!File.Exists(path))
+        {
+            await io.Error.WriteLineAsync($"error: there is no script {path}").ConfigureAwait(false);
+            return 1;
+        }
+
+        var folder = recordings ?? Path.Combine(BddVideoScriptCheck.FindConfigDirectory(Path.GetDirectoryName(path)) ?? Path.GetDirectoryName(path)!, "TestResults", "recordings");
+        if (!serve)
+        {
+            Directory.CreateDirectory(folder);
+            var page = Path.Combine(folder, BddKeptScenes.NameOf(path) + ".timeline.html");
+            var video = BddVideoTimelineView.VideoOf(path, folder);
+            await File.WriteAllTextAsync(page, BddVideoTimelineView.Page(BddVideoTimelineView.ForScript(path, folder), new BddTimelineHtmlOptions
+            {
+                VideoUrl = video is null ? null : Uri.EscapeDataString(Path.GetFileName(video)),
+                FileUrl = picture => new Uri(picture).AbsoluteUri,
+                EditorLinks = true,
+                Notes = true,
+            }), cancellationToken).ConfigureAwait(false);
+            await io.Out.WriteLineAsync(page).ConfigureAwait(false);
+            return 0;
+        }
+
+        var prefix = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"http://localhost:{(port > 0 ? port : FreePort())}/");
+        await io.Out.WriteLineAsync($"{prefix}  (Ctrl+C stops it; notes go to {BddVideoReview.FileOf(path)})").ConfigureAwait(false);
+        await new VideoReviewServer(path, folder).ServeAsync(prefix, cancellationToken).ConfigureAwait(false);
+        return 0;
+    }
+
+    private static int FreePort()
+    {
+        var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+        var port = ((System.Net.IPEndPoint)listener.LocalEndpoint).Port;
+        listener.Stop();
+        return port;
+    }
 
     private static Command Stitch(CliIo io)
     {

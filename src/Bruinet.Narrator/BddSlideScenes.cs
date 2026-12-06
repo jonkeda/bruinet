@@ -29,6 +29,13 @@ public sealed record BddSlideRequest(BddVideoScene Scene, int Number, string Fol
 
     /// <summary>Whether a kept scene of the same hash is reused instead of drawn again. A slide with Data is always drawn again.</summary>
     public bool Reuse { get; init; }
+
+    /// <summary>Whether the slide is drawn at <see cref="BddSlideScenes.DraftWidth"/> by <see cref="BddSlideScenes.DraftHeight"/>, for a draft: the same page, smaller.</summary>
+    public bool Small { get; init; }
+
+    internal int PictureWidth => Small ? BddSlideScenes.DraftWidth : BddSlideScenes.Width;
+
+    internal int PictureHeight => Small ? BddSlideScenes.DraftHeight : BddSlideScenes.Height;
 }
 
 /// <summary>
@@ -43,6 +50,12 @@ public static class BddSlideScenes
 
     /// <summary>A slide's height in pixels.</summary>
     public const int Height = 1080;
+
+    /// <summary>A draft slide's width (<see cref="BddSlideRequest.Small"/>): the page laid out at <see cref="Width"/>, drawn two thirds the size.</summary>
+    public const int DraftWidth = 1280;
+
+    /// <summary>A draft slide's height.</summary>
+    public const int DraftHeight = 720;
 
     /// <summary>The stylesheet beside a script or reel whose rules are added after the standard ones.</summary>
     public const string StylesheetName = "slides.css";
@@ -72,9 +85,10 @@ public static class BddSlideScenes
     /// <param name="picture">The slide's PNG.</param>
     /// <param name="video">The video to write.</param>
     /// <param name="duration">How long it lasts.</param>
-    public static IReadOnlyList<string> VideoArguments(string picture, string video, TimeSpan duration)
+    /// <param name="small">Whether it is a draft, at 1280 by 720.</param>
+    public static IReadOnlyList<string> VideoArguments(string picture, string video, TimeSpan duration, bool small = false)
         => ["-loop", "1", "-framerate", "30", "-i", picture, "-t", duration.TotalSeconds.ToString("0.###", CultureInfo.InvariantCulture),
-            "-vf", $"scale={Width}:{Height}:force_original_aspect_ratio=decrease,pad={Width}:{Height}:(ow-iw)/2:(oh-ih)/2,format=yuv420p", "-r", "30", .. FfmpegProcess.Mp4Output(video)];
+            "-vf", small ? $"scale={DraftWidth}:{DraftHeight},format=yuv420p" : $"scale={Width}:{Height}:force_original_aspect_ratio=decrease,pad={Width}:{Height}:(ow-iw)/2:(oh-ih)/2,format=yuv420p", "-r", "30", .. FfmpegProcess.Mp4Output(video)];
 
     /// <summary>How many frames a second a moving slide is drawn at: the video's own.</summary>
     public const int FramesPerSecond = 30;
@@ -82,9 +96,10 @@ public static class BddSlideScenes
     /// <summary>ffmpeg's arguments for a moving slide's video: its frames, in order, at the slide's size.</summary>
     /// <param name="frames">The frames, as ffmpeg reads a numbered sequence.</param>
     /// <param name="video">The video to write.</param>
-    public static IReadOnlyList<string> FrameArguments(string frames, string video)
+    /// <param name="small">Whether it is a draft, at 1280 by 720.</param>
+    public static IReadOnlyList<string> FrameArguments(string frames, string video, bool small = false)
         => ["-framerate", FramesPerSecond.ToString(CultureInfo.InvariantCulture), "-i", frames,
-            "-vf", $"scale={Width}:{Height}:force_original_aspect_ratio=decrease,pad={Width}:{Height}:(ow-iw)/2:(oh-ih)/2,format=yuv420p", "-r", "30", .. FfmpegProcess.Mp4Output(video)];
+            "-vf", small ? $"scale={DraftWidth}:{DraftHeight},format=yuv420p" : $"scale={Width}:{Height}:force_original_aspect_ratio=decrease,pad={Width}:{Height}:(ow-iw)/2:(oh-ih)/2,format=yuv420p", "-r", "30", .. FfmpegProcess.Mp4Output(video)];
 
     // The suite's own page: as it is, with its folder as the base of what it links to, and what the
     // slide says as window.bruinetSlide before any of its script runs.
@@ -152,11 +167,13 @@ public static class BddSlideScenes
             .Replace("{{caption}}", Encode(data?.Note ?? slide.Caption), StringComparison.Ordinal)
             .Replace("{{image}}", Encode(image), StringComparison.Ordinal)
             .Replace("{{svg}}", slide.Layout == BddSlideLayout.Diagram ? Svg(slide, baseFolder) : string.Empty, StringComparison.Ordinal)
+            .Replace("{{chart}}", slide.Layout == BddSlideLayout.Chart ? BddSlideChart.Svg(shown.Numbers, slide.Kind, slide.Motion) : string.Empty, StringComparison.Ordinal)
             .Replace("{{lines}}", string.Concat(slide.Lines.Take(BddVideoSlide.MaxLines).Select(line => $"<li>{Encode(line)}</li>")), StringComparison.Ordinal)
             .Replace("<table>", TableTag(shown), StringComparison.Ordinal)
             .Replace("{{table}}", Table(shown.Columns, shown.Rows, shown.MaxColumns, slide.Mark), StringComparison.Ordinal)
             .Replace("{{size}}", shown.FontSize, StringComparison.Ordinal)
-            .Replace("{{file}}", FileLines(shown.Lines, slide.Mark), StringComparison.Ordinal)
+            .Replace("{{file}}", FileLines(shown.Lines, slide.Mark, slide.Source), StringComparison.Ordinal)
+            .Replace("{{change}}", BddSlideChange.Html(shown.Changes, slide.Source, slide.Motion), StringComparison.Ordinal)
             .Replace("{{terminal}}", Terminal(shown, slide), StringComparison.Ordinal)
             .Replace("{{numbers}}", string.Concat(shown.Numbers.Take(BddVideoSlide.MaxNumbers).Select(number => $"<div class=\"number\"><span class=\"value\">{Encode(number.Value)}</span><span class=\"label\">{Encode(number.Label)}</span></div>")), StringComparison.Ordinal);
     }
@@ -185,6 +202,22 @@ public static class BddSlideScenes
     }
 
     // The picture behind a reel's compared scene: its name and the two labels, with the boxes the recordings are laid over.
+    internal static string GridPage(string title, IReadOnlyList<string> labels, string baseFolder)
+    {
+        var css = Resource("slides.css");
+        var custom = Path.Combine(baseFolder, StylesheetName);
+        if (File.Exists(custom))
+        {
+            css += "\n" + File.ReadAllText(custom);
+        }
+
+        var cells = string.Concat(Enumerable.Range(0, 4).Select(index => $"<div class=\"cell c{index}\"><p class=\"label\">{Encode(labels.ElementAtOrDefault(index))}</p><div class=\"picture\"></div></div>"));
+        return Resource("grid.html")
+            .Replace("{{style}}", css.Replace("</", "<\\/", StringComparison.Ordinal), StringComparison.Ordinal)
+            .Replace("{{title}}", Encode(title), StringComparison.Ordinal)
+            .Replace("{{cells}}", cells, StringComparison.Ordinal);
+    }
+
     internal static string ComparePage(string title, string? left, string? right, string baseFolder)
     {
         var css = Resource("slides.css");
@@ -245,6 +278,11 @@ public static class BddSlideScenes
         var slide = scene.Slide ?? throw new ArgumentException("The scene is not a slide.", nameof(request));
         Directory.CreateDirectory(request.Folder);
         var timelinePath = Path.Combine(request.Folder, BddSceneTimeline.FileName);
+
+        // A command to Run is run now, and the slide shows what it wrote as an Output.
+        (scene, var ran) = await RunAsync(scene, request, cancellationToken).ConfigureAwait(false);
+        slide = scene.Slide!;
+
         BddSlideData? data = null;
         if (slide.Data is { } named)
         {
@@ -290,10 +328,12 @@ public static class BddSlideScenes
 
         var clips = new List<BddTimedClip>();
         TimeSpan? speech = null;
+        IReadOnlyList<BddSpokenWord>? words = null;
         if (scene.Intro is { } line)
         {
             var clip = await Speech.ClipAsync(request.Synthesizer, request.Pronunciations?.Apply(line) ?? line, request.Voice, Path.Combine(request.Folder, "intro.wav"), cancellationToken).ConfigureAwait(false);
             speech = clip.Duration;
+            words = BddSpokenWords.Read(clip.WavPath);
             clips.Add(new BddTimedClip(clip.Text, clip.WavPath is null ? null : Path.GetFileName(clip.WavPath), Lead.TotalSeconds, (Lead + clip.Duration).TotalSeconds));
         }
 
@@ -307,9 +347,9 @@ public static class BddSlideScenes
         var page = Path.Combine(request.Folder, "slide.html");
         var picture = Path.Combine(request.Folder, "slide.png");
         var video = Path.Combine(request.Folder, "video.mp4");
-        var cues = slide.Build.Count > 0 ? BddSlideCues.Times(slide.Build, scene.Intro, speech, duration) : null;
-        await File.WriteAllTextAsync(page, Page(slide, request.BaseFolder, data, cues), cancellationToken).ConfigureAwait(false);
-        var warnings = new List<string>();
+        var cues = slide.Build.Count > 0 ? BddSlideCues.Times(slide.Build, scene.Intro, speech, duration, words) : null;
+        await File.WriteAllTextAsync(page, Sized(Page(slide, request.BaseFolder, data, cues), request.Small), cancellationToken).ConfigureAwait(false);
+        var warnings = ran;
         if (await DrawAsync(request, slide, page, picture, video, duration, cancellationToken).ConfigureAwait(false) is { } drawnStill)
         {
             warnings.Add(drawnStill);
@@ -321,7 +361,7 @@ public static class BddSlideScenes
             Warn(slide.RightSide!, right, null, warnings);
         }
 
-        var timeline = new BddSceneTimeline(request.Number, scene.Name, null, "video.mp4", duration.TotalSeconds, BddStepResultStatus.Passed, [], clips, warnings, Width, Height, hash)
+        var timeline = new BddSceneTimeline(request.Number, scene.Name, null, "video.mp4", duration.TotalSeconds, BddStepResultStatus.Passed, [], clips, warnings, request.PictureWidth, request.PictureHeight, hash)
         {
             Voice = request.Voice,
         };
@@ -378,14 +418,14 @@ public static class BddSlideScenes
                 Directory.Delete(folder, recursive: true);
             }
 
-            await frames.RenderAsync(new FrameRequest(page, folder, Width, Height, FramesPerSecond, duration), cancellationToken).ConfigureAwait(false);
-            await Ffmpeg.RunAsync(FrameArguments(Path.Combine(folder, FrameRequest.FilePattern), video), cancellationToken).ConfigureAwait(false);
+            await frames.RenderAsync(new FrameRequest(page, folder, request.PictureWidth, request.PictureHeight, FramesPerSecond, duration), cancellationToken).ConfigureAwait(false);
+            await Ffmpeg.RunAsync(FrameArguments(Path.Combine(folder, FrameRequest.FilePattern), video, request.Small), cancellationToken).ConfigureAwait(false);
             Directory.Delete(folder, recursive: true);
             return null;
         }
 
-        await request.Renderer.RenderAsync(page, picture, Width, Height, cancellationToken).ConfigureAwait(false);
-        await Ffmpeg.RunAsync(VideoArguments(picture, video, duration), cancellationToken).ConfigureAwait(false);
+        await request.Renderer.RenderAsync(page, picture, request.PictureWidth, request.PictureHeight, cancellationToken).ConfigureAwait(false);
+        await Ffmpeg.RunAsync(VideoArguments(picture, video, duration, request.Small), cancellationToken).ConfigureAwait(false);
         return slide.Moves ? $"The slide '{slide.Title}' is drawn still: {FrameRenderers.HowToGet}" : null;
     }
 
@@ -422,19 +462,60 @@ public static class BddSlideScenes
     private static string Paired(BddVideoSlide slide, BddSlideContent left, BddSlideContent right, BddVideoSlide rightSide)
     {
         var (stacked, leftSize, rightSize) = BddSlideContent.Pair(left, right);
-        return $"<div class=\"pair{(stacked ? " stacked" : string.Empty)}\"><div class=\"side\"><p class=\"name\">{Encode(Path.GetFileName(slide.Source))}</p><div class=\"file\" style=\"{Size(leftSize)}\">{FileLines(left.Lines, slide.Mark)}</div></div>"
-           + $"<div class=\"side\"><p class=\"name\">{Encode(Path.GetFileName(rightSide.Source))}</p><div class=\"file\" style=\"{Size(rightSize)}\">{FileLines(right.Lines, rightSide.Mark)}</div></div></div>";
+        var pairs = slide.Pairs.Count == 0 ? string.Empty
+            : $" data-pairs=\"{string.Join(';', slide.Pairs.Select(pair => string.Create(CultureInfo.InvariantCulture, $"{pair.LeftFrom}-{pair.LeftTo}={pair.RightFrom}-{pair.RightTo}")))}\"";
+        return $"<div class=\"pair{(stacked ? " stacked" : string.Empty)}\"{pairs}><div class=\"side left\"><p class=\"name\">{Encode(Path.GetFileName(slide.Source))}</p><div class=\"file\" style=\"{Size(leftSize)}\">{FileLines(left.Lines, slide.Mark, slide.Source)}</div></div>"
+           + $"<div class=\"side right\"><p class=\"name\">{Encode(Path.GetFileName(rightSide.Source))}</p><div class=\"file\" style=\"{Size(rightSize)}\">{FileLines(right.Lines, rightSide.Mark, rightSide.Source)}</div></div></div>"
+           + (pairs.Length > 0 ? PairScript : string.Empty);
 
         static string Size(double pixels) => string.Create(CultureInfo.InvariantCulture, $"font-size:{pixels:0}px");
     }
 
     // The lines of a file, each with its number; a marked line keeps its look and the rest dims.
-    private static string FileLines(IReadOnlyList<BddSlideLine> lines, BddSlideMark? mark)
+    // The code is coloured by the file's extension (BddSlideSyntax).
+    private static string FileLines(IReadOnlyList<BddSlideLine> lines, BddSlideMark? mark, string? source)
     {
         var marks = mark is { OfTable: false } && lines.Any(mark.Marks);
+        var kind = BddSlideSyntax.Kind(source);
         return string.Concat(lines.Select(line =>
-            $"<div class=\"line{(marks ? mark!.Marks(line) ? " mark" : " dim" : string.Empty)}\"><span class=\"no\">{line.Number}</span>{Encode(BddSlideContent.Cut(line.Text))}</div>"));
+            $"<div class=\"line{(marks ? mark!.Marks(line) ? " mark" : " dim" : string.Empty)}\" data-no=\"{line.Number}\"><span class=\"no\">{line.Number}</span>{BddSlideSyntax.Colour(BddSlideContent.Cut(line.Text), kind)}</div>"));
     }
+
+    // Draws a line from each paired range of the left file to the range it matches on the right, once the page is laid out.
+    private const string PairScript = """
+        <script>
+        addEventListener('DOMContentLoaded', () => document.querySelectorAll('.pair[data-pairs]').forEach(pair => {
+          const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+          svg.setAttribute('class', 'pair-lines');
+          pair.appendChild(svg);
+          const box = pair.getBoundingClientRect();
+          const range = (side, from, to) => {
+            const rows = [...pair.querySelectorAll(`.side.${side} .line`)].filter(row => +row.dataset.no >= from && +row.dataset.no <= to);
+            if (rows.length === 0) return null;
+            const first = rows[0].getBoundingClientRect(), last = rows[rows.length - 1].getBoundingClientRect();
+            const text = side === 'left' ? Math.max(...rows.map(row => row.scrollWidth + row.getBoundingClientRect().left)) : first.left;
+            return { top: first.top - box.top, bottom: last.bottom - box.top, x: (side === 'left' ? Math.min(text, first.right) : first.left) - box.left };
+          };
+          const stacked = pair.classList.contains('stacked');
+          for (const text of pair.dataset.pairs.split(';')) {
+            const [l, r] = text.split('=').map(side => side.split('-').map(Number));
+            const a = range('left', l[0], l[1]), b = range('right', r[0], r[1]);
+            if (!a || !b) continue;
+            const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            const ay = (a.top + a.bottom) / 2, by = (b.top + b.bottom) / 2;
+            path.setAttribute('d', stacked
+              ? `M ${a.x} ${a.bottom} C ${a.x + 120} ${a.bottom + 60}, ${b.x + 120} ${b.top - 60}, ${b.x + 40} ${b.top}`
+              : `M ${a.x + 12} ${ay} C ${a.x + 90} ${ay}, ${b.x - 90} ${by}, ${b.x - 12} ${by}`);
+            svg.appendChild(path);
+            for (const [r1, x] of [[a, a.x], [b, b.x]]) {
+              const bar = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+              bar.setAttribute('x', x - 3); bar.setAttribute('y', r1.top); bar.setAttribute('width', 6); bar.setAttribute('height', r1.bottom - r1.top);
+              svg.appendChild(bar);
+            }
+          }
+        }));
+        </script>
+        """;
 
     // A command and its output. With Motion the command is typed and the output comes in line by line,
     // at times written on each element: they follow the command's length.
@@ -455,15 +536,37 @@ public static class BddSlideScenes
         }
 
         html.Append('>').Append(Encode(command)).Append("</span></div>");
+        // A run's lines at the moments they came; a long wait is shortened, and marked with how long it was.
+        var moments = shown.Times is { } times ? BddSlideRun.Shown(times) : null;
         for (var index = 0; index < shown.Lines.Count; index++)
         {
             var line = shown.Lines[index];
-            var delay = BddSlideContent.TypingStart + typed + BddSlideContent.OutputStart + (index * BddSlideContent.OutputStep);
-            html.Append(CultureInfo.InvariantCulture, $"<div class=\"out{(marks ? slide.Mark!.Marks(line) ? " mark" : " dim" : string.Empty)}\"{(slide.Motion ? $" style=\"animation:bruinet-show 0.2s {delay.TotalSeconds:0.##}s both\"" : string.Empty)}>{Encode(BddSlideContent.Cut(line.Text))}</div>");
+            var after = moments is not null && index < moments.Count ? TimeSpan.FromSeconds(moments[index].At) : index * BddSlideContent.OutputStep;
+            var delay = BddSlideContent.TypingStart + typed + BddSlideContent.OutputStart + after;
+            var waited = moments is not null && index < moments.Count && moments[index].Waited is { } wait
+                ? string.Create(CultureInfo.InvariantCulture, $"<span class=\"waited\">⏩ {wait:0} s</span>")
+                : string.Empty;
+            html.Append(CultureInfo.InvariantCulture, $"<div class=\"out{(marks ? slide.Mark!.Marks(line) ? " mark" : " dim" : string.Empty)}\"{(slide.Motion ? $" style=\"animation:bruinet-show 0.2s {delay.TotalSeconds:0.##}s both\"" : string.Empty)}>{waited}{Encode(BddSlideContent.Cut(line.Text))}</div>");
         }
 
         return html.ToString();
     }
+
+    // A Terminal slide's command to Run, run: the scene whose slide shows its output, and a warning when it failed.
+    private static async Task<(BddVideoScene Scene, List<string> Warnings)> RunAsync(BddVideoScene scene, BddSlideRequest request, CancellationToken cancellationToken)
+    {
+        if (scene.Slide is not { Layout: BddSlideLayout.Terminal, Run: { } command } slide)
+        {
+            return (scene, []);
+        }
+
+        var (output, warning) = await BddSlideRun.RunAsync(command, request.BaseFolder, request.Folder, cancellationToken).ConfigureAwait(false);
+        return (scene with { Slide = slide with { Output = output } }, warning is null ? [] : [warning]);
+    }
+
+    // A draft's page is laid out as the full slide and drawn smaller, so it looks the same.
+    private static string Sized(string page, bool small)
+        => small ? page.Replace("</head>", "<style>html { zoom: 0.6667; }</style></head>", StringComparison.Ordinal) : page;
 
     private static string Encode(string? text) => WebUtility.HtmlEncode(text ?? string.Empty);
 

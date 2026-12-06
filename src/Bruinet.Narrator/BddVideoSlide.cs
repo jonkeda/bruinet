@@ -34,6 +34,12 @@ public enum BddSlideLayout
 
     /// <summary>A title and an SVG picture (<c>Image</c>) whose parts come in one by one at the words that name them (<c>Build</c>).</summary>
     Diagram,
+
+    /// <summary>A title and a chart of one series (<c>Kind</c>: bar or line), from a <c>Label | Value</c> table or a Data file.</summary>
+    Chart,
+
+    /// <summary>A title and a change to a file: the file (<c>Source</c>) against what it was (<c>Before</c>, a git revision or another file).</summary>
+    Change,
 }
 
 /// <summary>A slide in a video script or a reel (<c>## Slide: title</c>): a still page, drawn from a standard layout, with a spoken line.</summary>
@@ -61,6 +67,12 @@ public sealed record BddVideoSlide(string Title, BddSlideLayout Layout)
 
     /// <summary>The most lines of output a Terminal slide shows.</summary>
     public const int MaxOutputLines = 14;
+
+    /// <summary>What a <c>Change</c> slide's file was (<c>Before</c>): a git revision such as <c>HEAD~1</c>, or another file; null for none.</summary>
+    public string? Before { get; init; }
+
+    /// <summary>What a <c>Chart</c> slide draws (<c>Kind</c>): bars, or a line.</summary>
+    public BddChartKind Kind { get; init; }
 
     /// <summary>The smaller line under the title; null for none.</summary>
     public string? Subtitle { get; init; }
@@ -128,6 +140,9 @@ public sealed record BddVideoSlide(string Title, BddSlideLayout Layout)
     /// <summary>The <c>RightMark</c> row's line; the heading's when there is none.</summary>
     internal int RightMarkLine { get; init; }
 
+    /// <summary>The lines of <see cref="Source"/> that match lines of <see cref="Right"/> (<c>Pair | 3-5 = 7-9</c>): a line is drawn between each pair.</summary>
+    internal IReadOnlyList<(int LeftFrom, int LeftTo, int RightFrom, int RightTo)> Pairs { get; init; } = [];
+
     /// <summary>The right file as a slide of its own, read and checked as a File slide's Source is; null when there is none.</summary>
     internal BddVideoSlide? RightSide => Right is null ? null : this with
     {
@@ -138,6 +153,7 @@ public sealed record BddVideoSlide(string Title, BddSlideLayout Layout)
         Mark = RightMark,
         MarkLine = RightMarkLine,
         Right = null,
+        Pairs = [],
     };
 
     /// <summary>
@@ -145,6 +161,12 @@ public sealed record BddVideoSlide(string Title, BddSlideLayout Layout)
     /// that starts with <c>&gt; </c> or <c>$ </c> is the command. It is not there when the script is checked.
     /// </summary>
     public string? Output { get; init; }
+
+    /// <summary>
+    /// A command a Terminal slide runs for real when the video is made, in the script's folder (<c>Run</c>): its output
+    /// is shown as it came, a long wait shortened (<see cref="BddSlideRun"/>). Null for an <see cref="Output"/> saved before.
+    /// </summary>
+    public string? Run { get; init; }
 
     /// <summary>
     /// The parts of the picture or page that come in one by one (<c>Build</c>), each at the words of the slide's line
@@ -202,6 +224,8 @@ internal sealed class BddSlideSection(string title, int line)
     private TimeSpan? _hold;
     private string? _avatar;
     private bool _motion;
+    private BddChartKind _kind;
+    private string? _before;
     private string? _page;
     private string? _source;
     private int _sourceLine;
@@ -210,10 +234,12 @@ internal sealed class BddSlideSection(string title, int line)
     private BddSlideMark? _mark;
     private int _markLine;
     private string? _output;
+    private string? _run;
     private string? _right;
     private int _rightLine;
     private (int From, int To)? _rightRange;
     private BddSlideMark? _rightMark;
+    private List<(int LeftFrom, int LeftTo, int RightFrom, int RightTo)> _pairs = [];
     private int _rightMarkLine;
     private IReadOnlyList<BddBuildItem> _build = [];
     private int _buildLine;
@@ -296,6 +322,8 @@ internal sealed class BddSlideSection(string title, int line)
             Hold = _hold,
             Avatar = _avatar,
             Motion = _motion,
+            Kind = _kind,
+            Before = _before,
             Page = _page,
             Source = _source,
             SourceLine = _sourceLine == 0 ? Line : _sourceLine,
@@ -304,10 +332,12 @@ internal sealed class BddSlideSection(string title, int line)
             Mark = _mark,
             MarkLine = _markLine == 0 ? Line : _markLine,
             Output = _output,
+            Run = _run,
             Right = _right,
             RightLine = _rightLine == 0 ? Line : _rightLine,
             RightRange = _rightRange,
             RightMark = _rightMark,
+            Pairs = _pairs,
             RightMarkLine = _rightMarkLine == 0 ? Line : _rightMarkLine,
             Build = _build,
             BuildLine = _buildLine == 0 ? Line : _buildLine,
@@ -320,9 +350,62 @@ internal sealed class BddSlideSection(string title, int line)
         return (slide, _spoken.Count == 0 ? null : string.Join(' ', _spoken));
     }
 
+    // "3-5 = 7-9; 12 = 14": each pair a range of the Source and the range of the Right file it matches.
+    private static List<(int LeftFrom, int LeftTo, int RightFrom, int RightTo)>? ParsePairs(string text)
+    {
+        var pairs = new List<(int, int, int, int)>();
+        foreach (var part in text.Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+        {
+            var sides = part.Split('=', StringSplitOptions.TrimEntries);
+            if (sides.Length != 2 || BddSlideSource.Range(sides[0]) is not { } left || BddSlideSource.Range(sides[1]) is not { } right)
+            {
+                return null;
+            }
+
+            pairs.Add((left.From, left.To, right.From, right.To));
+        }
+
+        return pairs.Count > 0 ? pairs : null;
+    }
+
+    // The fields of the Chart and Change layouts.
+    private bool Newer(IReadOnlyList<string> cells, int number, Action<BddDiagnosticSeverity, string, string, int> report)
+    {
+        if (cells[0].Equals("kind", StringComparison.OrdinalIgnoreCase))
+        {
+            Kind(cells[1], number, report);
+            return true;
+        }
+
+        if (cells[0].Equals("before", StringComparison.OrdinalIgnoreCase))
+        {
+            _before = cells[1].Length > 0 ? cells[1] : null;
+            return true;
+        }
+
+        return false;
+    }
+
+    private void Kind(string text, int number, Action<BddDiagnosticSeverity, string, string, int> report)
+    {
+        if (Enum.TryParse<BddChartKind>(text, ignoreCase: true, out var kind) && text.All(char.IsLetter))
+        {
+            _kind = kind;
+        }
+        else
+        {
+            report(BddDiagnosticSeverity.Error, BddVideoScriptParser.BadValueCode, $"Kind is bar or line (what a Chart slide draws): not '{text}'.", number);
+        }
+    }
+
     private void Field(IReadOnlyList<string> cells, int number, Action<BddDiagnosticSeverity, string, string, int> report)
     {
         if (cells.Count < 2)
+        {
+            return;
+        }
+
+        if (Newer(cells, number, report))
         {
             return;
         }
@@ -388,7 +471,7 @@ internal sealed class BddSlideSection(string title, int line)
                     break;
                 }
 
-                report(BddDiagnosticSeverity.Warning, BddVideoScriptParser.UnknownFieldCode, $"'{cells[0]}' is not a slide field: Layout, Subtitle, Image, Caption, Data, Hold, Motion, Avatar, Page, Source, Section, Lines, Mark, Right, RightLines, RightMark, Output and Build are.", number);
+                report(BddDiagnosticSeverity.Warning, BddVideoScriptParser.UnknownFieldCode, $"'{cells[0]}' is not a slide field: Layout, Subtitle, Image, Caption, Data, Hold, Motion, Avatar, Page, Source, Section, Lines, Mark, Right, RightLines, RightMark, Pair, Before, Output, Run, Kind and Build are.", number);
                 break;
         }
     }
@@ -408,6 +491,9 @@ internal sealed class BddSlideSection(string title, int line)
             case "output":
                 _output = value;
                 return true;
+            case "run":
+                _run = value;
+                return true;
             case "build" when BddSlideCues.Parse(cells[1]) is { } build:
                 _build = build;
                 _buildLine = number;
@@ -418,6 +504,12 @@ internal sealed class BddSlideSection(string title, int line)
             case "right":
                 _right = value;
                 _rightLine = number;
+                return true;
+            case "pair" when ParsePairs(cells[1]) is { } pairs:
+                _pairs = pairs;
+                return true;
+            case "pair":
+                report(BddDiagnosticSeverity.Error, BddVideoScriptParser.BadValueCode, $"Pair is lines of the Source and the lines of the Right file they match, separated by ';': 3-5 = 7-9; 12 = 14. Not '{cells[1]}'.", number);
                 return true;
             case "rightlines" when BddSlideSource.Range(cells[1]) is { } rightRange:
                 _rightRange = rightRange;

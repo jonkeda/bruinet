@@ -196,6 +196,12 @@ p.uat-video-say { font-style: italic; border-left: 3px solid var(--uat-accent); 
 .uat-step span.uat-video-say::before { content: "\201C"; }
 .uat-step span.uat-video-say::after { content: "\201D"; }
 .uat-video-silent { margin-left: 0.6em; color: var(--uat-muted); font-size: 0.85em; }
+/* A part's picture from the made video, beside its text (E1). */
+.uat-video-frame { float: right; clear: right; width: min(42%, 360px); margin: 0 0 0.6em 0.8em; }
+.uat-video-frame img { display: block; width: 100%; border: 1px solid var(--uat-border); border-radius: 4px; }
+.uat-video-frame figcaption { color: var(--uat-muted); font-size: 0.8em; }
+.uat-video-frame.uat-video-stale img { opacity: 0.6; outline: 2px dashed #d4a72c; }
+article[data-kind="video"] h2.uat-scenario { clear: both; }
 
 .uat-bound > .uat-text { cursor: default; }
 .uat-page {

@@ -111,7 +111,7 @@ public static class BddTouchOverlay
     {
         ArgumentNullException.ThrowIfNull(timeline);
         ArgumentNullException.ThrowIfNull(marks);
-        var overlays = marks.Look.Labels.Count > 0 || marks.Look.Counter;
+        var overlays = marks.Look.Labels.Count > 0 || marks.Look.Counter || marks.Look.Notes.Count > 0;
         if ((marks.Mode == BddTouchMode.Off && !overlays) || width <= 0 || height <= 0)
         {
             return null;
@@ -124,6 +124,8 @@ public static class BddTouchOverlay
         {
             var sceneEnd = sceneStart + scene.Duration;
             Overlays(draw, scene, marks.Look, sceneStart, sceneEnd);
+            Notes(draw, scene, marks.Look, Frame.Of(scene, width, height), sceneEnd);
+
             if (marks.Mode != BddTouchMode.Off && scene.Interactions is { Count: > 0 } interactions && Frame.Of(scene, width, height) is { } frame)
             {
                 var shown = new List<BddTimedInteraction>();
@@ -195,6 +197,30 @@ public static class BddTouchOverlay
                 draw.Counter(scene.Steps[index].Start, scene.Steps[index].End, index + 1, scene.Steps.Count);
             }
         }
+    }
+
+    // A callout next to the control its step acts on, from that action to a second after the step: it is drawn with the
+    // marks, so a zoom brings it closer with the control.
+    private static void Notes(Drawing draw, BddSceneTimeline scene, BddVideoLook look, Frame? frame, double sceneEnd)
+    {
+        if (frame is null)
+        {
+            return;
+        }
+
+        foreach (var note in look.Notes.Where(note => note.Number == scene.Number))
+        {
+            var wanted = Words(note.Step);
+            if (scene.Steps.FirstOrDefault(step => Words(step.Text) == wanted) is not { } step
+                || scene.Interactions?.FirstOrDefault(interaction => !interaction.Bounds.IsEmpty && interaction.At >= step.Start - 0.1 && interaction.At <= step.End + 0.5) is not { } action)
+            {
+                continue;
+            }
+
+            draw.Note(frame.Box(action.Bounds), action.At, Math.Min(sceneEnd, Math.Max(step.End, action.At) + 1.5), note.Text);
+        }
+
+        static string Words(string text) => string.Join(' ', text.Split((char[])[' ', '\t'], StringSplitOptions.RemoveEmptyEntries)).ToUpperInvariant();
     }
 
     /// <summary>An <c>#RRGGBB</c> colour as ASS writes it: <c>&amp;HBBGGRR&amp;</c>.</summary>
@@ -459,6 +485,7 @@ public static class BddTouchOverlay
                 .Append("Style: Mark,Arial,20,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,5,0,0,0,1\n")
                 .Append(CultureInfo.InvariantCulture, $"Style: Chip,Segoe UI Symbol,{size},&H00FFFFFF,&H00FFFFFF,{Opaque(_accent)},&H64000000,1,0,0,0,100,100,0,0,3,{Math.Round(size / 3)},0,3,24,24,24,1\n\n")
                 .Append(CultureInfo.InvariantCulture, $"Style: Keys,Segoe UI,{Math.Round(size * 1.5)},&H00FFFFFF,&H00FFFFFF,&H00202020,&H64000000,1,0,0,0,100,100,1,0,3,{Math.Round(size / 2)},0,2,24,24,{Math.Round(size * 1.6)},1\n\n")
+                .Append(CultureInfo.InvariantCulture, $"Style: Note,Segoe UI,{Math.Round(size * 1.1)},&H00FFFFFF,&H00FFFFFF,{Opaque(_accent)},&H64000000,1,0,0,0,100,100,0,0,3,{Math.Round(size / 3)},0,2,24,24,24,1\n\n")
                 .Append(CultureInfo.InvariantCulture, $"Style: Lower,Segoe UI,{Math.Round(size * 1.3)},&H00FFFFFF,&H00FFFFFF,&H30202020,&H64000000,1,0,0,0,100,100,0,0,3,{Math.Round(size / 2)},0,1,24,24,24,1\n\n")
                 .Append("[Events]\n")
                 .Append("Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n")
@@ -674,6 +701,23 @@ public static class BddTouchOverlay
             var times = span.Speed.ToString("0.##", CultureInfo.InvariantCulture);
             var sign = span.Speed < 1 ? "▶" : "▶▶";
             Event(3, span.Start, span.End, $"{{\\an9\\pos({F(_width - 24)},24)\\fad(80,150)}}{sign} {times}×", style: "Chip");
+        }
+
+        // A callout: its text above the control (below it near the top), and a line from the text to the control.
+        public void Note((double X, double Y, double Width, double Height) box, double start, double end, string text)
+        {
+            if (end <= start)
+            {
+                return;
+            }
+
+            var below = box.Y < _height * 0.2;
+            var x = Math.Clamp(box.X + (box.Width / 2), _width * 0.1, _width * 0.9);
+            var gap = Math.Round(_height * 0.06);
+            var (lineFrom, lineTo) = below ? (box.Y + box.Height, box.Y + box.Height + gap) : (box.Y - gap, box.Y);
+            var textY = below ? lineTo : lineFrom;
+            Event(6, start, end, $"{{\\an7\\p1\\pos(0,0)\\1c{_accent}\\bord0\\shad0\\fad(200,250)}}m {F(box.X + (box.Width / 2) - 1.5)} {F(lineFrom)} l {F(box.X + (box.Width / 2) + 1.5)} {F(lineFrom)} l {F(box.X + (box.Width / 2) + 1.5)} {F(lineTo)} l {F(box.X + (box.Width / 2) - 1.5)} {F(lineTo)}");
+            Event(7, start, end, $"{{\\an{(below ? 8 : 2)}\\pos({F(x)},{F(textY)})\\fad(200,250)}}{Escape(text)}", style: "Note");
         }
 
         // A lower third: a line along the bottom-left of a recorded scene, in and out with a fade.

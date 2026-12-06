@@ -30,6 +30,7 @@ public sealed class NarratorNodeViewModel : ViewModelBase
     private string _status = "wait";
     private string _detail = string.Empty;
     private string? _video;
+    private string? _picture;
 
     /// <summary>Creates a row.</summary>
     /// <param name="kind">What the row is.</param>
@@ -90,6 +91,22 @@ public sealed class NarratorNodeViewModel : ViewModelBase
             }
         }
     }
+
+    /// <summary>The part's picture in the made video (<c>&lt;name&gt;.frames</c>, from <c>--png</c>); null when there is none.</summary>
+    public string? Picture
+    {
+        get => _picture;
+        set
+        {
+            if (SetProperty(ref _picture, value))
+            {
+                OnPropertyChanged(nameof(HasPicture));
+            }
+        }
+    }
+
+    /// <summary>Whether the row shows its part's picture.</summary>
+    public bool HasPicture => Picture is not null;
 
     /// <summary>Whether the row has a recording to watch.</summary>
     public bool CanWatch => Video is not null;

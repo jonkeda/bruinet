@@ -8,6 +8,7 @@
 | Zoom | on |
 | Join | fade |
 | Length | 2:00 |
+| Number | 5 of 5 |
 
 ## Slide: Bruinet
 

@@ -91,10 +91,12 @@ public static class BddPreview
             <title>{WebUtility.HtmlEncode(title)}</title>
             <style>
             {Stylesheet}
+            {Bruinet.Narrator.BddVideoTimelineView.Style}
             </style>
             </head>
             <body>
             {result.Html}
+            <script>{Bruinet.Narrator.BddVideoTimelineView.Script}{Bruinet.Narrator.BddVideoTimelineView.HostBridge}</script>
             </body>
             </html>
             """;
@@ -111,10 +113,11 @@ public static class BddPreview
         <head>
         <meta charset="utf-8">
         <meta name="color-scheme" content="light dark">
-        <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https: data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+        <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https: data:; media-src https: data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
         <title>Scenario Preview</title>
         <style>
         {ReadResource("preview.css")}
+        {Bruinet.Narrator.BddVideoTimelineView.Style}
         </style>
         </head>
         <body>
@@ -123,6 +126,9 @@ public static class BddPreview
         <main id="uat-root"></main>
         <script>
         {ReadResource("preview-host.js")}
+        </script>
+        <script>
+        {Bruinet.Narrator.BddVideoTimelineView.Script}
         </script>
         </body>
         </html>
