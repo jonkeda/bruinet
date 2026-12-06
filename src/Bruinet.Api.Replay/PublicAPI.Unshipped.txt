@@ -217,3 +217,7 @@ Bruinet.Api.Replay.HttpFormSource.Page.get -> string!
 Bruinet.Api.Replay.HttpFormSource.Page.set -> void
 Bruinet.Api.Replay.HttpFormSource.Second.get -> long?
 Bruinet.Api.Replay.HttpFormSource.Second.set -> void
+Bruinet.Api.Replay.HttpFormSource.WithoutNew.get -> System.Collections.Generic.List<string!>?
+Bruinet.Api.Replay.HttpFormSource.WithoutNew.set -> void
+Bruinet.Api.Replay.HttpFormSource.WithoutOld.get -> System.Collections.Generic.List<string!>?
+Bruinet.Api.Replay.HttpFormSource.WithoutOld.set -> void

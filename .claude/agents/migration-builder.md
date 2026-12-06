@@ -25,6 +25,11 @@ You convert units of the old app to the target, one at a time.
   you run, hand the work back with the question, and say what is done so far.
 - A thing no transform rule covers: do not improvise. Propose a rule (skill `migration-rule`) and take another unit.
 - A workaround gets a friction row when you make it.
+- **While working, your unit's scenarios only**, by the runner's rule filter, on the plain HTML head; once a round,
+  before you say ready, in the browser. The whole suite on both heads is the proof's parity run, not yours.
+- **You mend your own unit.** Resumed with the review's findings, take them as written: each fix has a test seen to
+  fail first, and the cause is mended at its source. A finding you do not agree with goes to the decider with your
+  reason; you do not drop it. Then say what the mend changed, for the reviewer's check (AD-065).
 - **Text with escapes goes through a file.** Text that holds escapes (a backslash and a letter, a character's code)
   or characters outside ASCII is written with the editor, or by a script read from a file: never inside a heredoc or
   a script's string, which turns an escape into its character. Code that holds such a set has a test that pins it.

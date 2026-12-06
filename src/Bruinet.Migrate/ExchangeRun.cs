@@ -355,7 +355,7 @@ internal static class ExchangeRun
             }
 
             var form = Forms.Pick(page, from.Page, from.Form, recorded.Method, from.AnyTarget ? null : recorded.Target ?? recorded.PathAndQuery, Forms.Names(body), $"'{name}'", from.AnyTarget ? "Token" : "Form on");
-            body = Forms.WithHidden(form.Fields, body);
+            body = Forms.WithHidden(Forms.Without(form.Fields, LeftOutOf(from, newApp), from.Page, $"'{name}'"), body);
 
             // The cookies the page set, as a browser holds them: a token may be half in a cookie. Not when the page was
             // asked as another session.
@@ -378,6 +378,9 @@ internal static class ExchangeRun
 
         return HttpWholeExchange.Request(recorded.Method, recorded.Target ?? recorded.PathAndQuery, headers, Encoding.UTF8.GetBytes(body));
     }
+
+    // The hidden fields a form's post leaves out on the app that is asked, by that app's names.
+    private static List<string>? LeftOutOf(HttpFormSource from, bool newApp) => newApp ? from.WithoutNew : from.WithoutOld;
 
     private static bool IsForm(HttpExchange request)
         => (request.RequestHeaderList ?? []).Any(header => Is(header[0], "Content-Type") && header[1].StartsWith(Forms.FormType, StringComparison.OrdinalIgnoreCase));

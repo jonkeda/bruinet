@@ -194,15 +194,15 @@ in without one is named in every run. See [the kept sessions](#the-kept-sessions
 | Method, Address | As they go on the request line. `link in the mail of <name>` is the first link in the mail that row's request sends |
 | Form on | The page the form is on, when it is not the address it is sent to. It may end with `form <n>` ([which form](#which-form)) |
 | Fields | The body as it is sent, written by hand: `a=1&b=x+y` ([as written](#as-written)) |
-| Token | Whose hidden fields the form carries: `own` (the row's session; the default for a `POST`), `none`, `of <role>`, or `made <seconds> before`: the session and the form's page are made that long before the clock. After any but `none` there may be `, from <page>` ([which form](#which-form)) |
+| Token | Whose hidden fields the form carries: `own` (the row's session; the default for a `POST`), `none`, `of <role>`, or `made <seconds> before`: the session and the form's page are made that long before the clock. After any but `none` there may be `, without <names>` ([a field left out](#a-hidden-field-left-out)) and then `, from <page>` ([which form](#which-form)) |
 | Language | The `Accept-Language` it is asked with; none when empty |
 | Headers | Headers of the row's own, each between marks: `` `User-Agent: Other/2` `` replaces the table's, an empty value takes one away, `` `Content-Type: application/json` `` makes `Fields` a body of another kind |
 | Mail | How many mails the request sends ([Mail](#mail)). Without `Mail \| yes` in the settings a row with a number here stops the command, by name |
 
 The command resets the seed and sets the settings' clock, makes each session by asking the app as a browser would,
 and for a row with a token asks the form's page with the row's session and takes every hidden field of the form that
-is sent with that method to that address. It knows no field by name. A hidden field the row gives itself in `Fields`
-is the row's.
+is sent with that method to that address, but those `Token` leaves out. It knows no field by name. A hidden field
+the row gives itself in `Fields` is the row's.
 
 A file whose request is what its row says is left as it is, with its recorded answer; a file that changes is the
 request alone, and `record` fills it. `requests --check` writes nothing, makes no session, and fails when a file
@@ -284,12 +284,38 @@ taken.
   a form of the row's method on it, whatever address that form is sent to. `Form on` keeps its check that a page
   offers the row's address; only this word gives it up, and both in one row is a finding.
 
+### A Hidden Field Left Out
+
+A post that carries its form's hidden fields but one (a view state alone missing, a form's name alone missing) is a
+case of its own: `Token` says which fields it leaves out, after `without`. The names are as the form writes them,
+between spaces, matched in upper and lower case as they are written:
+
+| Token | Left out |
+|---|---|
+| `own, without __state` | `__state`, from the form of each app |
+| `own, without old __VIEWSTATE; new _handler` | `__VIEWSTATE` from the old app's form, `_handler` from the new app's |
+| `own, without old __EVENTVALIDATION` | `__EVENTVALIDATION` from the old app's form; the new app's form is sent whole |
+| `of other, without __token, from /user/test` | `__token`, with another role's form, from another page |
+
+A name is looked for among the hidden fields of each side's own form, the form the row's request is sent from; `Field
+names` does not rename it, since a hidden field of one app has seldom a field of the other's. A field whose name
+differs by app is named by side, `old` and `new` each once, with `;` between them. A name the form does not have is
+never passed over, since the post would then not be the case its row says: on the old app the file is not made, and
+the command names the row, the page and the hidden fields its form has; on the new app the exchange differs, nothing
+sent, as with a form the new app does not have yet.
+
+What the table cannot read as it is meant is a finding: `without` after `none`, `without` with no name, a side named
+twice or a name without a side beside a side, and a name that `Fields` gives too (a field the row gives is sent).
+With `Hidden fields | written` the hidden fields are in the file and go to both apps as they are: there a name
+leaves the field out of the file, and a name by side stops the command.
+
 ### Hidden Fields When Asked
 
 A hidden field that the app draws anew for each page, such as the antiforgery token of Blazor and ASP.NET Core or the
 `__VIEWSTATE` and `__EVENTVALIDATION` of Web Forms, cannot be written into a file: sent again after a restart, or to
 the other app, it does not fit. With `Hidden fields | asked` the file keeps where the hidden fields come from instead
-of their values (`HiddenFieldsFrom`: the page, the form and the session), and the body is the row's own fields.
+of their values (`HiddenFieldsFrom`: the page, the form, the session, and the fields left out on each app,
+`WithoutOld` and `WithoutNew`), and the body is the row's own fields.
 
 `record` and `compare` then ask that page of the app they send to, just before the request, with the same session,
 take the form's hidden fields and the cookies the page set, and send. What is kept in the exchange is the request as

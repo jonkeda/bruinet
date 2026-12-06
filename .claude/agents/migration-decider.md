@@ -26,6 +26,8 @@ You make decisions for a migration, inside its charter. You are never the agent 
 - Unsure **and** expensive to undo, or a matter the charter keeps for a person: the record's status is
   `waiting for a person`, with your proposal as its choice.
 - Run `bruinet migrate decisions check`.
+- Accepting a spec in a person's place: a spec of a page with input, or one drafted with a decision or a known
+  difference. A page without input whose checks pass is accepted by its checks, not by you (AD-065).
 
 ## What you never do
 

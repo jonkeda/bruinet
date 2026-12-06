@@ -46,6 +46,26 @@ internal static class Forms
             : throw new InvalidOperationException($"{who}: the page {page} has {level.Count.ToString(CultureInfo.InvariantCulture)} forms that are {sent}, and their hidden fields differ: '{column}' says which, as in '{page} form 2'.");
     }
 
+    // The form's hidden fields without those a post leaves out, each matched by its name as it is written. A name the
+    // form does not have stops it: the post would then not be the case its row says.
+    public static IReadOnlyList<(string Name, string Value)> Without(IReadOnlyList<(string Name, string Value)> hidden, IReadOnlyList<string>? names, string page, string who)
+    {
+        if (names is not { Count: > 0 })
+        {
+            return hidden;
+        }
+
+        if (names.FirstOrDefault(name => !hidden.Any(field => field.Name == name)) is { } unknown)
+        {
+            throw new NoFormException(
+                who,
+                $"the form on {page} has no hidden field '{unknown}' to leave out (it has {(hidden.Count == 0 ? "none" : string.Join(", ", hidden.Select(field => field.Name).Distinct(StringComparer.Ordinal)))})",
+                "'Token' leaves out a field of each app's own form: a name of one app's form alone follows 'old' or 'new', as in 'own, without old __VIEWSTATE; new _handler'.");
+        }
+
+        return [.. hidden.Where(field => !names.Contains(field.Name, StringComparer.Ordinal))];
+    }
+
     // The body a browser sends: the form's hidden fields first, but those the body gives itself, then the body.
     public static string WithHidden(IReadOnlyList<(string Name, string Value)> hidden, string body)
     {
@@ -151,10 +171,10 @@ internal sealed class CookieJar
     }
 }
 
-// A page that has no form a request is sent from. Recording it stops; on the new app it is an answer that differs: the
+// A page that has no form a request is sent from, or whose form has no hidden field the request leaves out. Recording it stops; on the new app it is an answer that differs: the
 // page may not be built yet, and the other exchanges are still asked.
-internal sealed class NoFormException(string who, string what)
-    : InvalidOperationException($"{who}: {what}. 'Form on' names the page a form is on when it is not the address it is sent to; a request that carries no hidden field has 'none' under 'Token'.")
+internal sealed class NoFormException(string who, string what, string hint = "'Form on' names the page a form is on when it is not the address it is sent to; a request that carries no hidden field has 'none' under 'Token'.")
+    : InvalidOperationException($"{who}: {what}. {hint}")
 {
     // What is missing, without whose request it was and the hint.
     public string What { get; } = what;

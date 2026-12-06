@@ -124,6 +124,77 @@ public sealed class ExchangeHiddenFieldsTests : IDisposable
         Assert.DoesNotContain(_new.Requests, request => request.StartsWith("POST /antiforgery", StringComparison.Ordinal) && request.Contains("Pen", StringComparison.Ordinal) && request.Contains("__token=", StringComparison.Ordinal));
     }
 
+    [Fact]
+    public void A_post_leaves_out_a_hidden_field_by_its_name_in_each_apps_own_form()
+    {
+        _old.StateField = "__VIEWSTATE";
+        _new.StateField = "_handler";
+        var settings = Settings("| Hidden fields | asked |\n", "\n## Field names\n\n| Old | New |\n|---|---|\n| title | Model.Title |\n");
+        const string Rows = """
+            | make.no-state | main.route.make | token:invalid | nobody | POST | /antiforgery | | `title=Pen&send=Send` | own, without old __VIEWSTATE; new _handler | | | |
+            | make.no-token | main.route.make | token:invalid | nobody | POST | /antiforgery | | `title=Pen&send=Send` | own, without __token | | | |
+            """;
+        using (var bridge = _old.Bridge())
+        {
+            Make(settings, rows: Rows);
+            var file = ExchangeRun.Load(settings.Folder, "make.no-state");
+            Assert.Equal(["__VIEWSTATE"], file.HiddenFieldsFrom!.WithoutOld!);
+            Assert.Equal(["_handler"], file.HiddenFieldsFrom.WithoutNew!);
+            Assert.Null(ExchangeRun.Load(settings.Folder, "make.ok").HiddenFieldsFrom!.WithoutOld);
+
+            ExchangeRun.Record(settings, _old.Address, bridge, check: false);
+        }
+
+        // On the old app: the state alone left out, and then the token alone.
+        Assert.Equal(200, ExchangeRun.Load(settings.Folder, "make.ok").Status);
+        var stateless = ExchangeRun.Load(settings.Folder, "make.no-state");
+        Assert.Equal(500, stateless.Status);
+        Assert.Contains("The state is missing", stateless.ResponseBody, StringComparison.Ordinal);
+        Assert.Equal(400, ExchangeRun.Load(settings.Folder, "make.no-token").Status);
+        Assert.Contains(_old.Requests, request => request.StartsWith("POST /antiforgery", StringComparison.Ordinal) && request.Contains("__token=", StringComparison.Ordinal) && !request.Contains("__VIEWSTATE", StringComparison.Ordinal));
+        Assert.Empty(Make(settings, check: true, rows: Rows).Changed);
+
+        // On the new app the same case with its own field's name: the same answers.
+        using var asked = _new.Bridge();
+        Assert.All(ExchangeRun.Compare(settings, _new.Address, asked), result => Assert.Equal("same", result.Verdict));
+        Assert.Contains(_new.Requests, request => request.StartsWith("POST /antiforgery", StringComparison.Ordinal) && request.Contains("__token=", StringComparison.Ordinal) && !request.Contains("_handler", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_field_to_leave_out_that_a_form_does_not_have_is_said_and_nothing_is_sent()
+    {
+        _old.StateField = "__VIEWSTATE";
+        _new.StateField = "_handler";
+        var settings = Settings("| Hidden fields | asked |\n");
+        using (var bridge = _old.Bridge())
+        {
+            Make(settings, rows: "| make.no-state | main.route.make | token:invalid | nobody | POST | /antiforgery | | `title=Pen&send=Send` | own, without __VIEWSTATE | | | |");
+            ExchangeRun.Record(settings, _old.Address, bridge, check: false);
+        }
+
+        using var asked = _new.Bridge();
+        var unsent = Assert.Single(ExchangeRun.Compare(settings, _new.Address, asked), result => result.Name == "make.no-state");
+        Assert.Equal("differs", unsent.Verdict);
+        Assert.Equal("the form on /antiforgery has no hidden field '__VIEWSTATE' to leave out (it has __token, _handler): nothing was sent", Assert.Single(unsent.Differences));
+
+        // On the old app, when the file is made.
+        var refused = Assert.ThrowsAny<InvalidOperationException>(() => Make(settings, rows: "| make.no-state | main.route.make | token:invalid | nobody | POST | /antiforgery | | `title=Pen&send=Send` | own, without __VIEWSTATE | | | |\n| make.no-view | main.route.make | token:invalid | nobody | POST | /antiforgery | | `title=Pen&send=Send` | own, without _handler | | | |"));
+        Assert.Contains("'make.no-view': the form on /antiforgery has no hidden field '_handler' to leave out (it has __token, __VIEWSTATE)", refused.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Written_into_the_file_a_field_left_out_is_not_in_the_body_and_by_side_is_refused()
+    {
+        _old.StateField = "__VIEWSTATE";
+        var settings = Settings(string.Empty);
+
+        Make(settings, rows: "| make.no-state | main.route.make | token:invalid | nobody | POST | /antiforgery | | `title=Pen&send=Send` | own, without __VIEWSTATE | | | |");
+        Assert.Matches("^__token=[0-9a-f]{16}&title=Pen&send=Send$", ExchangeRun.Load(settings.Folder, "make.no-state").RequestBody);
+
+        var refused = Assert.ThrowsAny<InvalidOperationException>(() => Make(settings, rows: "| make.no-state | main.route.make | token:invalid | nobody | POST | /antiforgery | | `title=Pen&send=Send` | own, without __VIEWSTATE | | | |\n| make.by-side | main.route.make | token:invalid | nobody | POST | /antiforgery | | `title=Pen&send=Send` | own, without old __VIEWSTATE | | | |"));
+        Assert.Contains("by side needs 'Hidden fields | asked'", refused.Message, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("| Hidden fields | maybe |\n", "", "Hidden fields is 'maybe'")]
     [InlineData("", "\n## Field names\n\n| Old | New |\n|---|---|\n| title | |\n", "a row of 'Field names' has no New")]
@@ -157,10 +228,10 @@ public sealed class ExchangeHiddenFieldsTests : IDisposable
         Assert.Equal(renamed, Forms.Renamed(body, names));
     }
 
-    private RequestsMade Make(ExchangeSettings settings, bool check = false)
+    private RequestsMade Make(ExchangeSettings settings, bool check = false, string rows = "")
     {
         var path = Path.Combine(_root, "071-Requests.md");
-        File.WriteAllText(path, Table.ReplaceLineEndings("\n"));
+        File.WriteAllText(path, (Table + (rows.Length > 0 ? "\n" + rows : string.Empty)).ReplaceLineEndings("\n") + "\n");
         var (table, findings) = RequestTable.Read(path);
         Assert.Empty(findings);
         using var bridge = _old.Bridge();

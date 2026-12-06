@@ -242,6 +242,25 @@ public sealed class ExchangeRequestsTests : IDisposable
     }
 
     [Theory]
+    [InlineData("own, without __state", new[] { "__state" }, new[] { "__state" }, null)]
+    [InlineData("own, without old __VIEWSTATE __EVENTVALIDATION; new _handler, from /two", new[] { "__VIEWSTATE", "__EVENTVALIDATION" }, new[] { "_handler" }, "/two")]
+    [InlineData("own, without new _handler", new string[0], new[] { "_handler" }, null)]
+    public void A_token_leaves_named_hidden_fields_out_for_both_apps_or_by_side(string token, string[] old, string[] @new, string? from)
+    {
+        var path = Path.Combine(_root, "071-Requests.md");
+        File.WriteAllText(path, Head.ReplaceLineEndings("\n") + $"| a | u | good | nobody | POST | / | | `x=1` | {token} | | | |\n");
+
+        var (table, findings) = RequestTable.Read(path);
+
+        Assert.Empty(findings);
+        var row = Assert.Single(table!.Rows);
+        Assert.Equal(old, row.WithoutOld);
+        Assert.Equal(@new, row.WithoutNew);
+        Assert.Equal(from, row.TokenFrom);
+        Assert.True(row.Token);
+    }
+
+    [Theory]
     [InlineData("| a | u | good | ghost | GET | / | | | | | | |", "'a': 'As' is 'ghost': no such role. It is a role, 'nobody' or 'after <name>'.")]
     [InlineData("| a | u | good | after b | GET | / | | | | | | |", "'a': 'As' is 'after b', and there is no row 'b'.")]
     [InlineData("| a | u | good | nobody | GET | link in the mail of b | | | | | | |", "'a': its address is a link in the mail of 'b', and there is no row 'b'.")]
@@ -264,6 +283,12 @@ public sealed class ExchangeRequestsTests : IDisposable
     [InlineData("| a | u | good | nobody | GET | /a b | | | | | | |", "'a': 'Address' holds ' ', which a browser does not send as it is written: it writes '%20'.")]
     [InlineData("| a | u | good | nobody | POST | / | /login | | own, from /two | | | |", "'a': 'Form on' and a token 'from' a page are two answers to one question")]
     [InlineData("| a | u | good | nobody | POST | / | | | none, from /two | | | |", "'a': 'Token' is 'none, from /two'; 'from <page>' follows whose token it is, as in 'own, from /a/page'.")]
+    [InlineData("| a | u | good | nobody | POST | / | | | none, without __state | | | |", "'a': 'Token' is 'none, without __state'; a post that carries no hidden field has none to leave out.")]
+    [InlineData("| a | u | good | nobody | POST | / | | | own, without | | | |", "'a': 'Token' is 'own, without'; 'without' names the hidden fields left out, for both apps or by side, each side once")]
+    [InlineData("| a | u | good | nobody | POST | / | | | own, without old a; old b | | | |", "'a': 'Token' is 'own, without old a; old b'; 'without' names the hidden fields left out")]
+    [InlineData("| a | u | good | nobody | POST | / | | | own, without a; new b | | | |", "'a': 'Token' is 'own, without a; new b'; 'without' names the hidden fields left out")]
+    [InlineData("| a | u | good | nobody | POST | / | | | own, withouta | | | |", "'a': 'Token' is 'own, withouta'; it is 'own', 'none', 'of <role>' or 'made <seconds> before'.")]
+    [InlineData("| a | u | good | nobody | POST | / | | `a=1` | own, without new a | | | |", "'a': 'Token' leaves 'a' out, and 'Fields' gives it: a field the row gives is sent.")]
     [InlineData("| a | u | good | nobody | POST | / | / form 0 | | | | | |", "'a': 'Form on' ends with 'form 0'; the forms of a page are counted from 1.")]
     [InlineData("| a | u | good | nobody | GET | / | | | | | | |\n\n## By hand\n\n| Name | Unit | Case | Why |\n|---|---|---|---|\n| up | u | good | |", "'up': a row under 'By hand' says in 'Why' why the command does not make the file.")]
     [InlineData("| a | u | good | nobody | GET | / | | | | | | |\n\n## By hand\n\n| Name | Unit | Case | Why |\n|---|---|---|---|\n| a | u | good | by hand |", "'a': it is under 'Requests' and under 'By hand': a file is made by the command or by hand.")]

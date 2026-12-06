@@ -83,6 +83,11 @@ becomes a rule, a choice (`## Choices`) or a line under Not in this journey. If 
 the decision, say so in the commit and keep each decided question visible as a choice. Who accepted the spec and
 what they compared goes into the record of the acceptance; the choice says only that it was accepted and names it.
 
+In a migration, a spec of a page without input (no recorded post, no example that types, chooses or sends) is
+accepted by its checks, without a decider, when the check finds nothing, every example passes on the old app, its
+Choices name only records that exist and nothing was decided with it; the choice names AD-065. The drafter never
+accepts its own spec by its own judgment; any other spec goes to a decider (`migration-unit`, "Before").
+
 ## Facts without a probe
 
 A fact the recordings do not hold (a form's required fields, what an empty submit says, a list's options, a dialog's

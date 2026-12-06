@@ -59,6 +59,12 @@ internal sealed class SampleApp : IDisposable
     /// <summary>The name of the title field of the form at /antiforgery: another app names its fields otherwise.</summary>
     public string TitleField { get; set; } = "title";
 
+    /// <summary>
+    /// The name of a second hidden field of the form at /antiforgery, as a view state or a form's name: a post without
+    /// it is refused with 500, after the token is checked. None when null.
+    /// </summary>
+    public string? StateField { get; set; }
+
     /// <summary>A second mail with every reset link.</summary>
     public bool TwoMails { get; set; }
 
@@ -191,7 +197,7 @@ internal sealed class SampleApp : IDisposable
     private byte[] Antiforgery()
     {
         var token = Random();
-        return Page(200, $"<form method=\"post\" action=\"/antiforgery\"><input type=\"hidden\" name=\"__token\" value=\"{token}\"><input name=\"{TitleField}\"><input type=\"submit\" name=\"send\" value=\"Send\"></form>", [("Set-Cookie", $"af={token}; Path=/")]);
+        return Page(200, $"<form method=\"post\" action=\"/antiforgery\"><input type=\"hidden\" name=\"__token\" value=\"{token}\">{(StateField is null ? string.Empty : $"<input type=\"hidden\" name=\"{StateField}\" value=\"s1\">")}<input name=\"{TitleField}\"><input type=\"submit\" name=\"send\" value=\"Send\"></form>", [("Set-Cookie", $"af={token}; Path=/")]);
     }
 
     private byte[] Antiforgery(Call call, string? cookies)
@@ -199,6 +205,7 @@ internal sealed class SampleApp : IDisposable
         var half = (cookies ?? string.Empty).Split(';', StringSplitOptions.TrimEntries).FirstOrDefault(cookie => cookie.StartsWith("af=", StringComparison.Ordinal))?["af=".Length..];
         return half is null || call.Fields.GetValueOrDefault("__token") != half
             ? Page(400, "<p>The antiforgery token does not fit.</p>", [])
+            : StateField is not null && !call.Fields.ContainsKey(StateField) ? Page(500, "<p>The state is missing.</p>", [])
             : Page(200, $"<p>made {call.Fields.GetValueOrDefault(TitleField) ?? "nothing"}</p>", []);
     }
 

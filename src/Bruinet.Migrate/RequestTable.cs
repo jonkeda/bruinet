@@ -22,7 +22,8 @@ internal sealed record RequestRole(string Name, IReadOnlyList<RoleStep> Steps, s
 // answer set the cookies. `MailOf` is the row whose mail holds the address. `TokenOf` and `TokenBefore` say whose
 // hidden fields the form carries; `Token` is false for none. `Form` is the form's number on the page of `FormOn`.
 // `TokenFrom` is another page whose form gives the hidden fields, whatever address that form is sent to, with
-// `TokenForm` its number there.
+// `TokenForm` its number there. `WithoutOld` and `WithoutNew` are the hidden fields left out of the post, by their
+// names in the old app's form and in the new app's.
 internal sealed record RequestRow(
     string Name,
     string Unit,
@@ -42,7 +43,12 @@ internal sealed record RequestRow(
     int? TokenForm,
     string? Language,
     IReadOnlyList<(string Name, string Value)> Headers,
-    int? Mail);
+    int? Mail)
+{
+    public IReadOnlyList<string> WithoutOld { get; init; } = [];
+
+    public IReadOnlyList<string> WithoutNew { get; init; } = [];
+}
 
 // A request file the command does not make, named in the section "By hand" with why.
 internal sealed record HandRow(string Name, string Unit, string Case, string Why);
@@ -277,6 +283,12 @@ internal sealed partial record RequestTable(IReadOnlyList<(string Name, string V
 
         // Without a word, a form that is posted carries its token and nothing else does.
         var token = Token(Cell("Token") ?? (string.Equals(method, "POST", StringComparison.OrdinalIgnoreCase) ? "own" : "none"), after, roles, Finding);
+        var given = Cell("Fields") is { } fields ? Forms.Names(fields) : [];
+        foreach (var both in token.WithoutOld.Concat(token.WithoutNew).Distinct(StringComparer.Ordinal).Where(left => given.Contains(left, StringComparer.Ordinal)))
+        {
+            Finding($"'Token' leaves '{both}' out, and 'Fields' gives it: a field the row gives is sent.");
+        }
+
         if (token.From is not null && Cell("Form on") is not null)
         {
             Finding("'Form on' and a token 'from' a page are two answers to one question: 'Form on' is the page that offers the row's address, 'from' a page that does not.");
@@ -288,6 +300,10 @@ internal sealed partial record RequestTable(IReadOnlyList<(string Name, string V
         return good
             ? new RequestRow(name, Cell("Unit") ?? string.Empty, Cell("Case") ?? string.Empty, role, after, method!.ToUpperInvariant(), address!, mailOf, formOn, form, Cell("Fields"),
                 token.Carried, token.Of, token.Before, token.From, token.Form, Cell("Language"), headers, mail)
+            {
+                WithoutOld = token.WithoutOld,
+                WithoutNew = token.WithoutNew,
+            }
             : null;
     }
 
@@ -425,12 +441,19 @@ internal sealed partial record RequestTable(IReadOnlyList<(string Name, string V
         return (role, after);
     }
 
-    // Whose hidden fields a form carries: its own session's, none, another role's, or its own made earlier. And after
-    // ", from" the page they are taken from, when no page offers the row's address with that session.
-    private static (bool Carried, string? Of, long? Before, string? From, int? Form) Token(string cell, string? after, List<RequestRole> roles, Action<string> finding)
+    // Whose hidden fields a form carries: its own session's, none, another role's, or its own made earlier. After
+    // ", without" the hidden fields left out of the post, by side; and after ", from" the page they are taken from,
+    // when no page offers the row's address with that session.
+    private static (bool Carried, string? Of, long? Before, string? From, int? Form, IReadOnlyList<string> WithoutOld, IReadOnlyList<string> WithoutNew) Token(string cell, string? after, List<RequestRole> roles, Action<string> finding)
     {
         var parts = cell.Split(", from ", 2, StringSplitOptions.TrimEntries);
-        var word = parts[0];
+        var whose = parts[0].Split(", without", 2);
+        if (whose.Length > 1 && whose[1].Length > 0 && whose[1][0] != ' ')
+        {
+            whose = [parts[0]];
+        }
+
+        var word = whose[0].Trim();
         var (from, form, counted) = Numbered(parts.Length > 1 ? parts[1] : null);
         if (parts.Length > 1 && (word == "none" || from is not { Length: > 0 }))
         {
@@ -445,6 +468,7 @@ internal sealed partial record RequestTable(IReadOnlyList<(string Name, string V
             finding(raw);
         }
 
+        var (withoutOld, withoutNew) = whose.Length > 1 ? Without(cell, word, whose[1].Trim(), finding) : ([], []);
         var made = MadeBefore().Match(word);
         var of = word.StartsWith("of ", StringComparison.Ordinal) ? word["of ".Length..].Trim() : null;
         if (word is not ("own" or "none") && of is null && !made.Success)
@@ -460,7 +484,47 @@ internal sealed partial record RequestTable(IReadOnlyList<(string Name, string V
             finding("a token made before needs a role or 'nobody' in 'As': the session is made at the same earlier second, and the cookies of another row's answer cannot be.");
         }
 
-        return (word != "none", of, made.Success && long.TryParse(made.Groups[1].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var seconds) ? seconds : null, from, form);
+        return (word != "none", of, made.Success && long.TryParse(made.Groups[1].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var seconds) ? seconds : null, from, form, withoutOld, withoutNew);
+    }
+
+    // The hidden fields a post leaves out: names for both apps' forms (`__state`), or by side, each side once
+    // (`old __VIEWSTATE; new _handler`). A name is matched as it is written, on each side's form.
+    private static (IReadOnlyList<string> Old, IReadOnlyList<string> New) Without(string cell, string word, string names, Action<string> finding)
+    {
+        const string Form = "as in 'own, without __state' or 'own, without old __VIEWSTATE; new _handler'";
+        if (word == "none")
+        {
+            finding($"'Token' is '{cell}'; a post that carries no hidden field has none to leave out.");
+            return ([], []);
+        }
+
+        var old = new List<string>();
+        var @new = new List<string>();
+        var sides = names.Split(';', StringSplitOptions.TrimEntries);
+        foreach (var side in sides)
+        {
+            var words = side.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            var (into, named) = words.FirstOrDefault() switch
+            {
+                "old" => (old, words[1..]),
+                "new" => (@new, words[1..]),
+                _ when sides.Length == 1 => ((List<string>?)null, words),
+                _ => (null, []),
+            };
+            if (named.Length == 0 || (into is not null && into.Count > 0))
+            {
+                finding($"'Token' is '{cell}'; 'without' names the hidden fields left out, for both apps or by side, each side once, {Form}.");
+                return ([], []);
+            }
+
+            (into ?? old).AddRange(named.Distinct(StringComparer.Ordinal));
+            if (into is null)
+            {
+                @new.AddRange(old);
+            }
+        }
+
+        return (old, @new);
     }
 
     private static List<(string Name, string Value)> OwnHeaders(string cell, Action<string> finding)

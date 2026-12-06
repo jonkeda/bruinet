@@ -143,6 +143,18 @@ public sealed class HttpFormSource
 
     /// <summary>The second of the app's clock the page is asked at, when it is not the request's: a form made earlier.</summary>
     public long? Second { get; set; }
+
+    /// <summary>
+    /// The hidden fields of the form that the request leaves out when it is sent to the old app, the one it is recorded
+    /// from, by their names in that app's form. Null when it carries them all.
+    /// </summary>
+    public List<string>? WithoutOld { get; set; }
+
+    /// <summary>
+    /// The hidden fields of the form that the request leaves out when it is sent to the new app, by their names in the
+    /// new app's form. Null when it carries them all.
+    /// </summary>
+    public List<string>? WithoutNew { get; set; }
 }
 
 /// <summary>A mail a whole exchange's request made the app send: what a reader gets, and not the bytes that carried it.</summary>

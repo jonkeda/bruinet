@@ -86,12 +86,28 @@ The builder never judges its own work. The four roles are separate agents with s
 
 | Role | Does | May | May not |
 | --- | --- | --- | --- |
-| **Builder** | Converts units, writes transform rules and tests | Write code and tests in the target; propose options for a decision; add friction rows | Accept its own unit; make a decision; change a spec to make a test pass |
-| **Decider** | Answers a question the ladder's first two steps did not | Read everything; write a decision record | Write code; decide what the charter keeps for a person |
-| **Reviewer** | Checks a unit that is claimed done, and triages failures | Read everything; run checks; reopen a unit | Fix what it finds |
+| **Builder** | Converts units, writes transform rules and tests; mends its own unit, resumed with the review's findings | Write code and tests in the target; propose options for a decision; add friction rows; take a finding it disputes to the decider | Accept its own unit; make a decision; change a spec to make a test pass; drop a finding |
+| **Decider** | Answers a question the ladder's first two steps did not; accepts a spec in a person's place where its checks cannot | Read everything; write a decision record | Write code; decide what the charter keeps for a person |
+| **Reviewer** | Checks a unit that is claimed done, then the builder's mend of its findings, and triages failures | Read everything; run checks; reopen a unit | Fix what it finds |
 | **Challenger** | Challenges a step, a module or a proposal before it starts | Read what the step rests on; write challenges scaled to the task (up to five for something new in Bruinet or a new way to prove a unit, one to three for a unit by the loop, none for a kind done before), each with what it checked, none about wording only; after the task, say of each whether it mattered | Build, decide or block; survey the code base, list what exists, or design where a change goes |
 
 Four is the cut for now. The learn stage after each module may change it.
+
+## The unit's loop
+
+A unit goes through these in order, one unit of a migration at a time (AD-065; the steps are in the skill
+`migration-unit`).
+
+| Step | By | How |
+| --- | --- | --- |
+| Spec accepted | Its checks, for a page without input; a decider for any other | A page has no input when no recorded exchange of the unit is a post and no example types, chooses or sends. Its checks: `bruinet spec check` finds nothing, every example passes on the old app on the plain HTML head and, where one needs it, in the browser, the Choices name only records that exist, and no decision or known difference was drafted with it |
+| Build | The builder | Only the unit's scenarios while working, on the plain HTML head; the browser once a round, before it says ready |
+| Review | The reviewer | The whole unit; a spec accepted by its checks is read against the old app here |
+| Mend | The same builder, resumed with the findings | Each fix with a test seen to fail first; a disputed finding goes to the decider. A builder that cannot be resumed is replaced by a fresh one, and the metrics row says so |
+| Mend checked | The reviewer | Only the findings and what the mend changed, not a whole review again |
+
+Building units of one migration at once, each in its own copy, is refused for now: what a unit mends in a shared
+rule is known only afterwards.
 
 ## Holding the line
 

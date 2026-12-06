@@ -19,6 +19,11 @@ yet: what is below is that pass, cut to one unit. What was only seen once says s
   `Described by` a decision that stands and names both units in `Touches`, once what describes it says what it does
   without it.
 - Its spec, or the transform rule that covers it. No spec and no rule: that comes first (`migration-rule`, or a spec).
+- **Who accepts the spec** (AD-065). A page has no input when no recorded exchange of the unit is a post and no
+  example of its spec types, chooses or sends. Its spec is accepted without a decider when `bruinet spec check`
+  finds nothing, every example passes on the old app on the plain HTML head and, where one needs it, in the browser,
+  its Choices name only records that exist, and no decision or known difference was drafted with it; a bullet of
+  its Choices says so and names AD-065. Any other spec, and every spec of a page with input, is accepted by a decider.
 - The migration's target state: its rules, and its table of known differences.
 
 ## Steps
@@ -33,7 +38,9 @@ yet: what is below is that pass, cut to one unit. What was only seen once says s
    tell you the answer.
 2. **Build the new version** by the transform rules, with the target's own skills. Where a rule's "Unless" covers
    the unit, or a record lacks what you need (a bound, a number, which of two answers), stop and ask the decider:
-   hold the line. Nothing goes to the review as "unsure".
+   hold the line. Nothing goes to the review as "unsure". While working, run only the unit's scenarios, by the
+   runner's rule filter, on the plain HTML head; once a round, before saying ready, run them in the browser. The
+   whole suite on both heads is step 5's, not the builder's (AD-065).
 3. **Compare.** The new app answers every recorded request the same. A difference is fixed, or it goes to the
    decider and then into the target state's known differences: a row with an id (`KD-08`), a kind, the decision,
    what holds it, and in `Due with` the units it is due with. A test of what the new app does names the id
@@ -47,7 +54,12 @@ yet: what is below is that pass, cut to one unit. What was only seen once says s
 6. **Review by another agent** (`migration-reviewer`), asked to find what differs beyond what was recorded, and
    what a test claims and does not hold. Fix or decide every finding. The reviewer says for each where it arose
    (a record, a rule, a skill, a check, an input, the builder); mend that too, so that the next unit does not have
-   it. A limit is asked from both sides: what the new app refuses, and what the old app does with the same.
+   it. A limit is asked from both sides: what the new app refuses, and what the old app does with the same. The
+   reviewer also reads a spec accepted by its checks against the old app.
+   **The mend is the builder's** (AD-065): the builder that built the unit is resumed with the findings as written;
+   each fix has a test seen to fail first. A finding it does not agree with goes to the decider. Then the reviewer
+   checks the mend: each finding mended or decided, and what the mend changed; not a whole review again. A builder
+   that cannot be resumed is replaced by a fresh one, and the unit's metrics row says so.
 7. **Record:** the unit's row in the units table; a friction row for every workaround; the transform rule, if the
    unit showed it wrong or too narrow (its example files cut from the code, not written). In a migration with a
    baseline of recorded exchanges the row may say `exchanges` in `Described by` and `Proven by`: the unit is then
@@ -75,3 +87,7 @@ findings are each fixed or decided.
 - Edit a recorded answer, a decided answer, a ledger, a stamp or a generated report. The check computes their
   marks again.
 - Decide a question yourself that the rules and decisions do not settle (`migration-decide`).
+- Commit a mend that no reviewer has checked, or accept without a decider a spec of a page with a post or with a
+  drafted decision.
+- Build two units of one migration at once, each in its own copy: refused for now, since what a unit mends in a
+  shared rule is known only afterwards (AD-065).

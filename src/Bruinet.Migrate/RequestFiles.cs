@@ -172,6 +172,10 @@ internal sealed partial class RequestFiles
                 var form = row.TokenFrom is { } from
                     ? Hidden(from, row.TokenForm, row.Method, null, Forms.Names(body), session, row, second, column: "Token")
                     : Hidden(row.FormOn ?? target, row.Form, row.Method, target, Forms.Names(body), session, row, second);
+                // The fields the post leaves out are looked for on the form now, by the old app's names: a name its
+                // form does not have is said when the file is made. Written into the file, the body is the old app's.
+                var page = row.TokenFrom ?? row.FormOn ?? target;
+                var kept = Forms.Without(form.Fields, row.WithoutOld, page, $"'{row.Name}'");
                 if (_settings.HiddenFieldsAsked)
                 {
                     source = new HttpFormSource
@@ -181,11 +185,17 @@ internal sealed partial class RequestFiles
                         AnyTarget = row.TokenFrom is not null,
                         Cookies = row.TokenOf is null ? null : session,
                         Second = row.TokenBefore is null ? null : second,
+                        WithoutOld = row.WithoutOld.Count > 0 ? [.. row.WithoutOld] : null,
+                        WithoutNew = row.WithoutNew.Count > 0 ? [.. row.WithoutNew] : null,
                     };
+                }
+                else if (!row.WithoutNew.SequenceEqual(row.WithoutOld, StringComparer.Ordinal))
+                {
+                    throw new InvalidOperationException($"'{row.Name}': 'Token' leaves out fields by side, and the hidden fields are written into the file, which goes to both apps as it is: by side needs 'Hidden fields | asked'.");
                 }
                 else
                 {
-                    body = Forms.WithHidden(form.Fields, body);
+                    body = Forms.WithHidden(kept, body);
                 }
             }
 
@@ -397,7 +407,8 @@ internal sealed partial class RequestFiles
 
     private static bool SameSource(HttpFormSource? made, HttpFormSource? file)
         => made is null ? file is null
-            : file is not null && made.Page == file.Page && made.Form == file.Form && made.AnyTarget == file.AnyTarget && made.Cookies == file.Cookies && made.Second == file.Second;
+            : file is not null && made.Page == file.Page && made.Form == file.Form && made.AnyTarget == file.AnyTarget && made.Cookies == file.Cookies && made.Second == file.Second
+              && (made.WithoutOld ?? []).SequenceEqual(file.WithoutOld ?? [], StringComparer.Ordinal) && (made.WithoutNew ?? []).SequenceEqual(file.WithoutNew ?? [], StringComparer.Ordinal);
 
     private static string Header(HttpExchange request, string name)
         => (request.RequestHeaderList ?? []).Where(header => string.Equals(header[0], name, StringComparison.OrdinalIgnoreCase)).Select(header => header[1]).FirstOrDefault() ?? string.Empty;

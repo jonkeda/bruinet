@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **A post that leaves named hidden fields out, in the table of requests** (task 12.48 of Python2Rust, F-050,
+  F-072). `Token` takes `, without <names>`: for both apps' forms (`own, without __state`) or by side
+  (`own, without old __VIEWSTATE; new _handler`), each name matched as written on that app's own form, and a name
+  the form does not have is said, never passed over. The exchange keeps them (`HttpFormSource.WithoutOld`,
+  `WithoutNew`) ([the exchanges](docs/migrate/exchanges.md#a-hidden-field-left-out)).
 - **`migration-learn`: the learn step between two units of a migration** (task 12.46 of Python2Rust, 03c change
   4.3). It reads the last unit's friction rows and its review's findings by class, gives a gap to a row that asks the
   same change as an earlier one, counts with `bruinet friction gaps`, says per repeat whether it is closed, tasked or
@@ -156,6 +161,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the folder of `TestResults` (and of a video's recordings) went up to the checkout above them.
 
 ### Changed
+- **Migrate: the unit's loop made cheaper** (task 12.39 of Python2Rust, AD-065). A spec of a page without input (no
+  recorded post, no example that types, chooses or sends) is accepted by its checks, without a decider; any other
+  spec still by a decider. The builder that built a unit mends it, resumed with the review's findings, and the
+  reviewer checks only the findings and what the mend changed. While working the builder runs only its unit's
+  scenarios on the plain HTML head, and the browser once a round. Units of one migration are built one at a time:
+  building them at once in copies is refused for now. `migration-unit`, `spec-from-app`'s Accepting, the builder's,
+  reviewer's and decider's agent files, and a table of the unit's loop in
+  [the roles page](docs/migrate/decisions-and-roles.md).
 - **Migrate: a save's effect on the old app's store is asked in every unit** (task 12.49 of Python2Rust, from its
   learn step's `difference` repeat). `migration-unit` step 1's cases name what a save does to the store: each bound
   the store holds that the form does not check, and every column of each row it writes, those no page shows
