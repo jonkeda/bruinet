@@ -215,6 +215,69 @@ public sealed class BddSpecReaderTests
         Assert.Equal(Array.FindIndex(lines, line => line.Contains("Example: The title after", StringComparison.Ordinal)) + 1, document.Scenarios[1].Source.LineNumber);
     }
 
+    private const string Table = """
+        # Spec: B7.CON.01 Find a contact
+
+        ## Rules
+
+        | Id | Rule |
+        | --- | --- |
+        | B7.CON.01.R1 | The page shows "Contacts". |
+        | B7.CON.01.R4 | A text in the filter above Name narrows the list. |
+
+        ## Examples
+
+        ### R1 The page at a glance
+
+        The person sees where they are.
+
+        ```gherkin
+        Example: The title
+        When I open the Contacts page
+        Then I see the title "Contacts"
+        ```
+
+        ### Chapter: Filtering
+
+        ```gherkin
+        Given I am on the Contacts page
+        ```
+
+        #### R4 Part of a name is enough
+
+        ```gherkin
+        Example: A part of a name finds the contact
+        When I type "<part>" in the filter above <column>
+        Then the list shows only "Arend de Krom"
+        Examples:
+        | Example | part | column |
+        | --- | --- | --- |
+        | The start of a first name | arend | Name |
+        | A last name with a space before it | " krom" | Name |
+        ```
+        """;
+
+    [Fact]
+    public void Each_row_of_a_table_of_cases_is_a_scenario_named_by_its_row_with_its_values_and_its_rules_tag()
+    {
+        var document = Read(Table);
+
+        Assert.Equal(
+            ["B7.CON.01.R1 The title", "B7.CON.01.R4 The start of a first name", "B7.CON.01.R4 A last name with a space before it"],
+            document.Scenarios.Select(s => s.Name));
+
+        // The chapter's steps first, then the template's with the row's values; the quotes of a cell are not its value.
+        Assert.Equal(["I am on the Contacts page", "I type \" krom\" in the filter above Name", "the list shows only \"Arend de Krom\""], document.Scenarios[2].Steps.Select(s => s.Text));
+        Assert.Equal(["I am on the Contacts page", "I type \"arend\" in the filter above Name", "the list shows only \"Arend de Krom\""], document.Scenarios[1].Steps.Select(s => s.Text));
+        Assert.All(document.Scenarios.Skip(1), scenario => Assert.Contains("B7.CON.01.R4", scenario.Tags));
+        Assert.All(document.Scenarios.Skip(1), scenario => Assert.Null(scenario.OutlineName));
+
+        // Each row is located at its row; the template's name, the table and its rows are no steps.
+        var lines = Table.ReplaceLineEndings("\n").Split('\n');
+        Assert.Equal(Array.FindIndex(lines, line => line.Contains("| A last name", StringComparison.Ordinal)) + 1, document.Scenarios[2].Source.LineNumber);
+        Assert.Equal(3, document.Scenarios[2].Steps.Count);
+    }
+
     [Fact]
     public void A_spec_is_known_by_its_file_name_and_by_its_title()
     {

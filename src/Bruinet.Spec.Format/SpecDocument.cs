@@ -42,56 +42,217 @@ public sealed record SpecExample(int Line, string Heading, IReadOnlyList<SpecLin
     /// <summary>The word that names one example of several in a block: <c>Example: Cancel keeps the product</c>.</summary>
     public const string ExampleKeyword = "Example:";
 
+    /// <summary>The line that starts an example's table of cases, right after the template's last step.</summary>
+    public const string ExamplesKeyword = "Examples:";
+
+    /// <summary>The first column of a table of cases: each row's name.</summary>
+    public const string ExampleColumn = "Example";
+
     /// <summary>
     /// The scenarios its first <c>gherkin</c> block runs as: one per example, the examples separated by a blank line. An
     /// example may start with <c>Example: &lt;name&gt;</c>; one without takes the heading's name, the second and later
-    /// with their place after it (<c>Create, from the list (2)</c>). None when the example has no block.
+    /// with their place after it (<c>Create, from the list (2)</c>). An example with a table of cases (<c>Examples:</c>
+    /// and a pipe table after its steps) runs as one scenario per row, named by the row's <c>Example</c> cell, at the
+    /// row's line, its steps with the row's values put in for their placeholders (AD-063). None when the example has
+    /// no block.
     /// </summary>
-    public IReadOnlyList<SpecScenario> Scenarios
+    public IReadOnlyList<SpecScenario> Scenarios => [.. Read().SelectMany(group => group.Scenarios)];
+
+    /// <summary>The tables of cases of its first <c>gherkin</c> block, each with its template, in their order.</summary>
+    public IReadOnlyList<SpecCaseTable> Tables => [.. Read().Select(group => group.Table).OfType<SpecCaseTable>()];
+
+    private List<(IReadOnlyList<SpecScenario> Scenarios, SpecCaseTable? Table)> Read()
     {
-        get
+        var fence = Body.ToList().FindIndex(line => line.Text.TrimStart().StartsWith("```", StringComparison.Ordinal));
+        if (fence < 0)
         {
-            var fence = Body.ToList().FindIndex(line => line.Text.TrimStart().StartsWith("```", StringComparison.Ordinal));
-            if (fence < 0)
+            return [];
+        }
+
+        List<List<SpecLine>> groups = [[]];
+        foreach (var line in Body.Skip(fence + 1).TakeWhile(line => !line.Text.TrimStart().StartsWith("```", StringComparison.Ordinal)))
+        {
+            if (line.Text.Trim().Length == 0)
             {
-                return [];
+                groups.Add([]);
+            }
+            else
+            {
+                groups[^1].Add(line);
+            }
+        }
+
+        List<(IReadOnlyList<SpecScenario>, SpecCaseTable?)> read = [];
+        var count = 0;
+        foreach (var group in groups.Where(group => group.Count > 0))
+        {
+            var first = group[0];
+            var named = first.Text.Trim().StartsWith(ExampleKeyword, StringComparison.Ordinal);
+            var name = named ? first.Text.Trim()[ExampleKeyword.Length..].Trim()
+                : count == 0 ? Name
+                : string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{Name} ({count + 1})");
+            var steps = named ? group[1..] : group;
+            var examples = steps.FindIndex(line => line.Text.Trim() == ExamplesKeyword);
+            if (examples < 0)
+            {
+                count++;
+                read.Add(([new(first.Number, name, named, steps)], null));
+                continue;
             }
 
-            List<List<SpecLine>> groups = [[]];
-            foreach (var line in Body.Skip(fence + 1).TakeWhile(line => !line.Text.TrimStart().StartsWith("```", StringComparison.Ordinal)))
+            var table = SpecCaseTable.Of(named ? first.Number : null, named ? name : null, steps[..examples], steps[examples..]);
+            count += table.Scenarios.Count;
+            read.Add((table.Scenarios, table));
+        }
+
+        return read;
+    }
+}
+
+/// <summary>
+/// A table of cases (AD-063): a template's steps with placeholders (<c>&lt;price&gt;</c>), then <c>Examples:</c> and a
+/// pipe table whose first column, <c>Example</c>, names each row and whose other columns are the placeholders' values.
+/// </summary>
+/// <param name="NameLine">The template's <c>Example:</c> line; null without one.</param>
+/// <param name="Name">The template's own name, for readers only; null without one.</param>
+/// <param name="Steps">The template's step lines, as written.</param>
+/// <param name="Line">The <c>Examples:</c> line.</param>
+/// <param name="Header">The table's first row; null when there is no row.</param>
+/// <param name="Rows">The rows after the header (the separator row left out).</param>
+/// <param name="Tags">Tag lines (<c>@…</c>) in the template or its table.</param>
+/// <param name="Stray">Lines after <c>Examples:</c> that are no row and no tag: a second <c>Examples:</c>, a step.</param>
+public sealed partial record SpecCaseTable(
+    int? NameLine,
+    string? Name,
+    IReadOnlyList<SpecLine> Steps,
+    int Line,
+    SpecRow? Header,
+    IReadOnlyList<SpecRow> Rows,
+    IReadOnlyList<SpecLine> Tags,
+    IReadOnlyList<SpecLine> Stray)
+{
+    /// <summary>The placeholders the template's steps use, each once, in their order.</summary>
+    public IReadOnlyList<string> Placeholders => [.. Steps.SelectMany(step => Placeholder().Matches(step.Text).Select(match => match.Groups[1].Value)).Distinct(StringComparer.Ordinal)];
+
+    /// <summary>The value columns: the header's cells after <c>Example</c>.</summary>
+    public IReadOnlyList<string> Columns => Header is { Cells.Count: > 1 } header ? [.. header.Cells.Skip(1)] : [];
+
+    /// <summary>Every line the table and its template's name take, none of them a step.</summary>
+    public IEnumerable<int> NotStepLines => [.. NameLine is { } name ? [name] : Array.Empty<int>(), Line, .. Header is { } header ? [header.Line] : Array.Empty<int>(), .. Rows.Select(row => row.Line), .. Separators, .. Tags.Select(tag => tag.Number), .. Stray.Select(line => line.Number)];
+
+    // The table's separator rows (| --- |), which are no rows.
+    internal IReadOnlyList<int> Separators { get; init; } = [];
+
+    /// <summary>One scenario per row: named by its <c>Example</c> cell, at its line, with its values put in.</summary>
+    public IReadOnlyList<SpecScenario> Scenarios => [.. Rows.Select(row =>
+    {
+        var values = new Dictionary<string, string>(StringComparer.Ordinal);
+        for (var i = 1; i < Math.Min(row.Cells.Count, Header?.Cells.Count ?? 0); i++)
+        {
+            values.TryAdd(Header!.Cells[i], row.Cells[i]);
+        }
+
+        return new SpecScenario(row.Line, row.Cells.Count > 0 ? row.Cells[0] : string.Empty, true, [.. Steps.Select(step => step with { Text = Substitute(step.Text, values) })], values);
+    })];
+
+    /// <summary>A text with each <c>&lt;name&gt;</c> that has a value replaced by it; the others are left.</summary>
+    /// <param name="text">A step's text.</param>
+    /// <param name="values">The values by placeholder.</param>
+    public static string Substitute(string text, IReadOnlyDictionary<string, string> values)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        ArgumentNullException.ThrowIfNull(values);
+        return Placeholder().Replace(text, match => values.TryGetValue(match.Groups[1].Value, out var value) ? value : match.Value);
+    }
+
+    /// <summary>
+    /// The cells of a table row, trimmed; a <c>|</c> inside double quotes is no border, and a cell in double quotes is
+    /// its text inside them, spaces at its ends kept.
+    /// </summary>
+    /// <param name="row">The row's text.</param>
+    public static IReadOnlyList<string> Cells(string row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        var text = row.Trim();
+        text = text.StartsWith('|') ? text[1..] : text;
+        text = text.EndsWith('|') ? text[..^1] : text;
+        List<string> cells = [];
+        var cell = new System.Text.StringBuilder();
+        var quoted = false;
+        foreach (var c in text)
+        {
+            if (c == '"')
             {
-                if (line.Text.Trim().Length == 0)
+                quoted = !quoted;
+            }
+
+            if (c == '|' && !quoted)
+            {
+                cells.Add(Unquote(cell.ToString()));
+                cell.Clear();
+                continue;
+            }
+
+            cell.Append(c);
+        }
+
+        cells.Add(Unquote(cell.ToString()));
+        return cells;
+    }
+
+    internal static SpecCaseTable Of(int? nameLine, string? name, IReadOnlyList<SpecLine> steps, IReadOnlyList<SpecLine> rest)
+    {
+        List<SpecLine> tags = [.. steps.Where(IsTag)];
+        List<SpecRow> rows = [];
+        List<SpecLine> stray = [];
+        List<int> separators = [];
+        foreach (var line in rest.Skip(1))
+        {
+            var text = line.Text.Trim();
+            if (IsTag(line))
+            {
+                tags.Add(line);
+            }
+            else if (text.StartsWith('|'))
+            {
+                var cells = Cells(text);
+                if (cells.All(each => each.Length > 0 && each.All(c => c is '-' or ':')))
                 {
-                    groups.Add([]);
+                    separators.Add(line.Number);
                 }
                 else
                 {
-                    groups[^1].Add(line);
+                    rows.Add(new SpecRow(line.Number, cells));
                 }
             }
-
-            List<SpecScenario> scenarios = [];
-            foreach (var group in groups.Where(group => group.Count > 0))
+            else
             {
-                var first = group[0];
-                var named = first.Text.Trim().StartsWith(ExampleKeyword, StringComparison.Ordinal);
-                var name = named ? first.Text.Trim()[ExampleKeyword.Length..].Trim()
-                    : scenarios.Count == 0 ? Name
-                    : string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{Name} ({scenarios.Count + 1})");
-                scenarios.Add(new(first.Number, name, named, named ? group[1..] : group));
+                stray.Add(line);
             }
-
-            return scenarios;
         }
+
+        return new(nameLine, name, [.. steps.Where(step => !IsTag(step))], rest[0].Number, rows.FirstOrDefault(), [.. rows.Skip(1)], tags, stray) { Separators = separators };
     }
+
+    private static bool IsTag(SpecLine line) => line.Text.TrimStart().StartsWith('@');
+
+    private static string Unquote(string cell)
+    {
+        var trimmed = cell.Trim();
+        return trimmed.Length >= 2 && trimmed[0] == '"' && trimmed[^1] == '"' ? trimmed[1..^1] : trimmed;
+    }
+
+    [System.Text.RegularExpressions.GeneratedRegex("<([^<>]+)>")]
+    private static partial System.Text.RegularExpressions.Regex Placeholder();
 }
 
 /// <summary>One example of a block, run as a scenario of its own.</summary>
 /// <param name="Line">Its first line: its <c>Example:</c> line, or its first step.</param>
 /// <param name="Name">Its name: the <c>Example:</c> line's, or else the heading's (with its place after the first).</param>
 /// <param name="Named">Whether it has an <c>Example:</c> line.</param>
-/// <param name="Steps">Its step lines, a step's table rows included.</param>
-public sealed record SpecScenario(int Line, string Name, bool Named, IReadOnlyList<SpecLine> Steps);
+/// <param name="Steps">Its step lines, a step's table rows included; a row of a table of cases has its values put in.</param>
+/// <param name="Values">A row of a table of cases: its values by placeholder; null for an example of its own.</param>
+public sealed record SpecScenario(int Line, string Name, bool Named, IReadOnlyList<SpecLine> Steps, IReadOnlyDictionary<string, string>? Values = null);
 
 /// <summary>
 /// A chapter, <c>### Chapter: The list at a glance</c>: steps that go before each of its examples (<c>#### R1 …</c>).

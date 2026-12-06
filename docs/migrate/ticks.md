@@ -92,6 +92,7 @@ What the check finds, each a `finding`:
 | A unit in scope that uses a unit that is out | The finding goes when its own row names in `Described by` a decision that stands, has no finding, and names both units in `Touches`: the listing record or a later one. Whether the description says the right thing stays with the reviewer |
 | A unit in scope whose reaching routes are all out | No address in scope runs it. It is listed out too, or kept in by a decision as in the row above, naming it and those routes, every one of them: a route that is put out later brings the finding back, and that is the look the record needs. Then it follows its module's routes |
 | An out route on the new app; an out route on the old app when all else is done and the old code is not kept | See above |
+| An id in a spec's `## Choices` (`D-024`, `KD-03`, `T-005`, `AD-063`) that names no decision, known difference or transform rule of the migration, or no decision of Bruinet's (its `.docs/decisions`, at or above the migration) | A choice names the record that holds its evidence ([the spec format](../spec/spec-format.md#choices), AD-063). The spec's ticks stay: its format check is `bruinet spec check`'s |
 
 ## What it prints
 

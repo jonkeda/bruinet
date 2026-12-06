@@ -21,6 +21,11 @@ accepts it; you never do, unless the person has said in so many words that you d
 
 ## Steps
 
+0. **The steps first.** Before anything is written, run `bruinet data phrases` in the suite's folder and look for the
+   steps this kind of page needs. A migration's pack lists them by kind of page (the Web Forms pack:
+   `packs/webforms-to-blazor/steps.md`): a form needs typing, leaving a field, Enter in it, an option chosen, a field
+   empty and a message shown. A step that is missing is added to the suite or to Bruinet now, not found in the middle
+   of the page.
 1. **Intent first.** Two or three sentences: who does what, and why it matters to them. Write it
    from the person's side, never the code's.
 2. **Rules from what the app shows.** Read the recordings for the journey's pages: titles, buttons,
@@ -32,6 +37,11 @@ accepts it; you never do, unless the person has said in so many words that you d
    that start the same way go in a chapter: `### Chapter: <name>` with the Given and When once,
    then `#### R<n> <title>` with the Then (and a When of its own where the example acts). Write the
    steps in the suite's vocabulary (`bruinet data phrases`), so the spec can run.
+   **A rule with many values** (prices the form refuses, counts out of range) states its boundary and its message, not
+   the values: `A Price that is not a number from 0 to 1 million with at most two decimals shows "…"`. Its cases are
+   one example with placeholders (`<price>`) and, right after its last step, `Examples:` and a table whose first column,
+   `Example`, names each row; each row runs as a scenario of that name, so a name never moves (AD-063, the spec
+   format's "A table of cases"). Two cases whose steps differ in more than the values are two examples.
 4. **Check every example on the app** before you hand the spec over. Facts read from recordings
    alone were wrong in Bouw7 four times (a default that was empty, three options of six, statuses of
    another organization, a button that did less than its name). A runnable spec checks itself: run
@@ -60,11 +70,18 @@ When I fill in the form with:
   | Hourly rate  | 45     |
 ```
 
+**What was asked goes into a record, not into the spec.** What you asked of the app, when and how, and what it
+answered is evidence: it goes into the decision or the known difference it bears on (in a migration, the
+migration's records; a new record where none fits). A bullet of `## Choices` says what was decided or left free, in
+at most two sentences, and names that record by its id (`D-024`, `KD-03`); `bruinet spec check` refuses a longer one
+and one with bullets under it, and `bruinet migrate check` an id that names no record (AD-063).
+
 ## Accepting
 
 The owner accepts by setting `Status: accepted <date>`; open questions must be gone by then: each
 becomes a rule, a choice (`## Choices`) or a line under Not in this journey. If the owner delegated
-the decision, say so in the commit and keep each decided question visible as a choice.
+the decision, say so in the commit and keep each decided question visible as a choice. Who accepted the spec and
+what they compared goes into the record of the acceptance; the choice says only that it was accepted and names it.
 
 ## Facts without a probe
 

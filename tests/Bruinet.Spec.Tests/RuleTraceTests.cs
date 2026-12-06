@@ -273,4 +273,42 @@ public sealed class RuleTraceTests
         Assert.Equal(["ABC.01.R1 One at the start", "ABC.01.R1 One again"], trace.Rules["ABC.01.R1"].Select(reach => reach.Name));
         Assert.Equal(["ABC.01.R2 Two", "ABC.01.R2 Two (2)"], trace.Rules["ABC.01.R2"].Select(reach => reach.Name));
     }
+
+    [Fact]
+    public void Each_row_of_a_runnable_specs_table_of_cases_is_a_test_named_by_its_row()
+    {
+        const string runnable = Spec + """
+
+            ## Examples
+
+            ### R1 One
+
+            Why.
+
+            ```gherkin
+            Example: One for each page
+            When I open the <page>
+            Then One is shown
+            Examples:
+            | Example | page |
+            | --- | --- |
+            | One at the start | page |
+            | One on the other page | other page |
+            ```
+
+            ### R2 Two
+
+            Why.
+
+            ```gherkin
+            When I open the page
+            Then Two is shown
+            ```
+            """;
+
+        var trace = RuleTrace.Trace(runnable, [("ABC.01.spec.md", RuleTrace.SpecAsSource(runnable))]);
+
+        Assert.Equal(["ABC.01.R1 One at the start", "ABC.01.R1 One on the other page"], trace.Rules["ABC.01.R1"].Select(reach => reach.Name));
+        Assert.Equal(["ABC.01.R2 Two"], trace.Rules["ABC.01.R2"].Select(reach => reach.Name));
+    }
 }

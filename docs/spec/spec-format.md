@@ -62,6 +62,32 @@ Then the Catalog page is open
 
 Any other Then is followed by nothing but And, But and the next example.
 
+A rule with many values has one example and a **table of cases** (AD-063). The example's steps hold placeholders
+(`<price>`); right after its last step, in the same example and with no blank line, come a line `Examples:` and a
+pipe table. The first column is `Example` and names the row; every other column is a placeholder, its value used as
+written and trimmed. A value that keeps a space at an end or holds a `|` is quoted in its cell, and the quotes are
+not part of it. Each row runs as a scenario of its own, named `<rule id> <the row's Example>`, at its row's line, with
+the rule's tags, as any example of the rule; the template's own `Example:` line names the table for a reader and no
+scenario. A row's name is never its place or its values, so it does not move when a row is added above it. The rule's
+sentence says the boundary and the message; the table holds the values.
+
+```gherkin
+Example: A price the page refuses shows the message when it is left
+Given I am on the Create page
+When I set Price to "<price>"
+And I leave Price
+Then Price Error is shown
+Examples:
+| Example | price |
+| --- | --- |
+| A price that is no number shows the message when it is left | abc |
+| A price with three decimals shows the message | 12.345 |
+| A price with a sign and spaces is taken | " +5 " |
+```
+
+A table has no tags: a case that runs on another head than its rule's other cases is a rule of its own. A case whose
+steps differ in more than the values is an example of its own.
+
 Examples that start the same way may go in a **chapter**: a `### Chapter: <name>` heading, an optional paragraph, and
 a `gherkin` block of Given and When steps, no Then; then its examples as `#### R<n> <short name>`, each with the
 steps that follow the chapter's (often only Then). A reader reads an example as the Background's steps, the
@@ -69,8 +95,12 @@ chapter's, then its own. An example at the `###` level after a chapter is outsid
 
 ## Choices
 
-Bullets of what was decided to leave free, so nobody builds a limit for it: "Two todos may have the
-same title."
+Bullets of what was decided or left free, so nobody builds a limit for it: "Two todos may have the
+same title." A bullet says it in at most two sentences, with no bullets under it, and names by id the record that
+holds its evidence: a decision (`D-024`, `AD-041`) or a known difference (`KD-03`). What was asked of a running app,
+when, by whom and what it answered goes into that record; who accepted the spec and what they compared into the
+record of the acceptance; a fact no record and no rule needs is not kept (AD-063). In a migration `bruinet migrate
+check` counts an id in Choices that names no record of the migration or of Bruinet as a finding of the spec.
 
 ## Not in this journey
 
@@ -85,8 +115,12 @@ section and becomes a rule, an example or a choice. A spec is `accepted` only wi
 
 `bruinet spec check <spec or folder>` checks all of the above that can be checked without a model: the
 title and table, the sections and their order, the rule ids, a sentence per rule, an example per
-rule with a paragraph and Given, When and Then in order (a When again only after "Then the ... page is open"), an `Example:` line with a name and no name twice in a block, a proposal per open question, and the
-words below. It names each finding with its line.
+rule with a paragraph and Given, When and Then in order (a When again only after "Then the ... page is open"), an `Example:` line with a name and no name twice in a rule, a
+table of cases as above (it refuses `Examples:` after an example with no placeholder or after a blank line, a first
+column other than `Example`, a row without a name or with a name another row or example of the rule has, a
+placeholder without a column and a column no step uses, a row whose cells do not match the header, a second table on
+one template, a table of one row and a tag in or above a table), Choices of at most two sentences a bullet and no
+bullets under one, a proposal per open question, and the words below, in Choices as everywhere else. It names each finding with its line.
 
 ## The trace
 

@@ -39,6 +39,7 @@ public static partial class SpecCheck
         CheckSections(spec, findings);
         var rules = CheckRules(spec, findings);
         CheckExamples(spec, rules, findings);
+        CheckChoices(spec, findings);
         CheckOpenQuestions(spec, findings);
         CheckWords(lines, findings);
 
@@ -219,6 +220,15 @@ public static partial class SpecCheck
             CheckExample(example, number, findings, prefix);
         }
 
+        // Each example and each row of a table runs as a scenario named after its rule: no two of a rule share a name.
+        foreach (var rule in spec.Examples.Where(example => example.RuleNumber is not null).GroupBy(example => example.RuleNumber!.Value))
+        {
+            foreach (var twice in rule.SelectMany(example => example.Scenarios).Where(scenario => scenario.Name.Length > 0).GroupBy(scenario => scenario.Name, StringComparer.Ordinal).Where(group => group.Count() > 1))
+            {
+                findings.Add(new(twice.Skip(1).First().Line, "example-name-twice", $"R{rule.Key} has two examples named \"{twice.Key}\"; each runs as a scenario of that name."));
+            }
+        }
+
         var shown = spec.Examples
             .Select(example => ExampleHeading().Match(example.Heading))
             .Where(match => match.Success)
@@ -265,9 +275,65 @@ public static partial class SpecCheck
             CheckScenario([.. prefix, .. scenario.Steps], number, findings);
         }
 
-        foreach (var twice in example.Scenarios.GroupBy(scenario => scenario.Name, StringComparer.Ordinal).Where(group => group.Count() > 1))
+        foreach (var table in example.Tables)
         {
-            findings.Add(new(twice.Skip(1).First().Line, "example-name-twice", $"R{number} has two examples named \"{twice.Key}\"; each runs as a scenario of that name."));
+            CheckTable(table, number, findings);
+        }
+    }
+
+    // A table of cases (AD-063): a template with placeholders, then "Examples:" and a table whose rows are named.
+    private static void CheckTable(SpecCaseTable table, int number, List<SpecFinding> findings)
+    {
+        var keyword = SpecExample.ExamplesKeyword;
+        if (table.Steps.Count == 0 || table.Placeholders.Count == 0)
+        {
+            findings.Add(new(table.Line, "table-template", $"R{number}'s \"{keyword}\" comes right after the last step of an example whose steps hold placeholders, such as <price>, with no blank line before it."));
+        }
+
+        if (table.Header is not { } header || header.Cells.Count == 0 || header.Cells[0] != SpecExample.ExampleColumn)
+        {
+            findings.Add(new(table.Header?.Line ?? table.Line, "table-header", $"R{number}'s table of cases has \"{SpecExample.ExampleColumn}\" as its first column, the name of each row, and then a column for each placeholder."));
+            return;
+        }
+
+        foreach (var placeholder in table.Placeholders.Where(placeholder => !table.Columns.Contains(placeholder, StringComparer.Ordinal)))
+        {
+            findings.Add(new(header.Line, "table-placeholder", $"R{number}'s template uses <{placeholder}>, and its table has no column \"{placeholder}\"."));
+        }
+
+        foreach (var column in table.Columns.Where(column => !table.Placeholders.Contains(column, StringComparer.Ordinal)))
+        {
+            findings.Add(new(header.Line, "table-column", $"R{number}'s table has a column \"{column}\" that no step of its template uses as <{column}>."));
+        }
+
+        foreach (var row in table.Rows)
+        {
+            if (row.Cells[0].Length == 0)
+            {
+                findings.Add(new(row.Line, "table-row-name", $"Each row of R{number}'s table has a name in \"{SpecExample.ExampleColumn}\": it runs as a scenario of that name."));
+            }
+
+            if (row.Cells.Count != header.Cells.Count)
+            {
+                findings.Add(new(row.Line, "table-cells", $"A row of R{number}'s table has {row.Cells.Count} cells and its header {header.Cells.Count}; a value with a | or a space at an end is quoted."));
+            }
+        }
+
+        if (table.Rows.Count == 1)
+        {
+            findings.Add(new(table.Line, "table-one-row", $"R{number}'s table has one row: that is an example; write it as one, with its values in its steps."));
+        }
+
+        foreach (var line in table.Stray)
+        {
+            findings.Add(line.Text.Trim() == keyword
+                ? new(line.Number, "table-twice", $"R{number}'s template has a second \"{keyword}\" table; one template has one table, and its rows go in it.")
+                : new(line.Number, "table-row", $"After R{number}'s \"{keyword}\" come only the rows of its table."));
+        }
+
+        foreach (var tag in table.Tags)
+        {
+            findings.Add(new(tag.Number, "table-tag", $"R{number}'s table has a tag; a rule's tags are its rows' tags, and a case that runs elsewhere is a rule of its own."));
         }
     }
 
@@ -345,6 +411,41 @@ public static partial class SpecCheck
     [GeneratedRegex("^Then the .+ page is open$")]
     private static partial Regex NamesThePage();
 
+    // A bullet of Choices says what was decided, in at most two sentences, and names the record with the evidence (AD-063).
+    private static void CheckChoices(SpecDocument spec, List<SpecFinding> findings)
+    {
+        if (spec.Section("Choices") is not { } section)
+        {
+            return;
+        }
+
+        List<(SpecLine First, List<string> Text)> bullets = [];
+        foreach (var line in section.Body.Where(line => line.Text.Trim().Length > 0))
+        {
+            if (line.Text.StartsWith("- ", StringComparison.Ordinal))
+            {
+                bullets.Add((line, [line.Text[2..]]));
+            }
+            else if (NestedBullet().IsMatch(line.Text))
+            {
+                findings.Add(new(line.Number, "choices-nested", "A bullet of Choices has no bullets under it: what was asked and seen goes into the record it names."));
+            }
+            else if (bullets.Count > 0)
+            {
+                bullets[^1].Text.Add(line.Text.Trim());
+            }
+        }
+
+        foreach (var (first, text) in bullets)
+        {
+            var sentences = SentenceBreak().Count(Quoted().Replace(string.Join(" ", text), "x")) + 1;
+            if (sentences > 2)
+            {
+                findings.Add(new(first.Number, "choices-sentences", $"A bullet of Choices says what was decided in at most two sentences, and names the record that holds the evidence; this one has {sentences}."));
+            }
+        }
+    }
+
     private static void CheckOpenQuestions(SpecDocument spec, List<SpecFinding> findings)
     {
         if (spec.Section("Open questions") is not { } section)
@@ -420,6 +521,9 @@ public static partial class SpecCheck
     // A full stop after a number is a numbering ("00. Intern", a status), not a sentence's end.
     [GeneratedRegex(@"(?<![0-9])[.!?] +[A-Z]")]
     private static partial Regex SentenceBreak();
+
+    [GeneratedRegex(@"^\s+([-*+]|\d+[.)])\s")]
+    private static partial Regex NestedBullet();
 
     [GeneratedRegex(@"`[^`]+`")]
     private static partial Regex CodeSpan();

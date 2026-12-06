@@ -37,6 +37,7 @@ rules and an example per rule.
 | `### R1 The page at a glance` and its `gherkin` block | the scenario `B7.INV.01.R1 The page at a glance`, tagged `@B7.INV.01.R1` |
 | Several examples in one block, a blank line between them | a scenario each: `… The page at a glance`, `… The page at a glance (2)` |
 | `Example: The total at the bottom` on an example's first line | that example's scenario `B7.INV.01.R1 The total at the bottom` |
+| An example with placeholders (`<price>`), then `Examples:` and a table whose first column is `Example` | a scenario per row, named by its `Example` cell (`B7.INV.01.R3 A price of letters`), its values put in, at the row's line; the example's own `Example:` line names no scenario |
 | `## Background` | steps before every example |
 | `### Chapter: Creator opens the invoices` with Given and When | steps before each of its examples, `#### R1 …` |
 | `### R5 …` after a chapter | an example outside the chapter |
@@ -46,7 +47,9 @@ Every step keeps its line, so a failure, the editors and `bruinet data validate`
 
 A scenario's name is what a run reports and what a parity report and `bruinet migrate check` match by, so name
 the examples of a block with `Example:` when the names must stay: one taken from a feature file keeps its title, after
-its rule's id. The names in a block are different (`bruinet spec check`).
+its rule's id. The names in a rule are different (`bruinet spec check`). A row of a table of cases is named by its
+`Example` cell, never by its place or its values, so a row added above it moves no name and no parity row (AD-063);
+a table takes its rule's tags, and has none of its own.
 
 ## Tags by rule
 

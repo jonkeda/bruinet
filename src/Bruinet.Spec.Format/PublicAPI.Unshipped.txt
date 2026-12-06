@@ -74,6 +74,35 @@ Bruinet.Spec.Format.SpecScenario.Name.get -> string!
 Bruinet.Spec.Format.SpecScenario.Name.init -> void
 Bruinet.Spec.Format.SpecScenario.Named.get -> bool
 Bruinet.Spec.Format.SpecScenario.Named.init -> void
-Bruinet.Spec.Format.SpecScenario.SpecScenario(int Line, string! Name, bool Named, System.Collections.Generic.IReadOnlyList<Bruinet.Spec.Format.SpecLine!>! Steps) -> void
+Bruinet.Spec.Format.SpecScenario.SpecScenario(int Line, string! Name, bool Named, System.Collections.Generic.IReadOnlyList<Bruinet.Spec.Format.SpecLine!>! Steps, System.Collections.Generic.IReadOnlyDictionary<string!, string!>? Values = null) -> void
 Bruinet.Spec.Format.SpecScenario.Steps.get -> System.Collections.Generic.IReadOnlyList<Bruinet.Spec.Format.SpecLine!>!
 Bruinet.Spec.Format.SpecScenario.Steps.init -> void
+Bruinet.Spec.Format.SpecScenario.Values.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>?
+Bruinet.Spec.Format.SpecScenario.Values.init -> void
+const Bruinet.Spec.Format.SpecExample.ExamplesKeyword = "Examples:" -> string!
+const Bruinet.Spec.Format.SpecExample.ExampleColumn = "Example" -> string!
+Bruinet.Spec.Format.SpecExample.Tables.get -> System.Collections.Generic.IReadOnlyList<Bruinet.Spec.Format.SpecCaseTable!>!
+Bruinet.Spec.Format.SpecCaseTable
+Bruinet.Spec.Format.SpecCaseTable.SpecCaseTable(int? NameLine, string? Name, System.Collections.Generic.IReadOnlyList<Bruinet.Spec.Format.SpecLine!>! Steps, int Line, Bruinet.Spec.Format.SpecRow? Header, System.Collections.Generic.IReadOnlyList<Bruinet.Spec.Format.SpecRow!>! Rows, System.Collections.Generic.IReadOnlyList<Bruinet.Spec.Format.SpecLine!>! Tags, System.Collections.Generic.IReadOnlyList<Bruinet.Spec.Format.SpecLine!>! Stray) -> void
+Bruinet.Spec.Format.SpecCaseTable.NameLine.get -> int?
+Bruinet.Spec.Format.SpecCaseTable.NameLine.init -> void
+Bruinet.Spec.Format.SpecCaseTable.Name.get -> string?
+Bruinet.Spec.Format.SpecCaseTable.Name.init -> void
+Bruinet.Spec.Format.SpecCaseTable.Steps.get -> System.Collections.Generic.IReadOnlyList<Bruinet.Spec.Format.SpecLine!>!
+Bruinet.Spec.Format.SpecCaseTable.Steps.init -> void
+Bruinet.Spec.Format.SpecCaseTable.Line.get -> int
+Bruinet.Spec.Format.SpecCaseTable.Line.init -> void
+Bruinet.Spec.Format.SpecCaseTable.Header.get -> Bruinet.Spec.Format.SpecRow?
+Bruinet.Spec.Format.SpecCaseTable.Header.init -> void
+Bruinet.Spec.Format.SpecCaseTable.Rows.get -> System.Collections.Generic.IReadOnlyList<Bruinet.Spec.Format.SpecRow!>!
+Bruinet.Spec.Format.SpecCaseTable.Rows.init -> void
+Bruinet.Spec.Format.SpecCaseTable.Tags.get -> System.Collections.Generic.IReadOnlyList<Bruinet.Spec.Format.SpecLine!>!
+Bruinet.Spec.Format.SpecCaseTable.Tags.init -> void
+Bruinet.Spec.Format.SpecCaseTable.Stray.get -> System.Collections.Generic.IReadOnlyList<Bruinet.Spec.Format.SpecLine!>!
+Bruinet.Spec.Format.SpecCaseTable.Stray.init -> void
+Bruinet.Spec.Format.SpecCaseTable.Placeholders.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Bruinet.Spec.Format.SpecCaseTable.Columns.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Bruinet.Spec.Format.SpecCaseTable.NotStepLines.get -> System.Collections.Generic.IEnumerable<int>!
+Bruinet.Spec.Format.SpecCaseTable.Scenarios.get -> System.Collections.Generic.IReadOnlyList<Bruinet.Spec.Format.SpecScenario!>!
+static Bruinet.Spec.Format.SpecCaseTable.Substitute(string! text, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! values) -> string!
+static Bruinet.Spec.Format.SpecCaseTable.Cells(string! row) -> System.Collections.Generic.IReadOnlyList<string!>!

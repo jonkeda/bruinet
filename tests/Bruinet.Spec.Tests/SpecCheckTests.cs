@@ -212,6 +212,71 @@ public sealed class SpecCheckTests
         Assert.Empty(SpecCheck.Check(withTable));
     }
 
+    // R5's example as a template with a table of cases (AD-063), its value in a placeholder.
+    private const string R5Table = """
+        Example: The error goes on the next key
+        Given a new todo's form showing "Title is required"
+        When I type "<key>" in the title
+        Then no error is shown
+        Examples:
+        | Example | key |
+        | --- | --- |
+        | A letter | B |
+        | A space before a letter | " B" |
+        """;
+
+    private static string WithTable(string table) => Tod02.Replace(R5.ReplaceLineEndings("\n"), table.ReplaceLineEndings("\n"));
+
+    [Fact]
+    public void A_template_with_a_table_of_named_rows_follows_the_format() =>
+        Assert.Empty(SpecCheck.Check(WithTable(R5Table)));
+
+    [Theory]
+    [InlineData("When I type \"<key>\" in the title", "When I type \"B\" in the title", "table-template")]
+    [InlineData("| Example | key |", "| Name | key |", "table-header")]
+    [InlineData("| A letter | B |", "|  | B |", "table-row-name")]
+    [InlineData("| A space before a letter | \" B\" |", "| A letter | \" B\" |", "example-name-twice")]
+    [InlineData("When I type \"<key>\" in the title", "When I type \"<letter>\" in the title", "table-placeholder")]
+    [InlineData("| Example | key |", "| Example | key | other |", "table-column")]
+    [InlineData("| A letter | B |", "| A letter | B | C |", "table-cells")]
+    [InlineData("| A space before a letter | \" B\" |", "| A space before a letter | \" B\" |\nExamples:\n| Example | key |\n| Two | C |\n| Three | D |", "table-twice")]
+    [InlineData("\n| A space before a letter | \" B\" |", "", "table-one-row")]
+    [InlineData("Examples:", "@browser\nExamples:", "table-tag")]
+    [InlineData("| A letter | B |", "@browser\n| A letter | B |", "table-tag")]
+    [InlineData("Then no error is shown\nExamples:", "Then no error is shown\n\nExamples:", "table-template")]
+    public void A_broken_table_of_cases_is_found(string original, string broken, string code)
+    {
+        var table = R5Table.ReplaceLineEndings("\n");
+        Assert.Contains(original, table);
+
+        Assert.Contains(SpecCheck.Check(WithTable(table.Replace(original, broken))), finding => finding.Code == code);
+    }
+
+    [Fact]
+    public void A_rows_name_that_an_example_of_the_same_rule_has_is_found()
+    {
+        // Another example of R5, under its own heading, with a row's name.
+        var twice = WithTable(R5Table).Replace("### R6 ", "### R5 Again\n\nWhy.\n\n```gherkin\nExample: A letter\n" + R5.ReplaceLineEndings("\n") + "\n```\n\n### R6 ", StringComparison.Ordinal);
+        Assert.NotEqual(WithTable(R5Table), twice);
+
+        Assert.Contains(SpecCheck.Check(twice), finding => finding.Code == "example-name-twice");
+    }
+
+    [Theory]
+    [InlineData("- Two todos may have the same title.", "- Two todos may have the same title. It was asked. The app said so.", "choices-sentences")]
+    [InlineData("- Two todos may have the same title.", "- Two todos may have the same title.\n  - Asked on 6 December.", "choices-nested")]
+    [InlineData("- Two todos may have the same title.", "- Two todos may have the same title, as `TodoService` allows.", "code-word")]
+    public void A_choice_with_evidence_in_it_is_found(string original, string broken, string code)
+    {
+        Assert.Contains(original, Tod02);
+
+        Assert.Contains(SpecCheck.Check(Tod02.Replace(original, broken)), finding => finding.Code == code);
+    }
+
+    [Fact]
+    public void A_choice_of_two_sentences_that_names_its_record_follows_the_format() =>
+        Assert.Empty(SpecCheck.Check(Tod02.Replace("- Two todos may have the same title.", "- Two todos may have the same title (\"Buy milk\" twice). The evidence is in\n  D-012.")));
+
     private static string FindRoot()
     {
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)

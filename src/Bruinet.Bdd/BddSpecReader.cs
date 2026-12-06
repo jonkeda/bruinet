@@ -48,7 +48,8 @@ public static class BddSpecReader
     }
 
     // Each example of a block is a scenario of its own, named by its "Example:" line or after its heading; its steps are
-    // the ones on its lines. A block of one unnamed example stays as it was read.
+    // the ones on its lines. A row of a table of cases is one too, named by its Example cell, its values put in for the
+    // template's placeholders (AD-063). A block of one unnamed example stays as it was read.
     private static BddDocument Split(BddDocument document, SpecDocument spec, string? filePath)
     {
         Dictionary<string, (string RuleId, IReadOnlyList<SpecScenario> Scenarios)> byName = new(StringComparer.Ordinal);
@@ -73,7 +74,7 @@ public static class BddSpecReader
                 scenarios.Add(scenario with
                 {
                     Name = $"{found.RuleId} {one.Name}".TrimEnd(),
-                    Steps = [.. scenario.Steps.Where(step => lines.Contains(step.Source.LineNumber))],
+                    Steps = [.. scenario.Steps.Where(step => lines.Contains(step.Source.LineNumber)).Select(step => one.Values is { } values ? BddOutline.Substitute(step, values) : step)],
                     Source = new BddSourceLocation(filePath, one.Line),
                 });
             }
@@ -128,6 +129,12 @@ public static class BddSpecReader
                 foreach (var named in example.Scenarios.Where(scenario => scenario.Named))
                 {
                     lines[named.Line - 1] = string.Empty;
+                }
+
+                // A table of cases is no step either: each row is a scenario of its own (AD-063), with its values put in.
+                foreach (var line in example.Tables.SelectMany(table => table.NotStepLines))
+                {
+                    lines[line - 1] = string.Empty;
                 }
             }
         }

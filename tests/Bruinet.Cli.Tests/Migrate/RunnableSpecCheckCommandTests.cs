@@ -78,6 +78,71 @@ public sealed class RunnableSpecCheckCommandTests : IDisposable
         Assert.Contains("not      shop.route.index: Described: SHP.01.R1 is named by no scenario", Lines((await Run("migrate", "check", "--why", "--dry-run")).Output));
     }
 
+    [Fact]
+    public async Task A_table_of_cases_names_a_scenario_per_row_and_a_choice_that_names_no_record_is_a_finding()
+    {
+        var table = Spec.Replace("""
+            Example: The list at its address
+            When I open the address /
+            Then the list says "Ten products"
+
+            Example: The list after a reload
+            When I open the address /
+            And I reload the page
+            Then the list says "Ten products"
+            """, """
+            Example: The list at each of its addresses
+            When I open the address <address>
+            Then the list says "Ten products"
+            Examples:
+            | Example | address |
+            | --- | --- |
+            | The list at its address | / |
+            | The list at its long address | /Default.aspx |
+            """, StringComparison.Ordinal);
+        Assert.NotEqual(Spec, table);
+        Write(".migration/030-modules/M01-shop/110-List.spec.md", table + "\n## Choices\n\n- The list's count is the old app's, as D-099 decided.\n");
+        Write("suite/Shop.UITests/bdd.config.md", Config(specs: "../../.migration/030-modules"));
+
+        var check = await Run("migrate", "check", "--why", "--dry-run");
+
+        Assert.Contains("set      shop.route.index: Described, by SHP.01", Lines(check.Output));
+        var finding = Assert.Single(Lines(check.Output), line => line.StartsWith("finding", StringComparison.Ordinal));
+        Assert.Contains("030-modules/M01-shop/110-List.spec.md", finding, StringComparison.Ordinal);
+        Assert.Contains("D-099", finding, StringComparison.Ordinal);
+        Assert.Equal(1, check.Exit);
+
+        // The record is there: no finding.
+        Write(".migration/010-plan/020-Decisions.md", Decision);
+        Assert.DoesNotContain(Lines((await Run("migrate", "check", "--why", "--dry-run")).Output), line => line.StartsWith("finding", StringComparison.Ordinal));
+    }
+
+    private const string Decision = """
+        # Decisions
+
+        ## D-099: The list's count is the old app's
+
+        | Field | Value |
+        |---|---|
+        | Date | 2026-12-06 |
+        | Asked by | migration-builder |
+        | Decided by | migration-decider |
+        | Status | decided |
+        | Sure | high |
+        | Cost to undo | low |
+        | Touches | shop.route.index |
+
+        **Question:** Which count does the list show?
+
+        **Evidence:** The old app showed ten, asked on 6 December 2026.
+
+        **Options:** A. The old app's. B. Another.
+
+        **Choice:** A.
+
+        **Reason:** It is what a user sees now.
+        """;
+
     private static string Config(string? specs) => "# BDD Config\n\n## Runtime\n\n| Field | Value |\n| --- | --- |\n| Target | HTML |\n" + (specs is null ? string.Empty : $"| Specs | {specs} |\n");
 
     private static string[] Lines(string text) => text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);

@@ -151,6 +151,64 @@ public sealed class SpecReaderTests
     }
 
     [Fact]
+    public void A_table_of_cases_runs_a_scenario_per_row_named_by_its_example_cell_with_its_values_put_in()
+    {
+        var example = SpecReader.Read("""
+            # Spec: A.1 X
+
+            ## Examples
+
+            ### R3 A price is money
+
+            Why.
+
+            ```gherkin
+            Example: The page is open
+            Given I am on the Create page
+            Then the Create page is open
+
+            Example: A price the page refuses
+            Given I am on the Create page
+            When I set Price to "<price>"
+            And I leave Price
+            Then Price Error is <shown>
+            Examples:
+            | Example | price | shown |
+            | --- | --- | --- |
+            | A price must be a number | abc | shown |
+            | A price with a sign and spaces | " +5 " | not shown |
+            | A bar in a price | "1|2" | shown |
+            ```
+            """).Examples.Single();
+
+        Assert.Equal(
+            ["The page is open", "A price must be a number", "A price with a sign and spaces", "A bar in a price"],
+            example.Scenarios.Select(scenario => scenario.Name));
+        var plus = example.Scenarios[2];
+        Assert.True(plus.Named);
+        Assert.Equal(["Given I am on the Create page", "When I set Price to \" +5 \"", "And I leave Price", "Then Price Error is not shown"], plus.Steps.Select(line => line.Text));
+        Assert.Equal("When I set Price to \"1|2\"", example.Scenarios[3].Steps[1].Text);
+
+        // Each row is at its own line, and its steps keep the template's lines.
+        var table = example.Tables.Single();
+        Assert.Equal(table.Rows[1].Line, plus.Line);
+        Assert.Equal(table.Steps.Select(line => line.Number), plus.Steps.Select(line => line.Number));
+        Assert.Equal("A price the page refuses", table.Name);
+        Assert.Equal(["price", "shown"], table.Placeholders);
+        Assert.Equal(["price", "shown"], table.Columns);
+        Assert.Equal(" +5 ", plus.Values!["price"]);
+    }
+
+    [Fact]
+    public void A_rows_name_does_not_move_when_a_row_is_added_above_it()
+    {
+        static IReadOnlyList<string> Names(string rows) => [.. SpecReader.Read($"# Spec: A.1 X\n\n## Examples\n\n### R1 Y\n\nWhy.\n\n```gherkin\nWhen I set Price to \"<price>\"\nThen Price Error is shown\nExamples:\n| Example | price |\n{rows}```\n").Examples.Single().Scenarios.Select(scenario => scenario.Name)];
+
+        Assert.Equal(["Letters", "Three decimals"], Names("| Letters | abc |\n| Three decimals | 12.345 |\n"));
+        Assert.Equal(["A comma", "Letters", "Three decimals"], Names("| A comma | 1,00 |\n| Letters | abc |\n| Three decimals | 12.345 |\n"));
+    }
+
+    [Fact]
     public void An_example_without_a_block_has_no_scenarios() =>
         Assert.Empty(SpecReader.Read("# Spec: A.1 X\n\n## Examples\n\n### R1 Nothing\n\nWhy.\n").Examples.Single().Scenarios);
 

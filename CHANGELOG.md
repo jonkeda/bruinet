@@ -27,6 +27,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   each part will be, and a reel's `Beside` and `Labels` show one scene as recorded on two apps in one picture
   ([Narrated Recordings](docs/guides/narrated-recordings.md#slides-from-a-file), AD-047, AD-024). The CLI writes
   UTF-8 whatever the console's code page is.
+- **A spec's table of cases; Choices hold decisions** (task 12.38 of Python2Rust, 03d changes 5, 6 and 8, AD-063). An
+  example of a spec may hold placeholders (`<price>`) and, right after its last step, `Examples:` and a table whose
+  first column, `Example`, names each row: each row runs as a scenario of that name with its values put in, at its
+  row's line and with its rule's tags, so a row added above it moves no name (`SpecExample.Tables`, `SpecCaseTable`,
+  `SpecScenario.Values`). A quoted cell keeps its spaces and a `|`, without the quotes. `bruinet spec check` refuses a
+  table after an example with no placeholder, a first column other than `Example`, a row without a name or with one
+  another row or example of the rule has, a placeholder without a column and a column no step uses, a row whose
+  cells do not match, a second table, a table of one row and a tag in a table; and a bullet of Choices of more than
+  two sentences or with bullets under it. `bruinet migrate check` counts an id in a spec's Choices that names no
+  decision, known difference or transform rule of the migration, or no decision of Bruinet's, as a finding. The Web
+  Forms pack lists the steps per kind of page (`packs/webforms-to-blazor/steps.md`), and `spec-from-app` checks them
+  with `bruinet data phrases` before it writes ([The spec format](docs/spec/spec-format.md#examples)).
 - **A suite runs its specs whole: each example a scenario, named, tagged by the suite** (task 12.37 of Python2Rust,
   03d change 1). Several examples in one `gherkin` block of a runnable spec run as a scenario each, not as one; an
   example may start with `Example: <name>`, which names its scenario (`CAT.04.R1 A created product comes last`), and
