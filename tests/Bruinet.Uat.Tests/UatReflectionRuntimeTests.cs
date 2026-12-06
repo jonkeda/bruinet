@@ -102,6 +102,52 @@ public sealed class UatReflectionRuntimeTests
     }
 
     [Fact]
+    public async Task CreatedCatalog_ReadsTheChosenOption_WithoutShould()
+    {
+        var fixture = new Fixture();
+        var runtime = UatReflectionRuntime.FromRoot(fixture);
+        var scenario = BindScenario(runtime, """
+            # Feature: User Form
+
+            ## Scenario: The chosen country is read
+
+            ```gherkin
+            Given I am on the User Form page
+            When I select "United States" from Country
+            Then Country has "United States" chosen
+            ```
+            """);
+
+        var result = await new BddScenarioRunner().RunAsync(scenario);
+
+        Assert.True(result.Passed, FormatResults(result));
+        Assert.Equal("United States", fixture.UserFormPage.CountryPicker.SelectedText);
+    }
+
+    [Fact]
+    public async Task CreatedCatalog_AsksWhetherAFieldIsReadOnly()
+    {
+        var fixture = new Fixture();
+        var runtime = UatReflectionRuntime.FromRoot(fixture);
+        var scenario = BindScenario(runtime, """
+            # Feature: User Form
+
+            ## Scenario: A field is read-only, another is not
+
+            ```gherkin
+            Given I am on the User Form page
+            Then First Name is read-only
+            And First Name is not read-only
+            ```
+            """);
+
+        var result = await new BddScenarioRunner().RunAsync(scenario);
+
+        Assert.True(result.Passed, FormatResults(result));
+        Assert.Equal([true, false], fixture.UserFormPage.FirstNameEntry.ReadOnlyAsked);
+    }
+
+    [Fact]
     public void CreatedCatalog_WithoutCurrentPage_FailsBinding()
     {
         var runtime = UatReflectionRuntime.FromRoot(new Fixture());
@@ -461,6 +507,13 @@ public sealed class UatReflectionRuntimeTests
         public void AssertTextContains(string? expected, string? message = null, int? timeoutMs = null)
         {
             Assert.Contains(expected ?? string.Empty, Text);
+        }
+
+        public List<bool?> ReadOnlyAsked { get; } = [];
+
+        public void AssertReadOnly(bool? expected = true, string? message = null, int? timeoutMs = null)
+        {
+            ReadOnlyAsked.Add(expected);
         }
     }
 

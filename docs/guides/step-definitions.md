@@ -369,6 +369,9 @@ six interfaces in `Bruinet.Core/Interfaces/`:
 | `Then` | `{control} should equal {value}` | `ITextControlObject` | `AssertText(value)` |
 | `Then` | `{control} should contain {value}` | `ITextControlObject` | `AssertTextContains(value)` |
 | `Then` | `{control} should have selected {value}` | `ISelectorControlObject` | `AssertSelectedText(value)` |
+| `Then` | `{control} has {value} chosen` | `ISelectorControlObject` | `AssertSelectedText(value)` |
+| `Then` | `{control} is read-only` | `IEditableTextControlObject` | `AssertReadOnly(true)` |
+| `Then` | `{control} is not read-only` | `IEditableTextControlObject` | `AssertReadOnly(false)` |
 | `Then` | `{control} should be visible` | `IElementObject` | `AssertVisible(true)` |
 | `Then` | `{control} should not be visible` | `IElementObject` | `AssertVisible(false)` |
 | `Then` | `{control} should be enabled` | `IElementObject` | `AssertEnabled(true)` |

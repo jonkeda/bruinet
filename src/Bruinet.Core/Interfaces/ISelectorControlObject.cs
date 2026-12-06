@@ -49,6 +49,7 @@ public interface ISelectorControlObject<TScope> : IControlObject<TScope>
     /// </summary>
     /// <returns>The containing scope for fluent chaining.</returns>
     [BddThen("{control} should have selected {value}", CommandId = "Control.AssertSelectedText")]
+    [BddThen("{control} has {value} chosen", CommandId = "Control.AssertSelectedText")]
     TScope AssertSelectedText(string? expected, string? message = null, int? timeoutMs = null);
 
     /// <summary>

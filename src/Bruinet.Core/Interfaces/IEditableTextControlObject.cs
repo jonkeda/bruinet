@@ -83,5 +83,7 @@ public interface IEditableTextControlObject<TScope> : ITextControlObject<TScope>
     /// If expected is null, returns immediately (skip).
     /// </summary>
     /// <returns>The containing scope for fluent chaining.</returns>
+    [BddThen("{control} is read-only", HasLiteral = true, Literal = true, CommandId = "Control.AssertReadOnly")]
+    [BddThen("{control} is not read-only", HasLiteral = true, Literal = false, CommandId = "Control.AssertReadOnly.False")]
     TScope AssertReadOnly(bool? expected = true, string? message = null, int? timeoutMs = null);
 }
