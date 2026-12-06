@@ -73,46 +73,29 @@ internal static class StartCommand
     private static AppSettings App(MigrationSettings settings, string name)
         => settings.Apps.TryGetValue(name, out var found) ? found : throw new ArgumentException($"{settings.File} has no {name} app (apps.{name}).");
 
-    // The environment every program of the migration runs in: this one, less the variables the settings remove and the
-    // bridge's, so a bridge is on only when asked for.
-    private static Dictionary<string, string?> Plain(MigrationSettings settings)
-    {
-        var changes = settings.RemovedVariables.ToDictionary(name => name, _ => (string?)null, StringComparer.OrdinalIgnoreCase);
-        if (settings.Bridge is { } bridge)
-        {
-            changes[bridge.Variable] = null;
-            changes[bridge.Key] = null;
-        }
-
-        return changes;
-    }
+    private static Dictionary<string, string?> Plain(MigrationSettings settings) => MigrationApps.Plain(settings);
 
     private sealed class StartRun(CliIo io, MigrationSettings settings, bool bridge, string? key, bool stopOnStdinClose)
     {
-        private readonly List<AppProcess> _started = [];
+        private readonly MigrationApps _apps = new(io, settings);
 
         public async Task<int> OneAsync(AppSettings app, bool seed, int? port, CancellationToken cancel)
         {
-            try
+            using (_apps)
             {
-                if (seed && !await SeedAsync(app, cancel).ConfigureAwait(false))
+                if (seed && !await _apps.SeedAsync(app, cancel).ConfigureAwait(false))
                 {
                     return 2;
                 }
 
-                var url = await StartAsync(app, port ?? app.Port, cancel).ConfigureAwait(false);
-                if (url is null)
+                if (await _apps.StartAsync(app, port ?? app.Port, new AppStart(bridge, key), cancel).ConfigureAwait(false) is not { } running)
                 {
                     return 2;
                 }
 
-                await io.Out.WriteLineAsync($"The {app.Name} app answers on {url}/. Ctrl+C stops it.").ConfigureAwait(false);
+                await io.Out.WriteLineAsync($"The {app.Name} app answers on {running.Url}/. Ctrl+C stops it.").ConfigureAwait(false);
                 await io.Out.FlushAsync(cancel).ConfigureAwait(false);
                 return await RunUntilStoppedAsync(cancel).ConfigureAwait(false);
-            }
-            finally
-            {
-                StopAll();
             }
         }
 
@@ -136,23 +119,20 @@ internal static class StartCommand
             ProxyServer? server = null;
             try
             {
-                foreach (var name in proxy.Seeds)
+                if (seed && !await _apps.SeedAsync(proxy.Seeds, cancel).ConfigureAwait(false))
                 {
-                    if (seed && !await SeedAsync(App(settings, name), cancel).ConfigureAwait(false))
-                    {
-                        return 2;
-                    }
+                    return 2;
                 }
 
                 var addresses = new Dictionary<string, string>(StringComparer.Ordinal);
                 foreach (var app in apps)
                 {
-                    if (await StartAsync(app, AppProcess.FreePort(), cancel).ConfigureAwait(false) is not { } url)
+                    if (await _apps.StartAsync(app, AppProcess.FreePort(), new AppStart(bridge, key), cancel).ConfigureAwait(false) is not { } running)
                     {
                         return 2;
                     }
 
-                    addresses[app.Name] = url;
+                    addresses[app.Name] = running.Url;
                 }
 
                 var serving = port ?? proxy.Port;
@@ -169,75 +149,15 @@ internal static class StartCommand
                     await server.DisposeAsync().ConfigureAwait(false);
                 }
 
-                StopAll();
+                _apps.Dispose();
             }
-        }
-
-        // The app's seed line, to its end, with the bridge off.
-        private async Task<bool> SeedAsync(AppSettings app, CancellationToken cancel)
-        {
-            if (app.Seed is null)
-            {
-                await io.Error.WriteLineAsync($"bruinet: the {app.Name} app has no seed line (apps.{app.Name}.seed).").ConfigureAwait(false);
-                return false;
-            }
-
-            var exit = await AppProcess.RunAsync(app.Seed, settings, Plain(settings), cancel).ConfigureAwait(false);
-            if (exit != 0)
-            {
-                await io.Error.WriteLineAsync($"bruinet: the {app.Name} app's seed failed (exit {exit}).").ConfigureAwait(false);
-            }
-
-            return exit == 0;
-        }
-
-        // Built when it has a build line, started on the port, and waited for. Its address, or null when it did not
-        // come up, said on the error stream.
-        private async Task<string?> StartAsync(AppSettings app, int port, CancellationToken cancel)
-        {
-            var values = settings.Values(port);
-            if (app.Build is not null)
-            {
-                var (exit, said) = await AppProcess.ReadAsync(app.Build, settings, Plain(settings), cancel).ConfigureAwait(false);
-                if (exit != 0)
-                {
-                    await io.Error.WriteLineAsync($"bruinet: the {app.Name} app's build failed (exit {exit}):{Environment.NewLine}{said}").ConfigureAwait(false);
-                    return null;
-                }
-            }
-
-            var environment = Plain(settings);
-            if (bridge && settings.Bridge is { } switched)
-            {
-                environment[switched.Variable] = switched.On;
-                if (key is { Length: > 0 })
-                {
-                    environment[switched.Key] = key;
-                }
-            }
-
-            foreach (var (name, value) in app.Environment)
-            {
-                environment[name] = MigrationSettings.Filled(value, values);
-            }
-
-            var process = AppProcess.Start(MigrationSettings.Filled(app.Start, values), settings.Folder, environment);
-            _started.Add(process);
-            var url = $"http://{settings.Host}:{port.ToString(CultureInfo.InvariantCulture)}";
-            var ready = new Uri(new Uri(url), app.Ready.Path);
-            if (await process.WaitReadyAsync(ready, app.Ready.Status, TimeSpan.FromSeconds(app.Ready.Seconds), cancel).ConfigureAwait(false) is { } problem)
-            {
-                await io.Error.WriteLineAsync($"bruinet: the {app.Name} app {problem}").ConfigureAwait(false);
-                return null;
-            }
-
-            return url;
         }
 
         // Until Ctrl+C, the input closes (when asked), or a program stops by itself.
         private async Task<int> RunUntilStoppedAsync(CancellationToken cancel)
         {
-            var stopped = _started.Select(process => process.ExitedAsync()).ToList();
+            var started = _apps.Started.ToList();
+            var stopped = started.Select(app => app.Process.ExitedAsync()).ToList();
             var input = stopOnStdinClose ? io.In.ReadToEndAsync(cancel) : new TaskCompletionSource<string>().Task;
             var ended = await Task.WhenAny([.. stopped, input, Task.Delay(Timeout.InfiniteTimeSpan, cancel)]).ConfigureAwait(false);
             cancel.ThrowIfCancellationRequested();
@@ -246,19 +166,9 @@ internal static class StartCommand
                 return 0;
             }
 
-            var gone = _started[stopped.IndexOf((Task)ended)];
+            var gone = started[stopped.IndexOf((Task)ended)].Process;
             await io.Error.WriteLineAsync($"bruinet: {gone.Program} stopped by itself (exit {gone.ExitCode}).").ConfigureAwait(false);
             return 1;
-        }
-
-        private void StopAll()
-        {
-            foreach (var process in Enumerable.Reverse(_started))
-            {
-                process.Dispose();
-            }
-
-            _started.Clear();
         }
     }
 }

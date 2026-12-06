@@ -275,6 +275,25 @@ internal sealed class SqlServerRows : DatabaseRows
         command.ExecuteNonQuery();
     }
 
+    // The database a connection string names dropped, when it is there: closed to every other user first.
+    public static void Drop(string connectionString)
+    {
+        var named = new SqlConnectionStringBuilder(connectionString);
+        if (named.InitialCatalog.Length == 0)
+        {
+            throw new ArgumentException("The connection string names no database (Initial Catalog).", nameof(connectionString));
+        }
+
+        SqlConnection.ClearAllPools();
+        using var master = new SqlConnection(new SqlConnectionStringBuilder(connectionString) { InitialCatalog = "master", ApplicationName = "Bruinet" }.ConnectionString);
+        master.Open();
+        using var command = master.CreateCommand();
+        var database = Bracketed(named.InitialCatalog);
+        command.CommandText = $"IF DB_ID(@name) IS NOT NULL BEGIN ALTER DATABASE {database} SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE {database}; END";
+        command.Parameters.AddWithValue("@name", named.InitialCatalog);
+        command.ExecuteNonQuery();
+    }
+
     // The server's master database, signed in as the user who runs the comparison.
     private static string Master(string server) => new SqlConnectionStringBuilder
     {

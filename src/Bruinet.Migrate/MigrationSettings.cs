@@ -40,6 +40,31 @@ internal sealed record BridgeSettings(string Variable, string On, string Key);
 /// prints, and which apps' seed runs before both start (they share what the seed makes).</summary>
 internal sealed record ProxySettings(int Port, string Routes, string? Form, string? Name, IReadOnlyList<string> Seeds);
 
+/// <summary>The pack's reader of the old code: the folder it reads, its line that writes the inventory, and its line
+/// that asks the running old app at every address the inventory gives (with <c>{port}</c> and <c>{host}</c>).</summary>
+internal sealed record InventorySettings(string Source, CommandLine Read, CommandLine? Verify);
+
+/// <summary>The new app's own checks, in the order a failure is cheapest to read: its builds, its tests (run and
+/// stamped by <c>bruinet migrate target-tests</c>), its format.</summary>
+internal sealed record TestNewSettings(IReadOnlyList<CommandLine> Build, CommandLine Tests, IReadOnlyList<CommandLine> Format);
+
+/// <summary>The bridges' check: the apps whose seed line runs first.</summary>
+internal sealed record CheckBridgesSettings(IReadOnlyList<string> Seeds);
+
+/// <summary>The static files compared: the addresses only the new app answers, which the old app must answer 404.</summary>
+internal sealed record CompareStaticSettings(IReadOnlyList<string> Extra);
+
+/// <summary>
+/// The data compared (D-030 of eShop): the apps whose seed runs first, the seed the bridge's reset loads, the
+/// database both apps use (<c>sqlserver</c> by its connection string, <c>sqlite</c> by its file), where the snapshots go,
+/// and the other database the new app may be pointed at.
+/// </summary>
+internal sealed record CompareDataSettings(IReadOnlyList<string> Seeds, string Reset, string Kind, string Database, string Snapshots, OtherDatabaseSettings? Other);
+
+/// <summary>A database the new app makes under another name: its name (a database's name, or a SQLite file), the
+/// variable that points the new app at it, and the tables or columns left out of that comparison.</summary>
+internal sealed record OtherDatabaseSettings(string Name, string Variable, IReadOnlyList<string> Ignore);
+
 /// <summary>
 /// A migration's values, for the commands that start its apps (AD-060): <c>.migration/020-architecture/081-Settings.json</c>.
 /// Paths and command lines are read from the folder that holds <c>.migration</c>, which is where they run. One reader
@@ -55,6 +80,27 @@ internal sealed partial record MigrationSettings(
     ProxySettings? Proxy)
 {
     public const string Place = "020-architecture/081-Settings.json";
+
+    /// <summary>The kinds of database the data comparison reads.</summary>
+    public static IReadOnlyList<string> DatabaseKinds { get; } = ["sqlserver", "sqlite"];
+
+    /// <summary>The suite, its test project or folder: <c>bruinet migrate parity</c> runs it when no --suite is given.</summary>
+    public string? Suite { get; init; }
+
+    /// <summary>The pack's reader: <c>bruinet migrate inventory read</c>.</summary>
+    public InventorySettings? Inventory { get; init; }
+
+    /// <summary>The new app's checks: <c>bruinet migrate test-new</c>.</summary>
+    public TestNewSettings? TestNew { get; init; }
+
+    /// <summary>The bridges' check: <c>bruinet migrate check-bridges</c>.</summary>
+    public CheckBridgesSettings? CheckBridges { get; init; }
+
+    /// <summary>The static files compared: <c>bruinet migrate compare-static</c>.</summary>
+    public CompareStaticSettings? CompareStatic { get; init; }
+
+    /// <summary>The data compared: <c>bruinet migrate compare-data</c>.</summary>
+    public CompareDataSettings? CompareData { get; init; }
 
     /// <summary>The apps a migration has, in the order they start.</summary>
     public static IReadOnlyList<string> AppNames { get; } = ["old", "new"];
@@ -91,7 +137,7 @@ internal sealed partial record MigrationSettings(
         {
             try
             {
-                return Read(new Part(document.RootElement, string.Empty, "host", "environment", "bridge", "apps", "proxy"), file, folder);
+                return Read(new Part(document.RootElement, string.Empty, "host", "environment", "bridge", "apps", "proxy", "suite", "inventory", "testNew", "checkBridges", "compareStatic", "compareData"), file, folder);
             }
             catch (SettingsException error)
             {
@@ -132,6 +178,10 @@ internal sealed partial record MigrationSettings(
             proxied = new ProxySettings(proxy.Port("port"), proxy.Text("routes")!, proxy.Text("form", required: false), proxy.Text("name", required: false), seeds);
         }
 
+        var inventory = root.Object("inventory", "source", "read", "verify");
+        var testNew = root.Object("testNew", "build", "tests", "format");
+        var checkBridges = root.Object("checkBridges", "seeds");
+        var compareStatic = root.Object("compareStatic", "extra");
         return new MigrationSettings(
             file,
             folder,
@@ -139,7 +189,62 @@ internal sealed partial record MigrationSettings(
             environment?.Strings("remove") ?? [],
             bridge is null ? null : new BridgeSettings(bridge.Text("variable")!, bridge.Text("on")!, bridge.Text("key")!),
             read,
-            proxied);
+            proxied)
+        {
+            Suite = root.Text("suite", required: false),
+            Inventory = inventory is null ? null : new InventorySettings(inventory.Text("source")!, Required(inventory, "read"), inventory.Line("verify")),
+            TestNew = testNew is null ? null : new TestNewSettings(testNew.Lines("build"), Required(testNew, "tests"), testNew.Lines("format")),
+            CheckBridges = checkBridges is null ? null : new CheckBridgesSettings(Seeds(checkBridges, read)),
+            CompareStatic = compareStatic is null ? null : new CompareStaticSettings(Addresses(compareStatic, "extra")),
+            CompareData = root.Object("compareData", "seeds", "reset", "database", "snapshots", "other") is { } data ? ReadCompareData(data, read) : null,
+        };
+    }
+
+    private static CommandLine Required(Part part, string key)
+        => part.Line(key) ?? throw new SettingsException($"{part.Path}{key}: missing.");
+
+    // The apps a part names, each one of apps.
+    private static IReadOnlyList<string> Seeds(Part part, IReadOnlyDictionary<string, AppSettings> apps)
+    {
+        var names = part.Strings("seeds");
+        return names.FirstOrDefault(name => !apps.ContainsKey(name)) is { } stranger
+            ? throw new SettingsException($"{part.Path}seeds: '{stranger}' is no app of apps.")
+            : names;
+    }
+
+    // Addresses of an app: each one begins with '/'.
+    private static IReadOnlyList<string> Addresses(Part part, string key)
+    {
+        var addresses = part.Strings(key);
+        return addresses.FirstOrDefault(address => !address.StartsWith('/')) is { } wrong
+            ? throw new SettingsException($"{part.Path}{key}: '{wrong}' is no address of an app; it begins with '/'.")
+            : addresses;
+    }
+
+    private static CompareDataSettings ReadCompareData(Part data, IReadOnlyDictionary<string, AppSettings> apps)
+    {
+        var database = data.Object("database", "kind", "connection", "file") ?? throw new SettingsException($"{data.Path}database: missing; it names the database both apps use.");
+        var kind = database.Text("kind")!;
+        if (!DatabaseKinds.Contains(kind, StringComparer.Ordinal))
+        {
+            throw new SettingsException($"{database.Path}kind: '{kind}' is no kind the comparison reads. It reads {string.Join(", ", DatabaseKinds)}.");
+        }
+
+        // A SQL Server database is named by its connection string, a SQLite one by its file; not both.
+        var (needed, wrong) = kind == "sqlite" ? ("file", "connection") : ("connection", "file");
+        if (database.Has(wrong))
+        {
+            throw new SettingsException($"{database.Path}{wrong}: a {kind} database is named by its {needed}.");
+        }
+
+        var other = data.Object("other", "name", "variable", "ignore");
+        return new CompareDataSettings(
+            Seeds(data, apps),
+            data.Text("reset")!,
+            kind,
+            database.Text(needed)!,
+            data.Text("snapshots")!,
+            other is null ? null : new OtherDatabaseSettings(other.Text("name")!, other.Text("variable")!, other.Strings("ignore")));
     }
 
     private static AppSettings App(string name, Part app)
@@ -225,6 +330,41 @@ internal sealed partial record MigrationSettings(
             }
 
             return [.. value.EnumerateArray().Select(item => item.GetString()!)];
+        }
+
+        // A list of command lines: each a list of texts.
+        public IReadOnlyList<CommandLine> Lines(string key)
+        {
+            if (!_element.TryGetProperty(key, out var value))
+            {
+                return [];
+            }
+
+            if (value.ValueKind != JsonValueKind.Array || value.EnumerateArray().Any(item => item.ValueKind != JsonValueKind.Array))
+            {
+                throw new SettingsException($"{Path}{key}: not a list of command lines.");
+            }
+
+            var lines = new List<CommandLine>();
+            var index = 0;
+            foreach (var item in value.EnumerateArray())
+            {
+                var where = $"{Path}{key}[{index++}]";
+                if (item.GetArrayLength() == 0 || item.EnumerateArray().Any(word => word.ValueKind != JsonValueKind.String || word.GetString() is not { Length: > 0 }))
+                {
+                    throw new SettingsException($"{where}: an empty command line, or one that is not a list of texts.");
+                }
+
+                var words = item.EnumerateArray().Select(word => word.GetString()!).ToList();
+                foreach (var word in words)
+                {
+                    Known(where, word);
+                }
+
+                lines.Add(new CommandLine(words));
+            }
+
+            return lines;
         }
 
         public CommandLine? Line(string key)

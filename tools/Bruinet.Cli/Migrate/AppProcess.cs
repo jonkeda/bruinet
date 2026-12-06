@@ -21,9 +21,21 @@ internal sealed class AppProcess : IDisposable
 
     public int ExitCode => _process.ExitCode;
 
-    /// <summary>Starts the program; its output goes where this process's goes.</summary>
-    public static AppProcess Start(IReadOnlyList<string> words, string folder, IReadOnlyDictionary<string, string?> environment)
-        => new(Launch(words, folder, environment, redirect: false), words[0]);
+    /// <summary>Starts the program; its output goes where this process's goes, or nowhere when <paramref name="quiet"/>.</summary>
+    public static AppProcess Start(IReadOnlyList<string> words, string folder, IReadOnlyDictionary<string, string?> environment, bool quiet = false)
+    {
+        var process = Launch(words, folder, environment, redirect: quiet);
+        if (quiet)
+        {
+            // Read and dropped, so a program that says much is never held up by a full pipe.
+            process.OutputDataReceived += (_, _) => { };
+            process.ErrorDataReceived += (_, _) => { };
+            process.BeginOutputReadLine();
+            process.BeginErrorReadLine();
+        }
+
+        return new(process, words[0]);
+    }
 
     /// <summary>Runs a command line of the settings to its end, its output passed on.</summary>
     public static async Task<int> RunAsync(CommandLine line, MigrationSettings settings, IReadOnlyDictionary<string, string?> environment, CancellationToken cancel)

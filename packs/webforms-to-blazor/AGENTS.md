@@ -26,7 +26,9 @@ test run build and test them. The System.Web part is not: it builds for .NET Fra
 
 ## Commands
 
-From the repository that holds the app (paths are examples):
+A migration's settings name these two lines (`inventory.read`, `inventory.verify`, with `{host}` and `{port}`), and
+`bruinet migrate inventory read [--verify <port>]` runs them and checks the inventory between. By hand, from the
+repository that holds the app (paths are examples):
 
 ```text
 dotnet run --project <bruinet>/packs/webforms-to-blazor/reader/Bruinet.WebForms.Reader -- read --root <source> --out <inventory.json> [--name <root as written>] [--commit <sha>]
@@ -34,7 +36,8 @@ dotnet run --project <bruinet>/packs/webforms-to-blazor/reader/Bruinet.WebForms.
 ```
 
 A migration's settings (`.migration/020-architecture/081-Settings.json`) run the starter by its command lines, for
-`bruinet migrate setup` and `bruinet migrate start --app old`:
+`bruinet migrate setup`, `bruinet migrate start --app old`, and the commands that start the old app for a check
+(`check-bridges`, `exchanges run`, `compare-static`, `compare-data`):
 
 ```text
 dotnet run --project <bruinet>/packs/webforms-to-blazor/starter/Bruinet.WebForms.Starter -- setup --source <dir> --build <dir> --solution <sln in the build> --site <site in the build> [--app-setting key=value]... --bridge-project <Bruinet.Bridge.SystemWeb> --bridge-folder <dir> --bridge-seed <name>=<script> --bridge-connection <connection string name> [--bridge-restart true]

@@ -45,7 +45,7 @@ internal static class ParityCommand
 
     public static Command Build(CliIo io)
     {
-        var suite = new Option<string?>("--suite") { Description = "The suite's test project or folder. It is run twice with 'dotnet test', once per app." };
+        var suite = new Option<string?>("--suite") { Description = $"The suite's test project or folder. It is run twice with 'dotnet test', once per app. Default: the suite of the migration's settings ({MigrationSettings.Place})." };
         var head = new Option<string?>("--head") { Description = "The head both runs use (BRUINET_HEAD), such as http. Default: the suite's own default, the browser for a web suite." };
         var oldResults = new Option<string?>("--old-results") { Description = "With --new-results: compare two result files (.trx) of runs that were made already, and run nothing." };
         var newResults = new Option<string?>("--new-results") { Description = "The result file (.trx) of the run on the new app." };
@@ -71,12 +71,19 @@ internal static class ParityCommand
             {
                 if (old is null)
                 {
-                    if (project is null)
+                    if (project is not null)
                     {
-                        throw new ArgumentException("Give --suite, or two result files.");
+                        project = Path.GetFullPath(project, io.CurrentDirectory);
+                    }
+                    else if (File.Exists(Path.Combine(folder.Root, MigrationSettings.Place)) && MigrationSettings.Of(folder) is { Suite: { } given } settings)
+                    {
+                        project = settings.PathOf(given);
+                    }
+                    else
+                    {
+                        throw new ArgumentException("Give --suite, a suite in the migration's settings, or two result files.");
                     }
 
-                    project = Path.GetFullPath(project, io.CurrentDirectory);
                     old = Run(io, project, "old", parsed.GetValue(head), temporary, parsed.GetValue(data));
                     @new = Run(io, project, "new", parsed.GetValue(head), temporary, parsed.GetValue(data));
                 }

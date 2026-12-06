@@ -27,6 +27,11 @@ internal static class MigrateCommands
         ProxyCommand.Build(io),
         StartCommand.Setup(io),
         StartCommand.Start(io),
+        CheckCommands.CheckBridges(io),
+        CheckCommands.TestNew(io),
+        CheckCommands.Routes(io),
+        CheckCommands.CompareStatic(io),
+        CheckCommands.CompareData(io),
     };
 
     // bruinet architecture: the states a migration goes between, its route and its transform rules.
@@ -230,7 +235,7 @@ internal static class MigrateCommands
             io.Error.WriteLine($"{inventory.Units.Count} units ({kinds}) in {inventory.Units.Select(unit => unit.Module).Distinct(StringComparer.Ordinal).Count()} modules, read by {inventory.Reader}; {findings.Count} findings");
             return findings.Count == 0 ? 0 : 1;
         });
-        return new Command("inventory", "The inventory a pack's reader wrote of the old code.") { check };
+        return new Command("inventory", "The inventory a pack's reader wrote of the old code.") { check, CheckCommands.InventoryRead(io) };
     }
 
     private static Command Open(CliIo io)

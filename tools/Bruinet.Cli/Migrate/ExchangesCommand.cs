@@ -17,6 +17,7 @@ internal static class ExchangesCommand
         command.Add(Compare(io));
         command.Add(Requests(io));
         command.Add(Coverage(io));
+        command.Add(CheckCommands.ExchangesRun(io));
         return command;
     }
 

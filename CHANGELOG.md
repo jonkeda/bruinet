@@ -8,6 +8,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Migrate: a migration's checks as commands from its settings** (AD-060). `bruinet migrate check-bridges` (each app
+  started twice, bridge on with a key and off, and `bridge check` on them), `exchanges run` (the old app started on a
+  free port and the exchange verbs run on it; `--requests`, `--record`, `--prove`, `--reverse`), `inventory read`
+  (the pack's reader by its line, `inventory check`, and with `--verify <port>` the reader's verify line), `test-new`
+  (the new app's build, tests through `target-tests`, format), `routes check` (a route table read with the pack's form
+  and held to the inventory: a row for each address of each page, naming it, and no other; for any migration, with
+  `--routes`, `--form` and `--inventory` where there are no settings), `compare-static` (both apps asked as a browser
+  asks, gzip and deflate decoded before comparing; the out kinds 404 on the new app, the settings' extra addresses 404
+  on the old) and `compare-data` (each app reset and its database snapshotted and compared, then a database the new
+  app made under another name; SQL Server and SQLite, by Bruinet's own database code, no `sqlcmd`). The settings gain
+  the parts `suite` (the default of `migrate parity --suite`), `inventory`, `testNew`, `checkBridges`, `compareStatic`
+  and `compareData`, each refusing a key it does not know. `migrate start` and these commands share one start code.
+  eShop's launcher, `run.py`, is gone: eShop runs with no Python.
 - **Migrate: `bruinet migrate setup` and `bruinet migrate start`, from a migration's settings** (AD-060). A migration's
   values are `.migration/020-architecture/081-Settings.json`, read by one reader that refuses a key it does not know
   with its name: the host, the variables every program runs without, the bridge's variables, and per app (`old`,
