@@ -22,9 +22,17 @@ description: Write a test of a Blazor page through the app started in the test's
 2. **A client per browser**: an `HttpClient` with the app's address; its own cookies are one session.
 3. **Assert what a browser or a proxy acts on**: the status, the page's elements by their `data-testid`, the title,
    and the headers that matter (`Set-Cookie` where a session must not begin).
+   Name the spec's rules the test holds by trait, `[Trait("Rule", "CAT.08.R1")]`, beside the target's own rules
+   (`TGT.R6`), so a reader finds the test from the rule (seen on About and Contact).
 4. **While the old app exists, compare with its recording**: read the exchange's file, and compare what a browser
-   shows and follows - the title, the text without scripts and with the whitespace collapsed, each link's address and
-   each image's address and alt, resolved against the page. Leave out what the exchange's Left out rows leave out.
+   shows and follows - the title; the text without scripts and with the whitespace collapsed; the elements the text is
+   shown in, by name and in order, with each `title` attribute (a tip the reader sees), leaving out what the old
+   framework writes and no reader is shown (a script, a hidden field, a form, a box left empty without them); each
+   link's address and each image's address and alt. An address on the app is resolved against the page and compared
+   by its path and query; one on another host or scheme (`mailto:`) is compared whole, since its path is empty. Write
+   that definition in the comparison's comment, and give the comparison its own tests on small answers: a changed
+   `mailto:`, a changed `title`, an element swapped or removed with the text kept must each fail it (seen once:
+   Contact). Leave out what the exchange's Left out rows leave out.
    Name the known difference the test holds: `[Trait("Rule", "KD-nn")]`.
    A second page with the same kind of difference gets its own row: put the comparison in one method, and one
    theory per row over the row's exchanges, so each case names only its own row (seen once: KD-19 and KD-21).
