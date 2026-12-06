@@ -77,6 +77,8 @@ How this differs from the other trees:
 - [AD-056: The modules of the loops are a table over the ledger, and a border is read from its uses](decisions/ad-056-the-modules-of-the-loops-are-a-table-over-the-ledger.md)
 - [AD-057: The recorded exchanges prove a unit through a report that says what it compared, and whose answers they were](decisions/ad-057-the-recorded-exchanges-prove-a-unit-through-a-report-that-says-what-it-compared.md)
 - [AD-058: The proxy is every pack's, and a pack gives the form of its addresses](decisions/ad-058-the-proxy-is-every-packs-and-a-pack-gives-the-form-of-its-addresses.md)
+- [AD-059: The proxy is a command of Bruinet, and a pack gives the form of its addresses as data](decisions/ad-059-the-proxy-is-a-command-and-a-pack-gives-the-form-of-its-addresses-as-data.md)
+- [AD-060: Bruinet is .NET, and a migration is run by its commands from its settings](decisions/ad-060-bruinet-is-dotnet-and-a-migration-is-run-by-its-commands-from-its-settings.md)
 
 ## Contracts
 

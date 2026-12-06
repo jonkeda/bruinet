@@ -1,5 +1,7 @@
 # AD-058: The Proxy Is Every Pack's, And A Pack Gives The Form Of Its Addresses
 
+Changed by AD-059: the proxy is `bruinet migrate proxy`, and a pack's form is `proxy/form.json`.
+
 **Decided:** the proxy in front of a migration's two apps is one, in `packs/_shared/proxy`, for every pair of
 technologies. It knows no technology's way of writing an address. The old technology's pack gives it that, in
 `proxy/patterns.py`: a function `pattern(address)` that turns an address of the route table, written as the old
