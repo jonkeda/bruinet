@@ -86,7 +86,7 @@ public static class BddSlideCheck
             BddSlideLayout.Numbers or BddSlideLayout.Chart when !hasTable && slide.Data is null => "a Label | Value table or a Data file",
             BddSlideLayout.Split when slide.Lines.Count == 0 || slide.Image is null => "bullet lines and an Image",
             BddSlideLayout.Html when slide.Page is null => "a Page",
-            BddSlideLayout.Diagram when slide.Image is null || !slide.Image.EndsWith(".svg", StringComparison.OrdinalIgnoreCase) => "an Image that is an SVG",
+            BddSlideLayout.Diagram when slide.Image is null || (!slide.Image.EndsWith(".svg", StringComparison.OrdinalIgnoreCase) && !BddSlideMermaid.IsSource(slide.Image)) => "an Image that is an SVG or a Mermaid source (.mmd)",
             _ => null,
         };
     }
@@ -113,7 +113,10 @@ public static class BddSlideCheck
         var text = File.Exists(path) ? File.ReadAllText(path) : null;
         foreach (var item in slide.Build)
         {
-            if (text is not null && !text.Contains($"id=\"{item.Id}\"", StringComparison.Ordinal) && !text.Contains($"id='{item.Id}'", StringComparison.Ordinal))
+            var named = BddSlideMermaid.IsSource(file)
+                ? BddSlideMermaid.Names(text ?? string.Empty, item.Id)
+                : text?.Contains($"id=\"{item.Id}\"", StringComparison.Ordinal) == true || text?.Contains($"id='{item.Id}'", StringComparison.Ordinal) == true;
+            if (text is not null && !named)
             {
                 report(BddDiagnosticSeverity.Error, BuildCode, $"'{file}' has no part with the id '{item.Id}' to build.", slide.BuildLine);
             }

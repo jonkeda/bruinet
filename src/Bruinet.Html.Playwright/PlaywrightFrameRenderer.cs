@@ -42,6 +42,9 @@ public sealed class PlaywrightFrameRenderer : IFrameRenderer
         cancellationToken.ThrowIfCancellationRequested();
         await page.GotoAsync(new Uri(Path.GetFullPath(request.HtmlPath)).AbsoluteUri, new PageGotoOptions { WaitUntil = WaitUntilState.Load }).ConfigureAwait(false);
         await page.EvaluateAsync("() => document.fonts.ready").ConfigureAwait(false);
+
+        // A page that draws itself after it loads (a Diagram from a Mermaid source) holds window.bruinetReady until it has.
+        await page.EvaluateAsync("() => window.bruinetReady").ConfigureAwait(false);
         for (var number = 0; number < request.Frames; number++)
         {
             cancellationToken.ThrowIfCancellationRequested();

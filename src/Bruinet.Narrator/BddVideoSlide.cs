@@ -32,7 +32,7 @@ public enum BddSlideLayout
     /// <summary>A title, a command and its output, both read from the file a run wrote (<c>Output</c>).</summary>
     Terminal,
 
-    /// <summary>A title and an SVG picture (<c>Image</c>) whose parts come in one by one at the words that name them (<c>Build</c>).</summary>
+    /// <summary>A title and an SVG picture or a Mermaid source (<c>Image</c>) whose parts come in one by one at the words that name them (<c>Build</c>).</summary>
     Diagram,
 
     /// <summary>A title and a chart of one series (<c>Kind</c>: bar or line), from a <c>Label | Value</c> table or a Data file.</summary>

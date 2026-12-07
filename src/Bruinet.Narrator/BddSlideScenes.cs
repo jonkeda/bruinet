@@ -178,7 +178,8 @@ public static class BddSlideScenes
             .Replace("{{numbers}}", string.Concat(shown.Numbers.Take(BddVideoSlide.MaxNumbers).Select(number => $"<div class=\"number\"><span class=\"value\">{Encode(number.Value)}</span><span class=\"label\">{Encode(number.Label)}</span></div>")), StringComparison.Ordinal);
     }
 
-    // A diagram's SVG, in the page itself so its parts are found by id; a picture that is not there draws nothing.
+    // A diagram's SVG, in the page itself so its parts are found by id, or its Mermaid source with what draws it there;
+    // a picture that is not there draws nothing.
     private static string Svg(BddVideoSlide slide, string baseFolder)
     {
         var path = slide.Image is { } image ? Path.GetFullPath(Path.Combine(baseFolder, image)) : null;
@@ -188,6 +189,11 @@ public static class BddSlideScenes
         }
 
         var svg = File.ReadAllText(path);
+        if (BddSlideMermaid.IsSource(path))
+        {
+            return BddSlideMermaid.Html(svg);
+        }
+
         var at = svg.IndexOf("<svg", StringComparison.OrdinalIgnoreCase);
         return at < 0 ? string.Empty : svg[at..];
     }

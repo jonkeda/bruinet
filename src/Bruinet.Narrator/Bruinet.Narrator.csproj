@@ -20,6 +20,8 @@
   <ItemGroup>
     <!-- The slides' standard layouts and their shared stylesheet (AD-047). -->
     <EmbeddedResource Include="Slides\*.html;Slides\*.css" LogicalName="Bruinet.Narrator.Slides.%(Filename)%(Extension)" />
+    <!-- Mermaid 11.17.2 (MIT, mermaid.LICENSE beside it), which draws a Diagram from a Mermaid source; checked by its hash when read. -->
+    <EmbeddedResource Include="Slides\mermaid.min.js" LogicalName="Bruinet.Narrator.Slides.mermaid.min.js" />
     <EmbeddedResource Include="Avatars\*.html;Avatars\*.md;Avatars\*.js" LogicalName="Bruinet.Narrator.Avatars.%(Filename)%(Extension)" />
   </ItemGroup>
 

@@ -138,7 +138,7 @@ The body: `- ` lines are the slide's lines; the first table after the fields is 
 | `Split` | lines and `Image` | 5 lines |
 | `File` | `Source` | 18 lines |
 | `Terminal` | `Output` or `Run` | 14 lines of output |
-| `Diagram` | an SVG `Image` | |
+| `Diagram` | an SVG `Image`, or a Mermaid source (`.mmd`) | |
 | `Chart` | a table or `Data` | 12 values |
 | `Change` | `Source` and `Before` | 18 lines |
 
@@ -195,7 +195,27 @@ after it. A voice that tells when it says each word gives the moment: the Window
 the clip (`<clip>.wav.words.json`). For any other voice the moment is the words' share of the line's length, which is
 close; a part whose words
 are not said comes in between the parts around it, with a warning (`VID045`). An id the SVG does not have, or a
-`Build` on another layout, is an error. On an `Html` page of the suite's own the same ids are its elements', and the
+`Build` on another layout, is an error.
+
+The `Image` of a `Diagram` may be a Mermaid source in place of an SVG: a file whose name ends in `.mmd`. Mermaid
+(11.17.2, MIT, in `src/Bruinet.Narrator/Slides/` with its licence) draws it in the slide's page, in the slide's colours
+and letters, and is used only when its SHA-256 is the one Bruinet records. Its parts take the ids of the source:
+
+```text
+flowchart LR
+  browser[The browser] --> proxy[The proxy]
+  proxy --> old[Web Forms]
+  proxy --> new[Blazor]
+  subgraph apps [Two apps]
+    old
+    new
+  end
+```
+
+With `Image | machine.mmd` the same `Build` as above brings in the nodes `browser`, `proxy`, `old` and `new`, and a
+subgraph by its id (`apps`). A line between two nodes comes in with the later of them, unless `Build` names it
+itself (`L_proxy_old_0`, as Mermaid names it). The check finds an id outside the labels and comments of the source, so
+a word of a label is not taken for one. What Mermaid cannot draw is written on the slide in place of the drawing. On an `Html` page of the suite's own the same ids are its elements', and the
 page also finds the slide's table, its numbers and the cues in `window.bruinetSlide` (`columns`, `rows`,
 `numbers`, `cues`), to draw a chart from.
 

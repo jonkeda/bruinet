@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **A `Diagram` slide drawn from a Mermaid source** (M2 of Python2Rust's video-maker proposals). `Image | flow.mmd`
+  takes a Mermaid source in place of an SVG: Mermaid 11.17.2 (MIT, vendored in `src/Bruinet.Narrator/Slides/` with
+  its licence, from the npm registry) draws it in the slide's page, in the slide's colours, and is read only when its
+  SHA-256 is the one recorded (`BddSlideMermaid`). The drawing's parts take the source's ids, so `Build` brings in
+  nodes and subgraphs by name, and a line comes in with the later of its two nodes. A page that draws itself after it
+  loads holds `window.bruinetReady`; the Playwright slide and frame renderers wait for it
+  ([Parts On The Words](docs/guides/narrated-recordings.md#parts-on-the-words)).
 - **The exchanges' `Database` names `{database}`** (task 12.16 of Python2Rust, eShop's F-105). The name in force of
   the settings' `database` part beside `070-Exchanges.md`, so what an exchange left is read from the database the app
   wrote: on a copy of its own, the copy's. Without such settings it is a finding.

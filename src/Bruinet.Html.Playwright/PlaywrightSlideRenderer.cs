@@ -19,6 +19,9 @@ public sealed class PlaywrightSlideRenderer : ISlideRenderer
         cancellationToken.ThrowIfCancellationRequested();
         await page.GotoAsync(new Uri(Path.GetFullPath(htmlPath)).AbsoluteUri, new PageGotoOptions { WaitUntil = WaitUntilState.Load }).ConfigureAwait(false);
         await page.EvaluateAsync("() => document.fonts.ready").ConfigureAwait(false);
+
+        // A page that draws itself after it loads (a Diagram from a Mermaid source) holds window.bruinetReady until it has.
+        await page.EvaluateAsync("() => window.bruinetReady").ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(pngPath))!);
         await page.ScreenshotAsync(new PageScreenshotOptions { Path = pngPath, FullPage = false }).ConfigureAwait(false);

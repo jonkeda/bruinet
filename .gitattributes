@@ -1,3 +1,5 @@
 # The launchers of the command line from source (docs/run/cli.md): the shell one must keep LF to run.
 /bruinet text eol=lf
 /bruinet.cmd text eol=crlf
+# Mermaid, vendored as it was published and checked by its hash (BddSlideMermaid): never a changed line end.
+/src/Bruinet.Narrator/Slides/mermaid.min.js -text
