@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Voice | Microsoft Zira |
+| Voice | azure-speech-service:en-US-Harper:MAI-Voice-2.1 |
 | Beat | 400 |
 | Touches | pointer |
 | Avatar | emma |

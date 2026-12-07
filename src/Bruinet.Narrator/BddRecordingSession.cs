@@ -324,6 +324,42 @@ public sealed class BddRecordingSession
         }
     }
 
+    /// <summary>
+    /// Says the kept recorded scenes of the script again in its voice, their pictures as they were (<see cref="BddSceneRevoice"/>):
+    /// a scene already in that voice is left. The slides need nothing: a stitch draws a slide again when its voice changed.
+    /// </summary>
+    /// <param name="cancellationToken">Cancels the speech.</param>
+    /// <returns>Each scene said again, with what it warns of.</returns>
+    /// <exception cref="InvalidOperationException">The session has no script.</exception>
+    public async Task<IReadOnlyList<BddSceneTimeline>> RevoiceKeptAsync(CancellationToken cancellationToken = default)
+    {
+        var check = Script ?? throw new InvalidOperationException("Only a video script's kept scenes can be said again.");
+        var scenes = check.Script!.Scenes;
+        var done = new List<BddSceneTimeline>();
+        foreach (var plan in check.Scenes)
+        {
+            var folder = SceneFolder(IndexOf(scenes, plan.Scene) + 1);
+            var path = Path.Combine(folder, BddSceneTimeline.FileName);
+            if (!File.Exists(path) || BddSceneTimeline.Load(path) is not { Scenario: not null } kept || string.Equals(kept.Voice, Voice, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            var spokenFolder = Path.Combine(folder, "revoice");
+            try
+            {
+                var spoken = await BddSceneClips.SpeakAsync(plan, _synthesizer, Voice, spokenFolder, cancellationToken).ConfigureAwait(false);
+                done.Add(await BddSceneRevoice.ApplyAsync(kept, folder, spoken, Voice, BddKeptScenes.Hash(plan, Voice, Beat, Instructions, Pacing), cancellationToken).ConfigureAwait(false));
+            }
+            finally
+            {
+                Directory.Delete(spokenFolder, recursive: true);
+            }
+        }
+
+        return done;
+    }
+
     // The script's slides drawn, then its scenes and slides made into the one video.
     private async Task<BddComposedVideo> ComposeScriptAsync(CancellationToken cancellationToken)
     {

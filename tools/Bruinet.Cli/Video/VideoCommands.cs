@@ -15,6 +15,7 @@ internal static class VideoCommands
         Avatars(io),
         Slides(io),
         Stitch(io),
+        Revoice(io),
         Review(io),
     };
 
@@ -90,6 +91,53 @@ internal static class VideoCommands
             parsed.GetValue(png),
             cancellationToken));
         return command;
+    }
+
+    private static Command Revoice(CliIo io)
+    {
+        var file = new Argument<string>("file") { Description = "A video script (*.video.md) whose scenes were recorded and kept." };
+        var recordings = new Option<string?>("--recordings") { Description = "The Recordings folder the scenes were kept in. Default: TestResults/recordings beside the suite's bdd.config.md." };
+        var png = Png();
+        var command = new Command("revoice", "Say a script's kept scenes again in its voice, their pictures as recorded (a line longer than its place is said faster to fit), then stitch the video. Nothing is run.") { file, recordings, png };
+        command.Action(io, (parsed, cancellationToken) => RevoiceAsync(
+            io,
+            Path.GetFullPath(parsed.GetValue(file)!, io.CurrentDirectory),
+            parsed.GetValue(recordings) is { } given ? Path.GetFullPath(given, io.CurrentDirectory) : null,
+            Environment.GetEnvironmentVariable,
+            parsed.GetValue(png),
+            cancellationToken));
+        return command;
+    }
+
+    /// <summary>Says a script's kept scenes again in its voice, then stitches its video. Exit 0 made, 1 the script has errors or a scene is not kept.</summary>
+    internal static async Task<int> RevoiceAsync(CliIo io, string path, string? recordings, Func<string, string?> read, bool png, CancellationToken cancellationToken)
+    {
+        var config = BddVideoScriptCheck.FindConfigDirectory(Path.GetDirectoryName(path)) ?? Path.GetDirectoryName(path)!;
+        var folder = recordings ?? Path.Combine(config, "TestResults", "recordings");
+        try
+        {
+            var session = BddRecordingSession.FromEnvironment(config, name => name switch
+            {
+                BddRecordingSession.Variable => path,
+                BddRecordingSession.FolderVariable => folder,
+                BddRecordingSession.KeepVariable => "1",
+                BddRecordingSession.OutputVariable or BddVideoDraft.Variable => null,
+                _ => read(name),
+            }) ?? throw new InvalidOperationException("No recording session could be made for the script.");
+            foreach (var scene in await session.RevoiceKeptAsync(cancellationToken).ConfigureAwait(false))
+            {
+                io.Out.WriteLine($"Said again: scene {scene.Number} '{scene.Name}' in {scene.Voice ?? "the default voice"}");
+            }
+
+            var made = await session.StitchKeptAsync(cancellationToken).ConfigureAwait(false);
+            await MadeAsync(io, made, png, cancellationToken).ConfigureAwait(false);
+            return 0;
+        }
+        catch (InvalidOperationException exception)
+        {
+            await io.Error.WriteLineAsync($"error: {exception.Message}").ConfigureAwait(false);
+            return 1;
+        }
     }
 
     /// <summary>Makes a script's video from its kept scenes. Exit 0 made, 1 the script has errors or a scene is not kept.</summary>

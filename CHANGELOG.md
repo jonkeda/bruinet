@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **`bruinet video revoice`: a script's kept scenes said again in another voice, their pictures as recorded.** After a
+  script's `Voice` changed, each recorded scene not in that voice gets its lines said anew where the old ones began; a
+  line longer than its place is said faster to fit (`BddSceneRevoice`, a warning past 1.25 times, at most twice), the
+  scene's timeline names the new voice and hash, and the video is stitched. Used to move Python2Rust's ten videos from
+  a Windows voice to Azure Speech without recording them again.
 - **A `Diagram` slide drawn from a Mermaid source** (M2 of Python2Rust's video-maker proposals). `Image | flow.mmd`
   takes a Mermaid source in place of an SVG: Mermaid 11.17.2 (MIT, vendored in `src/Bruinet.Narrator/Slides/` with
   its licence, from the npm registry) draws it in the slide's page, in the slide's colours, and is read only when its

@@ -1407,3 +1407,10 @@ const Bruinet.Narrator.BddReelPart.MostBeside = 3 -> int
 static Bruinet.Narrator.BddReelPart.BesideFolders(string! beside) -> System.Collections.Generic.IReadOnlyList<string!>!
 Bruinet.Narrator.BddVideoSlide.RunIn.get -> string?
 Bruinet.Narrator.BddVideoSlide.RunIn.init -> void
+Bruinet.Narrator.BddRecordingSession.RevoiceKeptAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Bruinet.Narrator.BddSceneTimeline!>!>!
+Bruinet.Narrator.BddSceneRevoice
+const Bruinet.Narrator.BddSceneRevoice.Gap = 0.05 -> double
+const Bruinet.Narrator.BddSceneRevoice.MaxTempo = 2 -> double
+const Bruinet.Narrator.BddSceneRevoice.NoticedTempo = 1.25 -> double
+static Bruinet.Narrator.BddSceneRevoice.ApplyAsync(Bruinet.Narrator.BddSceneTimeline! kept, string! folder, Bruinet.Narrator.BddSceneClips! spoken, string? voice, string? hash, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Bruinet.Narrator.BddSceneTimeline!>!
+static Bruinet.Narrator.BddSceneRevoice.Tempos(System.Collections.Generic.IReadOnlyList<Bruinet.Narrator.BddTimedClip!>! clips, System.Collections.Generic.IReadOnlyList<double>! lengths, double sceneDuration) -> System.Collections.Generic.IReadOnlyList<double>!

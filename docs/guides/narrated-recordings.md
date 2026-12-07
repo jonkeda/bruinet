@@ -616,6 +616,13 @@ kept (`BRUINET_RECORD_KEEP=1`), outside any test: its slides are drawn (kept one
 every part stitched with the script's look. A test's time limit does not cut the drawing short, and a scene
 recorded again replaces only itself. A scene that was never recorded is named, and nothing is made.
 
+`bruinet video revoice <script> [--recordings <folder>] [--png]` is for a script whose `Voice` changed after its
+scenes were kept: each recorded scene not in that voice is said again, its pictures as they were recorded, and the
+video is stitched. Each new line starts where the old one did; a line longer than its place, up to the next line or the
+scene's end, is said faster to fit, with a warning past a quarter faster, and at most twice as fast. The slides need
+nothing: a slide is drawn and said again when its voice changed. A scene recorded again later, in the same voice, is
+kept as it is.
+
 `--png` on `slides` and `stitch` also writes a picture of every part as it stands half a second before its end, in
 `<name>.frames` beside the video: to look at the slides without playing the video, or to write a review from.
 
