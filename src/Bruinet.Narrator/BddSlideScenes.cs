@@ -540,7 +540,7 @@ public static partial class BddSlideScenes
         for (var index = 0; index < rows.Count && index < BddVideoSlide.MaxRows; index++)
         {
             var row = index;
-            html.Append("<tr>").AppendJoin(string.Empty, rows[index].Take(maxColumns).Select((cell, column) => $"<td{Class(row, column)}>{Encode(cell)}</td>")).Append("</tr>");
+            html.Append("<tr>").AppendJoin(string.Empty, rows[index].Take(maxColumns).Select((cell, column) => $"<td{Class(row, column)}>{Code().Replace(Encode(cell), "<code>$1</code>")}</td>")).Append("</tr>");
         }
 
         return rows.Count == 0 && columns.Count == 0 ? string.Empty : html.Append("</tbody>").ToString();

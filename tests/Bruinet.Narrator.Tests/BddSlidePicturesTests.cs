@@ -292,6 +292,7 @@ public sealed class BddSlidePicturesTests : IDisposable
         Assert.Equal(icons[1], icons[0]);
         Assert.Contains("<p class=\"subtitle\"><code>bruinet migrate init</code> makes it</p>", page, StringComparison.Ordinal);
         Assert.Contains("<code>010-plan</code>: the charter</li>", page, StringComparison.Ordinal);
+        Assert.Contains("<td><code>asp:Button</code> becomes a form</td>", BddSlideScenes.Page(Slide("| Layout | Table |", "| Rule |\n| --- |\n| `asp:Button` becomes a form |"), _folder), StringComparison.Ordinal);
     }
 
     [Fact]

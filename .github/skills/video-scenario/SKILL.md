@@ -48,6 +48,8 @@ their own. A guess there makes a video for nobody.
 
 - A claim the voice makes is shown, not only said.
 - The same name for a thing throughout the video, and the words of the screen when they read well.
-- A slide holds one thought: five lines, a table of ten rows.
+- A slide holds one thought, and no more than its line says: five lines at most, a table of a few rows.
+- A Markdown file of the record is never shown as a file: its content is rewritten for the video and shown on a
+  `Text`, `Table`, `Numbers` or `Diagram` slide. Code and a command's short output may be shown as they are.
 - What went wrong while making it is written down as it happens, a row per workaround, with its lesson; a fault in
   the maker is fixed at its source in Bruinet, with a test, before the video goes on.

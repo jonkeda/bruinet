@@ -172,7 +172,7 @@ td.mark { outline: 4px solid var(--slide-accent); outline-offset: -4px; font-wei
 .layout-practice .steps, .layout-question .choices { font-size: 46px; line-height: 1.35; margin: 0; padding-left: 1.4em; }
 .layout-practice .steps li, .layout-question .choices li { margin: 14px 0; }
 .layout-question .choices { list-style: upper-alpha; }
-li code, .subtitle code { font-family: Consolas, "Cascadia Mono", monospace; background: var(--slide-panel); padding: 2px 14px; border-radius: 8px; }
+li code, td code, .subtitle code { font-family: Consolas, "Cascadia Mono", monospace; background: var(--slide-panel); padding: 2px 14px; border-radius: 8px; }
 .pause { display: flex; align-items: center; gap: 28px; margin-top: 48px; color: var(--slide-muted); font-size: 32px; }
 .pause .track { flex: 0 0 640px; height: 14px; border-radius: 7px; background: var(--slide-panel); overflow: hidden; }
 .pause .bar { display: block; height: 100%; background: var(--slide-accent); transform-origin: left; }

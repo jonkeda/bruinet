@@ -99,12 +99,19 @@ A brief of `Kind | Training` warns when its script has neither.
 |---|---|
 | A recorded scene | what the app does: the moment of truth |
 | `Run` | a number or an answer that is true today |
-| `File`, `Change`, `Table` with `Source` | what the repository says, as it says it |
+| `File`, `Change` | code, as it is: short, and the lines that matter marked |
+| `Text`, `Table`, `Numbers` | what a file of the record says, rewritten for the video (below) |
 | `Diagram` (Mermaid or SVG), `Build` | the road, the parts, a metaphor where a screen says nothing |
 | `Generate` | a mood or a metaphor; never something that must be true ([AD-066](../../.docs/decisions/ad-066-a-picture-an-image-model-makes-is-made-once-by-a-command-kept-beside-the-script-and-never-evidence.md)) |
 
+A file of the project's own record (a charter, a decision, a spec, a table of results) is written for its readers,
+not for a viewer: shown as it is, its Markdown and its detail hide the one thing the line says. Show it rendered, on
+a `Text`, `Table`, `Numbers` or `Diagram` slide, and write that slide for the video: the one thought of the line, in
+few words, changed from the file so it reads on its own. Name the file in the subtitle when the viewer should find
+it. A slide that holds more than its line says confuses the story.
+
 Readable on a phone: a file or a terminal with one long line shrinks every line to fit it, so show the short lines,
-or quote the row on a `Text` slide and name its file in the subtitle.
+or put the numbers on a `Numbers` slide.
 
 ## 9. Before Recording
 

@@ -12,7 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the words budget, short and long videos, training, pictures, with where each rule comes from. The **video-scenario**
   skill writes a scenario with a person from it; **app-video** asks for the kind and the brief first, and
   **narrated-review** reviews a script against its brief.
-- **Backticks are code on every slide**: in the lines and the subtitle of any layout, not only Practice and Question.
+- **Backticks are code on every slide**: in the lines, the subtitle and a table's cells of any layout, not only
+  Practice and Question. Writing A Video and the video-scenario skill say a file of the record is never shown as a
+  file on a slide: its content is rewritten for the video and shown rendered.
 - **Practice and Question slides for a training** (`Layout | Practice`, `Layout | Question`). Practice shows "Now
   you", the steps and a bar that fills for 10 seconds after the line, the time to pause and try; Question shows the
   choices, a bar for 5 seconds to think, then its `Answer` for 4. A Question without `Answer` is `VID041`, and a brief
