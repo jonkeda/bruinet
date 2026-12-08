@@ -133,10 +133,11 @@ public static partial class BddSlideCues
         return css.ToString();
     }
 
-    // The words' place in the line, from a place on: whole words, case ignored; -1 when they are not there.
+    // The words' place in the line, from a place on: whole words, case ignored; -1 when they are not there. Words that
+    // end in punctuation (a Statement's "switch.") are whole too: no letter before or after them, not a word boundary.
     private static int Find(string plain, string words, int from)
     {
-        var match = new Regex($@"\b{Regex.Escape(words.Trim())}\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant).Match(plain, Math.Min(from, plain.Length));
+        var match = new Regex($@"(?<!\w){Regex.Escape(words.Trim())}(?!\w)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant).Match(plain, Math.Min(from, plain.Length));
         return match.Success ? match.Index : -1;
     }
 

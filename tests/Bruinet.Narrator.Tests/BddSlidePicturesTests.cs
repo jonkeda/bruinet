@@ -60,6 +60,8 @@ public sealed class BddSlidePicturesTests : IDisposable
         Assert.Contains("<p class=\"statement\"><span id=\"w1\">Nobody</span><span id=\"w2\">dares</span><span id=\"w3\">to</span><span id=\"w4\">switch.</span></p>", page, StringComparison.Ordinal);
         Assert.True(slide.Moves);
         Assert.Equal(["w1", "w2", "w3", "w4"], cues.Select(cue => cue.Id));
+        Assert.All(cues, cue => Assert.True(cue.Found, cue.Id));
+        Assert.All(BddSlideCues.Times(slide.Cued, "Nobody dares to switch. Not one.", TimeSpan.FromSeconds(4), TimeSpan.FromSeconds(5)), cue => Assert.True(cue.Found, cue.Id));
         Assert.True(cues.Select(cue => cue.At).SequenceEqual(cues.Select(cue => cue.At).Order()));
         var tooLong = Check("| Layout | Statement |", "Line.", title: string.Join(' ', Enumerable.Repeat("word", BddSlideCheck.MaxStatementWords + 1)));
         Assert.Contains(tooLong.Diagnostics, diagnostic => diagnostic.Code == BddSlideCheck.TooMuchCode);

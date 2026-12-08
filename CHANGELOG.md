@@ -216,6 +216,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `start-new` and `start-both` are gone.
 
 ### Fixed
+- **A Statement's last word came in only when its line ended.** A cue's words that end in punctuation ("switch.")
+  were never found in the line, since a word boundary needs a letter after them; and a Statement's word kept the
+  title's punctuation where the line may have other. Both are found now (`BddSlideCues`, `BddVideoSlide.Cued`).
 - **A worktree or a submodule is its own repository for test results.** Their `.git` is a file, so the search for
   the folder of `TestResults` (and of a video's recordings) went up to the checkout above them.
 

@@ -227,7 +227,7 @@ public sealed record BddVideoSlide(string Title, BddSlideLayout Layout)
             var items = new List<BddBuildItem>(Build);
             if (Layout == BddSlideLayout.Statement)
             {
-                items.AddRange(StatementWords(Title).Select((word, index) => new BddBuildItem($"w{index + 1}", word)));
+                items.AddRange(StatementWords(Title).Select((word, index) => new BddBuildItem($"w{index + 1}", Bare(word))));
             }
 
             if (After is not null)
@@ -238,6 +238,9 @@ public sealed record BddVideoSlide(string Title, BddSlideLayout Layout)
             return items;
         }
     }
+
+    // A word as the line says it: its punctuation is the title's, and the line may have other.
+    private static string Bare(string word) => word.Trim().Trim([.. word.Where(character => !char.IsLetterOrDigit(character))]) is { Length: > 0 } bare ? bare : word;
 
     /// <summary>A Statement's words, as they are shown and searched for in the line: split at spaces, with their punctuation kept for the page.</summary>
     /// <param name="text">The statement.</param>
