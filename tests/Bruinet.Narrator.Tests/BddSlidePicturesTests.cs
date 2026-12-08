@@ -68,6 +68,50 @@ public sealed class BddSlidePicturesTests : IDisposable
     }
 
     [Fact]
+    public void A_practice_slide_shows_the_steps_and_a_bar_that_fills_while_the_viewer_tries()
+    {
+        var slide = Slide("| Layout | Practice |", "- Run `bruinet migrate status`\n- Find the page icon:file\n\nNow you: run it and find the page.", title: "Read your app");
+
+        var page = BddSlideScenes.Page(slide, _folder);
+        var speech = TimeSpan.FromSeconds(3);
+        var hold = slide.HoldFor(speech)!.Value;
+        var pause = Assert.Single(BddSlideCues.Viewer(slide, speech, hold));
+
+        Assert.Contains("<body class=\"slide layout-practice\">", page, StringComparison.Ordinal);
+        Assert.Contains("<li>Run <code>bruinet migrate status</code></li>", page, StringComparison.Ordinal);
+        Assert.Contains("<svg class=\"icon\"", page, StringComparison.Ordinal);
+        Assert.Contains($"id=\"{BddSlideCues.PauseId}\"", page, StringComparison.Ordinal);
+        Assert.True(slide.Moves);
+        Assert.Equal(BddSlideScenes.Lead + speech + TimeSpan.FromSeconds(BddVideoSlide.PracticeSeconds), hold);
+        Assert.Equal((BddSlideScenes.Lead + speech).TotalSeconds, pause.At, 3);
+        Assert.Equal(BddVideoSlide.PracticeSeconds, pause.Length!.Value, 3);
+        Assert.Contains($"#{BddSlideCues.PauseId} {{ animation: bruinet-fill 10s linear 3.5s both; }}", BddSlideCues.Style([pause]), StringComparison.Ordinal);
+        Assert.Equal(TimeSpan.FromSeconds(30), (slide with { Hold = TimeSpan.FromSeconds(30) }).HoldFor(speech));
+    }
+
+    [Fact]
+    public void A_question_shows_its_choices_and_its_answer_after_time_to_think()
+    {
+        var slide = Slide("| Layout | Question |\n| Answer | B: the route table |", "- The proxy's code\n- The route table\n\nWhere is a switch made?", title: "Where is a switch made?");
+
+        var page = BddSlideScenes.Page(slide, _folder);
+        var speech = TimeSpan.FromSeconds(2);
+        var hold = slide.HoldFor(speech)!.Value;
+        var cues = BddSlideCues.Viewer(slide, speech, hold);
+
+        Assert.Contains("<body class=\"slide layout-question\">", page, StringComparison.Ordinal);
+        Assert.Contains("<li>The route table</li>", page, StringComparison.Ordinal);
+        Assert.Contains($"<div id=\"{BddSlideCues.AnswerId}\" class=\"answer\"><strong>Answer</strong>B: the route table</div>", page, StringComparison.Ordinal);
+        Assert.Equal(BddSlideScenes.Lead + speech + TimeSpan.FromSeconds(BddVideoSlide.ThinkSeconds + BddVideoSlide.AnswerSeconds), hold);
+        Assert.Equal([BddSlideCues.PauseId, BddSlideCues.AnswerId], cues.Select(cue => cue.Id));
+        Assert.Equal(BddVideoSlide.ThinkSeconds, cues[0].Length!.Value, 3);
+        Assert.Equal(cues[0].At + BddVideoSlide.ThinkSeconds, cues[1].At, 3);
+        Assert.Null(cues[1].Length);
+        Assert.Contains(Check("| Layout | Question |", "- A\n- B\n\nWhich?").Diagnostics, diagnostic => diagnostic.Code == BddSlideCheck.MissingPartCode && diagnostic.Message.Contains("an Answer", StringComparison.Ordinal));
+        Assert.Empty(BddSlideCues.Viewer(Slide("| Layout | Text |", "- one"), speech, hold));
+    }
+
+    [Fact]
     public void A_picture_to_generate_is_named_by_its_prompt_and_style_and_shows_its_prompt_until_it_is_made()
     {
         var script = Script("""

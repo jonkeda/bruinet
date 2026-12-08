@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Practice and Question slides for a training** (`Layout | Practice`, `Layout | Question`). Practice shows "Now
+  you", the steps and a bar that fills for 10 seconds after the line, the time to pause and try; Question shows the
+  choices, a bar for 5 seconds to think, then its `Answer` for 4. A Question without `Answer` is `VID041`, and a brief
+  of `Kind | Training` whose script has neither slide is `VID072`. New public members: `BddVideoSlide.Answer`,
+  `HoldFor`, `PracticeSeconds`, `ThinkSeconds`, `AnswerSeconds`; `BddCue.Length`; `BddSlideCues.Viewer`, `PauseId`,
+  `AnswerId`.
 - **Icons on slides: `icon:<name>`** (A3 of Python2Rust's video-maker additions). In a slide's lines, its own table
   and a Mermaid source's labels, a Lucide icon in the letters' size and colour. Lucide 1.89.0 (ISC) is vendored as one
   sprite in `src/Bruinet.Narrator/Slides/` with its licence, from the npm registry, and read only when its SHA-256 is

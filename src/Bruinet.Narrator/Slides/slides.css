@@ -166,3 +166,15 @@ td.mark { outline: 4px solid var(--slide-accent); outline-offset: -4px; font-wei
 .layout-statement main { justify-content: center; }
 .layout-statement .statement { font-size: 112px; font-weight: 700; line-height: 1.15; border-left: 16px solid var(--slide-accent); padding-left: 56px; }
 .layout-statement .statement span { display: inline-block; margin-right: 0.25em; }
+
+/* Practice and Question, in a training: a label above the title, the steps or choices, a bar while the viewer tries or thinks. */
+.layout-practice .kicker, .layout-question .kicker { margin: 0 0 8px; color: var(--slide-accent); font-size: 36px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.layout-practice .steps, .layout-question .choices { font-size: 46px; line-height: 1.35; margin: 0; padding-left: 1.4em; }
+.layout-practice .steps li, .layout-question .choices li { margin: 14px 0; }
+.layout-question .choices { list-style: upper-alpha; }
+.layout-practice code, .layout-question code { font-family: Consolas, "Cascadia Mono", monospace; background: var(--slide-panel); padding: 2px 14px; border-radius: 8px; }
+.pause { display: flex; align-items: center; gap: 28px; margin-top: 48px; color: var(--slide-muted); font-size: 32px; }
+.pause .track { flex: 0 0 640px; height: 14px; border-radius: 7px; background: var(--slide-panel); overflow: hidden; }
+.pause .bar { display: block; height: 100%; background: var(--slide-accent); transform-origin: left; }
+.layout-question .answer { margin-top: 40px; padding: 28px 40px; border-left: 12px solid var(--slide-accent); background: var(--slide-panel); font-size: 46px; }
+.layout-question .answer strong { display: block; color: var(--slide-accent); font-size: 30px; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px; }

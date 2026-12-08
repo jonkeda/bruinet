@@ -43,6 +43,12 @@ public enum BddSlideLayout
 
     /// <summary>One sentence, large: the slide's title, each word coming in as the voice says it.</summary>
     Statement,
+
+    /// <summary>The viewer's turn in a training: "Now you", the task (the title) and its steps, and a bar while they try.</summary>
+    Practice,
+
+    /// <summary>A check in a training: the question (the title), its choices, and its <c>Answer</c> shown after time to think.</summary>
+    Question,
 }
 
 /// <summary>A slide in a video script or a reel (<c>## Slide: title</c>): a still page, drawn from a standard layout, with a spoken line.</summary>
@@ -109,6 +115,31 @@ public sealed record BddVideoSlide(string Title, BddSlideLayout Layout)
 
     /// <summary>The words of the slide's line at which <see cref="After"/> wipes in (<c>Wipe</c>); null for when the line ends.</summary>
     public string? Wipe { get; init; }
+
+    /// <summary>A Question slide's answer (<c>Answer</c>), shown after time to think and not said; null for none.</summary>
+    public string? Answer { get; init; }
+
+    /// <summary>The seconds a Practice slide waits after its line when it has no <c>Hold</c>: time for the viewer to try.</summary>
+    public const double PracticeSeconds = 10;
+
+    /// <summary>The seconds a Question slide waits after its line before its answer shows: time to think.</summary>
+    public const double ThinkSeconds = 5;
+
+    /// <summary>The seconds a Question slide shows its answer when it has no <c>Hold</c>.</summary>
+    public const double AnswerSeconds = 4;
+
+    /// <summary>How long the slide holds: its <c>Hold</c>; for a Practice or Question slide without one, its line and the viewer's time.</summary>
+    /// <param name="speech">The spoken line's length; null when it has none.</param>
+    public TimeSpan? HoldFor(TimeSpan? speech)
+    {
+        var said = BddSlideScenes.Lead + (speech ?? TimeSpan.Zero);
+        return Hold ?? Layout switch
+        {
+            BddSlideLayout.Practice => said + TimeSpan.FromSeconds(PracticeSeconds),
+            BddSlideLayout.Question => said + TimeSpan.FromSeconds(ThinkSeconds + AnswerSeconds),
+            _ => null,
+        };
+    }
 
     /// <summary>Whether a soft tick sounds as each part comes in (<c>Tick | on</c>): each <c>Build</c> part, each word of a Statement, the wipe.</summary>
     public bool Tick { get; init; }
@@ -211,7 +242,7 @@ public sealed record BddVideoSlide(string Title, BddSlideLayout Layout)
     public int BuildLine { get; init; }
 
     /// <summary>Whether the slide is drawn as frames, not as one picture: it moves, builds up, or is a page of the suite's own.</summary>
-    public bool Moves => Motion || Build.Count > 0 || After is not null || Layout is BddSlideLayout.Html or BddSlideLayout.Diagram or BddSlideLayout.Statement;
+    public bool Moves => Motion || Build.Count > 0 || After is not null || Layout is BddSlideLayout.Html or BddSlideLayout.Diagram or BddSlideLayout.Statement or BddSlideLayout.Practice or BddSlideLayout.Question;
 
     /// <summary>The id of the picture that wipes in (<see cref="After"/>) in the slide's page.</summary>
     public const string AfterId = "bruinet-after";
@@ -292,6 +323,7 @@ internal sealed class BddSlideSection(string title, int line)
     private string? _after;
     private int _afterLine;
     private string? _wipe;
+    private string? _answer;
     private bool _tick;
     private string? _caption;
     private string? _data;
@@ -398,6 +430,7 @@ internal sealed class BddSlideSection(string title, int line)
             After = _after,
             AfterLine = _afterLine == 0 ? Line : _afterLine,
             Wipe = _wipe,
+            Answer = _answer,
             Tick = _tick,
             Caption = _caption,
             Data = _data,
@@ -488,6 +521,9 @@ internal sealed class BddSlideSection(string title, int line)
                 return true;
             case "wipe":
                 _wipe = value?.Trim('"');
+                return true;
+            case "answer":
+                _answer = value;
                 return true;
             case "tick" when cells[1].Equals("on", StringComparison.OrdinalIgnoreCase) || cells[1].Equals("off", StringComparison.OrdinalIgnoreCase):
                 _tick = cells[1].Equals("on", StringComparison.OrdinalIgnoreCase);

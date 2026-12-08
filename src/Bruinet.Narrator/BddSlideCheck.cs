@@ -143,6 +143,7 @@ public static class BddSlideCheck
         return slide.Layout switch
         {
             BddSlideLayout.Text when slide.Lines.Count == 0 => "bullet lines (- …)",
+            BddSlideLayout.Question when slide.Answer is null => "an Answer",
             BddSlideLayout.Image when slide.Image is null && slide.Generate is null => "an Image, or a picture to Generate",
             BddSlideLayout.Table when !hasTable && slide.Data is null && slide.Source is null => "a table, a Data file or a Source",
             BddSlideLayout.Change when slide.Source is null || slide.Before is null => "a Source and what it was Before",

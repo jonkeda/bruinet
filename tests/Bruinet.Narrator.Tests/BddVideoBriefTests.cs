@@ -111,5 +111,24 @@ public sealed class BddVideoBriefTests : IDisposable
         Assert.Contains(said, message => message.StartsWith("The Kind 'Movie' is none of", StringComparison.Ordinal));
     }
 
+    [Fact]
+    public void A_training_part_without_practice_and_a_question_is_said()
+    {
+        var training = BddVideoBrief.Parse("| Field | Value |\n| --- | --- |\n| Kind | Training |\n| Length | 2:00 |\n", "t.brief.md");
+        const string Practice = "## Slide: Try\n\n| Field | Value |\n| --- | --- |\n| Layout | Practice |\n\n- Run it\n\nNow you.\n\n";
+        const string Question = "## Slide: Check\n\n| Field | Value |\n| --- | --- |\n| Layout | Question |\n| Answer | B |\n\n- A\n- B\n\nWhich?\n\n";
+        string? Said(string slides)
+        {
+            var script = BddVideoScriptParser.Parse("# Video: V\n\n" + slides, "v.video.md").Script!;
+            var said = new List<string>();
+            training.Check(script, (_, _, message, _) => said.Add(message));
+            return said.FirstOrDefault(message => message.StartsWith("A training part with no", StringComparison.Ordinal));
+        }
+
+        Assert.Equal("A training part with no Layout | Question slide only tells: let the viewer try the step and check it.", Said(Practice));
+        Assert.Contains("no Layout | Practice and no Layout | Question", Said("## Slide: S\n\n| Field | Value |\n| --- | --- |\n| Layout | Title |\n\nHello.\n"), StringComparison.Ordinal);
+        Assert.Null(Said(Practice + Question));
+    }
+
     private BddVideoScriptCheck Check(string text) => BddVideoScriptCheck.Check(text, Path.Combine(_folder, "v.video.md"));
 }

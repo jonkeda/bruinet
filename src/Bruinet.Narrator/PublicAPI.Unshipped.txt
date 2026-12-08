@@ -1512,3 +1512,16 @@ const Bruinet.Narrator.BddVideoThumbnail.Width = 1280 -> int
 static Bruinet.Narrator.BddVideoThumbnail.MakeAsync(string! video, System.TimeSpan at, string? title, string! output, Bruinet.Recording.ISlideRenderer! renderer, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 static Bruinet.Narrator.BddVideoThumbnail.Page(string! frame, string? title) -> string!
 const Bruinet.Narrator.BddSlideCheck.IconCode = "VID048" -> string!
+Bruinet.Narrator.BddSlideLayout.Practice = 13 -> Bruinet.Narrator.BddSlideLayout
+Bruinet.Narrator.BddSlideLayout.Question = 14 -> Bruinet.Narrator.BddSlideLayout
+Bruinet.Narrator.BddVideoSlide.Answer.get -> string?
+Bruinet.Narrator.BddVideoSlide.Answer.init -> void
+const Bruinet.Narrator.BddVideoSlide.PracticeSeconds = 10 -> double
+const Bruinet.Narrator.BddVideoSlide.ThinkSeconds = 5 -> double
+const Bruinet.Narrator.BddVideoSlide.AnswerSeconds = 4 -> double
+Bruinet.Narrator.BddVideoSlide.HoldFor(System.TimeSpan? speech) -> System.TimeSpan?
+Bruinet.Narrator.BddCue.Length.get -> double?
+Bruinet.Narrator.BddCue.Length.init -> void
+static Bruinet.Narrator.BddSlideCues.Viewer(Bruinet.Narrator.BddVideoSlide! slide, System.TimeSpan? speech, System.TimeSpan duration) -> System.Collections.Generic.IReadOnlyList<Bruinet.Narrator.BddCue!>!
+const Bruinet.Narrator.BddSlideCues.PauseId = "bruinet-pause" -> string!
+const Bruinet.Narrator.BddSlideCues.AnswerId = "bruinet-answer" -> string!

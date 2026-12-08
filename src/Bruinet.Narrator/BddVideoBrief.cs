@@ -212,9 +212,12 @@ public sealed record BddVideoBrief(string Path, IReadOnlyDictionary<string, (str
             report(Path, BddVideoBudget.Code, over, Fields["Length"].Line);
         }
 
-        if (kind?.Contains("training", StringComparison.OrdinalIgnoreCase) == true && (length ?? total) > LongestTraining)
+        if (kind?.Contains("training", StringComparison.OrdinalIgnoreCase) == true)
         {
-            report(Path, Code, $"A training part over {LongestTraining.TotalMinutes:0} minutes loses its viewers: cut it into parts of a goal each.", Fields["Kind"].Line);
+            foreach (var message in Training(script, length ?? total))
+            {
+                report(Path, Code, message, Fields["Kind"].Line);
+            }
         }
 
         // The hook: the first words within five seconds; a card or a slide without words before them counts.
@@ -245,6 +248,22 @@ public sealed record BddVideoBrief(string Path, IReadOnlyDictionary<string, (str
             {
                 report(Path, ClaimCode, $"The claim \"{claim}\" is shown by '{shown}', which is no part, command, file or picture of the script: a claim the voice makes is shown, not only said.", line);
             }
+        }
+    }
+
+    // A training part is short, and has the viewer do the step and check it: a Practice slide and a Question slide.
+    private static IEnumerable<string> Training(BddVideoScript script, TimeSpan length)
+    {
+        if (length > LongestTraining)
+        {
+            yield return $"A training part over {LongestTraining.TotalMinutes:0} minutes loses its viewers: cut it into parts of a goal each.";
+        }
+
+        var layouts = script.Scenes.Select(scene => scene.Slide?.Layout).ToHashSet();
+        var lacks = new[] { BddSlideLayout.Practice, BddSlideLayout.Question }.Where(layout => !layouts.Contains(layout)).ToList();
+        if (lacks.Count > 0)
+        {
+            yield return $"A training part with no {string.Join(" and no ", lacks.Select(layout => $"Layout | {layout}"))} slide only tells: let the viewer try the step and check it.";
         }
     }
 

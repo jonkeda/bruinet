@@ -25,7 +25,7 @@ public static partial class BddVideoLength
         ArgumentNullException.ThrowIfNull(script);
         var wait = script.Beat ?? beat ?? BddRecordingSession.DefaultBeat;
         return [.. script.Scenes.Select((scene, index) => scene.Slide is { } slide
-            ? new BddPartLength(index + 1, scene.Name, BddSlideScenes.Duration(scene.Intro is null ? null : Said(scene.Intro), wait, slide.Hold), AtLeast: false)
+            ? new BddPartLength(index + 1, scene.Name, BddSlideScenes.Duration(scene.Intro is null ? null : Said(scene.Intro), wait, slide.HoldFor(scene.Intro is null ? null : Said(scene.Intro))), AtLeast: false)
             : new BddPartLength(
                 index + 1,
                 scene.Name,

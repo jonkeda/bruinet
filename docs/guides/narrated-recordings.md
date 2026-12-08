@@ -105,7 +105,7 @@ A todo moves through three statuses.
 
 | Field | Means |
 | --- | --- |
-| `Layout` | `Title`, `Text`, `Image`, `Table`, `Numbers`, `Split`, `File`, `Terminal`, `Diagram`, `Statement` or `Html`; required (`VID040`) |
+| `Layout` | `Title`, `Text`, `Image`, `Table`, `Numbers`, `Split`, `File`, `Terminal`, `Diagram`, `Statement`, `Practice`, `Question` or `Html`; required (`VID040`) |
 | `Subtitle` | a line under the title |
 | `Image` | a picture (PNG, JPEG, SVG), relative to the script; it must be there (`VID042`) |
 | `Caption` | a line under the picture or the table |
@@ -127,6 +127,7 @@ A todo moves through three statuses.
 | `Build` | for `Diagram` and `Html`, and `Image` or `Split` with an SVG: the ids of the picture's parts in the order they come in, each when the line says it ([Slides That Move](#slides-that-move)) |
 | `After`, `Wipe` | for `Image` and `Split`: a second picture that wipes the first away, and the words of the line at which it does ([Before And After](#before-and-after)) |
 | `Tick` | `on`: a soft tick as each part comes in ([Ticks](#ticks)) |
+| `Answer` | for `Layout \| Question`: the answer, shown after time to think ([Practice And Questions](#practice-and-questions)) |
 | `Generate`, `From` | for `Image` and `Split` with no `Image`: what a picture an image model makes shows, and a picture it is made from ([Pictures An Image Model Makes](#pictures-an-image-model-makes)) |
 
 The body: `- ` lines are the slide's lines; the first table after the fields is its table (for
@@ -146,6 +147,8 @@ The body: `- ` lines are the slide's lines; the first table after the fields is 
 | `Chart` | a table or `Data` | 12 values |
 | `Change` | `Source` and `Before` | 18 lines |
 | `Statement` | nothing more: the title is the sentence | 15 words, a warning |
+| `Practice` | lines: the steps | 5 lines |
+| `Question` | lines: the choices, and `Answer` | 5 lines |
 
 A `Table` slide with a `Source` holds 8 columns; its letters get smaller from the sixth.
 
@@ -267,6 +270,30 @@ statement is read at a glance.
 | Layout | Statement |
 
 Nobody dares to switch off the old app.
+```
+
+### Practice And Questions
+
+A training part has the viewer do the step and check it, not only watch it. `Layout | Practice` shows "Now you", the
+title and the steps as `- ` lines, a `` `command` `` in a step in a typewriter face; after the line is said a bar fills
+for 10 seconds, the time to pause the video and try it. `Layout | Question` shows the question as the title and the
+choices as `- ` lines, lettered A, B, C; after the line is said a bar fills for 5 seconds, then `Answer` comes in and
+stays 4 seconds. `Hold` sets the slide's whole time instead. A brief of `Kind | Training` warns (`VID072`) when the
+script has no Practice slide or no Question slide.
+
+```markdown
+## Slide: Where is a switch made?
+
+| Field | Value |
+| --- | --- |
+| Layout | Question |
+| Answer | B: one word in the route table, and the same word undoes it. |
+
+- In the proxy's code
+- In the route table
+- In the new app's settings
+
+Where is the switch of an address made? Think, then see the answer.
 ```
 
 ### Before And After

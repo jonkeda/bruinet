@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using System.Globalization;
 using System.Net;
 using System.Security.Cryptography;
@@ -43,7 +44,7 @@ public sealed record BddSlideRequest(BddVideoScene Scene, int Number, string Fol
 /// loaded <see cref="ISlideRenderer"/>, holds the picture for the spoken line and the beat with
 /// ffmpeg, and writes the scene's <c>timeline.json</c>, so the composer joins it like any scene.
 /// </summary>
-public static class BddSlideScenes
+public static partial class BddSlideScenes
 {
     /// <summary>A slide's width in pixels.</summary>
     public const int Width = 1920;
@@ -169,9 +170,10 @@ public static class BddSlideScenes
             .Replace("{{caption}}", Encode(data?.Note ?? slide.Caption), StringComparison.Ordinal)
             .Replace("{{figure}}", Figure(slide, baseFolder), StringComparison.Ordinal)
             .Replace("{{statement}}", Statement(slide), StringComparison.Ordinal)
+            .Replace("{{answer}}", BddSlideIcons.Html(Encode(slide.Answer)), StringComparison.Ordinal)
             .Replace("{{svg}}", slide.Layout == BddSlideLayout.Diagram ? Svg(slide, baseFolder) : string.Empty, StringComparison.Ordinal)
             .Replace("{{chart}}", slide.Layout == BddSlideLayout.Chart ? BddSlideChart.Svg(shown.Numbers, slide.Kind, slide.Motion) : string.Empty, StringComparison.Ordinal)
-            .Replace("{{lines}}", string.Concat(slide.Lines.Take(BddVideoSlide.MaxLines).Select(line => $"<li>{BddSlideIcons.Html(Encode(line))}</li>")), StringComparison.Ordinal)
+            .Replace("{{lines}}", string.Concat(slide.Lines.Take(BddVideoSlide.MaxLines).Select(line => $"<li>{Lined(slide, line)}</li>")), StringComparison.Ordinal)
             .Replace("<table>", TableTag(shown), StringComparison.Ordinal)
             .Replace("{{table}}", OwnIcons(Table(shown.Columns, shown.Rows, shown.MaxColumns, slide.Mark)), StringComparison.Ordinal)
             .Replace("{{size}}", shown.FontSize, StringComparison.Ordinal)
@@ -214,6 +216,13 @@ public static class BddSlideScenes
             var image = after is null ? "<figure>" : $"<figure class=\"{after}\">";
             return $"{image}<img{id} src=\"{Encode(new Uri(path).AbsoluteUri)}\" alt=\"\"></figure>";
         }
+    }
+
+    // A line with its icons; on a Practice or Question slide, `code` as code, so a command is seen as one to type.
+    private static string Lined(BddVideoSlide slide, string line)
+    {
+        var html = BddSlideIcons.Html(Encode(line));
+        return slide.Layout is BddSlideLayout.Practice or BddSlideLayout.Question ? Code().Replace(html, "<code>$1</code>") : html;
     }
 
     // A Statement's words, each its own part, so it comes in when it is said.
@@ -390,7 +399,7 @@ public static class BddSlideScenes
             clips.Add(new BddTimedClip(clip.Text, clip.WavPath is null ? null : Path.GetFileName(clip.WavPath), Lead.TotalSeconds, (Lead + clip.Duration).TotalSeconds));
         }
 
-        var duration = Duration(speech, request.Beat, slide.Hold);
+        var duration = Duration(speech, request.Beat, slide.HoldFor(speech));
         if (slide is { Layout: BddSlideLayout.Terminal, Motion: true } && shown.MotionLength > duration)
         {
             // A command that is typed and answered takes its time, whatever the line's length.
@@ -438,19 +447,20 @@ public static class BddSlideScenes
         BddSlideRequest request, BddVideoSlide slide, string? line, TimeSpan? speech, TimeSpan duration, IReadOnlyList<BddSpokenWord>? words, CancellationToken cancellationToken)
     {
         var cued = slide.Cued;
-        if (cued.Count == 0)
+        var viewer = BddSlideCues.Viewer(slide, speech, duration);
+        if (cued.Count == 0 && viewer.Count == 0)
         {
             return (null, null);
         }
 
-        var cues = BddSlideCues.Times(cued, line, speech, duration, words);
+        var cues = (IReadOnlyList<BddCue>)[.. cued.Count == 0 ? [] : BddSlideCues.Times(cued, line, speech, duration, words), .. viewer];
         if (!slide.Tick)
         {
             return (cues, null);
         }
 
         await BddSlideTicks.WriteAsync(Path.Combine(request.Folder, BddSlideTicks.FileName), cancellationToken).ConfigureAwait(false);
-        return (cues, [.. cues.Select(cue => new BddTimedSound(BddSlideTicks.FileName, cue.At))]);
+        return (cues, [.. cues.Where(cue => cue.Length is null).Select(cue => new BddTimedSound(BddSlideTicks.FileName, cue.At))]);
     }
 
     private static void Unmade(BddVideoSlide slide, string baseFolder, List<string> warnings)
@@ -655,6 +665,9 @@ public static class BddSlideScenes
         => small ? page.Replace("</head>", "<style>html { zoom: 0.6667; }</style></head>", StringComparison.Ordinal) : page;
 
     private static string Encode(string? text) => WebUtility.HtmlEncode(text ?? string.Empty);
+
+    [GeneratedRegex("`([^`]+)`")]
+    private static partial Regex Code();
 
     private static string Resource(string name)
     {

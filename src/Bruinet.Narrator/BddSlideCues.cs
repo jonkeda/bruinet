@@ -17,7 +17,11 @@ public sealed record BddBuildItem(string Id, string? Words)
 /// <param name="Id">The element's id.</param>
 /// <param name="At">When it comes in.</param>
 /// <param name="Found">Whether its words are in the line; when not, it comes in between its neighbours.</param>
-public sealed record BddCue(string Id, double At, bool Found);
+public sealed record BddCue(string Id, double At, bool Found)
+{
+    /// <summary>How long the part takes to come in, in seconds; null for the fade every part has. The pause bar of a Practice or Question slide fills for this long.</summary>
+    public double? Length { get; init; }
+}
 
 /// <summary>
 /// Cues on the voice's words, for every voice: a part comes in when the line reaches the words that name it, at the
@@ -116,11 +120,16 @@ public static partial class BddSlideCues
     {
         ArgumentNullException.ThrowIfNull(cues);
         var css = new StringBuilder("@keyframes bruinet-build { from { opacity: 0; } to { opacity: 1; } }\n")
-            .Append("@keyframes bruinet-wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }\n");
+            .Append("@keyframes bruinet-wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }\n")
+            .Append("@keyframes bruinet-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }\n");
         foreach (var cue in cues)
         {
             // The picture After wipes the first away from the left; every other part fades in.
-            if (cue.Id == BddVideoSlide.AfterId)
+            if (cue.Length is { } length)
+            {
+                css.Append(CultureInfo.InvariantCulture, $"#{CssId(cue.Id)} {{ animation: bruinet-fill {length:0.###}s linear {cue.At:0.###}s both; }}\n");
+            }
+            else if (cue.Id == BddVideoSlide.AfterId)
             {
                 css.Append(CultureInfo.InvariantCulture, $"#{CssId(cue.Id)} {{ animation: bruinet-wipe {WipeSeconds}s ease-in-out {cue.At:0.###}s both; }}\n");
             }
@@ -140,6 +149,37 @@ public static partial class BddSlideCues
         var match = new Regex($@"(?<!\w){Regex.Escape(words.Trim())}(?!\w)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant).Match(plain, Math.Min(from, plain.Length));
         return match.Success ? match.Index : -1;
     }
+
+    /// <summary>
+    /// The viewer's time on a Practice or Question slide: the pause bar fills from the end of the line, until the slide
+    /// ends (Practice) or the answer shows (Question), and the answer comes in after time to think. Empty for other layouts.
+    /// </summary>
+    /// <param name="slide">The slide.</param>
+    /// <param name="speech">Its spoken line's length; null when it has none.</param>
+    /// <param name="duration">How long the slide shows.</param>
+    public static IReadOnlyList<BddCue> Viewer(BddVideoSlide slide, TimeSpan? speech, TimeSpan duration)
+    {
+        ArgumentNullException.ThrowIfNull(slide);
+        var from = (BddSlideScenes.Lead + (speech ?? TimeSpan.Zero)).TotalSeconds;
+        var end = duration.TotalSeconds;
+        switch (slide.Layout)
+        {
+            case BddSlideLayout.Practice:
+                return [new BddCue(PauseId, Round(from), Found: true) { Length = Round(Math.Max(0, end - from)) }];
+            case BddSlideLayout.Question:
+                // The answer shows after time to think, and at the latest with a second and a half left to read it.
+                var answer = Math.Max(from, Math.Min(from + BddVideoSlide.ThinkSeconds, end - 1.5));
+                return [new BddCue(PauseId, Round(from), Found: true) { Length = Round(answer - from) }, new BddCue(AnswerId, Round(answer), Found: true)];
+            default:
+                return [];
+        }
+    }
+
+    /// <summary>The id of the pause bar of a Practice or Question slide.</summary>
+    public const string PauseId = "bruinet-pause";
+
+    /// <summary>The id of a Question slide's answer.</summary>
+    public const string AnswerId = "bruinet-answer";
 
     private static string CssId(string id) => Regex.Replace(id, "[^A-Za-z0-9_-]", match => $"\\{match.Value}");
 
