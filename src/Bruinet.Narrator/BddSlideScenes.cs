@@ -157,7 +157,6 @@ public static class BddSlideScenes
 
         var shown = BddSlideContent.Of(slide, baseFolder, data);
         var paired = slide is { Layout: BddSlideLayout.File, RightSide: { } rightSide } ? Paired(slide, shown, BddSlideContent.Of(rightSide, baseFolder), rightSide) : null;
-        var image = slide.Image is { } path ? new Uri(Path.GetFullPath(Path.Combine(baseFolder, path))).AbsoluteUri : string.Empty;
         return Resource(slide.Layout.ToString().ToLowerInvariant() + ".html")
             .Replace(FilePanel, paired ?? FilePanel, StringComparison.Ordinal)
             .Replace("<body class=\"slide ", slide.AvatarBeside ? "<body class=\"slide with-avatar " : "<body class=\"slide ", StringComparison.Ordinal)
@@ -165,7 +164,8 @@ public static class BddSlideScenes
             .Replace("{{title}}", Encode(data?.Title ?? slide.Title), StringComparison.Ordinal)
             .Replace("{{subtitle}}", Encode(data?.Subtitle ?? slide.Subtitle), StringComparison.Ordinal)
             .Replace("{{caption}}", Encode(data?.Note ?? slide.Caption), StringComparison.Ordinal)
-            .Replace("{{image}}", Encode(image), StringComparison.Ordinal)
+            .Replace("{{figure}}", Figure(slide, baseFolder), StringComparison.Ordinal)
+            .Replace("{{statement}}", Statement(slide), StringComparison.Ordinal)
             .Replace("{{svg}}", slide.Layout == BddSlideLayout.Diagram ? Svg(slide, baseFolder) : string.Empty, StringComparison.Ordinal)
             .Replace("{{chart}}", slide.Layout == BddSlideLayout.Chart ? BddSlideChart.Svg(shown.Numbers, slide.Kind, slide.Motion) : string.Empty, StringComparison.Ordinal)
             .Replace("{{lines}}", string.Concat(slide.Lines.Take(BddVideoSlide.MaxLines).Select(line => $"<li>{Encode(line)}</li>")), StringComparison.Ordinal)
@@ -177,6 +177,46 @@ public static class BddSlideScenes
             .Replace("{{terminal}}", Terminal(shown, slide), StringComparison.Ordinal)
             .Replace("{{numbers}}", string.Concat(shown.Numbers.Take(BddVideoSlide.MaxNumbers).Select(number => $"<div class=\"number\"><span class=\"value\">{Encode(number.Value)}</span><span class=\"label\">{Encode(number.Label)}</span></div>")), StringComparison.Ordinal);
     }
+
+    // An Image or Split slide's picture: an SVG in the page itself, so the slide's colours and a Build reach it, any other
+    // picture as an image; a picture still to be made says what it will show. With After, the second picture over the first.
+    private static string Figure(BddVideoSlide slide, string baseFolder)
+    {
+        var first = Picture(BddSlideImages.PathOf(slide, baseFolder), slide.Generate, null);
+        return slide.After is not { } after ? first
+            : $"<div class=\"wipe\">{first}{Picture(Path.GetFullPath(Path.Combine(baseFolder, after)), null, "after")}</div>";
+
+        static string Picture(string? path, string? prompt, string? after)
+        {
+            var id = after is null ? string.Empty : $" id=\"{BddVideoSlide.AfterId}\"";
+            string Open(string? kind) => (kind, after) switch
+            {
+                (null, null) => "<figure>",
+                _ => $"<figure{id} class=\"{string.Join(' ', new[] { kind, after }.Where(name => name is not null))}\">",
+            };
+
+            if (path is null || !File.Exists(path))
+            {
+                return prompt is null ? $"{Open(null)}</figure>" : $"{Open("to-make")}<p><strong>A picture to make</strong>{Encode(prompt)}</p></figure>";
+            }
+
+            if (path.EndsWith(".svg", StringComparison.OrdinalIgnoreCase))
+            {
+                var svg = File.ReadAllText(path);
+                var at = svg.IndexOf("<svg", StringComparison.OrdinalIgnoreCase);
+                return $"{Open("inline")}{(at < 0 ? string.Empty : svg[at..])}</figure>";
+            }
+
+            // The wipe crosses the picture itself, not the slide's width around it.
+            var image = after is null ? "<figure>" : $"<figure class=\"{after}\">";
+            return $"{image}<img{id} src=\"{Encode(new Uri(path).AbsoluteUri)}\" alt=\"\"></figure>";
+        }
+    }
+
+    // A Statement's words, each its own part, so it comes in when it is said.
+    private static string Statement(BddVideoSlide slide)
+        => slide.Layout != BddSlideLayout.Statement ? string.Empty
+            : string.Concat(BddVideoSlide.StatementWords(slide.Title).Select((word, index) => $"<span id=\"w{index + 1}\">{Encode(word)}</span>"));
 
     // A diagram's SVG, in the page itself so its parts are found by id, or its Mermaid source with what draws it there;
     // a picture that is not there draws nothing.
@@ -264,9 +304,13 @@ public static class BddSlideScenes
         using var hash = SHA256.Create();
         var bytes = Encoding.UTF8.GetBytes(text.ToString());
         hash.TransformBlock(bytes, 0, bytes.Length, null, 0);
-        var picture = slide.Image is { } image ? Path.GetFullPath(Path.Combine(baseFolder, image)) : null;
-        var content = picture is not null && File.Exists(picture) ? File.ReadAllBytes(picture) : [];
-        hash.TransformFinalBlock(content, 0, content.Length);
+        foreach (var picture in new[] { BddSlideImages.PathOf(slide, baseFolder), slide.After is { } after ? Path.GetFullPath(Path.Combine(baseFolder, after)) : null })
+        {
+            var content = picture is not null && File.Exists(picture) ? File.ReadAllBytes(picture) : [];
+            hash.TransformBlock(content, 0, content.Length, null, 0);
+        }
+
+        hash.TransformFinalBlock([], 0, 0);
         return Convert.ToHexString(hash.Hash!)[..16].ToLowerInvariant();
     }
 
@@ -353,7 +397,8 @@ public static class BddSlideScenes
         var page = Path.Combine(request.Folder, "slide.html");
         var picture = Path.Combine(request.Folder, "slide.png");
         var video = Path.Combine(request.Folder, "video.mp4");
-        var cues = slide.Build.Count > 0 ? BddSlideCues.Times(slide.Build, scene.Intro, speech, duration, words) : null;
+        var (cues, sounds) = await CuesAsync(request, slide, scene.Intro, speech, duration, words, cancellationToken).ConfigureAwait(false);
+
         await File.WriteAllTextAsync(page, Sized(Page(slide, request.BaseFolder, data, cues), request.Small), cancellationToken).ConfigureAwait(false);
         var warnings = ran;
         if (await DrawAsync(request, slide, page, picture, video, duration, cancellationToken).ConfigureAwait(false) is { } drawnStill)
@@ -362,6 +407,7 @@ public static class BddSlideScenes
         }
 
         Warn(slide, shown, data, warnings);
+        Unmade(slide, request.BaseFolder, warnings);
         if (right is not null)
         {
             Warn(slide.RightSide!, right, null, warnings);
@@ -370,6 +416,7 @@ public static class BddSlideScenes
         var timeline = new BddSceneTimeline(request.Number, scene.Name, null, "video.mp4", duration.TotalSeconds, BddStepResultStatus.Passed, [], clips, warnings, request.PictureWidth, request.PictureHeight, hash)
         {
             Voice = request.Voice,
+            Sounds = sounds,
         };
         timeline.Save(timelinePath);
         return timeline;
@@ -379,6 +426,35 @@ public static class BddSlideScenes
             var failed = new BddSceneTimeline(request.Number, scene.Name, null, null, 0, BddStepResultStatus.Failed, [], [], [reason]) { Voice = request.Voice };
             failed.Save(timelinePath);
             return failed;
+        }
+    }
+
+    // When each part comes in (a Build, a Statement's words, a wipe), and with Tick a soft tick at each, mixed under the voice
+    // when the video is made.
+    private static async Task<(IReadOnlyList<BddCue>? Cues, IReadOnlyList<BddTimedSound>? Sounds)> CuesAsync(
+        BddSlideRequest request, BddVideoSlide slide, string? line, TimeSpan? speech, TimeSpan duration, IReadOnlyList<BddSpokenWord>? words, CancellationToken cancellationToken)
+    {
+        var cued = slide.Cued;
+        if (cued.Count == 0)
+        {
+            return (null, null);
+        }
+
+        var cues = BddSlideCues.Times(cued, line, speech, duration, words);
+        if (!slide.Tick)
+        {
+            return (cues, null);
+        }
+
+        await BddSlideTicks.WriteAsync(Path.Combine(request.Folder, BddSlideTicks.FileName), cancellationToken).ConfigureAwait(false);
+        return (cues, [.. cues.Select(cue => new BddTimedSound(BddSlideTicks.FileName, cue.At))]);
+    }
+
+    private static void Unmade(BddVideoSlide slide, string baseFolder, List<string> warnings)
+    {
+        if (slide.Generate is not null && BddSlideImages.PathOf(slide, baseFolder) is { } toMake && !File.Exists(toMake))
+        {
+            warnings.Add($"The slide '{slide.Title}' shows the prompt of a picture not made yet: {BddSlideImages.HowToMake}");
         }
     }
 

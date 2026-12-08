@@ -29,6 +29,9 @@ public static partial class BddSlideCues
     /// <summary>How long a part takes to come in.</summary>
     public const double FadeSeconds = 0.5;
 
+    /// <summary>How long the picture After takes to wipe the first away.</summary>
+    public const double WipeSeconds = 0.8;
+
     /// <summary>Reads a <c>Build</c> cell: ids in order, each with the words that bring it in quoted after it (<c>proxy "the proxy", old, new</c>).</summary>
     /// <param name="cell">The cell.</param>
     /// <returns>The items; null when the cell is not a list of ids.</returns>
@@ -112,10 +115,19 @@ public static partial class BddSlideCues
     public static string Style(IReadOnlyList<BddCue> cues)
     {
         ArgumentNullException.ThrowIfNull(cues);
-        var css = new StringBuilder("@keyframes bruinet-build { from { opacity: 0; } to { opacity: 1; } }\n");
+        var css = new StringBuilder("@keyframes bruinet-build { from { opacity: 0; } to { opacity: 1; } }\n")
+            .Append("@keyframes bruinet-wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }\n");
         foreach (var cue in cues)
         {
-            css.Append(CultureInfo.InvariantCulture, $"#{CssId(cue.Id)} {{ animation: bruinet-build {FadeSeconds}s ease-out {cue.At:0.###}s both; }}\n");
+            // The picture After wipes the first away from the left; every other part fades in.
+            if (cue.Id == BddVideoSlide.AfterId)
+            {
+                css.Append(CultureInfo.InvariantCulture, $"#{CssId(cue.Id)} {{ animation: bruinet-wipe {WipeSeconds}s ease-in-out {cue.At:0.###}s both; }}\n");
+            }
+            else
+            {
+                css.Append(CultureInfo.InvariantCulture, $"#{CssId(cue.Id)} {{ animation: bruinet-build {FadeSeconds}s ease-out {cue.At:0.###}s both; }}\n");
+            }
         }
 
         return css.ToString();

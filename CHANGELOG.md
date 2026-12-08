@@ -8,6 +8,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Pictures an image model makes, statements, before and after, ticks, a brief and a thumbnail for narrated videos**
+  (Python2Rust's video-maker additions). `Generate` on an `Image` or `Split` slide says what a picture shows, the
+  script's `ImageStyle` is added to it and `From` names a picture to edit; `bruinet video images` makes the pictures
+  with an Azure OpenAI image deployment (`azureImage` in `voice.secrets.json`) and keeps them in `images/` beside the
+  script (AD-066, `VID046` for one not made). An SVG on an `Image` or `Split` slide is drawn in the slide's colours and
+  takes `Build`. `Layout | Statement` shows one sentence whose words come in as they are said; `After` and `Wipe` wipe
+  a second picture over the first on the words; `Tick | on` lays a soft tick under each part that comes in. A
+  `<name>.brief.md` beside a script is checked with it (`VID072`, `VID073` for a claim shown nowhere), and the words are
+  held to a budget of 2.6 a second (`VID071`, and warnings of the composer). `bruinet video thumbnail` writes a frame
+  with a title over it. A control scrolled into view is clicked after the page has painted
+  ([Narrated Recordings](docs/guides/narrated-recordings.md#pictures-an-image-model-makes)).
 - **`bruinet video revoice`: a script's kept scenes said again in another voice, their pictures as recorded.** After a
   script's `Voice` changed, each recorded scene not in that voice gets its lines said anew where the old ones began; a
   line longer than its place is said faster to fit (`BddSceneRevoice`, a warning past 1.25 times, at most twice), the

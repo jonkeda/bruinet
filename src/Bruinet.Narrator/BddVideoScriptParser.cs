@@ -68,6 +68,7 @@ public static class BddVideoScriptParser
         string? title = null;
         string? voice = null;
         string? instructions = null;
+        string? imageStyle = null;
         var instructionsLine = 1;
         TimeSpan? beat = null;
         BddTouchMode? touches = null;
@@ -222,6 +223,12 @@ public static class BddVideoScriptParser
             Report(BddDiagnosticSeverity.Warning, AvatarVoiceCode, $"The avatar '{avatarInfo.Name}' goes with {string.Join(", ", avatarInfo.Voices)}: not with the voice '{voice}'.", avatarLine);
         }
 
+        // The script's style for made pictures goes with each picture to make, whose name it is part of.
+        if (imageStyle is not null)
+        {
+            scenes = [.. scenes.Select(made => made.Slide is { Generate: not null } shown ? made with { Slide = shown with { ImageStyle = imageStyle } } : made)];
+        }
+
         return new BddVideoScriptParse(
             new BddVideoScript(filePath, title, voice, beat, scenes)
             {
@@ -299,6 +306,9 @@ public static class BddVideoScriptParser
                 case "instructions":
                     instructions = cells[1].Length > 0 ? cells[1] : null;
                     instructionsLine = number;
+                    break;
+                case "imagestyle":
+                    imageStyle = cells[1].Length > 0 ? cells[1] : null;
                     break;
                 case "beat" when int.TryParse(cells[1], NumberStyles.None, CultureInfo.InvariantCulture, out var milliseconds):
                     beat = TimeSpan.FromMilliseconds(milliseconds);
@@ -432,7 +442,7 @@ public static class BddVideoScriptParser
                     Report(BddDiagnosticSeverity.Error, BadValueCode, $"AvatarSize is the avatar's height as a percentage of the video's, {BddAvatar.MinSize} to {BddAvatar.MaxSize}: not '{cells[1]}'.", number);
                     break;
                 default:
-                    Report(BddDiagnosticSeverity.Warning, UnknownFieldCode, $"'{cells[0]}' is not a video field: Voice, Instructions, Beat, Pause, Typing, Say, Touches, TouchColor, Focus, Blur, Fade, Join, Music, MusicVolume, Avatar, AvatarPlace, AvatarSize, Zoom, Counter, Card, Series, Number, Next, Hide, Outputs, Failures and Length are.", number);
+                    Report(BddDiagnosticSeverity.Warning, UnknownFieldCode, $"'{cells[0]}' is not a video field: Voice, Instructions, Beat, Pause, Typing, Say, Touches, TouchColor, Focus, Blur, Fade, Join, Music, MusicVolume, Avatar, AvatarPlace, AvatarSize, Zoom, Counter, Card, Series, Number, Next, Hide, Outputs, Failures, ImageStyle and Length are.", number);
                     break;
             }
         }

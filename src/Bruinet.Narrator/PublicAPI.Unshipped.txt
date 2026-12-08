@@ -1414,3 +1414,100 @@ const Bruinet.Narrator.BddSceneRevoice.MaxTempo = 2 -> double
 const Bruinet.Narrator.BddSceneRevoice.NoticedTempo = 1.25 -> double
 static Bruinet.Narrator.BddSceneRevoice.ApplyAsync(Bruinet.Narrator.BddSceneTimeline! kept, string! folder, Bruinet.Narrator.BddSceneClips! spoken, string? voice, string? hash, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Bruinet.Narrator.BddSceneTimeline!>!
 static Bruinet.Narrator.BddSceneRevoice.Tempos(System.Collections.Generic.IReadOnlyList<Bruinet.Narrator.BddTimedClip!>! clips, System.Collections.Generic.IReadOnlyList<double>! lengths, double sceneDuration) -> System.Collections.Generic.IReadOnlyList<double>!
+Bruinet.Narrator.AzureImageModel
+Bruinet.Narrator.AzureImageModel.AzureImageModel(Bruinet.Narrator.ImageSecrets! secrets, System.Net.Http.HttpMessageHandler? handler = null) -> void
+Bruinet.Narrator.AzureImageModel.MakeAsync(string! prompt, byte[]? from, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<byte[]!>!
+Bruinet.Narrator.BddSceneTimeline.Sounds.get -> System.Collections.Generic.IReadOnlyList<Bruinet.Narrator.BddTimedSound!>?
+Bruinet.Narrator.BddSceneTimeline.Sounds.init -> void
+Bruinet.Narrator.BddSlideImages
+Bruinet.Narrator.BddSlideLayout.Statement = 12 -> Bruinet.Narrator.BddSlideLayout
+Bruinet.Narrator.BddSlideTicks
+Bruinet.Narrator.BddTimedSound
+Bruinet.Narrator.BddTimedSound.Start.get -> double
+Bruinet.Narrator.BddTimedSound.Start.init -> void
+Bruinet.Narrator.BddTimedSound.Wav.get -> string!
+Bruinet.Narrator.BddTimedSound.Wav.init -> void
+Bruinet.Narrator.BddVideoSlide.After.get -> string?
+Bruinet.Narrator.BddVideoSlide.After.init -> void
+Bruinet.Narrator.BddVideoSlide.AfterLine.get -> int
+Bruinet.Narrator.BddVideoSlide.AfterLine.init -> void
+Bruinet.Narrator.BddVideoSlide.Cued.get -> System.Collections.Generic.IReadOnlyList<Bruinet.Narrator.BddBuildItem!>!
+Bruinet.Narrator.BddVideoSlide.From.get -> string?
+Bruinet.Narrator.BddVideoSlide.From.init -> void
+Bruinet.Narrator.BddVideoSlide.Generate.get -> string?
+Bruinet.Narrator.BddVideoSlide.Generate.init -> void
+Bruinet.Narrator.BddVideoSlide.GenerateLine.get -> int
+Bruinet.Narrator.BddVideoSlide.GenerateLine.init -> void
+Bruinet.Narrator.BddVideoSlide.ImageStyle.get -> string?
+Bruinet.Narrator.BddVideoSlide.ImageStyle.init -> void
+Bruinet.Narrator.BddVideoSlide.Tick.get -> bool
+Bruinet.Narrator.BddVideoSlide.Tick.init -> void
+Bruinet.Narrator.BddVideoSlide.Wipe.get -> string?
+Bruinet.Narrator.BddVideoSlide.Wipe.init -> void
+Bruinet.Narrator.IImageModel
+Bruinet.Narrator.IImageModel.MakeAsync(string! prompt, byte[]? from, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<byte[]!>!
+Bruinet.Narrator.ImageSecrets
+Bruinet.Narrator.ImageSecrets.Deployment.get -> string!
+Bruinet.Narrator.ImageSecrets.Deployment.init -> void
+Bruinet.Narrator.ImageSecrets.Endpoint.get -> string!
+Bruinet.Narrator.ImageSecrets.Endpoint.init -> void
+Bruinet.Narrator.ImageSecrets.Key.get -> string!
+Bruinet.Narrator.ImageSecrets.Key.init -> void
+Bruinet.Narrator.ImageSecrets.Size.get -> string!
+Bruinet.Narrator.ImageSecrets.Size.init -> void
+const Bruinet.Narrator.BddSlideCheck.GenerateCode = "VID046" -> string!
+const Bruinet.Narrator.BddSlideCheck.MaxStatementWords = 15 -> int
+const Bruinet.Narrator.BddSlideCues.WipeSeconds = 0.8 -> double
+const Bruinet.Narrator.BddSlideImages.FolderName = "images" -> string!
+const Bruinet.Narrator.BddSlideImages.HowToMake = "run 'bruinet video images <script>' to make it, with an image model set up as azureImage in voice.secrets.json." -> string!
+const Bruinet.Narrator.BddSlideTicks.FileName = "tick.wav" -> string!
+const Bruinet.Narrator.BddVideoSlide.AfterId = "bruinet-after" -> string!
+const Bruinet.Narrator.ImageSecrets.DeploymentVariable = "BRUINET_IMAGE_DEPLOYMENT" -> string!
+const Bruinet.Narrator.ImageSecrets.EndpointVariable = "BRUINET_IMAGE_ENDPOINT" -> string!
+const Bruinet.Narrator.ImageSecrets.KeyVariable = "BRUINET_IMAGE_KEY" -> string!
+const Bruinet.Narrator.ImageSecrets.Section = "azureImage" -> string!
+override Bruinet.Narrator.ImageSecrets.ToString() -> string!
+static Bruinet.Narrator.BddSlideImages.Key(Bruinet.Narrator.BddVideoSlide! slide, string! baseFolder) -> string!
+static Bruinet.Narrator.BddSlideImages.MakeAsync(Bruinet.Narrator.BddVideoScript! script, Bruinet.Narrator.IImageModel! model, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
+static Bruinet.Narrator.BddSlideImages.Of(Bruinet.Narrator.BddVideoScript! script) -> System.Collections.Generic.IReadOnlyList<(Bruinet.Narrator.BddVideoSlide! Slide, string! Path, bool Made)>!
+static Bruinet.Narrator.BddSlideImages.PathOf(Bruinet.Narrator.BddVideoSlide! slide, string! baseFolder) -> string?
+static Bruinet.Narrator.BddSlideImages.Prompt(Bruinet.Narrator.BddVideoSlide! slide) -> string!
+static Bruinet.Narrator.BddSlideTicks.WriteAsync(string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static Bruinet.Narrator.BddVideoSlide.StatementWords(string! text) -> System.Collections.Generic.IReadOnlyList<string!>!
+static Bruinet.Narrator.ImageSecrets.Find(string? folder, System.Func<string!, string?>? read = null, string? home = null) -> Bruinet.Narrator.ImageSecrets?
+Bruinet.Narrator.ImageSecrets.ImageSecrets(string! Endpoint, string! Deployment, string! Key) -> void
+Bruinet.Narrator.BddTimedSound.BddTimedSound(string! Wav, double Start) -> void
+Bruinet.Narrator.BddVideoBrief
+Bruinet.Narrator.BddVideoBrief.Check(Bruinet.Narrator.BddVideoScript! script, System.Action<string!, string!, string!, int>! report) -> void
+Bruinet.Narrator.BddVideoBrief.Claims.get -> System.Collections.Generic.IReadOnlyList<(string! Claim, string! Shown, int Line)>!
+Bruinet.Narrator.BddVideoBrief.Claims.init -> void
+Bruinet.Narrator.BddVideoBrief.Fields.get -> System.Collections.Generic.IReadOnlyDictionary<string!, (string! Value, int Line)>!
+Bruinet.Narrator.BddVideoBrief.Fields.init -> void
+Bruinet.Narrator.BddVideoBrief.Path.get -> string!
+Bruinet.Narrator.BddVideoBrief.Path.init -> void
+Bruinet.Narrator.BddVideoBrief.Value(string! field) -> string?
+Bruinet.Narrator.BddVideoBudget
+const Bruinet.Narrator.BddVideoBrief.ClaimCode = "VID073" -> string!
+const Bruinet.Narrator.BddVideoBrief.Code = "VID072" -> string!
+const Bruinet.Narrator.BddVideoBrief.Suffix = ".brief.md" -> string!
+const Bruinet.Narrator.BddVideoBudget.Code = "VID071" -> string!
+const Bruinet.Narrator.BddVideoBudget.LongestTalkSeconds = 60 -> double
+const Bruinet.Narrator.BddVideoBudget.MostWordsPerSecond = 2.6 -> double
+const Bruinet.Narrator.BddVideoBudget.PauseSeconds = 1 -> double
+const Bruinet.Narrator.BddVideoBudget.WordsPerSecond = 2.3 -> double
+static Bruinet.Narrator.BddVideoBrief.Beside(string! scriptPath) -> Bruinet.Narrator.BddVideoBrief?
+static Bruinet.Narrator.BddVideoBrief.Parse(string! text, string! path) -> Bruinet.Narrator.BddVideoBrief!
+static Bruinet.Narrator.BddVideoBudget.Over(int words, System.TimeSpan length) -> string?
+static Bruinet.Narrator.BddVideoBudget.Warnings(Bruinet.Narrator.BddVideoTimeline! timeline) -> System.Collections.Generic.IReadOnlyList<string!>!
+static Bruinet.Narrator.BddVideoBudget.Words(Bruinet.Narrator.BddVideoScript! script) -> int
+static Bruinet.Narrator.BddVideoBudget.Words(string? line) -> int
+static readonly Bruinet.Narrator.BddVideoBrief.Hook -> System.TimeSpan
+static readonly Bruinet.Narrator.BddVideoBrief.Kinds -> System.Collections.Generic.IReadOnlyList<string!>!
+static readonly Bruinet.Narrator.BddVideoBrief.LongestTraining -> System.TimeSpan
+Bruinet.Narrator.BddVideoBrief.BddVideoBrief(string! Path, System.Collections.Generic.IReadOnlyDictionary<string!, (string! Value, int Line)>! Fields, System.Collections.Generic.IReadOnlyList<(string! Claim, string! Shown, int Line)>! Claims) -> void
+Bruinet.Narrator.BddVideoThumbnail
+const Bruinet.Narrator.BddVideoThumbnail.Height = 720 -> int
+const Bruinet.Narrator.BddVideoThumbnail.Suffix = ".thumbnail.png" -> string!
+const Bruinet.Narrator.BddVideoThumbnail.Width = 1280 -> int
+static Bruinet.Narrator.BddVideoThumbnail.MakeAsync(string! video, System.TimeSpan at, string? title, string! output, Bruinet.Recording.ISlideRenderer! renderer, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static Bruinet.Narrator.BddVideoThumbnail.Page(string! frame, string? title) -> string!

@@ -73,6 +73,9 @@ public sealed record BddSceneTimeline(
     /// <summary>The file shown beside the scene (<c>Beside:</c>), as it was at each step; null for none.</summary>
     public BddScenePane? Beside { get; init; }
 
+    /// <summary>Sounds under the scene that are no spoken line: a slide's ticks (<c>Tick</c>); null for none.</summary>
+    public IReadOnlyList<BddTimedSound>? Sounds { get; init; }
+
     /// <summary>The file a scene's timeline is kept in beside its video.</summary>
     public const string FileName = "timeline.json";
 
@@ -175,3 +178,8 @@ public sealed record BddSpot(int X, int Y);
 /// <param name="Start">When it starts, in seconds.</param>
 /// <param name="End">When it ends, in seconds.</param>
 public sealed record BddTimedClip(string Text, string? Wav, double Start, double End);
+
+/// <summary>A sound in a scene that is not spoken, on the scene's clock.</summary>
+/// <param name="Wav">Its WAV file, relative to the scene's folder.</param>
+/// <param name="Start">When it sounds, in seconds.</param>
+public sealed record BddTimedSound(string Wav, double Start);

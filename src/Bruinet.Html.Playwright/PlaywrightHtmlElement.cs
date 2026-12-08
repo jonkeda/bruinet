@@ -240,11 +240,23 @@ internal sealed class PlaywrightHtmlElement : IHtmlElement
         action();
     }
 
+    // Read only while recording. When the target had to be scrolled to, the browser paints the scrolled page before the
+    // action runs, so the recording has a picture of it for the mark to land on.
     private Rectangle InView()
     {
+        var before = Rect;
         _locator.ScrollIntoViewIfNeededAsync(new() { Timeout = Budget }).GetAwaiter().GetResult();
-        return Rect;
+        var after = Rect;
+        if (after != before && _locator.Page is { } page)
+        {
+            page.EvaluateAsync(PaintedScript).GetAwaiter().GetResult();
+        }
+
+        return after;
     }
+
+    // Resolves once the browser has drawn two frames: the scrolled page has been painted and sent to the screencast.
+    private const string PaintedScript = "() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))";
 
     private TResult EvaluateRect<TResult>(Func<LocatorBoundingBoxResult, TResult> selector)
     {

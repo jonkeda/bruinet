@@ -17,7 +17,100 @@ internal static class VideoCommands
         Stitch(io),
         Revoice(io),
         Review(io),
+        Images(io),
+        Thumbnail(io),
     };
+
+    private static Command Images(CliIo io)
+    {
+        var file = new Argument<string>("file") { Description = "A video script (*.video.md) with slides that Generate their picture." };
+        var list = new Option<bool>("--list") { Description = "Only say which pictures are made and which are not; ask nothing of the model." };
+        var command = new Command("images", $"Make the pictures a script's slides Generate, with the image model set up as {ImageSecrets.Section} in voice.secrets.json: each once, kept in images/ beside the script to commit. A picture already made is not asked again; delete it to make it anew.") { file, list };
+        command.Action(io, (parsed, cancellationToken) => ImagesAsync(
+            io,
+            Path.GetFullPath(parsed.GetValue(file)!, io.CurrentDirectory),
+            parsed.GetValue(list),
+            secrets => new AzureImageModel(secrets),
+            Environment.GetEnvironmentVariable,
+            cancellationToken));
+        return command;
+    }
+
+    /// <summary>Makes a script's pictures to Generate. Exit 0 made or nothing to make, 1 the script has errors, no model is set up, or the model failed.</summary>
+    internal static async Task<int> ImagesAsync(CliIo io, string path, bool list, Func<ImageSecrets, IImageModel> model, Func<string, string?> read, CancellationToken cancellationToken)
+    {
+        if (BddVideoScriptCheck.Check(File.ReadAllText(path), path).Script is not { } script)
+        {
+            await io.Error.WriteLineAsync($"error: {path} is not a video script: run 'bruinet video check' on it.").ConfigureAwait(false);
+            return 1;
+        }
+
+        var pictures = BddSlideImages.Of(script);
+        foreach (var (slide, picture, made) in pictures)
+        {
+            await io.Out.WriteLineAsync($"{(made ? "made    " : "to make ")} {Path.GetRelativePath(io.CurrentDirectory, picture)}  '{slide.Title}': {BddSlideImages.Prompt(slide)}").ConfigureAwait(false);
+        }
+
+        var missing = pictures.Count(picture => !picture.Made);
+        if (list || missing == 0)
+        {
+            await io.Out.WriteLineAsync($"{pictures.Count} pictures, {missing} to make.").ConfigureAwait(false);
+            return 0;
+        }
+
+        if (ImageSecrets.Find(Path.GetDirectoryName(path), read) is not { } secrets)
+        {
+            await io.Error.WriteLineAsync($"error: no image model is set up: an {ImageSecrets.Section} object (endpoint, deployment, key) in {VoiceSecrets.FileName}, or {ImageSecrets.EndpointVariable}, {ImageSecrets.DeploymentVariable} and {ImageSecrets.KeyVariable}. Looked in: {string.Join(", ", VoiceSecrets.Places(Path.GetDirectoryName(path)))}.").ConfigureAwait(false);
+            return 1;
+        }
+
+        await io.Out.WriteLineAsync($"Asking {secrets.Deployment} for {missing} pictures of {secrets.Size}; each is a paid request.").ConfigureAwait(false);
+        try
+        {
+            foreach (var made in await BddSlideImages.MakeAsync(script, model(secrets), cancellationToken).ConfigureAwait(false))
+            {
+                await io.Out.WriteLineAsync($"made     {Path.GetRelativePath(io.CurrentDirectory, made)}").ConfigureAwait(false);
+            }
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or HttpRequestException)
+        {
+            await io.Error.WriteLineAsync($"error: {exception.Message}").ConfigureAwait(false);
+            return 1;
+        }
+
+        return 0;
+    }
+
+    private static Command Thumbnail(CliIo io)
+    {
+        var file = new Argument<string>("video") { Description = "A made video (*.mp4)." };
+        var at = new Option<string>("--at") { Description = "The moment of the frame, as m:ss or seconds. Default: 0:05.", DefaultValueFactory = _ => "0:05" };
+        var title = new Option<string?>("--title") { Description = "The words over the frame; none by default: say the one idea, not the product's name." };
+        var output = new Option<string?>("--out", "-o") { Description = $"The PNG to write. Default: <video>{BddVideoThumbnail.Suffix} beside the video." };
+        var command = new Command("thumbnail", $"A thumbnail of a made video, {BddVideoThumbnail.Width} by {BddVideoThumbnail.Height}: a frame at a chosen moment with a title over it, for a page or a video site.") { file, at, title, output };
+        command.Action(io, async (parsed, cancellationToken) =>
+        {
+            var video = Path.GetFullPath(parsed.GetValue(file)!, io.CurrentDirectory);
+            if (!File.Exists(video) || BddVideoLength.TryParse(parsed.GetValue(at)) is not { } moment)
+            {
+                await io.Error.WriteLineAsync(File.Exists(video) ? $"error: --at is m:ss or seconds: not '{parsed.GetValue(at)}'." : $"error: no video {video}.").ConfigureAwait(false);
+                return 1;
+            }
+
+            var png = parsed.GetValue(output) is { } given ? Path.GetFullPath(given, io.CurrentDirectory) : Path.ChangeExtension(video, null) + BddVideoThumbnail.Suffix;
+            var renderer = SlideRenderers.Discover();
+            if (renderer is null)
+            {
+                await io.Error.WriteLineAsync($"error: {SlideRenderers.HowToGet}").ConfigureAwait(false);
+                return 1;
+            }
+
+            await BddVideoThumbnail.MakeAsync(video, moment, parsed.GetValue(title), png, renderer, cancellationToken).ConfigureAwait(false);
+            await io.Out.WriteLineAsync(png).ConfigureAwait(false);
+            return 0;
+        });
+        return command;
+    }
 
     private static Command Review(CliIo io)
     {

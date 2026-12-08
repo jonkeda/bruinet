@@ -108,6 +108,7 @@ public static class BddVideoComposer
                 Steps = [.. scene.Steps.Select(step => step with { Start = step.Start + offset, End = step.End + offset })],
                 // The scenes' WAVs go with their folder once the voice is in the video.
                 Clips = [.. scene.Clips.Select(clip => clip with { Wav = null, Start = clip.Start + offset, End = clip.End + offset })],
+                Sounds = null,
                 Interactions = scene.Interactions?.Select(interaction => interaction with { At = interaction.At + offset }).ToList(),
                 Sped = scene.Sped?.Select(span => span with { Start = span.Start + offset, End = span.End + offset }).ToList(),
             });
@@ -115,6 +116,7 @@ public static class BddVideoComposer
         }
 
         var combined = new BddVideoTimeline(title, timeline);
+        warnings.AddRange(BddVideoBudget.Warnings(combined));
         var given = touches ?? BddTouchMarks.Default;
         var look = given.Look;
         var (width, height) = (recorded[0].Scene.Width, recorded[0].Scene.Height);
@@ -402,6 +404,9 @@ public static class BddVideoComposer
             clips.AddRange(scene.Clips
                 .Where(clip => clip.Wav is not null)
                 .Select(clip => (Path.IsPathRooted(clip.Wav) ? clip.Wav! : Path.Combine(folder, clip.Wav!), clip.Start + offset)));
+            clips.AddRange((scene.Sounds ?? [])
+                .Where(sound => File.Exists(Path.Combine(folder, sound.Wav)))
+                .Select(sound => (Path.Combine(folder, sound.Wav), sound.Start + offset)));
             total += scene.Duration;
         }
 

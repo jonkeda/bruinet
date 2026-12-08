@@ -21,6 +21,12 @@ public static class BddSlideCheck
     /// <summary>A part to build is not in the picture or page, or its words are not in the slide's line (a warning).</summary>
     public const string BuildCode = "VID045";
 
+    /// <summary>Warning: a picture the slide makes with an image model (<c>Generate</c>) is not made yet, or it is asked with a picture beside it.</summary>
+    public const string GenerateCode = "VID046";
+
+    /// <summary>The most words a Statement slide shows: one sentence a viewer reads at a glance.</summary>
+    public const int MaxStatementWords = 15;
+
     /// <summary>Warning: a viewer on a phone cannot read a file or an output on the slide: its letters are too small, or a line is cut.</summary>
     public const string UnreadableCode = "VID047";
 
@@ -54,6 +60,8 @@ public static class BddSlideCheck
             report(BddDiagnosticSeverity.Error, NoImageCode, $"No picture '{image}' beside the file ({baseFolder}).", slide.ImageLine);
         }
 
+        CheckPictures(slide, baseFolder, report);
+
         if (slide.Lines.Count > BddVideoSlide.MaxLines)
         {
             report(BddDiagnosticSeverity.Error, TooMuchCode, $"A slide shows at most {BddVideoSlide.MaxLines} lines: '{slide.Title}' has {slide.Lines.Count}. Split it.", line);
@@ -69,6 +77,42 @@ public static class BddSlideCheck
         }
     }
 
+    // A picture that wipes in, one to make and one it is made from; a statement short enough to read at a glance.
+    private static void CheckPictures(BddVideoSlide slide, string baseFolder, Action<BddDiagnosticSeverity, string, string, int> report)
+    {
+        if (slide.After is { } after && slide.Layout is not (BddSlideLayout.Image or BddSlideLayout.Split))
+        {
+            report(BddDiagnosticSeverity.Error, MissingPartCode, $"After wipes in over the picture of an Image or Split slide: '{slide.Title}' is a {slide.Layout} slide.", slide.AfterLine);
+        }
+        else if (slide.After is { } shown && !File.Exists(Path.GetFullPath(Path.Combine(baseFolder, shown))))
+        {
+            report(BddDiagnosticSeverity.Error, NoImageCode, $"No picture '{shown}' beside the file ({baseFolder}).", slide.AfterLine);
+        }
+
+        if (slide.Generate is not null && slide.Layout is not (BddSlideLayout.Image or BddSlideLayout.Split))
+        {
+            report(BddDiagnosticSeverity.Error, MissingPartCode, $"Generate makes the picture of an Image or Split slide: '{slide.Title}' is a {slide.Layout} slide.", slide.GenerateLine);
+        }
+        else if (slide.Generate is not null && slide.Image is not null)
+        {
+            report(BddDiagnosticSeverity.Warning, GenerateCode, $"The slide '{slide.Title}' has an Image and a picture to Generate: it shows the Image.", slide.GenerateLine);
+        }
+        else if (slide.Generate is not null && BddSlideImages.PathOf(slide, baseFolder) is { } toMake && !File.Exists(toMake))
+        {
+            report(BddDiagnosticSeverity.Warning, GenerateCode, $"The picture of '{slide.Title}' is not made yet, so its prompt shows in its place: {BddSlideImages.HowToMake}", slide.GenerateLine);
+        }
+
+        if (slide.From is { } from && !File.Exists(Path.GetFullPath(Path.Combine(baseFolder, from))))
+        {
+            report(BddDiagnosticSeverity.Error, NoImageCode, $"No picture '{from}' to make '{slide.Title}' From, beside the file ({baseFolder}).", slide.GenerateLine);
+        }
+
+        if (slide.Layout == BddSlideLayout.Statement && BddVideoSlide.StatementWords(slide.Title).Count > MaxStatementWords)
+        {
+            report(BddDiagnosticSeverity.Warning, TooMuchCode, $"A Statement is one sentence read at a glance, at most {MaxStatementWords} words: '{slide.Title}' has {BddVideoSlide.StatementWords(slide.Title).Count}.", slide.LayoutLine);
+        }
+    }
+
     // Each part to build is an id of the picture (a Diagram) or of the page (Html), and its words should be in the line.
 
     // What the slide's layout needs that it has not; null when it has it all.
@@ -78,13 +122,13 @@ public static class BddSlideCheck
         return slide.Layout switch
         {
             BddSlideLayout.Text when slide.Lines.Count == 0 => "bullet lines (- …)",
-            BddSlideLayout.Image when slide.Image is null => "an Image",
+            BddSlideLayout.Image when slide.Image is null && slide.Generate is null => "an Image, or a picture to Generate",
             BddSlideLayout.Table when !hasTable && slide.Data is null && slide.Source is null => "a table, a Data file or a Source",
             BddSlideLayout.Change when slide.Source is null || slide.Before is null => "a Source and what it was Before",
             BddSlideLayout.File when slide.Source is null => "a Source",
             BddSlideLayout.Terminal when slide.Output is null && slide.Run is null => "an Output or a command to Run",
             BddSlideLayout.Numbers or BddSlideLayout.Chart when !hasTable && slide.Data is null => "a Label | Value table or a Data file",
-            BddSlideLayout.Split when slide.Lines.Count == 0 || slide.Image is null => "bullet lines and an Image",
+            BddSlideLayout.Split when slide.Lines.Count == 0 || (slide.Image is null && slide.Generate is null) => "bullet lines and an Image, or a picture to Generate",
             BddSlideLayout.Html when slide.Page is null => "a Page",
             BddSlideLayout.Diagram when slide.Image is null || (!slide.Image.EndsWith(".svg", StringComparison.OrdinalIgnoreCase) && !BddSlideMermaid.IsSource(slide.Image)) => "an Image that is an SVG or a Mermaid source (.mmd)",
             _ => null,
@@ -100,12 +144,13 @@ public static class BddSlideCheck
         var file = slide.Layout switch
         {
             BddSlideLayout.Diagram => slide.Image,
+            BddSlideLayout.Image or BddSlideLayout.Split when slide.Image?.EndsWith(".svg", StringComparison.OrdinalIgnoreCase) == true => slide.Image,
             BddSlideLayout.Html => slide.Page,
             _ => null,
         };
         if (file is null)
         {
-            report(BddDiagnosticSeverity.Error, BuildCode, $"Build brings in the parts of a Diagram's picture or an Html slide's page: '{slide.Title}' is a {slide.Layout} slide.", slide.BuildLine);
+            report(BddDiagnosticSeverity.Error, BuildCode, $"Build brings in the parts of a Diagram's picture, an SVG on an Image or Split slide, or an Html slide's page: '{slide.Title}' is a {slide.Layout} slide{(slide.Layout is BddSlideLayout.Image or BddSlideLayout.Split ? " whose picture is no SVG" : string.Empty)}.", slide.BuildLine);
             return;
         }
 

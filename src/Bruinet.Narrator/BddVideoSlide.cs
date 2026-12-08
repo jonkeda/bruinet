@@ -40,6 +40,9 @@ public enum BddSlideLayout
 
     /// <summary>A title and a change to a file: the file (<c>Source</c>) against what it was (<c>Before</c>, a git revision or another file).</summary>
     Change,
+
+    /// <summary>One sentence, large: the slide's title, each word coming in as the voice says it.</summary>
+    Statement,
 }
 
 /// <summary>A slide in a video script or a reel (<c>## Slide: title</c>): a still page, drawn from a standard layout, with a spoken line.</summary>
@@ -82,6 +85,33 @@ public sealed record BddVideoSlide(string Title, BddSlideLayout Layout)
 
     /// <summary>The <c>Image</c> row's line; the heading's when there is none.</summary>
     public int ImageLine { get; init; }
+
+    /// <summary>
+    /// What a picture made by an image model shows (<c>Generate</c>), for an Image or Split slide with no <c>Image</c>:
+    /// it is made once by <c>bruinet video images</c> and kept in the script's <c>images</c> folder; null for none.
+    /// </summary>
+    public string? Generate { get; init; }
+
+    /// <summary>The script's style for every picture it makes (<c>ImageStyle</c>), added to <see cref="Generate"/>; null for none.</summary>
+    public string? ImageStyle { get; init; }
+
+    /// <summary>The <c>Generate</c> row's line; the heading's when there is none.</summary>
+    public int GenerateLine { get; init; }
+
+    /// <summary>A picture the generated one is made from, relative to the script (<c>From</c>): the model edits it; null to make one anew.</summary>
+    public string? From { get; init; }
+
+    /// <summary>The picture that wipes the first one away on an Image or Split slide (<c>After</c>), relative to the script; null for none.</summary>
+    public string? After { get; init; }
+
+    /// <summary>The <c>After</c> row's line; the heading's when there is none.</summary>
+    public int AfterLine { get; init; }
+
+    /// <summary>The words of the slide's line at which <see cref="After"/> wipes in (<c>Wipe</c>); null for when the line ends.</summary>
+    public string? Wipe { get; init; }
+
+    /// <summary>Whether a soft tick sounds as each part comes in (<c>Tick | on</c>): each <c>Build</c> part, each word of a Statement, the wipe.</summary>
+    public bool Tick { get; init; }
 
     /// <summary>The line under the picture or table; null for none.</summary>
     public string? Caption { get; init; }
@@ -181,7 +211,38 @@ public sealed record BddVideoSlide(string Title, BddSlideLayout Layout)
     public int BuildLine { get; init; }
 
     /// <summary>Whether the slide is drawn as frames, not as one picture: it moves, builds up, or is a page of the suite's own.</summary>
-    public bool Moves => Motion || Build.Count > 0 || Layout is BddSlideLayout.Html or BddSlideLayout.Diagram;
+    public bool Moves => Motion || Build.Count > 0 || After is not null || Layout is BddSlideLayout.Html or BddSlideLayout.Diagram or BddSlideLayout.Statement;
+
+    /// <summary>The id of the picture that wipes in (<see cref="After"/>) in the slide's page.</summary>
+    public const string AfterId = "bruinet-after";
+
+    /// <summary>
+    /// What comes in on cues: the <c>Build</c> parts, a Statement's words (ids <c>w1</c>, <c>w2</c>, …) and the picture
+    /// that wipes in (<see cref="AfterId"/>).
+    /// </summary>
+    public IReadOnlyList<BddBuildItem> Cued
+    {
+        get
+        {
+            var items = new List<BddBuildItem>(Build);
+            if (Layout == BddSlideLayout.Statement)
+            {
+                items.AddRange(StatementWords(Title).Select((word, index) => new BddBuildItem($"w{index + 1}", word)));
+            }
+
+            if (After is not null)
+            {
+                items.Add(new BddBuildItem(AfterId, Wipe));
+            }
+
+            return items;
+        }
+    }
+
+    /// <summary>A Statement's words, as they are shown and searched for in the line: split at spaces, with their punctuation kept for the page.</summary>
+    /// <param name="text">The statement.</param>
+    public static IReadOnlyList<string> StatementWords(string text)
+        => [.. (text ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)];
 
     /// <summary>The bullet lines.</summary>
     public IReadOnlyList<string> Lines { get; init; } = [];
@@ -222,6 +283,13 @@ internal sealed class BddSlideSection(string title, int line)
     private string? _subtitle;
     private string? _image;
     private int _imageLine;
+    private string? _generate;
+    private int _generateLine;
+    private string? _from;
+    private string? _after;
+    private int _afterLine;
+    private string? _wipe;
+    private bool _tick;
     private string? _caption;
     private string? _data;
     private TimeSpan? _hold;
@@ -321,6 +389,13 @@ internal sealed class BddSlideSection(string title, int line)
             Subtitle = _subtitle,
             Image = _image,
             ImageLine = _imageLine == 0 ? Line : _imageLine,
+            Generate = _generate,
+            GenerateLine = _generateLine == 0 ? Line : _generateLine,
+            From = _from,
+            After = _after,
+            AfterLine = _afterLine == 0 ? Line : _afterLine,
+            Wipe = _wipe,
+            Tick = _tick,
             Caption = _caption,
             Data = _data,
             Hold = _hold,
@@ -388,7 +463,38 @@ internal sealed class BddSlideSection(string title, int line)
             return true;
         }
 
-        return false;
+        return Pictures(cells, number, report);
+    }
+
+    // The fields of a picture that is made, wiped in or ticks.
+    private bool Pictures(IReadOnlyList<string> cells, int number, Action<BddDiagnosticSeverity, string, string, int> report)
+    {
+        var value = cells[1].Length > 0 ? cells[1] : null;
+        switch (cells[0].ToLowerInvariant())
+        {
+            case "generate":
+                _generate = value;
+                _generateLine = number;
+                return true;
+            case "from":
+                _from = value;
+                return true;
+            case "after":
+                _after = value;
+                _afterLine = number;
+                return true;
+            case "wipe":
+                _wipe = value?.Trim('"');
+                return true;
+            case "tick" when cells[1].Equals("on", StringComparison.OrdinalIgnoreCase) || cells[1].Equals("off", StringComparison.OrdinalIgnoreCase):
+                _tick = cells[1].Equals("on", StringComparison.OrdinalIgnoreCase);
+                return true;
+            case "tick":
+                report(BddDiagnosticSeverity.Error, BddVideoScriptParser.BadValueCode, $"Tick is on (a soft tick as each part comes in) or off: not '{cells[1]}'.", number);
+                return true;
+            default:
+                return false;
+        }
     }
 
     private void Kind(string text, int number, Action<BddDiagnosticSeverity, string, string, int> report)
@@ -476,7 +582,7 @@ internal sealed class BddSlideSection(string title, int line)
                     break;
                 }
 
-                report(BddDiagnosticSeverity.Warning, BddVideoScriptParser.UnknownFieldCode, $"'{cells[0]}' is not a slide field: Layout, Subtitle, Image, Caption, Data, Hold, Motion, Avatar, Page, Source, Section, Lines, Mark, Right, RightLines, RightMark, Pair, Before, Output, Run, In, Kind and Build are.", number);
+                report(BddDiagnosticSeverity.Warning, BddVideoScriptParser.UnknownFieldCode, $"'{cells[0]}' is not a slide field: Layout, Subtitle, Image, Caption, Data, Hold, Motion, Avatar, Page, Source, Section, Lines, Mark, Right, RightLines, RightMark, Pair, Before, Output, Run, In, Kind, Build, Generate, From, After, Wipe and Tick are.", number);
                 break;
         }
     }

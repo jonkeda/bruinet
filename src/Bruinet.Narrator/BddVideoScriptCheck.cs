@@ -103,6 +103,14 @@ public sealed record BddVideoScriptCheck(
             Report(BddDiagnosticSeverity.Warning, LengthCode, $"The parts add up to {(parts.Any(part => part.AtLeast) ? "at least " : string.Empty)}{BddVideoLength.Show(over)}, over the Length of {BddVideoLength.Show(budget)}: the longest is '{parts.MaxBy(part => part.Length)!.Name}' ({BddVideoLength.Show(parts.Max(part => part.Length))}).", script.LengthLine);
         }
 
+        // The words against the time there is for them, and the brief beside the script, when there is one.
+        if (script.Length is { } length && BddVideoBudget.Over(BddVideoBudget.Words(script), length) is { } tooMany)
+        {
+            Report(BddDiagnosticSeverity.Warning, BddVideoBudget.Code, tooMany, script.LengthLine);
+        }
+
+        BddVideoBrief.Beside(filePath)?.Check(script, (file, code, message, line) => diagnostics.Add(new BddDiagnostic(BddDiagnosticSeverity.Warning, code, message, new BddSourceLocation(file, line))));
+
         // The notes a person or an agent left on the made video, each with the part it falls in.
         diagnostics.AddRange(BddVideoReview.Check(script));
 

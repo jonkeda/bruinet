@@ -42,6 +42,17 @@ main { flex: 1; display: flex; flex-direction: column; justify-content: safe cen
 
 figure { display: flex; justify-content: center; align-items: center; min-height: 0; flex: 1; }
 figure img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 16px; }
+/* An SVG in the page itself, so the slide's colours (var(--slide-accent), currentColor) and a Build reach its parts. */
+figure.inline svg { width: 100%; height: 100%; max-height: 100%; }
+/* A picture that wipes the first away (After): both in one place, the second uncovered from the left at its cue. */
+.wipe { position: relative; flex: 1; min-height: 0; display: flex; }
+.wipe figure { position: absolute; inset: 0; }
+/* The second picture hides the first where it has come in: the same size, they are the same screen before and after. */
+.wipe #bruinet-after { background: var(--slide-background); }
+/* A picture still to be made by an image model (Generate): its prompt, where it will be. */
+figure.to-make { border: 4px dashed var(--slide-muted); border-radius: 24px; padding: 48px; }
+figure.to-make p { color: var(--slide-muted); font-size: 40px; text-align: center; }
+figure.to-make p strong { display: block; color: var(--slide-foreground); margin-bottom: 24px; }
 
 table { border-collapse: collapse; width: 100%; font-size: 38px; }
 th, td { text-align: left; padding: 18px 28px; border-bottom: 2px solid var(--slide-panel); }
@@ -146,3 +157,8 @@ td.mark { outline: 4px solid var(--slide-accent); outline-offset: -4px; font-wei
 .layout-file .pair.stacked { grid-template-columns: 1fr; grid-template-rows: auto auto; gap: 18px; align-content: start; }
 .layout-file .pair.stacked .name { margin-bottom: 6px; font-size: 22px; }
 .layout-file .pair.stacked .file { flex: none; padding: 14px 24px; }
+
+/* A statement: one sentence, large, its words coming in as they are said. */
+.layout-statement main { justify-content: center; }
+.layout-statement .statement { font-size: 112px; font-weight: 700; line-height: 1.15; border-left: 16px solid var(--slide-accent); padding-left: 56px; }
+.layout-statement .statement span { display: inline-block; margin-right: 0.25em; }

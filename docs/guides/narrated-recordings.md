@@ -54,7 +54,8 @@ That was the list.
 | `Fade` | the milliseconds each scene fades in from and out to black (0 to 2000) |
 | `Join`, `Zoom`, `Counter` | `fade`: each part fades into the next; `on`: the picture comes closer round what an action is on; `on`: a recorded scene shows which step it is at ([The Look](#the-look)) |
 | `Hide` | steps left out of every scene that runs them, separated by `;` ([For Many Steps At Once](#for-many-steps-at-once)) |
-| `Length` | the most the video may last, as `2:00` or `120`: the check warns when its parts add up to more (`VID070`) |
+| `Length` | the most the video may last, as `2:00` or `120`: the check warns when its parts add up to more (`VID070`), and when its lines have more words than it leaves time for (`VID071`, [The Brief](#the-brief)) |
+| `ImageStyle` | the style of every picture the script has an image model make, added to each `Generate` ([Pictures An Image Model Makes](#pictures-an-image-model-makes)) |
 | `Music`, `MusicVolume` | a sound file beside the script, played under the voice, and its loudness as a percentage (12 when left out) |
 | `Avatar`, `AvatarPlace`, `AvatarSize` | a presenter who says the lines: `on`, a name (`bruin`, `emma`, `finn`, or a folder of your own), or `off`; its corner, or `auto`; its height as a percentage of the video's ([The Avatar](#the-avatar)) |
 | `Outputs` | files made beside the video: `vtt`, `thumbnail`, `webm`, `gif`, `captions`, `upright`, `chapters` |
@@ -104,7 +105,7 @@ A todo moves through three statuses.
 
 | Field | Means |
 | --- | --- |
-| `Layout` | `Title`, `Text`, `Image`, `Table`, `Numbers`, `Split`, `File`, `Terminal`, `Diagram` or `Html`; required (`VID040`) |
+| `Layout` | `Title`, `Text`, `Image`, `Table`, `Numbers`, `Split`, `File`, `Terminal`, `Diagram`, `Statement` or `Html`; required (`VID040`) |
 | `Subtitle` | a line under the title |
 | `Image` | a picture (PNG, JPEG, SVG), relative to the script; it must be there (`VID042`) |
 | `Caption` | a line under the picture or the table |
@@ -123,7 +124,10 @@ A todo moves through three statuses.
 | `Pair` | with `Right`: lines of the `Source` and the lines of the `Right` file they match, as `18 = 16; 3-5 = 7-9`: a line is drawn between each pair |
 | `Before` | for `Layout \| Change`: what the `Source` was, a git revision (`HEAD~1`, a commit) or another file |
 | `Kind` | for `Layout \| Chart`: `bar` (the default) or `line` |
-| `Build` | for `Diagram` and `Html`: the ids of the picture's parts in the order they come in, each when the line says it ([Slides That Move](#slides-that-move)) |
+| `Build` | for `Diagram` and `Html`, and `Image` or `Split` with an SVG: the ids of the picture's parts in the order they come in, each when the line says it ([Slides That Move](#slides-that-move)) |
+| `After`, `Wipe` | for `Image` and `Split`: a second picture that wipes the first away, and the words of the line at which it does ([Before And After](#before-and-after)) |
+| `Tick` | `on`: a soft tick as each part comes in ([Ticks](#ticks)) |
+| `Generate`, `From` | for `Image` and `Split` with no `Image`: what a picture an image model makes shows, and a picture it is made from ([Pictures An Image Model Makes](#pictures-an-image-model-makes)) |
 
 The body: `- ` lines are the slide's lines; the first table after the fields is its table (for
 `Numbers`, a `Label | Value` table, a row per number); any other paragraph is said.
@@ -132,15 +136,16 @@ The body: `- ` lines are the slide's lines; the first table after the fields is 
 | --- | --- | --- |
 | `Title` | nothing more | |
 | `Text` | lines | 5 lines |
-| `Image` | `Image` | |
+| `Image` | `Image` or `Generate` | |
 | `Table` | a table or `Data` | 10 rows and 5 columns |
 | `Numbers` | a table or `Data` | 4 numbers |
-| `Split` | lines and `Image` | 5 lines |
+| `Split` | lines and `Image` or `Generate` | 5 lines |
 | `File` | `Source` | 18 lines |
 | `Terminal` | `Output` or `Run` | 14 lines of output |
 | `Diagram` | an SVG `Image`, or a Mermaid source (`.mmd`) | |
 | `Chart` | a table or `Data` | 12 values |
 | `Change` | `Source` and `Before` | 18 lines |
+| `Statement` | nothing more: the title is the sentence | 15 words, a warning |
 
 A `Table` slide with a `Source` holds 8 columns; its letters get smaller from the sixth.
 
@@ -218,6 +223,102 @@ itself (`L_proxy_old_0`, as Mermaid names it). The check finds an id outside the
 a word of a label is not taken for one. What Mermaid cannot draw is written on the slide in place of the drawing. On an `Html` page of the suite's own the same ids are its elements', and the
 page also finds the slide's table, its numbers and the cues in `window.bruinetSlide` (`columns`, `rows`,
 `numbers`, `cues`), to draw a chart from.
+
+### A Drawing On Any Picture Slide
+
+An `Image` or `Split` slide whose `Image` is an SVG has it drawn into the page, as a `Diagram` does, so the drawing
+takes the slide's colours: `fill="var(--slide-accent)"` or `stroke="currentColor"` in the SVG is the slide's accent
+and its letters' colour, in the suite's `slides.css` as well. Its parts come in by `Build` as above. A PNG or a JPEG
+is shown as it is.
+
+A drawing made for a slide is checked by looking at it: draw the slide alone (`bruinet video slides <script> --png`),
+look at the picture, mend the SVG and draw it again. The check only finds the ids; it does not see whether the
+drawing says what the line says.
+
+### A Statement
+
+`Layout | Statement` is one sentence, large, and nothing else: the slide's title. Its words come in as the voice says
+them, as `Build` parts do, so the screen and the voice say it together. The check warns above 15 words (`VID043`): a
+statement is read at a glance.
+
+```markdown
+## Slide: Nobody dares to switch off the old app
+
+| Field | Value |
+| --- | --- |
+| Layout | Statement |
+
+Nobody dares to switch off the old app.
+```
+
+### Before And After
+
+`After` on an `Image` or `Split` slide names a second picture, relative to the script; it must be there (`VID042`).
+It wipes the first away from left to right, in 0.8 seconds, when the line says the words of `Wipe`, or at the end of
+the line without one, across the second picture. The before and the after are seen in one place, so the change is
+what moves: make them the same size, the same screen before and after, or the larger shows round the smaller.
+
+```markdown
+| Layout | Image |
+| Image | old-screen.png |
+| After | new-screen.png |
+| Wipe | "the new one" |
+```
+
+### Ticks
+
+`Tick | on` lays a soft tick (70 ms, under the voice) at each moment a part comes in: each `Build` part, each word of a
+Statement, the wipe. It marks a new part for the ear as the movement marks it for the eye; leave it off where parts
+come in quickly. Music under the voice is already turned down while the voice speaks.
+
+### Pictures An Image Model Makes
+
+An `Image` or `Split` slide with no picture of its own can have one made: `Generate` says what it shows. The script's
+`ImageStyle` is added to every one, so a video's pictures look alike, with that the picture holds no text, letters or
+numbers: a model draws text badly, and what a slide says is said in its words.
+
+```markdown
+# Video: Why we migrate
+
+| Field | Value |
+| --- | --- |
+| ImageStyle | flat illustration, two colours, dark blue background, red accents |
+
+## Slide: An old machine nobody dares to touch
+
+| Field | Value |
+| --- | --- |
+| Layout | Image |
+| Generate | an old machine in a server room, covered in warning notes, one person looking at it from a distance |
+```
+
+`bruinet video images <script>` makes the pictures not yet made and keeps them in `images/` beside the script, each
+named after a hash of what it was asked for (`images/<hash>.png`); `--list` says which are made and which are not
+without asking anything. A picture is made once: a changed `Generate`, `ImageStyle` or `From` is a new picture, and the
+old one stays until it is deleted. Commit `images/`: the video is then made from the pictures a person looked at, and
+never asks the model while it is made.
+
+`From` names a picture the model starts from, relative to the script: it edits that picture as `Generate` says, in
+place of making one anew, so a screenshot can be turned into the same screen in the video's style.
+
+The check warns about a picture not made yet (`VID046`); the slide then shows a placeholder with the prompt, so the
+rest of the video can be seen and timed. `Generate` beside an `Image`, or on another layout, is an error.
+
+The model is an Azure OpenAI image deployment, set as `azureImage` in `voice.secrets.json` (beside the suite's
+`uat.config.md` or in `%USERPROFILE%\.bruinet\`), with `BRUINET_IMAGE_ENDPOINT`, `BRUINET_IMAGE_DEPLOYMENT` and
+`BRUINET_IMAGE_KEY` over it:
+
+```json
+"azureImage": {
+  "endpoint": "https://<resource>.openai.azure.com",
+  "deployment": "<the image deployment>",
+  "key": "<the resource's key>",
+  "size": "1536x1024"
+}
+```
+
+A made picture is a picture, never evidence: it shows nothing the app does. A slide that shows what the app does shows
+a recording, a screenshot or a file of the repository. A person looks at each made picture before it is committed.
 
 ### Data Slides
 
@@ -361,6 +462,45 @@ own follows its beat while the line before it still plays, so a state that lasts
 loading state after a tap) is still there to check. `Say | before` keeps the older
 order: each line is said, then its step runs in silence. A scene's kept recording is out of date
 when `Pause` or `Say` change.
+
+## The Brief
+
+A script can have a brief beside it, `<name>.brief.md`: what the video is for, decided before the script is written.
+`bruinet video check` reads it and checks the script against it; what it finds is a warning, at the brief's line.
+
+```markdown
+# Brief: How a switch works
+
+| Field | Value |
+| --- | --- |
+| Kind | explainer |
+| Audience | developers who run a migration |
+| One idea | every switch is one word in the route table |
+| Action | run `bruinet migrate routes check` |
+| Length | 2:00 |
+
+## Claims
+
+| Claim the voice makes | Where it is shown |
+| --- | --- |
+| The table is checked | `Run \| bruinet migrate routes check` |
+```
+
+| Field | Means |
+| --- | --- |
+| `Kind` | `teaser`, `explainer`, `demo`, `case study`, `walkthrough`, `tutorial`, `training`, `onboarding` or `what's new`; the kind decides the structure |
+| `Audience`, `One idea`, `Action` | who it is for, the one thing they keep, and what they do after it; a person decides these |
+| `Length` | how long it is meant to be; when the script has no `Length` of its own, the brief's is used |
+
+The brief's warnings (`VID072`) are a field left out or a kind not known; a `Length` other than the script's; a
+`Training` video longer than 6 minutes, which is best made as parts; first words later than 5 seconds in; and a video
+that ends with neither words nor a `Next` card. Each claim must be shown where its row says: a part by its name, or a
+`Run`, `Source`, `Image`, `After`, `Data`, `Page`, `Output` or `Right` of a slide, or a scene's scenario. A claim
+shown nowhere is a warning of its own (`VID073`). A `|` in a cell is written `\|`.
+
+The words have a budget: a voice says about 2.3 words a second and stays clear up to 2.6. With a `Length`, the check
+warns when the lines have more words than it leaves time for (`VID071`). A made video is measured too: a part said
+faster than 2.6 words a second, and a minute of voice with no pause of a second, are warnings of the composer.
 
 ## Speed And Cuts
 
@@ -990,6 +1130,13 @@ happened and marked in the timeline. A scenario recorded on its own is named aft
 Kept scenes (Narrator mode, or `BRUINET_RECORD_KEEP`) stay in `<script>.scenes\scene-NN`: the
 scene's `video.mp4`, its spoken lines and its `timeline.json`, which holds what the scene was
 recorded from. A scene whose lines, steps, voice, beat, pause or `Say` changed since is out of date.
+
+### A Thumbnail
+
+`Outputs | thumbnail` writes a frame from a quarter of the way in. For a video site or a page, `bruinet video
+thumbnail <video>` takes the frame at a moment you choose (`--at 0:05`, the default), lays a title over it in the slides'
+letters and accent (`--title`: the one idea, not the product's name; none when left out) and writes a 1280×720 PNG beside the video,
+`<name>.thumbnail.png` (`--out` for another place). It needs the slides' drawer, as slides do.
 
 ## Reels
 

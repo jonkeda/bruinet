@@ -1,0 +1,256 @@
+using System.Net;
+using System.Text;
+using Bruinet.Bdd;
+
+namespace Bruinet.Narrator.Tests;
+
+public sealed class BddSlidePicturesTests : IDisposable
+{
+    private const string Svg = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect id="gate" fill="var(--slide-accent)" width="10" height="10"/></svg>""";
+
+    private readonly string _folder = Directory.CreateTempSubdirectory("bruinet-pictures-").FullName;
+
+    public void Dispose() => Directory.Delete(_folder, recursive: true);
+
+    [Fact]
+    public void An_svg_on_an_image_slide_is_in_the_page_so_the_slide_colours_and_a_build_reach_it()
+    {
+        File.WriteAllText(Path.Combine(_folder, "gate.svg"), "<?xml version=\"1.0\"?>\n" + Svg);
+        File.WriteAllBytes(Path.Combine(_folder, "app.png"), [1, 2, 3]);
+        var svg = Slide("| Layout | Image |\n| Image | gate.svg |\n| Build | gate \"the gate\" |", "The gate opens.");
+        var png = Slide("| Layout | Image |\n| Image | app.png |", "The app.");
+
+        var page = BddSlideScenes.Page(svg, _folder);
+
+        Assert.Contains("<figure class=\"inline\"><svg", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("<?xml", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("<img", page, StringComparison.Ordinal);
+        Assert.Contains("<img src=\"file:", BddSlideScenes.Page(png, _folder), StringComparison.Ordinal);
+        Assert.Empty(Check("| Layout | Image |\n| Image | gate.svg |\n| Build | gate \"the gate\" |", "The gate opens.").Diagnostics);
+        Assert.Contains(Check("| Layout | Image |\n| Image | app.png |\n| Build | gate |", "The gate.").Diagnostics, diagnostic => diagnostic.Code == BddSlideCheck.BuildCode);
+    }
+
+    [Fact]
+    public void After_wipes_the_first_picture_away_at_its_words()
+    {
+        File.WriteAllBytes(Path.Combine(_folder, "old.png"), [1]);
+        File.WriteAllBytes(Path.Combine(_folder, "new.png"), [2]);
+        var slide = Slide("| Layout | Image |\n| Image | old.png |\n| After | new.png |\n| Wipe | the new app |", "The old app, and then the new app answers.");
+
+        var page = BddSlideScenes.Page(slide, _folder);
+        var cue = Assert.Single(BddSlideCues.Times(slide.Cued, "The old app, and then the new app answers.", TimeSpan.FromSeconds(4), TimeSpan.FromSeconds(5)));
+
+        Assert.True(slide.Moves);
+        Assert.Contains("<div class=\"wipe\"><figure><img", page, StringComparison.Ordinal);
+        Assert.Contains($"<figure class=\"after\"><img id=\"{BddVideoSlide.AfterId}\"", page, StringComparison.Ordinal);
+        Assert.True(cue.Found);
+        Assert.Contains($"#{BddVideoSlide.AfterId} {{ animation: bruinet-wipe", BddSlideCues.Style([cue]), StringComparison.Ordinal);
+        Assert.Contains(Check("| Layout | Text |\n| After | new.png |", "- one").Diagnostics, diagnostic => diagnostic.Code == BddSlideCheck.MissingPartCode);
+        Assert.Contains(Check("| Layout | Image |\n| Image | old.png |\n| After | gone.png |", "Line.").Diagnostics, diagnostic => diagnostic.Code == BddSlideCheck.NoImageCode);
+    }
+
+    [Fact]
+    public void A_statement_shows_its_title_large_each_word_coming_in_as_it_is_said()
+    {
+        var slide = Slide("| Layout | Statement |", "Nobody dares to switch, because nobody can prove it.", title: "Nobody dares to switch.");
+
+        var page = BddSlideScenes.Page(slide, _folder);
+        var cues = BddSlideCues.Times(slide.Cued, "Nobody dares to switch, because nobody can prove it.", TimeSpan.FromSeconds(4), TimeSpan.FromSeconds(5));
+
+        Assert.Contains("<p class=\"statement\"><span id=\"w1\">Nobody</span><span id=\"w2\">dares</span><span id=\"w3\">to</span><span id=\"w4\">switch.</span></p>", page, StringComparison.Ordinal);
+        Assert.True(slide.Moves);
+        Assert.Equal(["w1", "w2", "w3", "w4"], cues.Select(cue => cue.Id));
+        Assert.True(cues.Select(cue => cue.At).SequenceEqual(cues.Select(cue => cue.At).Order()));
+        var tooLong = Check("| Layout | Statement |", "Line.", title: string.Join(' ', Enumerable.Repeat("word", BddSlideCheck.MaxStatementWords + 1)));
+        Assert.Contains(tooLong.Diagnostics, diagnostic => diagnostic.Code == BddSlideCheck.TooMuchCode);
+    }
+
+    [Fact]
+    public void A_picture_to_generate_is_named_by_its_prompt_and_style_and_shows_its_prompt_until_it_is_made()
+    {
+        var script = Script("""
+            # Video: Pictures
+
+            | Field | Value |
+            | --- | --- |
+            | ImageStyle | Flat illustration, dark blue and red |
+
+            ## Slide: A gate
+
+            | Field | Value |
+            | --- | --- |
+            | Layout | Image |
+            | Generate | A gate between two buildings |
+
+            Two apps, one gate.
+            """);
+        var slide = script.Scenes[0].Slide!;
+        var path = BddSlideImages.PathOf(slide, _folder)!;
+
+        Assert.Equal("Flat illustration, dark blue and red", slide.ImageStyle);
+        Assert.Equal("A gate between two buildings. Flat illustration, dark blue and red. No text, letters or numbers in the picture.", BddSlideImages.Prompt(slide));
+        Assert.Equal(Path.Combine(_folder, BddSlideImages.FolderName, BddSlideImages.Key(slide, _folder) + ".png"), path);
+        Assert.NotEqual(BddSlideImages.Key(slide, _folder), BddSlideImages.Key(slide with { Generate = "A bridge" }, _folder));
+        Assert.Contains("<figure class=\"to-make\"><p><strong>A picture to make</strong>A gate between two buildings</p></figure>", BddSlideScenes.Page(slide, _folder), StringComparison.Ordinal);
+        Assert.Contains(Check(script).Diagnostics, diagnostic => diagnostic.Code == BddSlideCheck.GenerateCode && diagnostic.Severity == BddDiagnosticSeverity.Warning);
+
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllBytes(path, [9]);
+        Assert.Contains("<img src=\"file:", BddSlideScenes.Page(slide, _folder), StringComparison.Ordinal);
+        Assert.DoesNotContain(Check(script).Diagnostics, diagnostic => diagnostic.Code == BddSlideCheck.GenerateCode);
+        Assert.Contains(Check("| Layout | Text |\n| Generate | A gate |", "- one").Diagnostics, diagnostic => diagnostic.Code == BddSlideCheck.MissingPartCode);
+    }
+
+    [Fact]
+    public async Task The_pictures_are_made_once_and_a_made_one_is_not_asked_again()
+    {
+        var script = Script("""
+            # Video: Pictures
+
+            ## Slide: One
+
+            | Field | Value |
+            | --- | --- |
+            | Layout | Image |
+            | Generate | A gate |
+
+            ## Slide: The same picture again
+
+            | Field | Value |
+            | --- | --- |
+            | Layout | Split |
+            | Generate | A gate |
+
+            - A line
+            """);
+        var model = new FakeModel();
+
+        var made = await BddSlideImages.MakeAsync(script, model);
+        var again = await BddSlideImages.MakeAsync(script, model);
+
+        Assert.Equal([3], File.ReadAllBytes(Assert.Single(made)));
+        Assert.Empty(again);
+        Assert.Single(model.Prompts);
+        Assert.True(Assert.Single(BddSlideImages.Of(script)).Made);
+    }
+
+    [Fact]
+    public async Task The_azure_model_is_asked_for_a_new_picture_and_for_an_edit()
+    {
+        var handler = new FakeService();
+        var model = new AzureImageModel(new ImageSecrets("https://example.openai.azure.com", "gpt-image-2.5-flare", "secret"), handler);
+
+        var made = await model.MakeAsync("A gate.", null);
+        var edited = await model.MakeAsync("The same gate at night.", [7, 7]);
+
+        Assert.Equal([1, 2, 3], made);
+        Assert.Equal([1, 2, 3], edited);
+        var (first, second) = (handler.Requests[0], handler.Requests[1]);
+        Assert.Equal("https://example.openai.azure.com/openai/v1/images/generations", first.Uri);
+        Assert.Equal("secret", first.Key);
+        Assert.Contains("\"model\":\"gpt-image-2.5-flare\"", first.Body, StringComparison.Ordinal);
+        Assert.Contains("\"prompt\":\"A gate.\"", first.Body, StringComparison.Ordinal);
+        Assert.Contains("\"size\":\"1536x1024\"", first.Body, StringComparison.Ordinal);
+        Assert.Equal("https://example.openai.azure.com/openai/v1/images/edits", second.Uri);
+        Assert.Contains("name=image; filename=from.png", second.Body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_refused_request_says_the_services_message_and_never_the_key()
+    {
+        var model = new AzureImageModel(new ImageSecrets("https://example.openai.azure.com", "image", "secret"), new FakeService(HttpStatusCode.BadRequest, """{"error":{"message":"Your prompt was refused."}}"""));
+
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => model.MakeAsync("A gate.", null));
+
+        Assert.Contains("Your prompt was refused.", refused.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("secret", refused.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_image_model_is_found_in_the_secrets_file_beside_the_voice_or_in_the_variables()
+    {
+        File.WriteAllText(Path.Combine(_folder, VoiceSecrets.FileName), """{ "azureImage": { "endpoint": "https://a.openai.azure.com/", "deployment": "gpt-image-2.5-sunburst", "key": "k" } }""");
+        Directory.CreateDirectory(Path.Combine(_folder, ".git"));
+        var home = Directory.CreateTempSubdirectory("bruinet-home-").FullName;
+        try
+        {
+            var found = ImageSecrets.Find(_folder, _ => null, home)!;
+            var fromVariables = ImageSecrets.Find(null, name => name switch
+            {
+                ImageSecrets.EndpointVariable => "https://b.openai.azure.com",
+                ImageSecrets.DeploymentVariable => "d",
+                ImageSecrets.KeyVariable => "k2",
+                _ => null,
+            }, home)!;
+
+            Assert.Equal(("https://a.openai.azure.com", "gpt-image-2.5-sunburst", "k"), (found.Endpoint, found.Deployment, found.Key));
+            Assert.Equal("https://b.openai.azure.com", fromVariables.Endpoint);
+            Assert.Null(ImageSecrets.Find(null, _ => null, home));
+            Assert.DoesNotContain("k", found.ToString().Split(", ").Last().Replace("key set", string.Empty, StringComparison.Ordinal), StringComparison.Ordinal);
+        }
+        finally
+        {
+            Directory.Delete(home, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task A_tick_is_a_short_quiet_wav_and_a_made_video_mixes_it_at_each_cue()
+    {
+        var scene = Path.Combine(_folder, "scene-01");
+        Directory.CreateDirectory(scene);
+        await BddSlideTicks.WriteAsync(Path.Combine(scene, BddSlideTicks.FileName));
+        File.WriteAllBytes(Path.Combine(scene, "video.mp4"), [0]);
+        var timeline = new BddSceneTimeline(1, "Parts", null, "video.mp4", 6, BddStepResultStatus.Passed, [], [], [], 1920, 1080)
+        {
+            Sounds = [new BddTimedSound(BddSlideTicks.FileName, 1.5), new BddTimedSound(BddSlideTicks.FileName, 3)],
+        };
+
+        var bytes = File.ReadAllBytes(Path.Combine(scene, BddSlideTicks.FileName));
+        var plan = BddVideoComposer.Plan("V", [(scene, timeline)], Path.Combine(_folder, "v.mp4"));
+
+        Assert.Equal("RIFF", Encoding.ASCII.GetString(bytes, 0, 4));
+        Assert.InRange(bytes.Length, 3000, 4000);
+        Assert.Equal(2, plan.Arguments.Count(argument => argument.EndsWith(BddSlideTicks.FileName, StringComparison.Ordinal)));
+        Assert.Contains("adelay=1500:all=1", string.Join(' ', plan.Arguments), StringComparison.Ordinal);
+        Assert.Null(Assert.Single(plan.Timeline.Scenes).Sounds);
+    }
+
+    private BddVideoSlide Slide(string fields, string line, string title = "S") => Script($"# Video: V\n\n## Slide: {title}\n\n| Field | Value |\n| --- | --- |\n{fields}\n\n{line}\n").Scenes[0].Slide!;
+
+    private BddVideoScript Script(string text)
+    {
+        var path = Path.Combine(_folder, "v.video.md");
+        File.WriteAllText(path, text);
+        var parse = BddVideoScriptParser.Parse(text, path);
+        return parse.Script ?? throw new InvalidOperationException(string.Join(" ", parse.Diagnostics.Select(diagnostic => diagnostic.Message)));
+    }
+
+    private BddVideoScriptCheck Check(string fields, string line, string title = "S")
+        => BddVideoScriptCheck.Check($"# Video: V\n\n## Slide: {title}\n\n| Field | Value |\n| --- | --- |\n{fields}\n\n{line}\n", Path.Combine(_folder, "v.video.md"));
+
+    private static BddVideoScriptCheck Check(BddVideoScript script) => BddVideoScriptCheck.Check(File.ReadAllText(script.FilePath), script.FilePath);
+
+    private sealed class FakeModel : IImageModel
+    {
+        public List<string> Prompts { get; } = [];
+
+        public Task<byte[]> MakeAsync(string prompt, byte[]? from, CancellationToken cancellationToken = default)
+        {
+            Prompts.Add(prompt);
+            return Task.FromResult<byte[]>([3]);
+        }
+    }
+
+    private sealed class FakeService(HttpStatusCode status = HttpStatusCode.OK, string? answer = null) : HttpMessageHandler
+    {
+        public List<(string Uri, string? Key, string Body)> Requests { get; } = [];
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var body = request.Content is null ? string.Empty : await request.Content.ReadAsStringAsync(cancellationToken);
+            Requests.Add((request.RequestUri!.ToString(), request.Headers.TryGetValues("api-key", out var keys) ? keys.Single() : null, body));
+            return new HttpResponseMessage(status) { Content = new StringContent(answer ?? """{"data":[{"b64_json":"AQID"}]}""") };
+        }
+    }
+}
