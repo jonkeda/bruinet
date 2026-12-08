@@ -24,6 +24,10 @@ said at each step. The Bruinet MCP server does the recording and writes the page
 4. **Review page.** Call `write_review` with a title, a short summary (what you did and why), the
    changes (a line each, file names in backticks) and the video `record_video` gave. Give the
    person the page's path; it opens in a browser, next to the video.
+5. **Against the brief,** when the script has one (`<name>.brief.md`, [Writing A Video](../../../docs/guides/writing-a-video.md)):
+   `bruinet video check <script>` and the made video's warnings, then say in the review whether the first words
+   come within five seconds, the "but" is said, the video ends on its one action, every claim is shown, and the
+   words keep their budget. A video for a feature's review needs no brief.
 
 ## The video script
 

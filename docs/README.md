@@ -78,6 +78,8 @@ invariants behind it - what must stay true when *changing* Bruinet - are in
   files as readable, bound steps beside the editor; Run, Run as test, Debug and Step through a scenario
 - [Bruinet BDD In VS Code](guides/vscode-extension.md) - the VS Code extension: the same server and
   preview, Test Explorer on the scenarios' addresses
+- [Writing A Video](guides/writing-a-video.md) - what to put in a video before its first field: the kind,
+  the brief, the story in one line, the words budget, training
 - [Narrated Recordings](guides/narrated-recordings.md) - record scenarios on video with a voice-over:
   video scripts (`*.video.md`), Record in the IDEs and Presenter, `BRUINET_RECORD`
 - [The Scraper](guides/scraper.md) - record or explore an app's pages into a UI test project,

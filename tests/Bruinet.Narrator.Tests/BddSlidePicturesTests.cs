@@ -280,6 +280,21 @@ public sealed class BddSlidePicturesTests : IDisposable
     }
 
     [Fact]
+    public void A_renamed_icon_is_drawn_with_the_shapes_of_the_icon_it_names_and_backticks_are_code_on_any_slide()
+    {
+        var slide = Slide("| Layout | Text |\n| Subtitle | `bruinet migrate init` makes it |", "- icon:triangle-alert Old fails\n- icon:triangle-exclamation-point `010-plan`: the charter");
+
+        var page = BddSlideScenes.Page(slide, _folder);
+        var icons = System.Text.RegularExpressions.Regex.Matches(page, "<svg class=\"icon\"[^>]*>(.*?)</svg>").Select(match => match.Groups[1].Value).ToList();
+
+        Assert.Equal(2, icons.Count);
+        Assert.DoesNotContain("<use", icons[0], StringComparison.Ordinal);
+        Assert.Equal(icons[1], icons[0]);
+        Assert.Contains("<p class=\"subtitle\"><code>bruinet migrate init</code> makes it</p>", page, StringComparison.Ordinal);
+        Assert.Contains("<code>010-plan</code>: the charter</li>", page, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void An_icon_in_a_mermaid_label_goes_to_mermaid_as_its_own_icon_with_the_icons_it_names()
     {
         var (source, pack) = BddSlideIcons.Mermaid("flowchart LR\n  a[icon:globe Browser] --> b[icon:globe icon:nope Proxy]\n");

@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Writing A Video** (`docs/guides/writing-a-video.md`): the kind of video, the brief, the story in one line,
+  the words budget, short and long videos, training, pictures, with where each rule comes from. The **video-scenario**
+  skill writes a scenario with a person from it; **app-video** asks for the kind and the brief first, and
+  **narrated-review** reviews a script against its brief.
+- **Backticks are code on every slide**: in the lines and the subtitle of any layout, not only Practice and Question.
 - **Practice and Question slides for a training** (`Layout | Practice`, `Layout | Question`). Practice shows "Now
   you", the steps and a bar that fills for 10 seconds after the line, the time to pause and try; Question shows the
   choices, a bar for 5 seconds to think, then its `Answer` for 4. A Question without `Answer` is `VID041`, and a brief
@@ -222,6 +227,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `start-new` and `start-both` are gone.
 
 ### Fixed
+- **A renamed Lucide icon drew nothing** (`triangle-alert`, `trash-2`): the sprite keeps it as an alias, a `<use>`
+  of the new name, which points at nothing in a slide; it now gets the shapes of the icon it names.
 - **A Statement's last word came in only when its line ended.** A cue's words that end in punctuation ("switch.")
   were never found in the line, since a word boundary needs a letter after them; and a Statement's word kept the
   title's punctuation where the line may have other. Both are found now (`BddSlideCues`, `BddVideoSlide.Cued`).

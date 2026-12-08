@@ -11,6 +11,7 @@ by hand: to change the video, change the text and record again.
 
 The guides hold the detail; this is the order of work.
 
+- What to put in it and which kind of video it is: [Writing A Video](../../../docs/guides/writing-a-video.md).
 - The script, its fields, slides, speed, the look, the avatar: [narrated-recordings](../../../docs/guides/narrated-recordings.md).
 - Starting and driving a WPF or WinForms app: [WPF](../../../docs/platform-guides/wpf.md), [WinForms](../../../docs/platform-guides/winforms.md).
 - A worked example, with what went wrong on the way: the Visual Studio suite and its findings under
@@ -18,6 +19,11 @@ The guides hold the detail; this is the order of work.
 
 ## Workflow
 
+0. **The kind and the brief.** Before the stage, ask the person who the video is for, its one idea, the one
+   action and the length, and write them as `<name>.brief.md` beside the script, with the kind
+   ([Writing A Video](../../../docs/guides/writing-a-video.md)). The kind decides the structure: a tutorial
+   starts with its goal, a demo with the viewer's problem. Never fill in the audience, the idea or the action
+   yourself.
 1. **Look before writing.** Start the app by hand in a profile of its own and read its UI Automation
    tree for the screens the video touches: names, automation ids, control types. A name on screen is not
    always the name in the tree, and it changes between versions (`Project/Solution...`, not `Project...`).
@@ -54,6 +60,8 @@ The guides hold the detail; this is the order of work.
 
 ## Rules
 
+- Every claim the voice makes is shown: a recorded scene, a `Run`, a `Source` or a `Data` file, named in the
+  brief's claims table. `video check` says which claim nothing shows (`VID073`).
 - The app is not ours: never sign in, change an account or a setting outside the video's own profile.
 - `Blur` over everything that is a person's, then check it: take a frame, raise its contrast
   (`ffmpeg ... -vf normalize`) and read it. A blur that looks strong is not proof.

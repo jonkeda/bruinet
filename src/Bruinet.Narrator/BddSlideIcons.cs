@@ -81,7 +81,22 @@ internal static partial class BddSlideIcons
             throw new InvalidOperationException($"Slides/lucide.sprite.svg is not Lucide {Version} as it was published: its SHA-256 is {hash}, not {Sha256}.");
         }
 
-        return Symbol().Matches(Encoding.UTF8.GetString(bytes))
+        var icons = Symbol().Matches(Encoding.UTF8.GetString(bytes))
             .ToDictionary(match => match.Groups["name"].Value, match => Between().Replace(match.Groups["body"].Value.Trim(), "><"), StringComparer.Ordinal);
+
+        // A renamed icon is kept as an alias, a <use> of its new name, which points at nothing once the icon is drawn
+        // alone in a page: it gets the shapes of the icon it names.
+        foreach (var (name, body) in icons.ToList())
+        {
+            if (Alias().Match(body) is { Success: true } alias && icons.TryGetValue(alias.Groups["name"].Value, out var shapes))
+            {
+                icons[name] = shapes;
+            }
+        }
+
+        return icons;
     }
+
+    [GeneratedRegex("""^<use href="#(?<name>[^"]+)"\s*/>$""", RegexOptions.CultureInvariant)]
+    private static partial Regex Alias();
 }

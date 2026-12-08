@@ -1,5 +1,7 @@
 # Narrated Recordings
 
+What to put in a video, and which kind: [Writing A Video](writing-a-video.md).
+
 Record a scenario, or a whole video script of scenarios, on video with a voice-over that says
 what is happening. The scenarios run as the gate runs them (AD-024); the app is recorded while
 they run, each spoken line plays while its step runs, and each action is held long enough to be

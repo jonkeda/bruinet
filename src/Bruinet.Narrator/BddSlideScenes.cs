@@ -166,14 +166,14 @@ public static partial class BddSlideScenes
             .Replace("<body class=\"slide ", slide.AvatarBeside ? "<body class=\"slide with-avatar " : "<body class=\"slide ", StringComparison.Ordinal)
             .Replace("{{style}}", css.Replace("</", "<\\/", StringComparison.Ordinal), StringComparison.Ordinal)
             .Replace("{{title}}", Encode(data?.Title ?? slide.Title), StringComparison.Ordinal)
-            .Replace("{{subtitle}}", Encode(data?.Subtitle ?? slide.Subtitle), StringComparison.Ordinal)
+            .Replace("{{subtitle}}", Code().Replace(Encode(data?.Subtitle ?? slide.Subtitle), "<code>$1</code>"), StringComparison.Ordinal)
             .Replace("{{caption}}", Encode(data?.Note ?? slide.Caption), StringComparison.Ordinal)
             .Replace("{{figure}}", Figure(slide, baseFolder), StringComparison.Ordinal)
             .Replace("{{statement}}", Statement(slide), StringComparison.Ordinal)
             .Replace("{{answer}}", BddSlideIcons.Html(Encode(slide.Answer)), StringComparison.Ordinal)
             .Replace("{{svg}}", slide.Layout == BddSlideLayout.Diagram ? Svg(slide, baseFolder) : string.Empty, StringComparison.Ordinal)
             .Replace("{{chart}}", slide.Layout == BddSlideLayout.Chart ? BddSlideChart.Svg(shown.Numbers, slide.Kind, slide.Motion) : string.Empty, StringComparison.Ordinal)
-            .Replace("{{lines}}", string.Concat(slide.Lines.Take(BddVideoSlide.MaxLines).Select(line => $"<li>{Lined(slide, line)}</li>")), StringComparison.Ordinal)
+            .Replace("{{lines}}", string.Concat(slide.Lines.Take(BddVideoSlide.MaxLines).Select(line => $"<li>{Lined(line)}</li>")), StringComparison.Ordinal)
             .Replace("<table>", TableTag(shown), StringComparison.Ordinal)
             .Replace("{{table}}", OwnIcons(Table(shown.Columns, shown.Rows, shown.MaxColumns, slide.Mark)), StringComparison.Ordinal)
             .Replace("{{size}}", shown.FontSize, StringComparison.Ordinal)
@@ -219,11 +219,8 @@ public static partial class BddSlideScenes
     }
 
     // A line with its icons; on a Practice or Question slide, `code` as code, so a command is seen as one to type.
-    private static string Lined(BddVideoSlide slide, string line)
-    {
-        var html = BddSlideIcons.Html(Encode(line));
-        return slide.Layout is BddSlideLayout.Practice or BddSlideLayout.Question ? Code().Replace(html, "<code>$1</code>") : html;
-    }
+    // A line's icons, and what is between backticks in a typewriter face, as a command or a file name.
+    private static string Lined(string line) => Code().Replace(BddSlideIcons.Html(Encode(line)), "<code>$1</code>");
 
     // A Statement's words, each its own part, so it comes in when it is said.
     private static string Statement(BddVideoSlide slide)
