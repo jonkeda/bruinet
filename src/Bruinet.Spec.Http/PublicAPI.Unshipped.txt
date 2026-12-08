@@ -1,0 +1,4 @@
+#nullable enable
+Bruinet.Spec.Http.TableAsker
+Bruinet.Spec.Http.TableAsker.Ask(Bruinet.Spec.ScreenTable! screen) -> System.Collections.Generic.IReadOnlyList<Bruinet.Spec.TableCellResult!>!
+Bruinet.Spec.Http.TableAsker.TableAsker(string! site, System.Collections.Generic.IEnumerable<Bruinet.Spec.ScreenTable!>! screens, System.Collections.Generic.IEnumerable<string!>! messages, System.Collections.Generic.IEnumerable<Bruinet.Spec.TableUser!>! users, Bruinet.Core.Testing.TestAccounts? accounts = null, System.Action? reset = null) -> void

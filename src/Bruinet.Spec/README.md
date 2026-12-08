@@ -24,4 +24,12 @@ rules, for a suite that runs its specs. With `--results` (a run's `.trx` files, 
 not reached, not run, failing or passing, and the trace fails unless every rule passes. A C# test is matched by its
 class and method, a scenario by its name.
 
+## Typed tables
+
+Beside a journey's spec, a screen, an app's messages, its rights and a rule can be written as tables that a check
+reads cell by cell (`*.screen.md`, `*.messages.md`, `*.rights.md`, `*.tables.md`). `bruinet spec check` checks them
+too, and the tables given together as one app. The format is proposed:
+[docs/spec/table-formats.md](../../docs/spec/table-formats.md). `Bruinet.Spec.Http` asks a running web app the cells
+of its screens, and `Bruinet.Spec.Xunit` gives a theory the cases of a rule table.
+
 A product's specs live with the product (`samples/Todo/specs/`, a suite's `Modules/<Module>/Specs/`), not here.

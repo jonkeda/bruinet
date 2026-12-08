@@ -21,9 +21,38 @@ Bruinet.Spec.RuleTrace
 Bruinet.Spec.RuleTraceResult
 Bruinet.Spec.RuleTraceResult.Findings.get -> System.Collections.Generic.IReadOnlyList<Bruinet.Spec.SpecFinding!>!
 Bruinet.Spec.RuleTraceResult.Findings.init -> void
+Bruinet.Spec.RuleTraceResult.RuleTraceResult(System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyList<Bruinet.Spec.RuleReach!>!>! Rules, System.Collections.Generic.IReadOnlyList<Bruinet.Spec.SpecFinding!>! Findings) -> void
 Bruinet.Spec.RuleTraceResult.Rules.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyList<Bruinet.Spec.RuleReach!>!>!
 Bruinet.Spec.RuleTraceResult.Rules.init -> void
-Bruinet.Spec.RuleTraceResult.RuleTraceResult(System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyList<Bruinet.Spec.RuleReach!>!>! Rules, System.Collections.Generic.IReadOnlyList<Bruinet.Spec.SpecFinding!>! Findings) -> void
+Bruinet.Spec.ScreenDraft
+Bruinet.Spec.ScreenField
+Bruinet.Spec.ScreenField.Example.get -> string?
+Bruinet.Spec.ScreenField.Kind.get -> string!
+Bruinet.Spec.ScreenField.Line.get -> int
+Bruinet.Spec.ScreenField.Name.get -> string!
+Bruinet.Spec.ScreenField.this[string! column].get -> string!
+Bruinet.Spec.ScreenRefusal
+Bruinet.Spec.ScreenRefusal.Answer.get -> string!
+Bruinet.Spec.ScreenRefusal.Answer.init -> void
+Bruinet.Spec.ScreenRefusal.Line.get -> int
+Bruinet.Spec.ScreenRefusal.Line.init -> void
+Bruinet.Spec.ScreenRefusal.ScreenRefusal(int Line, string! When, string! Answer, System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<string!, string!>>! With) -> void
+Bruinet.Spec.ScreenRefusal.When.get -> string!
+Bruinet.Spec.ScreenRefusal.When.init -> void
+Bruinet.Spec.ScreenRefusal.With.get -> System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<string!, string!>>!
+Bruinet.Spec.ScreenRefusal.With.init -> void
+Bruinet.Spec.ScreenTable
+Bruinet.Spec.ScreenTable.As.get -> string!
+Bruinet.Spec.ScreenTable.CellColumns.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Bruinet.Spec.ScreenTable.Cells.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Bruinet.Spec.ScreenTable.Fields.get -> System.Collections.Generic.IReadOnlyList<Bruinet.Spec.ScreenField!>!
+Bruinet.Spec.ScreenTable.HasOrder.get -> bool
+Bruinet.Spec.ScreenTable.Head.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+Bruinet.Spec.ScreenTable.Holders.get -> System.Collections.Generic.IReadOnlyList<Bruinet.Spec.TableHolder!>!
+Bruinet.Spec.ScreenTable.Name.get -> string!
+Bruinet.Spec.ScreenTable.ReachedBy.get -> string!
+Bruinet.Spec.ScreenTable.Refusals.get -> System.Collections.Generic.IReadOnlyList<Bruinet.Spec.ScreenRefusal!>!
+Bruinet.Spec.ScreenTable.SentBy.get -> string!
 Bruinet.Spec.SpecCheck
 Bruinet.Spec.SpecFinding
 Bruinet.Spec.SpecFinding.Code.get -> string!
@@ -33,6 +62,39 @@ Bruinet.Spec.SpecFinding.Line.init -> void
 Bruinet.Spec.SpecFinding.Message.get -> string!
 Bruinet.Spec.SpecFinding.Message.init -> void
 Bruinet.Spec.SpecFinding.SpecFinding(int Line, string! Code, string! Message) -> void
+Bruinet.Spec.TableAnswer
+Bruinet.Spec.TableCellResult
+Bruinet.Spec.TableCellResult.Actual.get -> string?
+Bruinet.Spec.TableCellResult.Actual.init -> void
+Bruinet.Spec.TableCellResult.Cell.get -> string!
+Bruinet.Spec.TableCellResult.Cell.init -> void
+Bruinet.Spec.TableCellResult.Expected.get -> string!
+Bruinet.Spec.TableCellResult.Expected.init -> void
+Bruinet.Spec.TableCellResult.Note.get -> string?
+Bruinet.Spec.TableCellResult.Note.init -> void
+Bruinet.Spec.TableCellResult.Outcome.get -> string!
+Bruinet.Spec.TableCellResult.Screen.get -> string!
+Bruinet.Spec.TableCellResult.Screen.init -> void
+Bruinet.Spec.TableCellResult.TableCellResult(string! Screen, string! Cell, string! Expected, string? Actual, string? Note = null, bool Tried = false) -> void
+Bruinet.Spec.TableCellResult.Tried.get -> bool
+Bruinet.Spec.TableCellResult.Tried.init -> void
+Bruinet.Spec.TableCheck
+Bruinet.Spec.TableHolder
+Bruinet.Spec.TableHolder.Cell.get -> string!
+Bruinet.Spec.TableHolder.Cell.init -> void
+Bruinet.Spec.TableHolder.HeldBy.get -> string!
+Bruinet.Spec.TableHolder.HeldBy.init -> void
+Bruinet.Spec.TableHolder.Line.get -> int
+Bruinet.Spec.TableHolder.Line.init -> void
+Bruinet.Spec.TableHolder.TableHolder(int Line, string! Cell, string! HeldBy) -> void
+Bruinet.Spec.TableUser
+Bruinet.Spec.TableUser.Name.get -> string!
+Bruinet.Spec.TableUser.Name.init -> void
+Bruinet.Spec.TableUser.SignsInOn.get -> string!
+Bruinet.Spec.TableUser.SignsInOn.init -> void
+Bruinet.Spec.TableUser.TableUser(string! Name, string! SignsInOn, string! Account) -> void
+Bruinet.Spec.TableUser.Account.get -> string!
+Bruinet.Spec.TableUser.Account.init -> void
 Bruinet.Spec.TestOutcome
 Bruinet.Spec.TestOutcome.Name.get -> string!
 Bruinet.Spec.TestOutcome.Name.init -> void
@@ -40,22 +102,69 @@ Bruinet.Spec.TestOutcome.Outcome.get -> string!
 Bruinet.Spec.TestOutcome.Outcome.init -> void
 Bruinet.Spec.TestOutcome.Passed.get -> bool
 Bruinet.Spec.TestOutcome.TestOutcome(string! Name, string! Outcome) -> void
+const Bruinet.Spec.ScreenDraft.Open = "?" -> string!
+const Bruinet.Spec.ScreenDraft.TheTableCheck = "the table check" -> string!
+const Bruinet.Spec.ScreenTable.EmptySentAnyway = "Empty, sent anyway" -> string!
+const Bruinet.Spec.ScreenTable.ExampleColumn = "Example" -> string!
+const Bruinet.Spec.ScreenTable.FieldColumn = "Field" -> string!
+const Bruinet.Spec.ScreenTable.KindColumn = "Kind" -> string!
+const Bruinet.Spec.ScreenTable.LeftOut = "Left out" -> string!
+const Bruinet.Spec.ScreenTable.Order = "Order" -> string!
+const Bruinet.Spec.ScreenTable.StartsWith = "Starts with" -> string!
+const Bruinet.Spec.ScreenTable.StoppedByTheBrowser = "Stopped by the browser" -> string!
+const Bruinet.Spec.TableAnswer.Accepted = "Accepted" -> string!
+const Bruinet.Spec.TableAnswer.None = "none" -> string!
+const Bruinet.Spec.TableAnswer.ShownAgain = "Shown again" -> string!
+const Bruinet.Spec.TableCellResult.Failed = "failed" -> string!
+const Bruinet.Spec.TableCellResult.NoAnswer = "no answer" -> string!
+const Bruinet.Spec.TableCellResult.NotAsked = "not asked" -> string!
+const Bruinet.Spec.TableCellResult.Passed = "passed" -> string!
+const Bruinet.Spec.TableCheck.Anyone = "Anyone" -> string!
 override Bruinet.Spec.SpecFinding.ToString() -> string!
 static Bruinet.Spec.RuleResults.Findings(System.Collections.Generic.IReadOnlyDictionary<string!, Bruinet.Spec.RuleState>! states) -> System.Collections.Generic.IReadOnlyList<Bruinet.Spec.SpecFinding!>!
+static Bruinet.Spec.RuleResults.ParseJUnit(string! junit) -> System.Collections.Generic.IEnumerable<Bruinet.Spec.TestOutcome!>!
 static Bruinet.Spec.RuleResults.ParseTrx(string! trx) -> System.Collections.Generic.IEnumerable<Bruinet.Spec.TestOutcome!>!
 static Bruinet.Spec.RuleResults.ReadTrx(System.Collections.Generic.IEnumerable<string!>! paths) -> System.Collections.Generic.IReadOnlyList<Bruinet.Spec.TestOutcome!>!
 static Bruinet.Spec.RuleResults.States(Bruinet.Spec.RuleTraceResult! trace, System.Collections.Generic.IReadOnlyList<Bruinet.Spec.TestOutcome!>! outcomes) -> System.Collections.Generic.IReadOnlyDictionary<string!, Bruinet.Spec.RuleState>!
+static Bruinet.Spec.RuleTrace.Named(System.Collections.Generic.IEnumerable<string!>! testFolders) -> System.Collections.Generic.IReadOnlyList<Bruinet.Spec.RuleReach!>!
 static Bruinet.Spec.RuleTrace.SpecAsSource(string! spec) -> string!
 static Bruinet.Spec.RuleTrace.Trace(string! spec, System.Collections.Generic.IEnumerable<(string! File, string! Text)>! sources) -> Bruinet.Spec.RuleTraceResult!
 static Bruinet.Spec.RuleTrace.TraceFile(string! specPath, System.Collections.Generic.IEnumerable<string!>! testFolders) -> Bruinet.Spec.RuleTraceResult!
 static Bruinet.Spec.RuleTrace.TraceFile(string! specPath, System.Collections.Generic.IEnumerable<string!>! testFolders, bool runnable) -> Bruinet.Spec.RuleTraceResult!
+static Bruinet.Spec.ScreenDraft.Skeleton(string! name, string! reachedBy, bool signedIn, string! sentBy, System.Collections.Generic.IEnumerable<(string! Name, string! Kind, bool Required)>! fields) -> string!
+static Bruinet.Spec.ScreenDraft.WithAnswers(string! text, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! answers) -> string!
+static Bruinet.Spec.ScreenTable.CellName(string! field, string! column) -> string!
+static Bruinet.Spec.ScreenTable.Read(Bruinet.Spec.Format.TableDocument! document) -> Bruinet.Spec.ScreenTable!
+static Bruinet.Spec.ScreenTable.Read(string! text) -> Bruinet.Spec.ScreenTable!
+static Bruinet.Spec.ScreenTable.SameCell(string! left, string! right) -> bool
 static Bruinet.Spec.SpecCheck.Check(string! text) -> System.Collections.Generic.IReadOnlyList<Bruinet.Spec.SpecFinding!>!
 static Bruinet.Spec.SpecCheck.CheckFile(string! path) -> System.Collections.Generic.IReadOnlyList<Bruinet.Spec.SpecFinding!>!
 static Bruinet.Spec.SpecCheck.JourneyId(string! text) -> string?
 static Bruinet.Spec.SpecCheck.RuleIds(string! text) -> System.Collections.Generic.IReadOnlyList<string!>!
+static Bruinet.Spec.TableAnswer.Find(string! message, string! pageText) -> string?
+static Bruinet.Spec.TableAnswer.IsAnswer(string! cell) -> bool
+static Bruinet.Spec.TableAnswer.IsMessage(string! cell) -> bool
+static Bruinet.Spec.TableAnswer.IsNone(string! cell) -> bool
+static Bruinet.Spec.TableAnswer.IsStatus(string! cell) -> bool
+static Bruinet.Spec.TableAnswer.Message(string! cell) -> string!
+static Bruinet.Spec.TableAnswer.Pattern(string! message) -> System.Text.RegularExpressions.Regex!
+static Bruinet.Spec.TableAnswer.Same(string! expected, string! actual) -> bool
+static Bruinet.Spec.TableCellResult.JUnit(System.Collections.Generic.IReadOnlyList<Bruinet.Spec.TableCellResult!>! results, string! suite) -> string!
+static Bruinet.Spec.TableCheck.Check(string! text, string? kind) -> System.Collections.Generic.IReadOnlyList<Bruinet.Spec.SpecFinding!>!
+static Bruinet.Spec.TableCheck.CheckFile(string! path) -> System.Collections.Generic.IReadOnlyList<Bruinet.Spec.SpecFinding!>!
+static Bruinet.Spec.TableCheck.CheckFiles(System.Collections.Generic.IEnumerable<string!>! paths) -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyList<Bruinet.Spec.SpecFinding!>!>!
+static Bruinet.Spec.TableCheck.CheckTogether(System.Collections.Generic.IReadOnlyDictionary<string!, string!>! texts) -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyList<Bruinet.Spec.SpecFinding!>!>!
+static Bruinet.Spec.TableCheck.Reads(string! path) -> bool
+static Bruinet.Spec.TableCheck.UserColumns(Bruinet.Spec.Format.TableDocument! rights) -> System.Collections.Generic.IReadOnlyList<string!>!
+static Bruinet.Spec.TableUser.Messages(Bruinet.Spec.Format.TableDocument! messages) -> System.Collections.Generic.IReadOnlyList<string!>!
+static Bruinet.Spec.TableUser.Read(Bruinet.Spec.Format.TableDocument! rights) -> System.Collections.Generic.IReadOnlyList<Bruinet.Spec.TableUser!>!
+static Bruinet.Spec.TableUser.Values(string! cell) -> System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<string!, string!>>!
+static readonly Bruinet.Spec.ScreenTable.KnownCellColumns -> System.Collections.Generic.IReadOnlyList<string!>!
 static readonly Bruinet.Spec.SpecCheck.HeaderFields -> string![]!
 static readonly Bruinet.Spec.SpecCheck.RequiredSections -> string![]!
 static readonly Bruinet.Spec.SpecCheck.Sections -> string![]!
 static readonly Bruinet.Spec.SpecCheck.VagueWords -> string![]!
-static Bruinet.Spec.RuleResults.ParseJUnit(string! junit) -> System.Collections.Generic.IEnumerable<Bruinet.Spec.TestOutcome!>!
-static Bruinet.Spec.RuleTrace.Named(System.Collections.Generic.IEnumerable<string!>! testFolders) -> System.Collections.Generic.IReadOnlyList<Bruinet.Spec.RuleReach!>!
+static readonly Bruinet.Spec.TableCheck.HeadFields -> System.Collections.Generic.IReadOnlyList<string!>!
+static readonly Bruinet.Spec.TableCheck.MessageColumns -> System.Collections.Generic.IReadOnlyList<string!>!
+static readonly Bruinet.Spec.TableCheck.RightsSections -> System.Collections.Generic.IReadOnlyList<string!>!
+static readonly Bruinet.Spec.TableCheck.ScreenSections -> System.Collections.Generic.IReadOnlyList<string!>!

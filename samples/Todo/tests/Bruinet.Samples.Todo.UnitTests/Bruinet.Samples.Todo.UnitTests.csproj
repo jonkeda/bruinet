@@ -12,6 +12,13 @@
   <ItemGroup>
     <!-- Core only: a unit test that needs SQLite, HTTP or MAUI belongs in another tier. -->
     <ProjectReference Include="..\..\src\Bruinet.Samples.Todo.Core\Bruinet.Samples.Todo.Core.csproj" />
+    <!-- [SpecTable]: a theory's cases come from a rule table of the specs. -->
+    <ProjectReference Include="..\..\..\..\src\Bruinet.Spec.Xunit\Bruinet.Spec.Xunit.csproj" />
+  </ItemGroup>
+
+  <!-- The rule tables the tests read, beside the test assembly. -->
+  <ItemGroup>
+    <None Include="..\..\specs\app\*.tables.md" Link="specs\app\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

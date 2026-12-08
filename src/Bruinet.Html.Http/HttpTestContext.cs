@@ -40,6 +40,7 @@ public sealed class HttpTestContext : IHtmlTestContext, IHtmlPageProbe, IHtmlFor
     private int _at = -1;
     private bool _skipChecks;
     private string? _language;
+    private readonly HashSet<string> _leftOut = new(StringComparer.Ordinal);
     private bool _disposed;
 
     /// <param name="options">
@@ -188,6 +189,23 @@ public sealed class HttpTestContext : IHtmlTestContext, IHtmlPageProbe, IHtmlFor
     /// <inheritdoc />
     public void SetLanguage(string? language) => _language = string.IsNullOrWhiteSpace(language) ? null : language.Trim();
 
+    /// <summary>
+    /// Leaves a field out of the next form that is sent, as a request written by hand would: the app gets no
+    /// value for it at all, not an empty one. The form after that is sent whole again.
+    /// </summary>
+    /// <param name="name">The field's <c>name</c> in the form.</param>
+    public void LeaveOutOfNextForm(string name)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(name);
+        _leftOut.Add(name);
+    }
+
+    /// <summary>
+    /// How many pages were loaded so far. A form the browser's own check stopped loads none, so the number tells
+    /// a form that was sent from one that was not.
+    /// </summary>
+    public int Loads { get; private set; }
+
     public void Dispose()
     {
         if (!_disposed)
@@ -216,6 +234,14 @@ public sealed class HttpTestContext : IHtmlTestContext, IHtmlPageProbe, IHtmlFor
             form.SetAttribute("novalidate", string.Empty);
         }
 
+        // A disabled field is not sent: that is how a field is left out, for this one request.
+        var leftOut = form.Elements.Where(element => !element.HasAttribute("disabled") && element.GetAttribute("name") is { } name && _leftOut.Contains(name)).ToList();
+        _leftOut.Clear();
+        foreach (var element in leftOut)
+        {
+            element.SetAttribute("disabled", string.Empty);
+        }
+
         AngleSharp.Io.DocumentRequest? request;
         try
         {
@@ -223,6 +249,11 @@ public sealed class HttpTestContext : IHtmlTestContext, IHtmlPageProbe, IHtmlFor
         }
         finally
         {
+            foreach (var element in leftOut)
+            {
+                element.RemoveAttribute("disabled");
+            }
+
             if (marked)
             {
                 form.RemoveAttribute("novalidate");
@@ -263,6 +294,7 @@ public sealed class HttpTestContext : IHtmlTestContext, IHtmlPageProbe, IHtmlFor
 
     private void Load(HttpMethod method, Uri address, byte[]? body, string? contentType, bool replace = false)
     {
+        Loads++;
         var requested = address;
         for (var hop = 0; hop <= _maxRedirects; hop++)
         {

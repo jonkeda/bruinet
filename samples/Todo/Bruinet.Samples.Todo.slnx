@@ -22,6 +22,8 @@
   </Folder>
   <Project Path="../../src/Bruinet.Appium/Bruinet.Appium.csproj" />
   <Project Path="../../src/Bruinet.Core/Bruinet.Core.csproj" />
+  <Project Path="../../src/Bruinet.Spec.Format/Bruinet.Spec.Format.csproj" />
+  <Project Path="../../src/Bruinet.Spec.Xunit/Bruinet.Spec.Xunit.csproj" />
   <Project Path="../../src/Bruinet.Maui.Appium/Bruinet.Maui.Appium.csproj" />
   <Project Path="../../src/Bruinet.Maui.CommunityToolkit/Bruinet.Maui.CommunityToolkit.csproj" />
   <Project Path="../../src/Bruinet.Maui.FlaUI/Bruinet.Maui.FlaUI.csproj" />

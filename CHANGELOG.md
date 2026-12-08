@@ -479,6 +479,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   back. In the units table, `Old code | kept by D-017` makes the Retired tick not apply when that decision stands
   and says so (`Touches` holds `old-code`); it shows as `—`. `file#name` in `Built in` tells units that share a
   file apart by a name in the file's code ([the five ticks](docs/migrate/ticks.md)).
+- **Spec: typed tables (proposed).** Beside a journey's spec, four kinds of file say what a screen, an app's
+  messages, its rights and a rule are, as tables a check reads cell by cell: `*.screen.md`, `*.messages.md`,
+  `*.rights.md` and `*.tables.md` ([typed tables](docs/spec/table-formats.md)). `bruinet spec check` picks the check by
+  the file's name and checks the tables given together as one app: a message a screen shows is in the messages, a
+  cell has a holder, a named screen and user exist (`TableCheck`). `bruinet spec draft` starts a screen per form and
+  the messages from an inventory, with a question mark where only the running app or a person knows;
+  `bruinet spec ask --write` asks the running app and fills the cells in, and `bruinet spec ask` compares another
+  app with them, cell by cell, with `--junit` for a run's report (`Bruinet.Spec.Http`, on the plain HTML head).
+  `Bruinet.Spec.Format` reads a Markdown table by its column names (`SpecTable`, `TableDocument`) and gives a rule
+  table's cases (`SpecTableCases`). A new package, `Bruinet.Spec.Xunit`: `[SpecTable("file", "table")]` gives a theory
+  the cases of a rule table, so the table people read is the table the test runs; the Todo sample's Overdue rule is
+  tested so (`samples/Todo/specs/app/todo.tables.md`).
+- **Plain HTML head: a field left out, and a count of loads.** `HttpTestContext.LeaveOutOfNextForm(name)` sends the
+  next form without that field, as a request written by hand would; `HttpTestContext.Loads` tells a form that was
+  sent from one the browser's own check stopped.
 - **HTTP replay: whole exchanges, and a migration's recorded exchanges** (AD-052). A recording has a second kind of
   exchange: a request to the app itself and all of its answer, kept so that another app can be asked the same.
   `HttpWholeExchange.Send` sends a request over a socket as it is written down (the target with its escapes, every

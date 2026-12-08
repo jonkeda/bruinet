@@ -38,6 +38,8 @@
     <ProjectReference Include="..\..\src\Bruinet.Api.Replay\Bruinet.Api.Replay.csproj" />
     <!-- spec check, spec trace: the Spec module -->
     <ProjectReference Include="..\..\src\Bruinet.Spec\Bruinet.Spec.csproj" />
+    <!-- spec ask: the table check on the plain HTML head -->
+    <ProjectReference Include="..\..\src\Bruinet.Spec.Http\Bruinet.Spec.Http.csproj" />
     <!-- migrate: the Migrate module -->
     <ProjectReference Include="..\..\src\Bruinet.Migrate\Bruinet.Migrate.csproj" />
     <ProjectReference Include="..\..\src\Bruinet.Api.OpenApi\Bruinet.Api.OpenApi.csproj" />

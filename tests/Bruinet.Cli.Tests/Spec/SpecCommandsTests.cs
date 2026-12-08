@@ -85,7 +85,7 @@ public sealed class SpecCommandsTests : IDisposable
         var (exit, _, errors) = await Run("spec", "check", "tests");
 
         Assert.Equal(2, exit);
-        Assert.Contains("No *.spec.md found.", errors, StringComparison.Ordinal);
+        Assert.Contains("No spec or typed table found.", errors, StringComparison.Ordinal);
     }
 
     [Fact]
