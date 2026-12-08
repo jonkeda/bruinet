@@ -216,6 +216,47 @@ public sealed class BddSlidePicturesTests : IDisposable
         Assert.Null(Assert.Single(plan.Timeline.Scenes).Sounds);
     }
 
+    [Fact]
+    public void An_icon_in_a_line_or_the_slides_own_table_is_drawn_and_a_file_is_shown_as_it_is()
+    {
+        File.WriteAllText(Path.Combine(_folder, "t.md"), "| Name |\n| --- |\n| icon:server |\n");
+        var lines = Slide("| Layout | Text |", "- icon:server The old app\n- icon:no-such-icon stays");
+        var own = Slide("| Layout | Table |", "| Part |\n| --- |\n| icon:database data |");
+        var file = Slide("| Layout | Table |\n| Source | t.md |", "Line.");
+
+        var page = BddSlideScenes.Page(lines, _folder);
+
+        Assert.Contains("<li><svg class=\"icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\"", page, StringComparison.Ordinal);
+        Assert.Contains("</svg> The old app</li>", page, StringComparison.Ordinal);
+        Assert.Contains("<li>icon:no-such-icon stays</li>", page, StringComparison.Ordinal);
+        Assert.Contains("<td><svg class=\"icon\"", BddSlideScenes.Page(own, _folder), StringComparison.Ordinal);
+        Assert.Contains(">icon:server</td>", BddSlideScenes.Page(file, _folder), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_icon_in_a_mermaid_label_goes_to_mermaid_as_its_own_icon_with_the_icons_it_names()
+    {
+        var (source, pack) = BddSlideIcons.Mermaid("flowchart LR\n  a[icon:globe Browser] --> b[icon:globe icon:nope Proxy]\n");
+
+        Assert.Equal("flowchart LR\n  a[fa:fa-globe Browser] --> b[fa:fa-globe icon:nope Proxy]\n", source);
+        Assert.NotNull(pack);
+        Assert.Contains("\"prefix\":\"fa\"", pack, StringComparison.Ordinal);
+        Assert.Contains("\"globe\":{\"body\":", pack, StringComparison.Ordinal);
+        Assert.DoesNotContain("nope", pack, StringComparison.Ordinal);
+        Assert.Null(BddSlideIcons.Mermaid("flowchart LR\n  a --> b\n").Pack);
+        Assert.Contains("registerIconPacks", BddSlideMermaid.Html("flowchart LR\n  a[icon:globe A]\n"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_icon_lucide_has_not_is_an_error_of_the_check()
+    {
+        File.WriteAllText(Path.Combine(_folder, "flow.mmd"), "flowchart LR\n  a[icon:not-an-icon A] --> b[icon:server B]\n");
+
+        Assert.Empty(Check("| Layout | Text |", "- icon:server One").Diagnostics);
+        Assert.Contains(Check("| Layout | Text |", "- icon:not-an-icon One").Diagnostics, diagnostic => diagnostic.Code == BddSlideCheck.IconCode && diagnostic.Message.Contains("'icon:not-an-icon'", StringComparison.Ordinal));
+        Assert.Contains(Check("| Layout | Diagram |\n| Image | flow.mmd |", "Line.").Diagnostics, diagnostic => diagnostic.Code == BddSlideCheck.IconCode);
+    }
+
     private BddVideoSlide Slide(string fields, string line, string title = "S") => Script($"# Video: V\n\n## Slide: {title}\n\n| Field | Value |\n| --- | --- |\n{fields}\n\n{line}\n").Scenes[0].Slide!;
 
     private BddVideoScript Script(string text)

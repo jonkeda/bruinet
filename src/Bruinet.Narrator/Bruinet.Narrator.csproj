@@ -22,6 +22,8 @@
     <EmbeddedResource Include="Slides\*.html;Slides\*.css" LogicalName="Bruinet.Narrator.Slides.%(Filename)%(Extension)" />
     <!-- Mermaid 11.17.2 (MIT, mermaid.LICENSE beside it), which draws a Diagram from a Mermaid source; checked by its hash when read. -->
     <EmbeddedResource Include="Slides\mermaid.min.js" LogicalName="Bruinet.Narrator.Slides.mermaid.min.js" />
+    <!-- Lucide 1.89.0 (ISC, lucide.LICENSE beside it), the icons of icon:<name> in a slide line and a Mermaid label; checked by its hash when read. -->
+    <EmbeddedResource Include="Slides\lucide.sprite.svg" LogicalName="Bruinet.Narrator.Slides.lucide.sprite.svg" />
     <EmbeddedResource Include="Avatars\*.html;Avatars\*.md;Avatars\*.js" LogicalName="Bruinet.Narrator.Avatars.%(Filename)%(Extension)" />
   </ItemGroup>
 

@@ -43,12 +43,16 @@ main { flex: 1; display: flex; flex-direction: column; justify-content: safe cen
 figure { display: flex; justify-content: center; align-items: center; min-height: 0; flex: 1; }
 figure img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 16px; }
 /* An SVG in the page itself, so the slide's colours (var(--slide-accent), currentColor) and a Build reach its parts. */
-figure.inline svg { width: 100%; height: 100%; max-height: 100%; }
+figure.inline > svg { width: 100%; height: 100%; max-height: 100%; }
 /* A picture that wipes the first away (After): both in one place, the second uncovered from the left at its cue. */
 .wipe { position: relative; flex: 1; min-height: 0; display: flex; }
 .wipe figure { position: absolute; inset: 0; }
 /* The second picture hides the first where it has come in: the same size, they are the same screen before and after. */
 .wipe #bruinet-after { background: var(--slide-background); }
+/* An icon (icon:<name>) in a line or a cell: the letters' size and colour. */
+svg.icon { width: 1em; height: 1em; vertical-align: -0.14em; }
+/* In a Mermaid label: Mermaid fills an icon's paths, which Lucide draws as lines. */
+body #bruinet-diagram .node .label-icon path { fill: none; }
 /* A picture still to be made by an image model (Generate): its prompt, where it will be. */
 figure.to-make { border: 4px dashed var(--slide-muted); border-radius: 24px; padding: 48px; }
 figure.to-make p { color: var(--slide-muted); font-size: 40px; text-align: center; }
@@ -146,7 +150,7 @@ td.mark { outline: 4px solid var(--slide-accent); outline-offset: -4px; font-wei
 .layout-compare .picture { display: block; width: 896px; height: 504px; margin-top: 12px; background: #182840; border-radius: 4px; }
 
 /* A diagram: the SVG itself in the page, so its parts can be brought in by id. */
-.layout-diagram figure.diagram svg { width: 100%; height: 100%; max-height: 100%; }
+.layout-diagram figure.diagram > svg { width: 100%; height: 100%; max-height: 100%; }
 /* A diagram from a Mermaid source: the source is not shown while it is drawn; what Mermaid could not draw is said. */
 .layout-diagram .mermaid-source { display: none; }
 .layout-diagram .mermaid-error { color: var(--slide-accent); font-size: 28px; white-space: pre-wrap; }

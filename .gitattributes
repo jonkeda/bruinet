@@ -3,3 +3,5 @@
 /bruinet.cmd text eol=crlf
 # Mermaid, vendored as it was published and checked by its hash (BddSlideMermaid): never a changed line end.
 /src/Bruinet.Narrator/Slides/mermaid.min.js -text
+# Lucide's icons, vendored the same way (BddSlideIcons).
+/src/Bruinet.Narrator/Slides/lucide.sprite.svg -text

@@ -24,6 +24,9 @@ public static class BddSlideCheck
     /// <summary>Warning: a picture the slide makes with an image model (<c>Generate</c>) is not made yet, or it is asked with a picture beside it.</summary>
     public const string GenerateCode = "VID046";
 
+    /// <summary>An icon (<c>icon:&lt;name&gt;</c>) in a slide's lines, its table or its Mermaid source is not one Lucide has.</summary>
+    public const string IconCode = "VID048";
+
     /// <summary>The most words a Statement slide shows: one sentence a viewer reads at a glance.</summary>
     public const int MaxStatementWords = 15;
 
@@ -107,9 +110,27 @@ public static class BddSlideCheck
             report(BddDiagnosticSeverity.Error, NoImageCode, $"No picture '{from}' to make '{slide.Title}' From, beside the file ({baseFolder}).", slide.GenerateLine);
         }
 
+        CheckIcons(slide, baseFolder, report);
+
         if (slide.Layout == BddSlideLayout.Statement && BddVideoSlide.StatementWords(slide.Title).Count > MaxStatementWords)
         {
             report(BddDiagnosticSeverity.Warning, TooMuchCode, $"A Statement is one sentence read at a glance, at most {MaxStatementWords} words: '{slide.Title}' has {BddVideoSlide.StatementWords(slide.Title).Count}.", slide.LayoutLine);
+        }
+    }
+
+    // Each icon the slide's own lines and table, or its Mermaid source, name is one Lucide has.
+    private static void CheckIcons(BddVideoSlide slide, string baseFolder, Action<BddDiagnosticSeverity, string, string, int> report)
+    {
+        var mermaid = slide.Layout == BddSlideLayout.Diagram && BddSlideMermaid.IsSource(slide.Image) && Path.GetFullPath(Path.Combine(baseFolder, slide.Image!)) is var source && File.Exists(source)
+            ? File.ReadAllText(source)
+            : null;
+        var own = slide.Source is null && slide.Data is null ? slide.Rows.SelectMany(row => row).Concat(slide.Columns) : [];
+        foreach (var (texts, line) in new[] { (slide.Lines.Concat(own), slide.LayoutLine), ([mermaid], slide.ImageLine) })
+        {
+            foreach (var name in texts.SelectMany(BddSlideIcons.Named).Distinct(StringComparer.Ordinal).Where(name => !BddSlideIcons.Has(name)))
+            {
+                report(BddDiagnosticSeverity.Error, IconCode, $"Lucide {BddSlideIcons.Version} has no icon 'icon:{name}': its names are at {BddSlideIcons.Gallery}.", line);
+            }
         }
     }
 

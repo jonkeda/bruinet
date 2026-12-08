@@ -157,6 +157,9 @@ public static class BddSlideScenes
 
         var shown = BddSlideContent.Of(slide, baseFolder, data);
         var paired = slide is { Layout: BddSlideLayout.File, RightSide: { } rightSide } ? Paired(slide, shown, BddSlideContent.Of(rightSide, baseFolder), rightSide) : null;
+        // A table the slide writes itself shows its icons; one from a file or a run is shown as it is.
+        string OwnIcons(string table) => data is null && slide.Source is null ? BddSlideIcons.Html(table) : table;
+
         return Resource(slide.Layout.ToString().ToLowerInvariant() + ".html")
             .Replace(FilePanel, paired ?? FilePanel, StringComparison.Ordinal)
             .Replace("<body class=\"slide ", slide.AvatarBeside ? "<body class=\"slide with-avatar " : "<body class=\"slide ", StringComparison.Ordinal)
@@ -168,9 +171,9 @@ public static class BddSlideScenes
             .Replace("{{statement}}", Statement(slide), StringComparison.Ordinal)
             .Replace("{{svg}}", slide.Layout == BddSlideLayout.Diagram ? Svg(slide, baseFolder) : string.Empty, StringComparison.Ordinal)
             .Replace("{{chart}}", slide.Layout == BddSlideLayout.Chart ? BddSlideChart.Svg(shown.Numbers, slide.Kind, slide.Motion) : string.Empty, StringComparison.Ordinal)
-            .Replace("{{lines}}", string.Concat(slide.Lines.Take(BddVideoSlide.MaxLines).Select(line => $"<li>{Encode(line)}</li>")), StringComparison.Ordinal)
+            .Replace("{{lines}}", string.Concat(slide.Lines.Take(BddVideoSlide.MaxLines).Select(line => $"<li>{BddSlideIcons.Html(Encode(line))}</li>")), StringComparison.Ordinal)
             .Replace("<table>", TableTag(shown), StringComparison.Ordinal)
-            .Replace("{{table}}", Table(shown.Columns, shown.Rows, shown.MaxColumns, slide.Mark), StringComparison.Ordinal)
+            .Replace("{{table}}", OwnIcons(Table(shown.Columns, shown.Rows, shown.MaxColumns, slide.Mark)), StringComparison.Ordinal)
             .Replace("{{size}}", shown.FontSize, StringComparison.Ordinal)
             .Replace("{{file}}", FileLines(shown.Lines, slide.Mark, slide.Source), StringComparison.Ordinal)
             .Replace("{{change}}", BddSlideChange.Html(shown.Changes, slide.Source, slide.Motion), StringComparison.Ordinal)

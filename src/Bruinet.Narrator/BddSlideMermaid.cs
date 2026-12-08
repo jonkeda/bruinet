@@ -36,6 +36,7 @@ internal static partial class BddSlideMermaid
               edgeLabelBackground: color('--slide-background'),
             },
           });
+          if (window.bruinetIcons) mermaid.registerIconPacks([{ name: 'fa', icons: window.bruinetIcons }]);
           try {
             const { svg } = await mermaid.render('bruinet-diagram', holder.textContent);
             holder.insertAdjacentHTML('afterend', svg);
@@ -87,8 +88,13 @@ internal static partial class BddSlideMermaid
     public static bool IsSource(string? image) => image?.EndsWith(".mmd", StringComparison.OrdinalIgnoreCase) == true;
 
     // What goes in the Diagram's figure: the source, Mermaid and what draws it.
+    // With icon:<name> in a label, the icons it names go with it, as Mermaid's own icons in a label.
     public static string Html(string source)
-        => $"<pre id=\"bruinet-mermaid\" class=\"mermaid-source\">{WebUtility.HtmlEncode(source)}</pre><script>{Script.Value}</script><script>{Draw}</script>";
+    {
+        var (written, pack) = BddSlideIcons.Mermaid(source);
+        var icons = pack is null ? string.Empty : $"<script>window.bruinetIcons = {pack};</script>";
+        return $"<pre id=\"bruinet-mermaid\" class=\"mermaid-source\">{WebUtility.HtmlEncode(written)}</pre>{icons}<script>{Script.Value}</script><script>{Draw}</script>";
+    }
 
     // Whether the source names a part with this id: the id as a whole word outside the labels and comments.
     public static bool Names(string source, string id)

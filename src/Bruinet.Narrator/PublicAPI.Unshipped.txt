@@ -1511,3 +1511,4 @@ const Bruinet.Narrator.BddVideoThumbnail.Suffix = ".thumbnail.png" -> string!
 const Bruinet.Narrator.BddVideoThumbnail.Width = 1280 -> int
 static Bruinet.Narrator.BddVideoThumbnail.MakeAsync(string! video, System.TimeSpan at, string? title, string! output, Bruinet.Recording.ISlideRenderer! renderer, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 static Bruinet.Narrator.BddVideoThumbnail.Page(string! frame, string? title) -> string!
+const Bruinet.Narrator.BddSlideCheck.IconCode = "VID048" -> string!

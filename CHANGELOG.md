@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Icons on slides: `icon:<name>`** (A3 of Python2Rust's video-maker additions). In a slide's lines, its own table
+  and a Mermaid source's labels, a Lucide icon in the letters' size and colour. Lucide 1.89.0 (ISC) is vendored as one
+  sprite in `src/Bruinet.Narrator/Slides/` with its licence, from the npm registry, and read only when its SHA-256 is
+  the one recorded (`BddSlideIcons`); a name it has not is `VID048`. A diagram's style now sizes only the drawing
+  itself, not an SVG inside it ([Icons](docs/guides/narrated-recordings.md#icons)).
 - **Pictures an image model makes, statements, before and after, ticks, a brief and a thumbnail for narrated videos**
   (Python2Rust's video-maker additions). `Generate` on an `Image` or `Split` slide says what a picture shows, the
   script's `ImageStyle` is added to it and `From` names a picture to edit; `bruinet video images` makes the pictures

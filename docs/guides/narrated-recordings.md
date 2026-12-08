@@ -235,6 +235,24 @@ A drawing made for a slide is checked by looking at it: draw the slide alone (`b
 look at the picture, mend the SVG and draw it again. The check only finds the ids; it does not see whether the
 drawing says what the line says.
 
+### Icons
+
+`icon:<name>` in a slide's lines, in a table the slide writes itself, or in a label of a Mermaid source is drawn as
+that icon of Lucide (1.89.0, ISC, in `src/Bruinet.Narrator/Slides/` with its licence, read only when its SHA-256 is
+the one Bruinet records). It takes the letters' size and colour, so the suite's `slides.css` reaches it. The names are
+Lucide's, as its gallery lists them (<https://lucide.dev/icons>); a name it does not have is an error of the check
+(`VID048`). A table from a `Source` file or from `Data` is shown as it is.
+
+```markdown
+- icon:database The data, as it was
+- icon:shield-check Every switch checked
+```
+
+```text
+flowchart LR
+  browser[icon:globe The browser] --> proxy[icon:route The proxy]
+```
+
 ### A Statement
 
 `Layout | Statement` is one sentence, large, and nothing else: the slide's title. Its words come in as the voice says
