@@ -81,8 +81,9 @@ public static class BddKeptScenes
             Add(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"typing: {(long)pacing.Typing.TotalMilliseconds}"));
         }
 
-        // Only when there is one: a file beside the scene is read while it records.
-        if (plan.Scene.Beside is { } beside)
+        // Only when there is one: a file beside the scene is read while it records. A drawing is not: its pane is
+        // drawn when the video is stitched, from the recording's step times, so it asks for no new recording.
+        if (plan.Scene.Beside is { } beside && !BddSlidePictures.IsDrawing(beside))
         {
             Add("beside: " + beside);
         }

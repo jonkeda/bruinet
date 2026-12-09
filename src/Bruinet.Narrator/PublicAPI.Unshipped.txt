@@ -1648,3 +1648,7 @@ Bruinet.Narrator.BddSceneTimeline.BesideInteractions.init -> void
 Bruinet.Narrator.BddRecordingSession.BesideFolder.get -> string?
 Bruinet.Narrator.BddRecordingSession.BesideFolder.init -> void
 const Bruinet.Narrator.BddRecordingSession.BesideVariable = "BRUINET_RECORD_BESIDE" -> string!
+Bruinet.Narrator.BddVideoLine.Show.get -> System.Collections.Generic.IReadOnlyList<Bruinet.Narrator.BddBuildItem!>!
+Bruinet.Narrator.BddVideoLine.Show.init -> void
+Bruinet.Narrator.BddVideoScene.ShowLine.get -> int?
+Bruinet.Narrator.BddVideoScene.ShowLine.init -> void

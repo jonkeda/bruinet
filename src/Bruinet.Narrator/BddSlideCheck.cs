@@ -226,30 +226,37 @@ public static class BddSlideCheck
             return;
         }
 
-        bool Named(string id) => !known || named(id);
+        CheckParts(slide.Build.Select(item => (item, slide.BuildLine)), shown, only, id => !known || named(id), "build", report);
+    }
 
+    // Each part named is one the picture has, a part moves onto one it has, and moves back only after it moved.
+    internal static void CheckParts(IEnumerable<(BddBuildItem Item, int Line)> items, string shown, string only, Func<string, bool> named, string what, Action<BddDiagnosticSeverity, string, string, int> report)
+    {
         var moved = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var item in slide.Build)
+        foreach (var (item, line) in items)
         {
-            if (!Named(item.Id))
+            if (!named(item.Id))
             {
-                report(BddDiagnosticSeverity.Error, BuildCode, $"{shown} has no part with the id '{item.Id}' to build{only}.", slide.BuildLine);
+                report(BddDiagnosticSeverity.Error, BuildCode, $"{shown} has no part with the id '{item.Id}' to {what}{only}.", line);
             }
 
             if (item is { Verb: BddBuildVerb.To, Target: { } target })
             {
                 moved.Add(item.Id);
-                if (!Named(target))
+                if (!named(target))
                 {
-                    report(BddDiagnosticSeverity.Error, BuildCode, $"{shown} has no part with the id '{target}' for '{item.Id}' to move onto{only}.", slide.BuildLine);
+                    report(BddDiagnosticSeverity.Error, BuildCode, $"{shown} has no part with the id '{target}' for '{item.Id}' to move onto{only}.", line);
                 }
             }
             else if (item.Verb == BddBuildVerb.Back && !moved.Contains(item.Id))
             {
-                report(BddDiagnosticSeverity.Error, BuildCode, $"'{item.Id}' moves back before it has moved: write '{item.Id} to <part>' before '{item.Id} back'.", slide.BuildLine);
+                report(BddDiagnosticSeverity.Error, BuildCode, $"'{item.Id}' moves back before it has moved: write '{item.Id} to <part>' before '{item.Id} back'.", line);
             }
         }
     }
+
+    internal static bool HasId(string? text, string id)
+        => text?.Contains($"id=\"{id}\"", StringComparison.Ordinal) == true || text?.Contains($"id='{id}'", StringComparison.Ordinal) == true;
 
     // What a Build may name on the slide: how the picture or page is called in a message, what to add when it has one
     // part only, whether its parts are known (a file that is not there names none), and whether an id is one of them.
@@ -276,7 +283,7 @@ public static class BddSlideCheck
         var text = File.Exists(path) ? File.ReadAllText(path) : null;
         return ($"'{file}'", string.Empty, text is not null, id => BddSlideMermaid.IsSource(file)
             ? BddSlideMermaid.Names(text ?? string.Empty, id)
-            : text?.Contains($"id=\"{id}\"", StringComparison.Ordinal) == true || text?.Contains($"id='{id}'", StringComparison.Ordinal) == true);
+            : HasId(text, id));
     }
 
     /// <summary>Warns of each part to build whose words the slide's line does not say: it comes in between its neighbours.</summary>

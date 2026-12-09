@@ -482,6 +482,8 @@ public static class BddVideoScriptParser
         private readonly List<string> _outro = [];
         private bool _tableSeen;
         private bool _header;
+        private int _speedColumn = -1;
+        private int _showColumn = -1;
 
         public bool TableSeen => _tableSeen;
 
@@ -505,36 +507,76 @@ public static class BddVideoScriptParser
 
         public BddCrop? Crop { get; set; }
 
+        public int? ShowLine { get; private set; }
+
         public void Row(IReadOnlyList<string> cells, int number, Action<BddDiagnosticSeverity, string, string, int> report)
         {
             _tableSeen = true;
             if (!_header)
             {
                 _header = true;
-                if (cells.Count < 2 || !cells[0].Equals("Step", StringComparison.OrdinalIgnoreCase) || !cells[1].Equals("Say", StringComparison.OrdinalIgnoreCase)
-                    || (cells.Count > 2 && !cells[2].Equals("Speed", StringComparison.OrdinalIgnoreCase)))
-                {
-                    report(BddDiagnosticSeverity.Error, BadTableCode, "A scene's table has the columns 'Step | Say', and 'Speed' after them when a step's wait is sped up or cut.", number);
-                }
-
+                Header(cells, number, report);
                 return;
             }
 
+            var speedCell = _speedColumn >= 0 && cells.Count > _speedColumn ? cells[_speedColumn] : null;
+            var showCell = _showColumn >= 0 && cells.Count > _showColumn ? cells[_showColumn] : string.Empty;
             double? speed = null;
-            if (cells.Count > 2 && !BddSceneSpeed.TryParse(cells[2], out speed))
+            if (speedCell is not null && !BddSceneSpeed.TryParse(speedCell, out speed))
             {
                 report(BddDiagnosticSeverity.Error, BadValueCode,
-                    string.Create(CultureInfo.InvariantCulture, $"Speed is how many times faster a step's wait plays ({BddSceneSpeed.Slowest} to {BddSceneSpeed.Fastest}, as 8x; under 1 the whole step plays slower, as 0.5x), cut (its wait left out) or hide (the whole step left out): not '{cells[2]}'."), number);
+                    string.Create(CultureInfo.InvariantCulture, $"Speed is how many times faster a step's wait plays ({BddSceneSpeed.Slowest} to {BddSceneSpeed.Fastest}, as 8x; under 1 the whole step plays slower, as 0.5x), cut (its wait left out) or hide (the whole step left out): not '{speedCell}'."), number);
             }
             else if (speed is BddSceneSpeed.Hide && cells[1].Length > 0)
             {
                 report(BddDiagnosticSeverity.Error, BadValueCode, $"The step '{cells[0]}' is hidden, so its line would be said over another step's picture: leave its Say empty, or play it faster instead.", number);
             }
 
-            // A step that is only sped up has a row with nothing to say.
-            if (cells.Count >= 2 && cells[0].Length > 0 && (cells[1].Length > 0 || speed is not null))
+            IReadOnlyList<BddBuildItem> show = [];
+            if (showCell.Length > 0)
             {
-                _lines.Add(new BddVideoLine(cells[0], cells[1], number) { Speed = speed });
+                // A step is its cue: a part has no words to wait for.
+                if (BddSlideCues.Parse(showCell) is { } items && items.All(item => item.Words is null))
+                {
+                    show = items;
+                }
+                else
+                {
+                    report(BddDiagnosticSeverity.Error, BadValueCode, $"Show is what the parts of the drawing beside the scene do at the step, by their ids with a comma between: 'request' (it comes in), 'old dim', 'old lit', 'old grey', 'old out', 'request to tape', 'request back'. Not '{showCell}'.", number);
+                }
+            }
+
+            // A step that is only sped up, or only changes the drawing, has a row with nothing to say.
+            if (cells.Count >= 2 && cells[0].Length > 0 && (cells[1].Length > 0 || speed is not null || show.Count > 0))
+            {
+                _lines.Add(new BddVideoLine(cells[0], cells[1], number) { Speed = speed, Show = show });
+            }
+        }
+
+        // The columns after Step and Say are found by their heading, in any order.
+        private void Header(IReadOnlyList<string> cells, int number, Action<BddDiagnosticSeverity, string, string, int> report)
+        {
+            var bad = cells.Count < 2 || !cells[0].Equals("Step", StringComparison.OrdinalIgnoreCase) || !cells[1].Equals("Say", StringComparison.OrdinalIgnoreCase);
+            for (var column = 2; column < cells.Count; column++)
+            {
+                if (cells[column].Equals("Speed", StringComparison.OrdinalIgnoreCase) && _speedColumn < 0)
+                {
+                    _speedColumn = column;
+                }
+                else if (cells[column].Equals("Show", StringComparison.OrdinalIgnoreCase) && _showColumn < 0)
+                {
+                    _showColumn = column;
+                    ShowLine = number;
+                }
+                else
+                {
+                    bad = true;
+                }
+            }
+
+            if (bad)
+            {
+                report(BddDiagnosticSeverity.Error, BadTableCode, "A scene's table has the columns 'Step | Say', and after them 'Speed' when a step's wait is sped up or cut, and 'Show' when a drawing beside the scene changes at a step.", number);
             }
         }
 
@@ -623,7 +665,7 @@ public static class BddVideoScriptParser
             }
         }
 
-        public BddVideoScene Build() => new(Name, Scenario, Join(_intro), Join(_outro), _lines, Line, Scenario is null ? Line : ScenarioLine) { Speed = Speed, HideBackground = HideBackground, Beside = Beside, Compare = Compare, Crop = Crop };
+        public BddVideoScene Build() => new(Name, Scenario, Join(_intro), Join(_outro), _lines, Line, Scenario is null ? Line : ScenarioLine) { Speed = Speed, HideBackground = HideBackground, Beside = Beside, Compare = Compare, Crop = Crop, ShowLine = ShowLine };
 
         private static string? Join(List<string> parts) => parts.Count == 0 ? null : string.Join(' ', parts);
     }

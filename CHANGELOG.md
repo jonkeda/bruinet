@@ -35,6 +35,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   removed. New public members: `BddRecordings.OutputFolder`, `FolderFor`, `ScriptsFolderName`, `OutputFolderName`;
   `BddVideoFolder`; `BddVideoBrief.NoShotCode`; `BddShotPages`, `BddShotRequest`, `BddShotPage`, `BddShotsWritten`
   ([A Video's Folder](docs/guides/narrated-recordings.md#a-videos-folder)).
+- **A drawing beside a recorded scene, that changes at the scene's steps.** `Beside: flow.svg` in a scene shows
+  the drawing in the pane, and a `Show` column of the scene's table (beside or without `Speed`) says what its
+  parts do at a step, as a slide's `Build` does without the quoted words: `request, old dim, request to tape`.
+  The pane is a still for the start and for each step that shows something, drawn when the video is stitched from
+  the kept recording's step times, so a changed drawing or `Show` asks for no new recording. `video check` says a
+  `Show` without a drawing, a part or a target the drawing lacks, `back` before `to`, and a cell that is no list
+  of parts. New public members: `BddVideoLine.Show`, `BddVideoScene.ShowLine`.
 - **Pictures one after the other, a scene's last picture, the picture as a part, and a place on it.** On an
   `Image` slide `Pictures` shows several pictures, each taking the place of the one before at its words; `Still`
   on an `Image` or `Split` slide shows the last picture of a recorded scene of the same script, and a card until

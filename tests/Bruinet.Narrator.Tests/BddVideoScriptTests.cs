@@ -48,6 +48,37 @@ public sealed class BddVideoScriptParserTests
         Assert.Equal(("Given I am on the list", "The app opens on your list.", 17), (line.Step, line.Say, line.Line));
     }
 
+    [Theory]
+    [InlineData("| Step | Say | Show |", "| When I tap Sync | Tap. | request, old dim, request to tape |", null)]
+    [InlineData("| Step | Say | Speed | Show |", "| When I tap Sync | | 4x | request, old dim, request to tape |", 4d)]
+    [InlineData("| Step | Say | Show | Speed |", "| When I tap Sync | | request, old dim, request to tape | cut |", 0d)]
+    public void A_scenes_table_may_say_what_the_drawing_beside_it_shows_at_a_step_with_or_without_a_speed(string heading, string row, double? speed)
+    {
+        var parse = BddVideoScriptParser.Parse($"# Video: V\n\n## Scene: S\nScenario: Features/A.feature.md#A\nBeside: flow.svg\n\n{heading}\n| --- | --- | --- | --- |\n{row}\n| Then it is done | | | |\n", "v.video.md");
+
+        Assert.Empty(parse.Diagnostics);
+        var scene = Assert.Single(parse.Script!.Scenes);
+        Assert.Equal(7, scene.ShowLine);
+        var line = Assert.Single(scene.Lines);
+        Assert.Equal(speed, line.Speed);
+        Assert.Equal([("request", BddBuildVerb.In, null), ("old", BddBuildVerb.Dim, null), ("request", BddBuildVerb.To, "tape")], line.Show.Select(item => (item.Id, item.Verb, item.Target)));
+    }
+
+    [Theory]
+    [InlineData("| Step | Say | Tempo |", "| When I tap Sync | Tap. | |", BddVideoScriptParser.BadTableCode, 7)]
+    [InlineData("| Step | Say | Show | Show |", "| When I tap Sync | Tap. | | |", BddVideoScriptParser.BadTableCode, 7)]
+    [InlineData("| Step | Say | Show |", "| When I tap Sync | Tap. | old dimmed |", BddVideoScriptParser.BadValueCode, 9)]
+    [InlineData("| Step | Say | Show |", "| When I tap Sync | Tap. | request \"the request\" |", BddVideoScriptParser.BadValueCode, 9)]
+    [InlineData("| Step | Say | Show |", "| When I tap Sync | Tap. | request to |", BddVideoScriptParser.BadValueCode, 9)]
+    public void A_heading_that_is_no_column_and_a_Show_that_is_no_list_of_parts_are_errors(string heading, string row, string code, int at)
+    {
+        var parse = BddVideoScriptParser.Parse($"# Video: V\n\n## Scene: S\nScenario: Features/A.feature.md#A\nBeside: flow.svg\n\n{heading}\n| --- | --- | --- | --- |\n{row}\n", "v.video.md");
+
+        var error = Assert.Single(parse.Diagnostics);
+        Assert.Equal((code, at, BddDiagnosticSeverity.Error), (error.Code, error.Location.LineNumber, error.Severity));
+        Assert.Null(parse.Script!.Scenes[0].Lines.FirstOrDefault(line => line.Show.Count > 0));
+    }
+
     [Fact]
     public void Without_a_title_it_is_not_a_script()
     {

@@ -193,6 +193,11 @@ public sealed class BddRecordingSession
         {
             slides = SlideRenderers.Discover() ?? throw new InvalidOperationException(SlideRenderers.HowToGet);
         }
+        else if (script?.Script?.Scenes.Any(scene => scene.Beside is not null) == true)
+        {
+            // A pane beside a scene is drawn as a slide is; without a renderer the stitch says so.
+            slides = SlideRenderers.Discover();
+        }
 
         return new BddRecordingSession(configDirectory, script, scenes, synthesizer, voice, beat, instructions) { KeepScenes = keep, Touches = BddTouchMarks.For(script?.Script, read), Pacing = pacing, Library = library, SlideRenderer = slides, Draft = small, RecordedFolders = Recorded(), BesideFolder = beside };
 
@@ -240,7 +245,7 @@ public sealed class BddRecordingSession
                 var number = IndexOf(scenes, plan.Scene) + 1;
                 var folder = SceneFolder(number);
                 var clips = await BddSceneClips.SpeakAsync(plan, _synthesizer, Voice, folder, cancellationToken).ConfigureAwait(false);
-                return new BddSceneRequest(number, plan.Scene.Name, address, folder, clips, Beat) { Hash = BddKeptScenes.Hash(plan, Voice, Beat, Instructions, Pacing), Pacing = Pacing, Voice = Voice, Speeds = plan.Says.Where(pair => pair.Value.Speed is not null).ToDictionary(pair => pair.Key, pair => pair.Value.Speed!.Value), Beside = BesidePath(plan.Scene) };
+                return new BddSceneRequest(number, plan.Scene.Name, address, folder, clips, Beat) { Hash = BddKeptScenes.Hash(plan, Voice, Beat, Instructions, Pacing), Pacing = Pacing, Voice = Voice, Speeds = plan.Says.Where(pair => pair.Value.Speed is not null).ToDictionary(pair => pair.Key, pair => pair.Value.Speed!.Value), Beside = BddSlidePictures.IsDrawing(plan.Scene.Beside) ? null : BesidePath(plan.Scene) };
             }
         }
 
@@ -518,14 +523,32 @@ public sealed class BddRecordingSession
         }
     }
 
-    // A scene with a file beside it is drawn into a picture with the pane, once per recording.
+    // A scene with a file or a drawing beside it is drawn into a picture with the pane, at every stitch. A drawing's
+    // stills are made here, from the script as it is now and the kept recording's step times.
     private async Task DrawPanesAsync(CancellationToken cancellationToken)
     {
         var scenes = Script!.Script!.Scenes;
         for (var number = 1; number <= scenes.Count; number++)
         {
             var path = Path.Combine(SceneFolder(number), BddSceneTimeline.FileName);
-            if (scenes[number - 1].Beside is not null && File.Exists(path) && BddSceneTimeline.Load(path) is { Beside: not null } timeline)
+            if (!File.Exists(path))
+            {
+                continue;
+            }
+
+            var scene = scenes[number - 1];
+            var timeline = BddSceneTimeline.Load(path);
+            if (BddSlidePictures.IsDrawing(scene.Beside) && Script.Scenes.FirstOrDefault(plan => ReferenceEquals(plan.Scene, scene)) is { } plan)
+            {
+                timeline = BddPaneDrawing.WithPane(SceneFolder(number), timeline, BesidePath(scene)!, plan);
+            }
+            else if (BddPaneDrawing.IsDrawn(timeline.Beside))
+            {
+                BddPaneDrawing.Without(timeline).Save(path);
+                continue;
+            }
+
+            if (scene.Beside is not null && timeline.Beside is not null)
             {
                 var renderer = SlideRenderer ?? throw new InvalidOperationException(SlideRenderers.HowToGet);
                 (await BddScenePanes.DrawAsync(SceneFolder(number), timeline, renderer, cancellationToken).ConfigureAwait(false)).Save(path);

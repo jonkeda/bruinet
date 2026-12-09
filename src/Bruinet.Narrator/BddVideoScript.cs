@@ -84,7 +84,7 @@ public sealed record BddVideoScene(
     /// <summary>Whether the feature's Background steps are left out of the video (<c>Hide: Background</c> in the scene).</summary>
     public bool HideBackground { get; init; }
 
-    /// <summary>A file shown in a pane beside the scene's picture, as it is at each step (<c>Beside: proxy/routes.md</c>), relative to the script; null for none.</summary>
+    /// <summary>A file shown in a pane beside the scene's picture, as it is at each step (<c>Beside: proxy/routes.md</c>), or a drawing whose parts change at the steps (<c>Beside: flow.svg</c>, <see cref="BddVideoLine.Show"/>), relative to the script; null for none.</summary>
     public string? Beside { get; init; }
 
     /// <summary>
@@ -95,6 +95,9 @@ public sealed record BddVideoScene(
 
     /// <summary>The part of the recorded picture the scene shows (<c>Crop:</c>); null for all of it.</summary>
     public BddCrop? Crop { get; init; }
+
+    /// <summary>The line of the table's heading when it has a <c>Show</c> column; null when it has none.</summary>
+    public int? ShowLine { get; init; }
 }
 
 /// <summary>What is said at one step.</summary>
@@ -108,4 +111,7 @@ public sealed record BddVideoLine(string Step, string Say, int Line)
     /// <see cref="BddSceneSpeed.Cut"/> to leave it out, null for its own speed.
     /// </summary>
     public double? Speed { get; init; }
+
+    /// <summary>What the parts of the drawing beside the scene do at the step (<c>Show</c>: <c>request, old dim, request to tape</c>); empty for nothing.</summary>
+    public IReadOnlyList<BddBuildItem> Show { get; init; } = [];
 }

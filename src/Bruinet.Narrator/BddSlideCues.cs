@@ -281,28 +281,12 @@ public static partial class BddSlideCues
         return $$"""
             (() => {
               const moves = [{{string.Join(",", moves)}}];
-              // The middle of a part on the screen: through its own matrix when it is drawn in an SVG.
-              const middle = part => {
-                if (part.getBBox && part.getScreenCTM) {
-                  const box = part.getBBox(), matrix = part.getScreenCTM();
-                  const x = box.x + box.width / 2, y = box.y + box.height / 2;
-                  return { x: matrix.a * x + matrix.c * y + matrix.e, y: matrix.b * x + matrix.d * y + matrix.f };
-                }
-                const box = part.getBoundingClientRect();
-                return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
-              };
+            {{Distance}}
               const measure = () => {
                 for (const [id, target, number] of moves) {
                   const part = document.getElementById(id), other = document.getElementById(target);
                   if (!part || !other) { continue; }
-                  const from = middle(part), to = middle(other);
-                  let dx = to.x - from.x, dy = to.y - from.y;
-                  // A part of an SVG moves in its parent's units, not in the screen's.
-                  const parent = part.parentNode;
-                  if (part.getBBox && parent && parent.getScreenCTM) {
-                    const matrix = parent.getScreenCTM(), det = matrix.a * matrix.d - matrix.b * matrix.c;
-                    if (det) { [dx, dy] = [(matrix.d * dx - matrix.c * dy) / det, (matrix.a * dy - matrix.b * dx) / det]; }
-                  }
+                  const [dx, dy] = distance(part, other);
                   part.style.setProperty(`--bruinet-move-${number}-x`, `${dx}px`);
                   part.style.setProperty(`--bruinet-move-${number}-y`, `${dy}px`);
                 }
@@ -314,6 +298,31 @@ public static partial class BddSlideCues
             })();
             """;
     }
+
+    // In a page: how far a part goes to have its middle on another's, in the units the part is drawn in.
+    internal const string Distance = """
+          // The middle of a part on the screen: through its own matrix when it is drawn in an SVG.
+          const middle = part => {
+            if (part.getBBox && part.getScreenCTM) {
+              const box = part.getBBox(), matrix = part.getScreenCTM();
+              const x = box.x + box.width / 2, y = box.y + box.height / 2;
+              return { x: matrix.a * x + matrix.c * y + matrix.e, y: matrix.b * x + matrix.d * y + matrix.f };
+            }
+            const box = part.getBoundingClientRect();
+            return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+          };
+          const distance = (part, other) => {
+            const from = middle(part), to = middle(other);
+            let dx = to.x - from.x, dy = to.y - from.y;
+            // A part of an SVG moves in its parent's units, not in the screen's.
+            const parent = part.parentNode;
+            if (part.getBBox && parent && parent.getScreenCTM) {
+              const matrix = parent.getScreenCTM(), det = matrix.a * matrix.d - matrix.b * matrix.c;
+              if (det) { [dx, dy] = [(matrix.d * dx - matrix.c * dy) / det, (matrix.a * dy - matrix.b * dx) / det]; }
+            }
+            return [dx, dy];
+          };
+        """;
 
     // The parts that do more than come in once: one named with a verb, or named more than once.
     private static List<string> Acted(IReadOnlyList<BddCue> cues)
@@ -360,7 +369,7 @@ public static partial class BddSlideCues
     /// <summary>The id of a Question slide's answer.</summary>
     public const string AnswerId = "bruinet-answer";
 
-    private static string CssId(string id) => Regex.Replace(id, "[^A-Za-z0-9_-]", match => $"\\{match.Value}");
+    internal static string CssId(string id) => Regex.Replace(id, "[^A-Za-z0-9_-]", match => $"\\{match.Value}");
 
     private static double Round(double seconds) => Math.Round(seconds, 3);
 

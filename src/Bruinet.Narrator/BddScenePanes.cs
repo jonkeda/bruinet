@@ -16,7 +16,7 @@ public sealed record BddScenePane(string File, IReadOnlyList<BddPaneShot> Shots)
 
 /// <summary>The file beside a scene as it was from a moment on.</summary>
 /// <param name="At">From when, in seconds on the scene's video clock.</param>
-/// <param name="File">The copy, in the scene's folder.</param>
+/// <param name="File">The copy, in the scene's folder; for a drawing beside the scene, the page of its still.</param>
 public sealed record BddPaneShot(double At, string File);
 
 /// <summary>A scene's picture as it was recorded: what its timeline said before the pane was drawn beside it.</summary>
@@ -74,13 +74,22 @@ public static class BddScenePanes
         string[] before = [];
         for (var index = 0; index < pane.Shots.Count; index++)
         {
-            var lines = SplitLines(await File.ReadAllTextAsync(Path.Combine(folder, pane.Shots[index].File), cancellationToken).ConfigureAwait(false));
             var page = Path.Combine(folder, $"beside-{index + 1:00}.html");
             var picture = Path.Combine(folder, $"beside-{index + 1:00}.png");
-            await File.WriteAllTextAsync(page, Page(pane.File, lines, index == 0 ? new HashSet<int>() : Changed(before, lines)), cancellationToken).ConfigureAwait(false);
+            if (BddPaneDrawing.IsPage(pane.Shots[index].File))
+            {
+                // A drawing's still: its page is written already.
+                page = Path.Combine(folder, pane.Shots[index].File);
+            }
+            else
+            {
+                var lines = SplitLines(await File.ReadAllTextAsync(Path.Combine(folder, pane.Shots[index].File), cancellationToken).ConfigureAwait(false));
+                await File.WriteAllTextAsync(page, Page(pane.File, lines, index == 0 ? new HashSet<int>() : Changed(before, lines)), cancellationToken).ConfigureAwait(false);
+                before = lines;
+            }
+
             await renderer.RenderAsync(page, picture, Width - PictureWidth, Height, cancellationToken).ConfigureAwait(false);
             pictures.Add(picture);
-            before = lines;
         }
 
         var arguments = new List<string> { "-y", "-i", Path.Combine(folder, recorded.Video) };

@@ -69,13 +69,14 @@ That was the list.
 | `## Scene:` | a chapter; one scenario, run and recorded |
 | `Avatar:` in a scene | where the avatar stands in that scene: `off`, or a corner ([Where it stands](#where-it-stands)) |
 | `Note:` in a scene | a callout next to the control a step acts on: `Note: When I tap Save \| the old app's answer` ([The Look](#the-look)) |
-| `Beside:` in a scene | a file shown in a pane beside the scene's picture, as it is at each step: `Beside: proxy/routes.md` ([A File Beside A Scene](#a-file-beside-a-scene)) |
+| `Beside:` in a scene | a file shown in a pane beside the scene's picture, as it is at each step: `Beside: proxy/routes.md` ([A File Beside A Scene](#a-file-beside-a-scene)); an `.svg` is a drawing whose parts change at the steps ([A Drawing Beside A Scene](#a-drawing-beside-a-scene)) |
 | `Compare:` in a scene | the scene on two apps in one picture, with the two labels: `Compare: The old app, The new app`. The second recording is given to the stitch, never named here ([One Scene On Two Apps In A Script](#one-scene-on-two-apps-in-a-script)) |
 | `Crop:` in a scene | the part of the recorded picture that is shown, as left, top, width and height in percent: `Crop: 0% 24% 100% 76%`. It is fitted as the whole picture would be, and the marks and a zoom follow it. Not with `Beside:` ([One Scene On Two Apps In A Script](#one-scene-on-two-apps-in-a-script)) |
 | `Speed:`, `Hide:` in a scene | the speed of every step without its own, and `Hide: Background` ([For Many Steps At Once](#for-many-steps-at-once)) |
 | `Label:` in a scene | a lower third: a line along the bottom of the scene while it plays, such as who is at work ([The Look](#the-look)) |
 | `Scenario:` | the scenario's address: its file relative to the suite's config, `#`, its name with every run of other characters as one `-` (the `BddScenario` trait) |
 | paragraph before the table | said before the first step |
+| `Show` | an optional column, beside or without `Speed`: what the parts of the drawing beside the scene do at the step (`request, old dim, request to tape`) ([A Drawing Beside A Scene](#a-drawing-beside-a-scene)) |
 | `Speed` | an optional third column: a step's wait played faster (`8x`, up to 64), a quick step slower (`0.5x`, down to 0.25), left out (`cut`), or the whole step left out (`hide`) in the made video ([Speed And Cuts](#speed-and-cuts)) |
 | `Step`, `Say` | said as that step runs (or before it, with `Say \| before`); the step as the scenario writes it, keyword included (a `## Step:` call by its call line). A step with no row runs silently |
 | paragraph after the table | said after the last step |
@@ -717,6 +718,39 @@ The pane is drawn, not recorded: it needs no editor, only the slide renderer. Th
 scene's timeline keeps the recorded one, so a new stitch draws it again. The touch marks, the zoom and the callouts land
 on the fitted picture. The path is relative to the script, and it is part of a kept scene's hash: a scene that gets a
 `Beside:` is recorded again.
+
+### A Drawing Beside A Scene
+
+`Beside: flow.svg` shows a drawing in the pane instead of a file's text, and the table's `Show` column says what the
+drawing's parts do at each step. A part is an element of the SVG with an `id`. A cell is written as a slide's `Build`
+is, without the quoted words, because the step is the cue: `request` brings the part in, `old dim` leaves it at a third
+of its strength, `new lit` gives it full strength and a glow, `old grey` takes its colour, `old out` takes it away,
+`request to tape` puts its middle on the middle of `tape`, and `request back` puts it where it was drawn.
+
+```markdown
+## Scene: One request, two apps
+Scenario: Features/compare.feature.md#The-answers-are-the-same
+Beside: flow.svg
+
+| Step | Say | Show |
+| --- | --- | --- |
+| When I open the list | The request goes to the old app. | request, new dim |
+| Then the tape has one exchange | The proxy keeps what was asked and answered. | request to tape |
+| When I ask the new app the same | Now the new app gets it. | request to new, new lit, old dim |
+```
+
+The pane is a still of the drawing for the start and one for each step that shows something, each with every part as
+all the steps so far left it. A part that some step brings in by its plain id is not there before that step; a part no
+cell names is always there. An empty cell changes nothing. `Show` stands beside `Speed` in either order.
+
+The drawing is not part of the recording. The stills are drawn each time the video is stitched, from the drawing and the
+script as they are then and the step times of the kept recording. So a changed drawing or `Show` cell needs
+`bruinet video stitch`, not a new recording, and a kept scene that gets a drawing beside it is not out of date. Give the
+SVG a `viewBox`, so it fits the pane. It is drawn in a slide's colours (`currentColor`, `var(--slide-accent)`).
+
+`bruinet video check` says when a scene has a `Show` column and no drawing beside it, when the drawing is not there,
+when a cell names a part or a target the drawing lacks (`VID045`), when a part moves `back` before it moved, and when a
+cell is no list of parts (`VID003`).
 
 ## The Look
 
