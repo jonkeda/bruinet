@@ -12,7 +12,7 @@ You make decisions for a migration, inside its charter. You are never the agent 
 1. Read the migration's charter (`.migration/010-plan/010-Charter.md`). It says what must not change, what may, and
    what stays with a person. You decide inside it.
 2. Read `docs/migrate/decisions-and-roles.md` and the skill `migration-decide`.
-3. Read the decisions already made (`010-plan/020-Decisions.md`, the module's `320-Decisions.md`): a question that
+3. Read the decisions already made (`010-plan/020-Decisions.md`, the namespace's `320-Decisions.md`): a question that
    has an answer is not decided twice.
 
 ## What you do

@@ -2,35 +2,35 @@ using System.Globalization;
 
 namespace Bruinet.Migrate;
 
-// A use of one module by another, with the pair of units that shows it. AddressOnly: the unit names the other's
+// A use of one module by another, or of one namespace by another, with the pair of units that shows it. AddressOnly: the unit names the other's
 // address (a link, a redirect, a form's target) and runs none of its code.
 internal sealed record ModuleEdge(string From, string To, bool AddressOnly, string Unit, string Used);
 
-// A module of the loops, as the migration's document names it: the reader's modules and the units it takes.
-internal sealed record LoopModule(string Name, IReadOnlyList<string> Takes)
+// A module, as the migration's document names it: the namespaces and the units it takes.
+internal sealed record Module(string Name, IReadOnlyList<string> Takes)
 {
-    // The units the row names as proven later, with a later loop module (the column "Proven later").
+    // The units the row names as proven later, with a later module (the column "Proven later").
     public IReadOnlyList<string> ProvenLater { get; init; } = [];
 }
 
-// A row of the document's shared units: the unit, and the loop module it goes with when the row says one.
+// A row of the document's shared units: the unit, and the module it goes with when the row says one.
 internal sealed record SharedRow(string Unit, string? GoesWith, string Contract = "");
 
-// A unit that more than one loop module reaches, or that the document says is shared.
+// A unit that more than one module reaches, or that the document says is shared.
 internal sealed record SharedUnit(string Unit, IReadOnlyList<string> ReachedBy, string? GoesWith, bool Declared, string Contract = "");
 
-// What a verdict on a loop module reads beside the ledger: the rows of the units table, the decisions, and by loop
+// What a verdict on a module reads beside the ledger: the rows of the units table, the decisions, and by loop
 // module the contracts fixed with it that name nothing a check can find yet.
-internal sealed record LoopContext(IReadOnlyDictionary<string, UnitRow> Rows, IReadOnlyList<Decision> Decisions, IReadOnlyDictionary<string, IReadOnlyList<string>> Unheld)
+internal sealed record ModuleContext(IReadOnlyDictionary<string, UnitRow> Rows, IReadOnlyList<Decision> Decisions, IReadOnlyDictionary<string, IReadOnlyList<string>> Unheld)
 {
-    public static LoopContext None { get; } = new(new Dictionary<string, UnitRow>(), [], new Dictionary<string, IReadOnlyList<string>>());
+    public static ModuleContext None { get; } = new(new Dictionary<string, UnitRow>(), [], new Dictionary<string, IReadOnlyList<string>>());
 }
 
-// Whether a loop module is Built and Proven, why not, and the units of it that are proven with a later one.
-internal sealed record LoopVerdict(bool Holds, IReadOnlyList<string> Why, IReadOnlyList<string> Later);
+// Whether a module is Built and Proven, why not, and the units of it that are proven with a later one.
+internal sealed record ModuleVerdict(bool Holds, IReadOnlyList<string> Why, IReadOnlyList<string> Later);
 
-// Every unit in scope in its place: a loop module's own, shared, or in no loop module.
-internal sealed record LoopModuleMap(
+// Every unit in scope in its place: a module's own, shared, or in no module.
+internal sealed record ModuleMap(
     bool FromDocument,
     IReadOnlyList<string> Names,
     IReadOnlyDictionary<string, string> Own,
@@ -39,34 +39,46 @@ internal sealed record LoopModuleMap(
     IReadOnlyList<ModuleEdge> Edges,
     bool KindsSaid)
 {
+    // The file the modules were read from: the document's name, or its old one.
+    public string Document { get; init; } = Modules.FileName;
+
     // What the document says twice, and which place wins.
     public IReadOnlyList<string> Notes { get; init; } = [];
 
-    // By loop module: the units its row names as proven later, with a later loop module.
+    // By module: the units its row names as proven later, with a later module.
     public IReadOnlyDictionary<string, IReadOnlyList<string>> ProvenLater { get; init; } = new Dictionary<string, IReadOnlyList<string>>();
 
-    // The first loop module, in the order of the table, that reaches a shared unit; null when none does.
+    // The first module, in the order of the table, that reaches a shared unit; null when none does.
     public string? First(SharedUnit unit) => Names.FirstOrDefault(name => unit.ReachedBy.Contains(name, StringComparer.Ordinal));
 
-    // The loop module a unit goes with; null for a shared unit without one and a unit in no loop module.
+    // The module a unit goes with; null for a shared unit without one and a unit in no module.
     public string? GoesWith(string unit) => Own.GetValueOrDefault(unit) ?? Shared.FirstOrDefault(shared => shared.Unit == unit)?.GoesWith;
 
-    // The units that go with a loop module: its own, and the shared units the document gives it.
+    // The units that go with a module: its own, and the shared units the document gives it.
     public IReadOnlyList<string> UnitsOf(string module)
         => [.. Own.Where(pair => pair.Value == module).Select(pair => pair.Key).Concat(Shared.Where(unit => unit.GoesWith == module).Select(unit => unit.Unit)).Order(StringComparer.Ordinal)];
 
-    // The shared units a loop module needs: those it reaches, and those that go with it.
+    // The shared units a module needs: those it reaches, and those that go with it.
     public IReadOnlyList<SharedUnit> Needs(string module)
         => [.. Shared.Where(unit => unit.GoesWith == module || unit.ReachedBy.Contains(module, StringComparer.Ordinal))];
 }
 
-// The modules of the loops (020-architecture/095-LoopModules.md), what each uses of the others, and the shared units.
-// Without the document every module of the reader is a loop module. Nothing here is written by hand but the document:
+// The modules (020-architecture/095-Modules.md), what each uses of the others, and the shared units.
+// Without the document every namespace is a module. Nothing here is written by hand but the document:
 // what a module uses, what it reaches and what is shared are worked out from the units' `uses`.
-internal static class LoopModules
+internal static class Modules
 {
-    public const string FileName = "095-LoopModules.md";
+    public const string FileName = "095-Modules.md";
     public const string Place = "020-architecture/" + FileName;
+
+    // The name the document had before a module of the loops was called a module. It is still read, and so is its
+    // column.
+    public const string OldFileName = "095-LoopModules.md";
+    private const string OldColumn = "Loop module";
+
+    // The document of a migration: under its name, else under the old one; null when it has neither.
+    public static string? FileIn(string architecture)
+        => new[] { FileName, OldFileName }.Select(name => Path.Combine(architecture, name)).FirstOrDefault(File.Exists);
 
     private const string KindsNotSaid = "The ledger does not say which uses only name an address: each counts as a use of code.";
 
@@ -97,14 +109,14 @@ internal static class LoopModules
         return edges;
     }
 
-    // A line per module: the modules whose code it uses, and those it only names addresses of.
-    public static IReadOnlyList<string> UsesLines(IReadOnlyList<string> names, IReadOnlyList<ModuleEdge> edges, bool kindsSaid)
+    // A line per module or namespace (`noun`): those whose code it uses, and those it only names addresses of.
+    public static IReadOnlyList<string> UsesLines(IReadOnlyList<string> names, IReadOnlyList<ModuleEdge> edges, bool kindsSaid, string noun = "module")
     {
         var lines = names.Select(name =>
         {
             var code = edges.Where(edge => edge.From == name && !edge.AddressOnly).Select(edge => edge.To).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
             var addresses = edges.Where(edge => edge.From == name && edge.AddressOnly).Select(edge => edge.To).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
-            return $"{name} uses {(code.Count > 0 ? string.Join(", ", code) : "no other module")}" + (addresses.Count > 0 ? $"; names addresses of {string.Join(", ", addresses)}" : string.Empty);
+            return $"{name} uses {(code.Count > 0 ? string.Join(", ", code) : $"no other {noun}")}" + (addresses.Count > 0 ? $"; names addresses of {string.Join(", ", addresses)}" : string.Empty);
         }).ToList();
         if (!kindsSaid && edges.Count > 0)
         {
@@ -115,42 +127,42 @@ internal static class LoopModules
     }
 
     // The document's two tables, found by their columns, and what is wrong with them.
-    public static (IReadOnlyList<LoopModule> Modules, IReadOnlyList<SharedRow> Shared, IReadOnlyList<string> Findings) Read(string path, IReadOnlyList<LedgerUnit> units)
+    public static (IReadOnlyList<Module> Modules, IReadOnlyList<SharedRow> Shared, IReadOnlyList<string> Findings) Read(string path, IReadOnlyList<LedgerUnit> units)
     {
         var findings = new List<string>();
         void Finding(string what) => findings.Add($"{Path.GetFileName(path)}: {what}");
         var tables = MarkdownFile.Tables(File.ReadAllText(path)).Where(table => table.Count > 0).ToList();
         var byId = units.ToDictionary(unit => unit.Id, StringComparer.Ordinal);
-        var readerModules = units.Select(unit => unit.Parent).ToHashSet(StringComparer.Ordinal);
-        var modules = new List<LoopModule>();
+        var namespaces = units.Select(unit => unit.Parent).ToHashSet(StringComparer.Ordinal);
+        var modules = new List<Module>();
         var takenBy = new Dictionary<string, string>(StringComparer.Ordinal);
-        if (tables.FirstOrDefault(table => table[0].ContainsKey("Loop module") && table[0].ContainsKey("Takes")) is not { } loopTable)
+        if (tables.FirstOrDefault(table => (table[0].ContainsKey("Module") || table[0].ContainsKey(OldColumn)) && table[0].ContainsKey("Takes")) is not { } loopTable)
         {
-            Finding("it holds no table with the columns Loop module and Takes.");
+            Finding("it holds no table with the columns Module and Takes.");
             return ([], [], findings);
         }
 
         foreach (var row in loopTable)
         {
-            var name = Cell(row, "Loop module");
+            var name = Cell(row, row.ContainsKey("Module") ? "Module" : OldColumn);
             if (name.Length == 0)
             {
-                Finding("a row names no loop module.");
+                Finding("a row names no module.");
                 continue;
             }
 
             if (modules.Exists(module => module.Name == name))
             {
-                Finding($"the loop module {name} has two rows.");
+                Finding($"the module {name} has two rows.");
                 continue;
             }
 
             var takes = new List<string>();
             foreach (var taken in Cell(row, "Takes").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(entry => entry.Trim('`')))
             {
-                if (!byId.ContainsKey(taken) && !readerModules.Contains(taken))
+                if (!byId.ContainsKey(taken) && !namespaces.Contains(taken))
                 {
-                    Finding($"the loop module {name} takes '{taken}', which is no module and no unit of the ledger.");
+                    Finding($"the module {name} takes '{taken}', which is no namespace and no unit of the ledger.");
                 }
                 else if (takenBy.TryGetValue(taken, out var other))
                 {
@@ -158,7 +170,7 @@ internal static class LoopModules
                 }
                 else if (byId.TryGetValue(taken, out var single) && takenBy.GetValueOrDefault(single.Parent) == name)
                 {
-                    Finding($"the loop module {name} takes '{taken}' beside its own module {single.Parent}: it says nothing, or it was meant for another row.");
+                    Finding($"the module {name} takes '{taken}' beside its own namespace {single.Parent}: it says nothing, or it was meant for another row.");
                 }
                 else
                 {
@@ -167,15 +179,15 @@ internal static class LoopModules
                 }
             }
 
-            // A unit that is named before its module in the same row says nothing either.
+            // A unit that is named before its namespace in the same row says nothing either.
             foreach (var unit in takes.Where(taken => byId.TryGetValue(taken, out var single) && takes.Contains(single.Parent, StringComparer.Ordinal) && takes.IndexOf(taken) < takes.IndexOf(single.Parent)))
             {
-                Finding($"the loop module {name} takes '{unit}' beside its own module {byId[unit].Parent}: it says nothing, or it was meant for another row.");
+                Finding($"the module {name} takes '{unit}' beside its own namespace {byId[unit].Parent}: it says nothing, or it was meant for another row.");
             }
 
             if (takes.Count == 0 && Cell(row, "Takes").Length == 0)
             {
-                Finding($"the loop module {name} takes nothing.");
+                Finding($"the module {name} takes nothing.");
             }
 
             var later = new List<string>();
@@ -187,17 +199,17 @@ internal static class LoopModules
                 }
                 else
                 {
-                    Finding($"the loop module {name} names '{unit}' under 'Proven later', which is no unit of the ledger.");
+                    Finding($"the module {name} names '{unit}' under 'Proven later', which is no unit of the ledger.");
                 }
             }
 
-            modules.Add(new LoopModule(name, takes) { ProvenLater = later });
+            modules.Add(new Module(name, takes) { ProvenLater = later });
         }
 
         return (modules, ReadShared(tables, byId, modules, Finding), findings);
     }
 
-    private static List<SharedRow> ReadShared(List<IReadOnlyList<IReadOnlyDictionary<string, string>>> tables, Dictionary<string, LedgerUnit> byId, List<LoopModule> modules, Action<string> Finding)
+    private static List<SharedRow> ReadShared(List<IReadOnlyList<IReadOnlyDictionary<string, string>>> tables, Dictionary<string, LedgerUnit> byId, List<Module> modules, Action<string> Finding)
     {
         var shared = new List<SharedRow>();
         foreach (var row in tables.FirstOrDefault(table => table[0].ContainsKey("Shared unit") && table[0].ContainsKey("Goes with")) ?? [])
@@ -224,7 +236,7 @@ internal static class LoopModules
             var goesWith = Cell(row, "Goes with") is { Length: > 0 } named and not ("—" or "-") ? named : null;
             if (goesWith is not null && !modules.Exists(module => module.Name == goesWith))
             {
-                Finding($"the shared unit {unit} goes with '{goesWith}', which is no loop module.");
+                Finding($"the shared unit {unit} goes with '{goesWith}', which is no module.");
                 goesWith = null;
             }
 
@@ -235,13 +247,13 @@ internal static class LoopModules
     }
 
     // Puts every unit in scope in its place. A unit the document's shared table names is shared. A unit, or its
-    // reader's module, that a loop module takes is that loop module's. Of the others: what the units of one loop
+    // namespace, that a module takes is that module's. Of the others: what the units of one loop
     // module alone reach, through uses of code, goes with it; what two reach is shared; what none reaches is apart.
-    public static LoopModuleMap Map(IReadOnlyList<LedgerUnit> units, IReadOnlyList<LoopModule>? modules = null, IReadOnlyList<SharedRow>? shared = null)
+    public static ModuleMap Map(IReadOnlyList<LedgerUnit> units, IReadOnlyList<Module>? modules = null, IReadOnlyList<SharedRow>? shared = null)
     {
         var inScope = units.Where(unit => unit.Out is null).ToDictionary(unit => unit.Id, StringComparer.Ordinal);
         var fromDocument = modules is not null;
-        modules ??= [.. units.Select(unit => unit.Parent).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).Select(name => new LoopModule(name, [name]))];
+        modules ??= [.. units.Select(unit => unit.Parent).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).Select(name => new Module(name, [name]))];
         var declared = (shared ?? []).ToDictionary(row => row.Unit, StringComparer.Ordinal);
         var takenBy = modules.SelectMany(module => module.Takes.Select(taken => (taken, module.Name)))
             .GroupBy(pair => pair.taken, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.First().Name, StringComparer.Ordinal);
@@ -275,13 +287,13 @@ internal static class LoopModules
             }
         }
 
-        // A unit that a loop module takes and that the shared table names is shared: a hook in one module's file
+        // A unit that a module takes and that the shared table names is shared: a hook in one module's file
         // that runs for all. It is said, and it is no finding.
         var notes = declared.Values.Where(row => inScope.ContainsKey(row.Unit)).OrderBy(row => row.Unit, StringComparer.Ordinal)
             .Select(row => (Row: row, Taker: takenBy.GetValueOrDefault(row.Unit) ?? takenBy.GetValueOrDefault(inScope[row.Unit].Parent)))
             .Where(pair => pair.Taker is not null)
-            .Select(pair => $"{pair.Row.Unit} is taken by {pair.Taker} and is in the shared table: the shared row wins, and it goes with {pair.Row.GoesWith ?? "no loop module"}.");
-        return new LoopModuleMap(fromDocument, [.. modules.Select(module => module.Name)], own, [.. sharedUnits.OrderBy(unit => unit.Unit, StringComparer.Ordinal)], apart,
+            .Select(pair => $"{pair.Row.Unit} is taken by {pair.Taker} and is in the shared table: the shared row wins, and it goes with {pair.Row.GoesWith ?? "no module"}.");
+        return new ModuleMap(fromDocument, [.. modules.Select(module => module.Name)], own, [.. sharedUnits.OrderBy(unit => unit.Unit, StringComparer.Ordinal)], apart,
             Edges(units, id => own.GetValueOrDefault(id)), units.Any(unit => unit.Addresses is not null))
         {
             Notes = [.. notes],
@@ -290,15 +302,15 @@ internal static class LoopModules
     }
 
     // What is wrong with the document once every unit has its place: a shared unit is built with the first loop
-    // module that needs it, and one that two loop modules reach is under a contract, or says why not.
-    public static IReadOnlyList<string> MapFindings(LoopModuleMap map)
+    // module that needs it, and one that two modules reach is under a contract, or says why not.
+    public static IReadOnlyList<string> MapFindings(ModuleMap map)
     {
         var findings = new List<string>();
         foreach (var shared in map.Shared.Where(shared => shared.Declared))
         {
             if (shared.GoesWith is { } goesWith && map.First(shared) is { } first && map.Names.ToList().IndexOf(goesWith) > map.Names.ToList().IndexOf(first))
             {
-                findings.Add($"{FileName}: the shared unit {shared.Unit} goes with {goesWith}, and {first} reaches it first: a shared unit is built with the first loop module that needs it.");
+                findings.Add($"{FileName}: the shared unit {shared.Unit} goes with {goesWith}, and {first} reaches it first: a shared unit is built with the first module that needs it.");
             }
 
             if (shared.ReachedBy.Count > 1 && shared.Contract.Length == 0)
@@ -314,18 +326,18 @@ internal static class LoopModules
     public static IReadOnlyList<string> ContractsOf(SharedUnit shared)
         => shared.Contract.StartsWith("none", StringComparison.OrdinalIgnoreCase) ? [] : [.. shared.Contract.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(id => id.Trim('`'))];
 
-    public static bool BuiltAndProven(LoopModuleMap map, string module, IReadOnlyList<LedgerUnit> units, LoopContext? context = null)
+    public static bool BuiltAndProven(ModuleMap map, string module, IReadOnlyList<LedgerUnit> units, ModuleContext? context = null)
         => Verdict(map, module, units, context).Holds;
 
-    // A loop module is Built and Proven when it has units, and every unit that goes with it and every shared unit
+    // A module is Built and Proven when it has units, and every unit that goes with it and every shared unit
     // its units reach has both ticks, wherever that shared unit goes. One way out: a unit its row names as proven
-    // later needs only Built here, when it is Built, its `Proven by` names a unit of a later loop module and a
+    // later needs only Built here, when it is Built, its `Proven by` names a unit of a later module and a
     // decision that stands names it; the later module then needs it Proven. A shared unit without a row holds the
-    // first loop module that reaches it, and so does a contract fixed with the module that names nothing a check
+    // first module that reaches it, and so does a contract fixed with the module that names nothing a check
     // can find yet.
-    public static LoopVerdict Verdict(LoopModuleMap map, string module, IReadOnlyList<LedgerUnit> units, LoopContext? context = null)
+    public static ModuleVerdict Verdict(ModuleMap map, string module, IReadOnlyList<LedgerUnit> units, ModuleContext? context = null)
     {
-        context ??= LoopContext.None;
+        context ??= ModuleContext.None;
         var byId = units.ToDictionary(unit => unit.Id, StringComparer.Ordinal);
         var names = map.Names.ToList();
         var why = new List<string>();
@@ -378,12 +390,12 @@ internal static class LoopModules
         }
 
         why.AddRange(context.Unheld.GetValueOrDefault(module, []));
-        return new LoopVerdict(why.Count == 0, why, [.. later.GroupBy(pair => pair.Value, pair => pair.Key, StringComparer.Ordinal).OrderBy(group => names.IndexOf(group.Key))
+        return new ModuleVerdict(why.Count == 0, why, [.. later.GroupBy(pair => pair.Value, pair => pair.Key, StringComparer.Ordinal).OrderBy(group => names.IndexOf(group.Key))
             .Select(group => string.Create(CultureInfo.InvariantCulture, $"{Count(group.Count(), "unit")} {(group.Count() == 1 ? "is" : "are")} proven with `{group.Key}`"))]);
     }
 
-    // The later loop module a unit is proven with, or why its row's word is not taken.
-    private static (string? With, string Reason) LaterWith(LoopModuleMap map, string module, string unit, Dictionary<string, LedgerUnit> byId, LoopContext context)
+    // The later module a unit is proven with, or why its row's word is not taken.
+    private static (string? With, string Reason) LaterWith(ModuleMap map, string module, string unit, Dictionary<string, LedgerUnit> byId, ModuleContext context)
     {
         var names = map.Names.ToList();
         if (map.GoesWith(unit) != module)
@@ -399,7 +411,7 @@ internal static class LoopModules
         var with = (context.Rows.GetValueOrDefault(unit)?.ProvenBy ?? []).Select(map.GoesWith).FirstOrDefault(other => other is not null && names.IndexOf(other) > names.IndexOf(module));
         if (with is null)
         {
-            return (null, "its 'Proven by' in the units table names no unit that goes with a later loop module");
+            return (null, "its 'Proven by' in the units table names no unit that goes with a later module");
         }
 
         return context.Decisions.Any(decision => decision.Status == DecisionFiles.Decided && decision.Touches.Contains(unit, StringComparer.Ordinal))
@@ -407,10 +419,10 @@ internal static class LoopModules
             : (null, "no decision that stands names it in 'Touches'");
     }
 
-    // For `bruinet migrate status`: a line per loop module, what each uses, and the units that are shared or apart.
-    public static IReadOnlyList<string> Lines(LoopModuleMap map, IReadOnlyList<LedgerUnit> units, LoopContext? context = null)
+    // For `bruinet migrate status`: a line per module, what each uses, and the units that are shared or apart.
+    public static IReadOnlyList<string> Lines(ModuleMap map, IReadOnlyList<LedgerUnit> units, ModuleContext? context = null)
     {
-        var lines = new List<string> { $"Loop modules, from {Place}:" };
+        var lines = new List<string> { $"Modules, from 020-architecture/{map.Document}:" };
         lines.AddRange(map.Names.Select(name =>
         {
             var needs = Of([.. map.Needs(name).Select(unit => unit.Unit)], units);
@@ -421,22 +433,22 @@ internal static class LoopModules
         if (map.Shared.Count > 0)
         {
             var groups = map.Names.Select(name => (Name: name, Count: map.Shared.Count(unit => unit.GoesWith == name))).Where(group => group.Count > 0)
-                .Append((Name: "no loop module", Count: map.Shared.Count(unit => unit.GoesWith is null))).Where(group => group.Count > 0).ToList();
+                .Append((Name: "no module", Count: map.Shared.Count(unit => unit.GoesWith is null))).Where(group => group.Count > 0).ToList();
             lines.Add(string.Create(CultureInfo.InvariantCulture, $"{Count(map.Shared.Count, "shared unit")}: {string.Join(", ", groups.Select((group, index) => $"{group.Count} {(index > 0 ? string.Empty : group.Count == 1 ? "goes " : "go ")}with {group.Name}"))}"));
         }
 
         lines.AddRange(map.Notes);
         if (map.Apart.Count > 0)
         {
-            lines.Add($"{Count(map.Apart.Count, "unit")} in scope {(map.Apart.Count == 1 ? "is" : "are")} in no loop module: {string.Join(", ", map.Apart)}");
+            lines.Add($"{Count(map.Apart.Count, "unit")} in scope {(map.Apart.Count == 1 ? "is" : "are")} in no module: {string.Join(", ", map.Apart)}");
         }
 
         return lines;
     }
 
-    // For `bruinet migrate status --module`: one loop module, its units and the shared units it needs, and whether
+    // For `bruinet migrate status --module`: one module, its units and the shared units it needs, and whether
     // it is Built and Proven.
-    public static (IReadOnlyList<string> Lines, bool BuiltAndProven) Status(LoopModuleMap map, string module, IReadOnlyList<LedgerUnit> units, bool why, LoopContext? context = null)
+    public static (IReadOnlyList<string> Lines, bool BuiltAndProven) Status(ModuleMap map, string module, IReadOnlyList<LedgerUnit> units, bool why, ModuleContext? context = null)
     {
         Known(map, module);
         var own = Of(map.UnitsOf(module), units);
@@ -451,7 +463,7 @@ internal static class LoopModules
         {
             lines.Add("Shared units it needs:");
             lines.AddRange(needs.Select(shared =>
-                $"{shared.Unit}: {(byId[shared.Unit].Has(Tick.Built) ? "built" : "not built")}, {(byId[shared.Unit].Has(Tick.Proven) ? "proven" : "not proven")}; reached by {(shared.ReachedBy.Count > 0 ? string.Join(", ", shared.ReachedBy) : "no loop module")}; {GoesWith(shared)}"));
+                $"{shared.Unit}: {(byId[shared.Unit].Has(Tick.Built) ? "built" : "not built")}, {(byId[shared.Unit].Has(Tick.Proven) ? "proven" : "not proven")}; reached by {(shared.ReachedBy.Count > 0 ? string.Join(", ", shared.ReachedBy) : "no module")}; {GoesWith(shared)}"));
         }
 
         if (why)
@@ -462,8 +474,8 @@ internal static class LoopModules
         return (lines, verdict.Holds);
     }
 
-    // For `bruinet migrate next --module`: what is left for one loop module, the shared units it needs first.
-    public static IReadOnlyList<string> Next(LoopModuleMap map, string module, IReadOnlyList<LoopWork> work, string? loop, string? outOfScope = null)
+    // For `bruinet migrate next --module`: what is left for one module, the shared units it needs first.
+    public static IReadOnlyList<string> Next(ModuleMap map, string module, IReadOnlyList<LoopWork> work, string? loop, string? outOfScope = null)
     {
         Known(map, module);
         var needs = map.Needs(module).ToDictionary(unit => unit.Unit, StringComparer.Ordinal);
@@ -473,7 +485,7 @@ internal static class LoopModules
         var unplaced = map.Shared.Where(shared => !shared.Declared && map.First(shared) == module).Select(shared => $"`{shared.Unit}` is shared and has no row").ToList();
         if (shown.Count == 0)
         {
-            return [.. unplaced, (loop is null ? $"Nothing is left for the loop module {module}, and nothing is open" : $"Nothing is left for the {loop} loop in the loop module {module}") + apart + "."];
+            return [.. unplaced, (loop is null ? $"Nothing is left for the module {module}, and nothing is open" : $"Nothing is left for the {loop} loop in the module {module}") + apart + "."];
         }
 
         var width = Math.Max(4, shown.Max(item => item.Unit.Length));
@@ -494,25 +506,25 @@ internal static class LoopModules
         return lines;
     }
 
-    private static void Known(LoopModuleMap map, string module)
+    private static void Known(ModuleMap map, string module)
     {
         if (!map.Names.Contains(module, StringComparer.Ordinal))
         {
-            throw new ArgumentException($"'{module}' is no loop module of this migration. Loop modules: {string.Join(", ", map.Names)}{(map.FromDocument ? $" ({Place})" : $" (the reader's modules: there is no {Place})")}.");
+            throw new ArgumentException($"'{module}' is no module of this migration. Modules: {string.Join(", ", map.Names)}{(map.FromDocument ? $" ({Place})" : $" (the namespaces: there is no {Place})")}.");
         }
     }
 
-    private static string Head(LoopModuleMap map, string module, IReadOnlyList<LedgerUnit> units, LoopContext? context = null)
+    private static string Head(ModuleMap map, string module, IReadOnlyList<LedgerUnit> units, ModuleContext? context = null)
     {
         var own = Of(map.UnitsOf(module), units);
         return string.Create(CultureInfo.InvariantCulture, $"{module}: {Count(own.Count, "unit")}, {own.Count(unit => unit.Has(Tick.Built))} built, {own.Count(unit => unit.Has(Tick.Proven))} proven; {(BuiltAndProven(map, module, units, context) ? "Built and Proven" : "not Built and Proven")}");
     }
 
-    // For the index of the modules' status: a table of the loop modules, and under it why one is not Built and
+    // For the index of the modules' status: a table of the modules, and under it why one is not Built and
     // Proven and which units are proven with a later one.
-    public static string Table(LoopModuleMap map, IReadOnlyList<LedgerUnit> units, LoopContext? context = null)
+    public static string Table(ModuleMap map, IReadOnlyList<LedgerUnit> units, ModuleContext? context = null)
     {
-        var text = new System.Text.StringBuilder().Append($"\n## The modules of the loops\n\nFrom [{FileName}](../{Place}).\n\n| Loop module | Units | Built | Proven | Built and Proven |\n|---|---|---|---|---|\n");
+        var text = new System.Text.StringBuilder().Append(CultureInfo.InvariantCulture, $"\n## The modules\n\nFrom [{map.Document}](../020-architecture/{map.Document}).\n\n| Module | Units | Built | Proven | Built and Proven |\n|---|---|---|---|---|\n");
         var under = new List<string>();
         foreach (var name in map.Names)
         {
@@ -526,7 +538,7 @@ internal static class LoopModules
         return text.Append(under.Count > 0 ? "\n" + string.Join('\n', under) + "\n" : string.Empty).ToString();
     }
 
-    private static string GoesWith(SharedUnit unit) => $"goes with {unit.GoesWith ?? "no loop module"}";
+    private static string GoesWith(SharedUnit unit) => $"goes with {unit.GoesWith ?? "no module"}";
 
     private static string Count(int count, string what) => string.Create(CultureInfo.InvariantCulture, $"{count} {what}{(count == 1 ? string.Empty : "s")}");
 

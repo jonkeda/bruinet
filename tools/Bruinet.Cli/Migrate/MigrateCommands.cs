@@ -47,7 +47,7 @@ internal static class MigrateCommands
     private static Command ArchitectureCheck(CliIo io)
     {
         var folder = new Argument<string?>("folder") { Description = $"The folder with the states, the route and the transform rules. Default: 020-architecture of this folder's migration.", Arity = ArgumentArity.ZeroOrOne };
-        var command = new Command("check", $"Checks the form of every state (*.arch.md: header, sections in order, parts with a where, rules with an id and a check), every transform rule (its fields, both examples there) and the route (steps that name rules and steps that exist). A state may have the sections Contracts (Id, Offers, For, Holds, Held by) and Table owners (Table, Owner): then a name that is no part and no module, a use of one module's code by another that no contract covers, and a table of the ledger with no owner or two are findings. In a migration it also checks the loop modules' document ({LoopModules.Place}), and reads the transform rules of the folders its units table names in '{TickCommand.PackRulesField}' (its pack's) with its own. Exit 1 on a finding.")
+        var command = new Command("check", $"Checks the form of every state (*.arch.md: header, sections in order, parts with a where, rules with an id and a check), every transform rule (its fields, both examples there) and the route (steps that name rules and steps that exist). A state may have the sections Contracts (Id, Offers, For, Holds, Held by) and Table owners (Table, Owner): then a name that is no part and no module, a use of one module's code by another that no contract covers, and a table of the ledger with no owner or two are findings. In a migration it also checks the modules' document ({Modules.Place}), and reads the transform rules of the folders its units table names in '{TickCommand.PackRulesField}' (its pack's) with its own. Exit 1 on a finding.")
         {
             folder,
         };
@@ -79,7 +79,7 @@ internal static class MigrateCommands
                 var loops = migration.ReadLoops();
                 var map = loops.Map;
                 findings.AddRange(loops.Findings);
-                var tables = migration.ReadModules().SelectMany(module => module.Units).Where(unit => unit.Kind == "table" && unit.Out is null).Select(unit => unit.Id).ToList();
+                var tables = migration.ReadNamespaces().SelectMany(module => module.Units).Where(unit => unit.Kind == "table" && unit.Out is null).Select(unit => unit.Id).ToList();
                 findings.AddRange(bordered.SelectMany(state => ArchitectureFiles.CheckBorders(state.State, map.Names, map.Edges, tables, loops.Found, map.FromDocument ? map.Names : null)));
                 later.AddRange(loops.Context.Unheld.SelectMany(pair => pair.Value.Select(line => $"{pair.Key}: {line}")));
             }
@@ -93,7 +93,7 @@ internal static class MigrateCommands
                 io.Out.WriteLine(finding);
             }
 
-            // A contract that is fixed with a loop module may name what is not there yet: a line, and that module is
+            // A contract that is fixed with a module may name what is not there yet: a line, and that module is
             // not Built and Proven until it is.
             if (later.Count > 0)
             {
@@ -165,7 +165,7 @@ internal static class MigrateCommands
     private static Command Decisions(CliIo io)
     {
         var migration = MigrationOption();
-        var check = new Command("check", "Checks every decision record (010-plan/020-Decisions.md and each module's 320-Decisions.md): its fields, its question, options, choice and reason, and that a decision an agent was unsure of and that is expensive to undo waits for a person. Exit 1 on a finding.")
+        var check = new Command("check", "Checks every decision record (010-plan/020-Decisions.md and each namespace's 320-Decisions.md): its fields, its question, options, choice and reason, and that a decision an agent was unsure of and that is expensive to undo waits for a person. Exit 1 on a finding.")
         {
             migration,
         };
@@ -208,7 +208,7 @@ internal static class MigrateCommands
             var folder = Find(io, parsed.GetValue(migration));
             if (parsed.GetValue(json))
             {
-                io.Out.WriteLine(DecisionFiles.DigestFacts(folder.ReadDecisions().Decisions, year, number, [.. folder.ReadModules().SelectMany(module => module.Units)]).ToJsonString());
+                io.Out.WriteLine(DecisionFiles.DigestFacts(folder.ReadDecisions().Decisions, year, number, [.. folder.ReadNamespaces().SelectMany(module => module.Units)]).ToJsonString());
                 return 0;
             }
 
@@ -251,7 +251,7 @@ internal static class MigrateCommands
     {
         var file = new Argument<string>("inventory") { Description = "The inventory a reader wrote (inventory.json)." };
         var source = new Option<string?>("--source") { Description = "The old code's folder, to check that every unit's file is there." };
-        var check = new Command("check", "Checks an inventory: every unit has an id of its own, a kind, a module, a file and a line, and uses only units that are in it. Exit 1 when it has a finding.")
+        var check = new Command("check", "Checks an inventory: every unit has an id of its own, a kind, a namespace (the field `module`), a file and a line, and uses only units that are in it. Exit 1 when it has a finding.")
         {
             file, source,
         };
@@ -265,7 +265,7 @@ internal static class MigrateCommands
             }
 
             var kinds = string.Join(", ", inventory.Units.GroupBy(unit => unit.Kind, StringComparer.Ordinal).OrderBy(group => group.Key, StringComparer.Ordinal).Select(group => $"{group.Count()} {group.Key}"));
-            io.Error.WriteLine($"{inventory.Units.Count} units ({kinds}) in {inventory.Units.Select(unit => unit.Module).Distinct(StringComparer.Ordinal).Count()} modules, read by {inventory.Reader}; {findings.Count} findings");
+            io.Error.WriteLine($"{inventory.Units.Count} units ({kinds}) in {inventory.Units.Select(unit => unit.Module).Distinct(StringComparer.Ordinal).Count()} namespaces, read by {inventory.Reader}; {findings.Count} findings");
             return findings.Count == 0 ? 0 : 1;
         });
         return new Command("inventory", "The inventory a pack's reader wrote of the old code.") { check, CheckCommands.InventoryRead(io) };
@@ -273,10 +273,10 @@ internal static class MigrateCommands
 
     private static Command Open(CliIo io)
     {
-        var modules = new Argument<string[]>("module") { Description = "The modules to open. Default: every module of the inventory.", Arity = ArgumentArity.ZeroOrMore };
+        var modules = new Argument<string[]>("namespace") { Description = "The namespaces to open. Default: every namespace of the inventory.", Arity = ArgumentArity.ZeroOrMore };
         var file = new Option<string>("--inventory") { Description = "The inventory to fill the ledgers from.", Required = true };
         var migration = MigrationOption();
-        var command = new Command("open", "Opens modules: a numbered folder per module with its ledger, a row per unit of the inventory. A unit that has a row keeps its ticks; a unit the reader no longer finds keeps its row and is named.")
+        var command = new Command("open", "Opens namespaces: a numbered folder per namespace with its ledger, a row per unit of the inventory. A unit that has a row keeps its ticks; a unit the reader no longer finds keeps its row and is named.")
         {
             modules, file, migration,
         };
@@ -302,20 +302,20 @@ internal static class MigrateCommands
 
     private static Command Status(CliIo io)
     {
-        var what = new Argument<string?>("module-or-unit") { Description = "A module, to list its units; or a unit, with --why. Default: every module, a line each.", Arity = ArgumentArity.ZeroOrOne };
+        var what = new Argument<string?>("namespace-or-unit") { Description = "A namespace, to list its units; or a unit, with --why. Default: every namespace, a line each.", Arity = ArgumentArity.ZeroOrOne };
         var why = new Option<bool>("--why") { Description = "Say for each unit that is not done which tick it waits for and what is open; for one unit, also each tick it has and what it holds by." };
         var check = new Option<bool>("--check") { Description = "For the build: change nothing, and exit 1 when a generated status file is missing, edited by hand or behind the ledger." };
-        var loopModule = new Option<string?>("--module") { Description = $"One module of the loops: its units, what it uses, the shared units it needs, and whether it is Built and Proven. Exit 0 only when it is. The loop modules are those of {LoopModules.Place}, or the reader's modules when that file is not there." };
+        var oneModule = new Option<string?>("--module") { Description = $"One module: its units, what it uses, the shared units it needs, and whether it is Built and Proven. Exit 0 only when it is. The modules are those of {Modules.Place}, or the namespaces when that file is not there." };
         var json = new Option<bool>("--json") { Description = $"The same facts as JSON: migration, units (total, inScope, done, doing, todo, out), ticks (the units in scope that have each tick and to which it applies), kinds, modules, outOfScope, outRoutes, decisions, friction (the rows of {StatusFacts.FrictionFile}, by status and type) and metrics (the 'By unit' table of {StatusFacts.MetricsFile}: tokens per unit); friction and metrics are null without their file. With a module: the module and its units; with a unit: the unit and why it is not done. Not with --module or --check." };
         var migration = MigrationOption();
-        var command = new Command("status", $"What is done, from the ledger: every module, the units of one module, or why a unit is not done. The units that a decision puts out of scope are counted apart and never as done. After the modules: which modules each uses, worked out from its units' uses, a use of code apart from a named address; and with {LoopModules.Place} a line per loop module with whether it is Built and Proven, the shared units and the units in no loop module. Writes the generated status files again. A tick is set by a check and never here. Exit 1 when the loop modules' document has a finding.")
+        var command = new Command("status", $"What is done, from the ledger: every namespace, the units of one namespace, or why a unit is not done. The units that a decision puts out of scope are counted apart and never as done. After the namespaces: which namespaces each uses, worked out from its units' uses, a use of code apart from a named address; and with {Modules.Place} a line per module with whether it is Built and Proven, the shared units and the units in no module. Writes the generated status files again. A tick is set by a check and never here. Exit 1 when the modules' document has a finding.")
         {
-            what, why, check, loopModule, json, migration,
+            what, why, check, oneModule, json, migration,
         };
         command.Action(io, parsed =>
         {
             var folder = Find(io, parsed.GetValue(migration));
-            if (parsed.GetValue(json) && (parsed.GetValue(check) || parsed.GetValue(loopModule) is { Length: > 0 }))
+            if (parsed.GetValue(json) && (parsed.GetValue(check) || parsed.GetValue(oneModule) is { Length: > 0 }))
             {
                 throw new ArgumentException("--json is not given with --check or --module.");
             }
@@ -332,7 +332,7 @@ internal static class MigrateCommands
             }
 
             folder.WriteViews();
-            var modules = folder.ReadModules();
+            var modules = folder.ReadNamespaces();
             IReadOnlyList<LedgerUnit> units = [.. modules.SelectMany(module => module.Units)];
             var loops = folder.ReadLoops();
             var (map, findings) = (loops.Map, loops.Findings);
@@ -341,9 +341,9 @@ internal static class MigrateCommands
                 io.Error.WriteLine($"finding  {finding}");
             }
 
-            if (parsed.GetValue(loopModule) is { Length: > 0 } named)
+            if (parsed.GetValue(oneModule) is { Length: > 0 } named)
             {
-                var (lines, builtAndProven) = LoopModules.Status(map, named, units, parsed.GetValue(why), loops.Context);
+                var (lines, builtAndProven) = Modules.Status(map, named, units, parsed.GetValue(why), loops.Context);
                 foreach (var line in lines)
                 {
                     io.Out.WriteLine(line);
@@ -358,15 +358,15 @@ internal static class MigrateCommands
                 return findings.Count == 0 ? 0 : 1;
             }
 
-            // What each module of the reader uses; and the loop modules, when a document says they are others.
+            // What each namespace uses; and the modules, when a document says they are others.
             var readers = modules.Select(module => module.Name).ToList();
             var parents = units.ToDictionary(unit => unit.Id, unit => unit.Parent, StringComparer.Ordinal);
-            // Where no module uses another there is nothing to say.
-            var edges = LoopModules.Edges(units, id => parents.GetValueOrDefault(id));
-            List<string> more = edges.Count > 0 ? [.. LoopModules.UsesLines(readers, edges, map.KindsSaid)] : [];
+            // Where no namespace uses another there is nothing to say.
+            var edges = Modules.Edges(units, id => parents.GetValueOrDefault(id));
+            List<string> more = edges.Count > 0 ? [.. Modules.UsesLines(readers, edges, map.KindsSaid, "namespace")] : [];
             if (map.FromDocument)
             {
-                more.AddRange(LoopModules.Lines(map, units, loops.Context));
+                more.AddRange(Modules.Lines(map, units, loops.Context));
             }
 
             foreach (var line in StatusReport.Lines(modules, parsed.GetValue(what), parsed.GetValue(why), folder.OutRoutes().Line, more))

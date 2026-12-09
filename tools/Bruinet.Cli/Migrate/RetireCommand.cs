@@ -37,7 +37,7 @@ internal static class RetireCommand
     /// many because the old code is kept by a decision. A table or a sequence both apps use is neither: it stays.</summary>
     public static (int ByRemoval, int Kept) RetiredCount(string migrationRoot)
     {
-        var modules = Path.Combine(migrationRoot, MigrationFolder.Modules);
+        var modules = Path.Combine(migrationRoot, MigrationFolder.Namespaces);
         var units = Directory.Exists(modules)
             ? Directory.EnumerateDirectories(modules).Select(module => Path.Combine(module, LedgerFile.FileName)).Where(File.Exists).SelectMany(LedgerFile.Read).ToList()
             : [];

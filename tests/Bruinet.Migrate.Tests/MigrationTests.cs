@@ -106,7 +106,7 @@ public sealed class MigrationTests : IDisposable
         var report = migration.Open(Inventory(Unit("blog.route.index", "blog"), Unit("auth.route.login", "auth"), Unit("auth.route.logout", "auth")), []);
 
         Assert.Equal(["M01-auth: 2 units, 2 new", "M02-blog: 1 units, 1 new"], report);
-        var modules = migration.ReadModules();
+        var modules = migration.ReadNamespaces();
         Assert.Equal(["auth", "blog"], modules.Select(module => module.Name));
         var login = modules[0].Units[0];
         Assert.Equal(("auth.route.login", "route", "auth", "abc123", 10), (login.Id, login.Kind, login.Parent, login.Source.Commit, login.Source.Line));
@@ -118,13 +118,13 @@ public sealed class MigrationTests : IDisposable
     {
         var (migration, _) = MigrationFolder.Init(_folder, "Shop");
         migration.Open(Inventory(Unit("auth.route.login", "auth"), Unit("auth.route.logout", "auth")), []);
-        var ledger = Path.Combine(migration.ReadModules()[0].Folder, LedgerFile.FileName);
+        var ledger = Path.Combine(migration.ReadNamespaces()[0].Folder, LedgerFile.FileName);
         LedgerFile.Write(ledger, LedgerFile.Read(ledger).Select(unit => unit.Id == "auth.route.login" ? unit.With(Tick.Described, new TickProof("spec check", "run-1")) : unit));
 
         var report = migration.Open(Inventory(Unit("auth.route.login", "auth"), Unit("auth.route.register", "auth"), Unit("shop.route.cart", "shop")), []);
 
         Assert.Equal(["M01-auth: 3 units, 1 new; no longer found by the reader: auth.route.logout", "M02-shop: 1 units, 1 new"], report);
-        var auth = migration.ReadModules()[0];
+        var auth = migration.ReadNamespaces()[0];
         Assert.True(auth.Units.Single(unit => unit.Id == "auth.route.login").Has(Tick.Described));
         Assert.Equal("run-1", auth.Units.Single(unit => unit.Id == "auth.route.login").Ticks["described"].Run);
         Assert.Contains(auth.Units, unit => unit.Id == "auth.route.logout");
@@ -138,8 +138,8 @@ public sealed class MigrationTests : IDisposable
 
         var report = migration.Open(Inventory(Unit("auth.route.login", "auth"), Unit("blog.route.index", "blog")), ["blog", "orders"]);
 
-        Assert.Equal(["M01-blog: 1 units, 1 new", "orders: the inventory has no module of that name."], report);
-        Assert.Equal(["blog"], migration.ReadModules().Select(module => module.Name));
+        Assert.Equal(["M01-blog: 1 units, 1 new", "orders: the inventory has no namespace of that name."], report);
+        Assert.Equal(["blog"], migration.ReadNamespaces().Select(module => module.Name));
     }
 
     [Fact]
@@ -161,10 +161,10 @@ public sealed class MigrationTests : IDisposable
         LedgerUnit Row(string id) => new(id, "route", "a", [], new LedgerSource("a.py", 1, null), new Dictionary<string, TickProof>(), []);
         var done = Enum.GetValues<Tick>().Aggregate(Row("a.x"), (row, tick) => row.With(tick, new TickProof("a check")));
 
-        Assert.Equal(UnitState.Done, new MigrationModule("a", "M01-a", [done, Row("a.y") with { Out = "D-001" }]).State);
-        Assert.Equal(UnitState.Doing, new MigrationModule("a", "M01-a", [done, Row("a.y")]).State);
-        Assert.Equal(UnitState.Todo, new MigrationModule("a", "M01-a", [Row("a.y")]).State);
-        Assert.Equal(UnitState.Todo, new MigrationModule("a", "M01-a", []).State);
+        Assert.Equal(UnitState.Done, new MigrationNamespace("a", "M01-a", [done, Row("a.y") with { Out = "D-001" }]).State);
+        Assert.Equal(UnitState.Doing, new MigrationNamespace("a", "M01-a", [done, Row("a.y")]).State);
+        Assert.Equal(UnitState.Todo, new MigrationNamespace("a", "M01-a", [Row("a.y")]).State);
+        Assert.Equal(UnitState.Todo, new MigrationNamespace("a", "M01-a", []).State);
     }
 
     [Fact]
@@ -184,7 +184,7 @@ public sealed class MigrationTests : IDisposable
         var status = File.ReadAllText(Path.Combine(migration.Root, "030-modules", "M01-auth", "310-Status.md"));
         Assert.StartsWith(MigrationFolder.Generated, status, StringComparison.Ordinal);
         Assert.Contains("| auth.route.login | route | · | · | · | · | · | 0 | todo | `app/auth.py:10` |", status, StringComparison.Ordinal);
-        Assert.Contains("0 of 2 modules done; 0 of 2 units done.", File.ReadAllText(Path.Combine(migration.Root, "030-modules", "000-INDEX.md")), StringComparison.Ordinal);
+        Assert.Contains("0 of 2 namespaces done; 0 of 2 units done.", File.ReadAllText(Path.Combine(migration.Root, "030-modules", "000-INDEX.md")), StringComparison.Ordinal);
 
         File.AppendAllText(Path.Combine(migration.Root, "030-modules", "000-INDEX.md"), "Done, trust me.\n");
         Assert.Equal(["030-modules/000-INDEX.md"], migration.StaleViews());
@@ -195,9 +195,9 @@ public sealed class MigrationTests : IDisposable
     {
         var (migration, _) = MigrationFolder.Init(_folder, "Shop");
         migration.Open(Inventory(Unit("auth.route.login", "auth"), Unit("table.user", "db", "table")), []);
-        var modules = migration.ReadModules();
+        var modules = migration.ReadNamespaces();
 
-        Assert.Equal("0 of 2 units done, in 2 modules", StatusReport.Lines(modules, null, why: false)[^1]);
+        Assert.Equal("0 of 2 units done, in 2 namespaces", StatusReport.Lines(modules, null, why: false)[^1]);
         Assert.Equal("auth: 0 of 1 done", StatusReport.Lines(modules, "auth", why: false)[0]);
         Assert.Equal("auth: 0 of 1 done", StatusReport.Lines(modules, "M01-auth", why: false)[0]);
         Assert.Equal(
@@ -212,7 +212,7 @@ public sealed class MigrationTests : IDisposable
         var unit = new LedgerUnit("table.user", "table", "db", [], new LedgerSource("app/db.py", 10, null), new Dictionary<string, TickProof>(), [])
             .With(Tick.Described, new TickProof("D-006", "2026-12-05"))
             .With(Tick.Proven, new TickProof("parity of auth.route.login", "2026-12-06"));
-        IReadOnlyList<MigrationModule> modules = [new("db", "M01-db", [unit])];
+        IReadOnlyList<MigrationNamespace> modules = [new("db", "M01-db", [unit])];
 
         Assert.Equal(
             [

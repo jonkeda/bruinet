@@ -11,8 +11,8 @@ internal static class StatusFacts
     public const string FrictionFile = "040-log/010-Friction.md";
     public const string MetricsFile = "040-log/030-Metrics.md";
 
-    // Every module, one module with its units, or one unit; `what` as `bruinet migrate status` takes it.
-    public static JsonObject Of(MigrationFolder folder, IReadOnlyList<MigrationModule> modules, string? what, string? outRoutes)
+    // Every namespace, one namespace with its units, or one unit; `what` as `bruinet migrate status` takes it.
+    public static JsonObject Of(MigrationFolder folder, IReadOnlyList<MigrationNamespace> modules, string? what, string? outRoutes)
     {
         IReadOnlyList<LedgerUnit> units = [.. modules.SelectMany(module => module.Units)];
         if (what is not null)
@@ -26,11 +26,11 @@ internal static class StatusFacts
 
             return units.FirstOrDefault(unit => unit.Id == what) is { } named
                 ? Unit(named)
-                : throw new ArgumentException($"'{what}' is no module and no unit of this migration. Modules: {string.Join(", ", modules.Select(module => module.Name))}.");
+                : throw new ArgumentException($"'{what}' is no namespace and no unit of this migration. Namespaces: {string.Join(", ", modules.Select(module => module.Name))}.");
         }
 
         var parents = units.ToDictionary(unit => unit.Id, unit => unit.Parent, StringComparer.Ordinal);
-        var edges = LoopModules.Edges(units, id => parents.GetValueOrDefault(id));
+        var edges = Modules.Edges(units, id => parents.GetValueOrDefault(id));
         var (decisions, _) = folder.ReadDecisions();
         return new JsonObject
         {
@@ -116,7 +116,7 @@ internal static class StatusFacts
         };
     }
 
-    private static JsonObject Module(MigrationModule module, IReadOnlyList<ModuleEdge> edges) => new()
+    private static JsonObject Module(MigrationNamespace module, IReadOnlyList<ModuleEdge> edges) => new()
     {
         ["name"] = module.Name,
         ["folder"] = Path.GetFileName(module.Folder),

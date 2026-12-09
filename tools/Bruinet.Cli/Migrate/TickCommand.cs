@@ -24,7 +24,7 @@ internal static partial class TickCommand
         {
             var folder = MigrateCommands.Find(io, parsed.GetValue(migration));
             var work = Work(folder);
-            var (modules, scoped, verdicts, change, kept, routes) = (work.Modules, work.Scoped, work.Verdicts, work.Change, work.Kept, work.Routes);
+            var (modules, scoped, verdicts, change, kept, routes) = (work.Namespaces, work.Scoped, work.Verdicts, work.Change, work.Kept, work.Routes);
             var (nowOut, backInScope, findings) = (change.NowOut, change.BackInScope, work.Findings);
             var (ticked, set, dropped) = TickCheck.Apply(scoped, verdicts, DateTimeOffset.UtcNow.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
             // A route that is out and still in the route table: out means that its address is never switched.
@@ -110,7 +110,7 @@ internal static partial class TickCommand
 
     // The ticks of every unit worked out from the evidence, and what was read on the way; nothing is written.
     internal sealed record Worked(
-        IReadOnlyList<MigrationModule> Modules,
+        IReadOnlyList<MigrationNamespace> Namespaces,
         IReadOnlyList<LedgerUnit> Scoped,
         IReadOnlyList<UnitRow> Rows,
         TickEvidence Evidence,
@@ -122,7 +122,7 @@ internal static partial class TickCommand
 
     internal static Worked Work(MigrationFolder folder)
     {
-        var modules = folder.ReadModules();
+        var modules = folder.ReadNamespaces();
         var units = modules.SelectMany(module => module.Units).ToList();
         var unitsFile = Path.Combine(folder.Root, Architecture, TickCheck.UnitsFile);
         if (!File.Exists(unitsFile))
@@ -208,7 +208,7 @@ internal static partial class TickCommand
     // An id in a spec's Choices that names no record of the migration or of Bruinet (AD-063).
     private static IEnumerable<string> ChoicesFindings(MigrationFolder folder, IReadOnlyList<Decision> decisions, IReadOnlySet<string> rules)
     {
-        var modules = Path.Combine(folder.Root, MigrationFolder.Modules);
+        var modules = Path.Combine(folder.Root, MigrationFolder.Namespaces);
         if (!Directory.Exists(modules))
         {
             return [];
@@ -229,11 +229,11 @@ internal static partial class TickCommand
         }
     }
 
-    // Every spec of the migration's modules, with the scenarios of the suite that name each of its rules.
+    // Every spec of the migration's namespaces, with the scenarios of the suite that name each of its rules.
     private static Dictionary<string, SpecFact> Specs(string root, IReadOnlyList<string> suites)
     {
         var specs = new Dictionary<string, SpecFact>(StringComparer.Ordinal);
-        var modules = Path.Combine(root, MigrationFolder.Modules);
+        var modules = Path.Combine(root, MigrationFolder.Namespaces);
         if (!Directory.Exists(modules))
         {
             return specs;

@@ -102,22 +102,22 @@ is no `state.clock`.
 
 ## Where things are in a Web Forms app, and what the reader makes of them
 
-The module of a file is its first folder in lower case (`Catalog/Edit.aspx` is in `catalog`), or `app` for a file at
+The namespace of a file is its first folder in lower case (`Catalog/Edit.aspx` is in `catalog`), or `app` for a file at
 the web project's root and in `App_Start` and `App_Code`.
 
-| In the app | Unit kind, id | At | Its module |
+| In the app | Unit kind, id | At | Its namespace |
 |---|---|---|---|
-| An `.aspx` with its code-behind and designer file: one unit. Its code-behind's methods are its parts, not units of their own: a page is what a Blazor component replaces | `page`, `<module>.page.<name>` | `/<file>.aspx`; the folder's address when it is a default document; each `MapPageRoute` that names it (`/Catalog/Edit/{id}`); without `.aspx` too when FriendlyUrls is on | Its file's |
+| An `.aspx` with its code-behind and designer file: one unit. Its code-behind's methods are its parts, not units of their own: a page is what a Blazor component replaces | `page`, `<namespace>.page.<name>` | `/<file>.aspx`; the folder's address when it is a default document; each `MapPageRoute` that names it (`/Catalog/Edit/{id}`); without `.aspx` too when FriendlyUrls is on | Its file's |
 | A master page (`.Master`) | `master` | none | Its file's |
 | A user control (`.ascx`) | `control` | none | Its file's |
 | `Global.asax` with its code-behind | `application` | none | `app` |
 | A handler (`.ashx`), a service (`.asmx`) | `handler`, `service` | `/<file>` | Its file's |
 | An entity of an Entity Framework model (EF6 or EF Core): `DbSet<T>`, `Entity<T>()`, a configuration of `T` | `table`, `table.<name>` | none | `db` |
 | A `CREATE SEQUENCE` in a `.sql` file | `sequence`, `sequence.<name>` | none | `db` |
-| A bundle: `new ScriptBundle("~/…")`, `new StyleBundle("~/…")`, a bundle in `Bundle.config` | `bundle`, `<module>.bundle.<path>` | its path | The first segment of its path |
-| A file IIS serves (its extension has a MIME type, no folder of its path is hidden, its extension is not denied; `Web.config`'s `staticContent` and `requestFiltering` count) | `static`, `<module>.static.<path>` | its path, and its folder's when it is a default document | Its file's |
+| A bundle: `new ScriptBundle("~/…")`, `new StyleBundle("~/…")`, a bundle in `Bundle.config` | `bundle`, `<namespace>.bundle.<path>` | its path | The first segment of its path |
+| A file IIS serves (its extension has a MIME type, no folder of its path is hidden, its extension is not denied; `Web.config`'s `staticContent` and `requestFiltering` count) | `static`, `<namespace>.static.<path>` | its path, and its folder's when it is a default document | Its file's |
 | `Web.config` with its transforms (`Web.Release.config`), another `.config` file | `config` | none | Its file's |
-| Any other top-level type of the C# (class, interface, record, enum, delegate) | `class`, `<module>.class.<name>` | none | Its file's |
+| Any other top-level type of the C# (class, interface, record, enum, delegate) | `class`, `<namespace>.class.<name>` | none | Its file's |
 
 A unit's facts, in the pack's words:
 

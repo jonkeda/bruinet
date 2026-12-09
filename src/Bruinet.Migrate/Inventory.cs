@@ -70,11 +70,11 @@ internal static class InventoryFile
 
             if (string.IsNullOrWhiteSpace(unit.Module))
             {
-                findings.Add($"{name}: it has no module.");
+                findings.Add($"{name}: it has no namespace (the field `module`).");
             }
             else if (unit.Module.Any(character => !char.IsAsciiLetterOrDigit(character) && character is not ('-' or '_')))
             {
-                findings.Add($"{name}: the module '{unit.Module}' is not a folder name (letters, digits, - and _).");
+                findings.Add($"{name}: the namespace '{unit.Module}' is not a folder name (letters, digits, - and _).");
             }
 
             if (string.IsNullOrWhiteSpace(unit.File) || unit.Line < 1)

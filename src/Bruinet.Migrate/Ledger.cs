@@ -34,7 +34,7 @@ internal enum UnitState
     // All ticks, nothing open.
     Done,
 
-    // Deliberately not migrated; counts as done for its module.
+    // Deliberately not migrated; counts as done for its namespace.
     Out,
 }
 
@@ -73,7 +73,7 @@ internal sealed record LedgerUnit(
         => this with { Ticks = new Dictionary<string, TickProof>(Ticks, StringComparer.Ordinal) { [Name(tick)] = proof } };
 }
 
-// One module's ledger file: a line per unit, so two writers of two units do not meet.
+// One namespace's ledger file: a line per unit, so two writers of two units do not meet.
 internal static class LedgerFile
 {
     public const string FileName = "900-Ledger.jsonl";
@@ -108,7 +108,7 @@ internal static class LedgerFile
     public static void Write(string path, IEnumerable<LedgerUnit> units)
         => File.WriteAllLines(path, units.OrderBy(unit => unit.Id, StringComparer.Ordinal).Select(unit => JsonSerializer.Serialize(unit, Json)));
 
-    // A module's rows brought in line with the inventory: a unit already there keeps its ticks and what is open, and
+    // A namespace's rows brought in line with the inventory: a unit already there keeps its ticks and what is open, and
     // takes its place in the code from the inventory; a new unit starts without ticks; a unit the reader no longer
     // finds stays, and is reported, since only a decision or the Retired tick may end a row.
     public static (IReadOnlyList<LedgerUnit> Units, IReadOnlyList<string> Added, IReadOnlyList<string> NotFound) Merge(

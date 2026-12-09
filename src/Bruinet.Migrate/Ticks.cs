@@ -407,7 +407,7 @@ internal static partial class TickCheck
         }
 
         // A unit without an address of its own is in use on the new side when every route in scope that reaches it
-        // is; one that no route reaches follows the routes of its module, or all of them. Switched means that an
+        // is; one that no route reaches follows the routes of its namespace, or all of them. Switched means that an
         // address in scope runs the unit on the new app: routes that are out, or no routes, are no proof.
         var (reaching, allOut) = Scope.RoutesFor(unit, units, row.DescribedBy, evidence.Records ?? [], apps.Keys.ToHashSet(StringComparer.Ordinal));
         if (allOut is not null)

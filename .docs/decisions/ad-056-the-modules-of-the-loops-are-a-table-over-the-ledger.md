@@ -1,5 +1,8 @@
 # AD-056: The Modules Of The Loops Are A Table Over The Ledger, And A Border Is Read From Its Uses
 
+**The words since 9 December 2026:** a loop module is a *module*, a reader's module a *namespace*, and the document
+is `095-Modules.md` (the old name is still read). The record below keeps the words it was decided in.
+
 **Decided:** the reader's modules stay what the reader found. A migration says which of them, and which single
 units, go through the loops together in one document (`020-architecture/095-LoopModules.md`): a table of loop
 modules with what each takes, and a table of shared units with the loop module each goes with and the contracts it

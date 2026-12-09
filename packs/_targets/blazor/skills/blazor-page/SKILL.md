@@ -10,7 +10,7 @@ page is written on the target.
 
 ## Steps
 
-1. **The folder** is the module's, as the target state says (eShop: `Components/Pages/<Module>`). One file per page,
+1. **The folder** is the namespace's, as the target state says (eShop: `Components/Pages/<Namespace>`). One file per page,
    named as the old page.
 2. **Its addresses**: one `@page` per address of the unit, with the route's parameters as `{Name}` and a
    `[Parameter] string? Name`. Read it as the old code read it; do not add a route constraint the old route did not

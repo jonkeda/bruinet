@@ -291,6 +291,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the folder of `TestResults` (and of a video's recordings) went up to the checkout above them.
 
 ### Changed
+- **Migrate: a module and a namespace.** What was called a loop module is a **module**: the units that go through
+  the loops together. What was called a module, or a reader's module, is a **namespace**: where the reader found a
+  unit in the old code. The modules' document is `020-architecture/095-Modules.md` with a column `Module`; the old
+  file name `095-LoopModules.md` and the old column `Loop module` are still read. `bruinet migrate status` and the
+  generated status files say "namespaces" where they said "modules" (`in 14 namespaces`, `# Namespaces: index and
+  status`, a column `Namespace`), and "Modules, from …" where they said "Loop modules, from …". The arguments of
+  `migrate open` and `migrate status` are named `namespace` and `namespace-or-unit`; `--module` is as it was. The
+  formats keep their names: the inventory's `module`, the ledger's `parent`, the folder `030-modules` and the key
+  `modules` of `status --json`. No public type changed.
 - **Migrate: the unit's loop made cheaper** (task 12.39 of Python2Rust, AD-065). A spec of a page without input (no
   recorded post, no example that types, chooses or sends) is accepted by its checks, without a decider; any other
   spec still by a decider. The builder that built a unit mends it, resumed with the review's findings, and the
@@ -462,7 +471,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   first. A loop module is Built and Proven when every unit that goes with it and every shared unit it reaches is;
   a shared unit goes with the first loop module that reaches it, names its contracts in a column `Contract`, and
   holds that module while it has no row; a row may name units under `Proven later`. The index of the modules'
-  status gets a table of the loop modules ([the five ticks](docs/migrate/ticks.md#the-modules-of-the-loops),
+  status gets a table of the loop modules ([the five ticks](docs/migrate/ticks.md#the-modules),
   AD-056).
 - **Migrate: a use that only names an address.** A unit of the inventory may have `addresses`: those of its `uses`
   that name the other unit's address and call none of its code. The ledger keeps it. The Flask reader fills it

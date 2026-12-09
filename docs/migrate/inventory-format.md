@@ -42,7 +42,7 @@ One JSON file, by convention `.migration/020-architecture/100-Inventory.json`.
 | `warnings` | What the reader skipped or could not read, a line each, starting with the file. May be empty or missing. Bruinet keeps it and does not read it. |
 | `units[].id` | The unit's id, unique in the inventory. It is the unit's name everywhere else: in the ledger, a spec, a decision. |
 | `units[].kind` | What it is. The pack names the kinds, and Bruinet takes any: `route`, `table`, `template` and `form` are common; `class` (a plain class) and `setup` (a file's top-level statements) are the Flask pack's too. |
-| `units[].module` | The module it belongs to: the unit of planning, and a folder name (letters, digits, `-`, `_`) |
+| `units[].module` | The namespace it is in: where the reader found it, and a folder name (letters, digits, `-`, `_`) |
 | `units[].name` | Its name in the code |
 | `units[].file`, `line` | Where it is, from the source's root with forward slashes, and its first line from 1 |
 | `units[].uses` | The ids of the units it needs. An edge is traced by the reader unless the unit's facts mark it, in the pack's words: a guess by a method's name (`by_name`), an address read from a text (`by_address`). Bruinet reads no fact. |
@@ -50,8 +50,8 @@ One JSON file, by convention `.migration/020-architecture/100-Inventory.json`.
 | `units[].at` | Optional: the addresses at which the unit answers, as the old app has them: a route's paths with their parameters (`/post/<int:id>`), a static file's address (`/static/style.css`). `[]` says that the reader can tell and the unit answers at none. A reader that cannot tell leaves the field out. [The route table](ticks.md#the-route-table) is held to it. |
 | `units[].facts` | What the reader saw of it, in the pack's own words. Bruinet keeps it and does not read it. |
 
-`bruinet migrate inventory check` finds: an id used twice, a unit without a kind, a module, a file or a line, a
-module that is no folder name, a unit that uses one that is not there, an id in `addresses` that is not in `uses`,
+`bruinet migrate inventory check` finds: an id used twice, a unit without a kind, a namespace, a file or a line, a
+namespace that is no folder name, a unit that uses one that is not there, an id in `addresses` that is not in `uses`,
 and with `--source` a file that is not in the old code. A finding is a bug in the reader. Nobody edits an inventory by hand.
 
 ### A table's facts
@@ -78,7 +78,7 @@ A fact named `class` is a class's name in the code. A unit's id is under `of`.
 
 ## The ledger
 
-`bruinet migrate open` makes a numbered folder per module under `.migration/030-modules/` with its ledger,
+`bruinet migrate open` makes a numbered folder per namespace under `.migration/030-modules/` with its ledger,
 `900-Ledger.jsonl`: a line per unit, so two writers of two units do not meet.
 
 ```json
@@ -87,15 +87,15 @@ A fact named `class` is a class's name in the code. A unit's id is under `of`.
 
 | Field | Meaning |
 | --- | --- |
-| `id`, `kind`, `parent`, `uses`, `source` | From the inventory; `parent` is the module |
-| `addresses` | From the inventory, when the reader gave it: the uses that only name an address. A ledger line without it is as it was. It tells [what a module uses](ticks.md#the-modules-of-the-loops) as code from what it links to |
+| `id`, `kind`, `parent`, `uses`, `source` | From the inventory; `parent` is the namespace |
+| `addresses` | From the inventory, when the reader gave it: the uses that only name an address. A ledger line without it is as it was. It tells [what a namespace or a module uses](ticks.md#the-modules) as code from what it links to |
 | `at` | From the inventory, when the reader gave it: the addresses at which the unit answers. A row of [the route table](ticks.md#the-route-table) names a unit at one of them |
 | `ticks` | The ticks the unit has, each with the check that set it (`by`), its run and a fingerprint of what it depended on |
 | `open` | The ids of open questions, pending decisions and friction rows that name the unit |
 | `out` | When the unit is out of scope: the id of the decision that lists it. Set and removed by `bruinet migrate check` from the decision records' fields `Out of scope` and `Rests on`, never by hand ([the five ticks](ticks.md#out-of-scope)) |
 
 A unit needs five ticks to be done: **Described**, **Built**, **Proven**, **Switched**, **Retired**. A tick is set
-by a check and never by hand; no command sets one. A unit is done with every tick and nothing open; a module is done
+by a check and never by hand; no command sets one. A unit is done with every tick and nothing open; a namespace is done
 when every unit in it is done or out, also when all of them are out. A unit that is out is counted apart and never
 as done: `70 of 70 units done, 5 out of scope (D-021)`.
 
@@ -109,10 +109,10 @@ A unit the reader no longer finds keeps its row and is named, since only its Ret
 
 | File | Content |
 | --- | --- |
-| `030-modules/000-INDEX.md` | Every module with its state and its count; a column `Out` when a unit is out of scope |
-| `030-modules/M<nn>-<name>/310-Status.md` | The module's units with their ticks; under the table the units that are out of scope, each with its decision |
-| `030-modules/M<nn>-<name>/930-RemainingWork.md` | The module's units that are not done, with their next tick; "Nothing remains in scope." and the units that are out, with their decisions, when only those are left |
-| `050-remaining/000-RemainingWork.md` | The same for every module |
+| `030-modules/000-INDEX.md` | Every namespace with its state and its count; a column `Out` when a unit is out of scope |
+| `030-modules/M<nn>-<name>/310-Status.md` | The namespace's units with their ticks; under the table the units that are out of scope, each with its decision |
+| `030-modules/M<nn>-<name>/930-RemainingWork.md` | The namespace's units that are not done, with their next tick; "Nothing remains in scope." and the units that are out, with their decisions, when only those are left |
+| `050-remaining/000-RemainingWork.md` | The same for every namespace |
 
 ## A pack
 

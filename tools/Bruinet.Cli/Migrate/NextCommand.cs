@@ -13,11 +13,11 @@ internal static class NextCommand
     {
         var loop = new Option<string?>("--loop") { Description = $"Only this loop's work: {string.Join(", ", LoopQueue.Loops)}, or {LoopQueue.Person} for what no loop can take. A loop is the work that sets one tick." };
         var json = new Option<bool>("--json") { Description = "As JSON: work (loop, unit, tick, ready, waitsOn for each; with --module also shared and goesWith) and outOfScope (unit, decision for each)." };
-        var loopModule = new Option<string?>("--module") { Description = $"Only what is left for this module of the loops: the shared units it needs first, then its own units. The loop modules are those of {LoopModules.Place}, or the reader's modules when that file is not there." };
+        var oneModule = new Option<string?>("--module") { Description = $"Only what is left for this module: the shared units it needs first, then its own units. The modules are those of {Modules.Place}, or the namespaces when that file is not there." };
         var migration = MigrateCommands.MigrationOption();
         var command = new Command("next", $"What is left and whose it is, from the ledger as the last 'bruinet migrate check' left it: every unit that lacks a tick, with the loop of the first one, not blocked or waiting on a unit that must be proven first, a route that is not switched, or a row of the exception queue ({ExceptionQueue.FileName}) that is not closed, because a loop does not try again what it gave up on; and for a person what no loop can take. A unit that is out of scope by a decision is no work: the last line names how many there are, and by which decisions. It sets no tick and starts nothing. Exit 1 when the queue has a finding.")
         {
-            loop, json, loopModule, migration,
+            loop, json, oneModule, migration,
         };
         command.Action(io, parsed =>
         {
@@ -35,9 +35,9 @@ internal static class NextCommand
             }
 
             var work = LoopQueue.Next(units, rows, exceptions, folder.ReadDecisions().Decisions, Routed(folder));
-            if (parsed.GetValue(loopModule) is { Length: > 0 } module)
+            if (parsed.GetValue(oneModule) is { Length: > 0 } module)
             {
-                var (map, wrong) = folder.ReadLoopModules();
+                var (map, wrong) = folder.ReadModules();
                 foreach (var finding in wrong)
                 {
                     io.Error.WriteLine($"finding  {finding}");
@@ -46,7 +46,7 @@ internal static class NextCommand
                 if (parsed.GetValue(json))
                 {
                     // The lines' own check of the name, before anything is printed.
-                    LoopModules.Next(map, module, work, named);
+                    Modules.Next(map, module, work, named);
                     var needs = map.Needs(module).ToDictionary(unit => unit.Unit, StringComparer.Ordinal);
                     var own = map.UnitsOf(module).ToHashSet(StringComparer.Ordinal);
                     io.Out.WriteLine(JsonSerializer.Serialize(new
@@ -58,7 +58,7 @@ internal static class NextCommand
                 }
                 else
                 {
-                    foreach (var line in LoopModules.Next(map, module, work, named, Scope.Said(units)))
+                    foreach (var line in Modules.Next(map, module, work, named, Scope.Said(units)))
                     {
                         io.Out.WriteLine(line);
                     }
@@ -132,7 +132,7 @@ internal static class NextCommand
 
     private static (IReadOnlyList<LedgerUnit> Units, IReadOnlyList<UnitRow> Rows, IReadOnlyList<LoopException> Exceptions, IReadOnlyList<string> Findings) Read(MigrationFolder folder)
     {
-        var units = folder.ReadModules().SelectMany(module => module.Units).ToList();
+        var units = folder.ReadNamespaces().SelectMany(module => module.Units).ToList();
         var ids = units.Select(unit => unit.Id).ToHashSet(StringComparer.Ordinal);
         var unitsFile = Path.Combine(folder.Root, Architecture, TickCheck.UnitsFile);
         // Without the units table nothing says which unit proves which: then no unit waits on another.

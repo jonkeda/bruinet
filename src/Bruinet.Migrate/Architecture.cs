@@ -26,7 +26,7 @@ internal sealed record ArchitectureContract(string Id, string Offers, IReadOnlyL
     // The names between marks in "Held by": what a check can look for.
     public IReadOnlyList<string> HeldNames { get; init; } = [];
 
-    // The loop module the contract is fixed with (the column "Fixed with"); empty when it does not say.
+    // The module the contract is fixed with (the column "Fixed with"); empty when it does not say.
     public string FixedWith { get; init; } = string.Empty;
 }
 
@@ -384,8 +384,8 @@ internal static partial class ArchitectureFiles
         => [.. (state.Contracts ?? []).Where(contract => contract.HeldNames.Count > 0 && !contract.HeldNames.Any(named => state.Rules.Any(rule => rule.Id == named) || found(named)))];
 
     // `found`: whether a name is a recorded exchange or a test in the results; null when there is no migration to ask.
-    // `loopModules`: the loop modules a contract may be fixed with.
-    public static IReadOnlyList<string> CheckBorders(ArchitectureState state, IReadOnlyCollection<string>? modules, IReadOnlyList<ModuleEdge>? edges, IReadOnlyCollection<string>? tables, Func<string, bool>? found = null, IReadOnlyCollection<string>? loopModules = null)
+    // `fixable`: the modules a contract may be fixed with.
+    public static IReadOnlyList<string> CheckBorders(ArchitectureState state, IReadOnlyCollection<string>? modules, IReadOnlyList<ModuleEdge>? edges, IReadOnlyCollection<string>? tables, Func<string, bool>? found = null, IReadOnlyCollection<string>? fixable = null)
     {
         var findings = new List<string>();
         var name = System.IO.Path.GetFileName(state.File);
@@ -402,17 +402,17 @@ internal static partial class ArchitectureFiles
 
         foreach (var contract in state.Contracts ?? [])
         {
-            if (contract.FixedWith.Length > 0 && loopModules is not null && !loopModules.Contains(contract.FixedWith))
+            if (contract.FixedWith.Length > 0 && fixable is not null && !fixable.Contains(contract.FixedWith))
             {
-                findings.Add($"{name}: {contract.Id} is fixed with '{contract.FixedWith}', which is no loop module of the migration.");
+                findings.Add($"{name}: {contract.Id} is fixed with '{contract.FixedWith}', which is no module of the migration.");
             }
         }
 
-        // A contract is held by something a check can find. One that is fixed with a loop module may name what is
+        // A contract is held by something a check can find. One that is fixed with a module may name what is
         // not there yet: that is a line of that module, which is not Built and Proven until it is there.
         foreach (var contract in found is null ? [] : Unheld(state, found).Where(contract => contract.FixedWith.Length == 0))
         {
-            findings.Add($"{name}: {contract.Id} is held by {string.Join(", ", contract.HeldNames.Select(named => $"`{named}`"))}, and none is a rule of this state, a recorded exchange or a test in the results. A contract that is fixed with a loop module says so in 'Fixed with'.");
+            findings.Add($"{name}: {contract.Id} is held by {string.Join(", ", contract.HeldNames.Select(named => $"`{named}`"))}, and none is a rule of this state, a recorded exchange or a test in the results. A contract that is fixed with a module says so in 'Fixed with'.");
         }
 
         // A unit that only names another module's address runs none of its code: that border is the addresses', and

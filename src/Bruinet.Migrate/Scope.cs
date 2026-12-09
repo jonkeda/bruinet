@@ -192,8 +192,8 @@ internal static class Scope
     }
 
     // The routes in scope whose switch is this unit's: those that reach it through what uses it; for a unit no route
-    // ever reached, its module's routes, or all routes. A unit whose reaching routes are all out has none, and the
-    // routes are named, unless a decision keeps it in: then it follows its module's routes too.
+    // ever reached, its namespace's routes, or all routes. A unit whose reaching routes are all out has none, and the
+    // routes are named, unless a decision keeps it in: then it follows its namespace's routes too.
     // `routed`: the units the route table names. Such a unit has an address and counts as a route, whatever its kind.
     public static (IReadOnlyList<LedgerUnit> Routes, string? AllOut) RoutesFor(LedgerUnit unit, IReadOnlyList<LedgerUnit> units, IReadOnlyList<string> describedBy, IReadOnlyList<Decision> decisions, IReadOnlySet<string>? routed = null)
     {

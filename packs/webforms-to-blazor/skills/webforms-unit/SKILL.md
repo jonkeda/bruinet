@@ -18,7 +18,7 @@ that is about its app alone starts in its own `060-Transforms`, with the next fr
 
 | In the Web Forms app | Rule |
 |---|---|
-| An `.aspx` page with its code-behind's `Page_Load` | [T-001](../../rules/T-001.md): a Razor page in its module's folder, one `@page` per address |
+| An `.aspx` page with its code-behind's `Page_Load` | [T-001](../../rules/T-001.md): a Razor page in its namespace's folder, one `@page` per address |
 | `Site.Master` | [T-002](../../rules/T-002.md): `App.razor` for the head, `MainLayout.razor` around `@Body` |
 | `<asp:Label Text='<%#x%>' />` | [T-003](../../rules/T-003.md): a `span` with `@x`; encoded, always |
 | `<asp:Image ImageUrl='<%#x%>' />` | [T-004](../../rules/T-004.md): an `img` with `src` written as text |

@@ -27,7 +27,7 @@ internal static class PyramidCommand
             var sources = Places("Suite").Concat(Places("Target")).Where(Directory.Exists).ToList();
             var rules = new List<string>();
             var tests = new List<TieredTest>();
-            foreach (var spec in Directory.GetFiles(Path.Combine(folder.Root, MigrationFolder.Modules), "*.spec.md", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
+            foreach (var spec in Directory.GetFiles(Path.Combine(folder.Root, MigrationFolder.Namespaces), "*.spec.md", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
             {
                 var trace = RuleTrace.TraceFile(spec, sources);
                 rules.AddRange(trace.Rules.Keys);

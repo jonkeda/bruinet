@@ -18,7 +18,7 @@ One file per state, `<name>.arch.md`, by convention in `.migration/020-architect
 | `## Intent` | Two or three sentences on what this architecture is for |
 | `## Parts` | A table: `Id`, `Kind`, `Holds`, `Where`. The `Where` (folders, files, crates, a store) is what makes the rest checkable |
 | `## Depends on` | A table: `Part`, `May use`. What is not listed is not allowed |
-| `## Contracts` | Optional. A table: `Id` (`C-1`), `Offers` (who offers it), `For` (who may use it, with commas), `Holds` (what it promises), `Held by` (what holds it, each name between marks: a rule of this state, a recorded exchange, a test), and optionally `Fixed with` (the loop module it is fixed with) |
+| `## Contracts` | Optional. A table: `Id` (`C-1`), `Offers` (who offers it), `For` (who may use it, with commas), `Holds` (what it promises), `Held by` (what holds it, each name between marks: a rule of this state, a recorded exchange, a test), and optionally `Fixed with` (the module it is fixed with) |
 | `## Table owners` | Optional. A table: `Table` (the id of the table's unit, `table.user`), `Owner`. One owner may own every table |
 | `## Rules` | A table: `Id` (`ARC.R1`), `Rule` (one sentence that can be false), `Checked by` |
 | `## Aspects` | How each aspect is done, each with an example in the code |
@@ -61,10 +61,10 @@ on a finding.
 A state with `Contracts` or `Table owners` is held to its borders too. By form: a contract id of the form `C-1` and
 never twice, with who offers it, whom it is for and what holds it; a table once, with one owner. A name in `Offers`,
 `For` or `Owner` is a part of the state. When the folder is a migration's `020-architecture`, it may also be a
-module of the migration, of the reader or [of the loops](ticks.md#the-modules-of-the-loops), and the ledger is
+[module](ticks.md#the-modules) of the migration, or a namespace, and the ledger is
 read:
 
-- a loop module whose unit uses the code of a unit of another loop module needs a contract that the other offers
+- a module whose unit uses the code of a unit of another module needs a contract that the other offers
   and that is for it; the finding names one such pair of units. A use that only names an address needs none;
 - every table of the ledger (a unit of the kind `table` that is in scope) has an owner, and every table with an
   owner is one of them.
@@ -74,11 +74,11 @@ A contract is held by something a check can find. `Held by` has at least one nam
 a migration at least one of the names is there: a rule of the state, a
 [recorded exchange](exchanges.md), or a test that passed in the test results the exchange settings name. A contract
 may be written before what holds it: it then says in `Fixed with` the
-[loop module](ticks.md#built-and-proven) it is fixed with. Until its name is there that is no finding, and that loop
-module is not Built and Proven. A `Fixed with` that is no loop module is a finding.
+[module](ticks.md#built-and-proven) it is fixed with. Until its name is there that is no finding, and that loop
+module is not Built and Proven. A `Fixed with` that is no module is a finding.
 
-A shared unit that two loop modules reach names its contracts in
-[the table of shared units](ticks.md#the-modules-of-the-loops): without the contract, nothing would say that two
+A shared unit that two modules reach names its contracts in
+[the table of shared units](ticks.md#the-modules): without the contract, nothing would say that two
 modules lean on the same unit, since a use of a shared unit is no use between two modules.
 
 A state without the two sections is checked as before. A `##` heading that the form does not know (`## Contract`)

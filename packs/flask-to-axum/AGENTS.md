@@ -20,7 +20,7 @@ for one app. A first version: it has the reader, the two parts of the app bridge
 
 ## Where things are in a Flask app, and what the reader makes of them
 
-| In the app | Unit kind | Its module |
+| In the app | Unit kind | Its namespace |
 |---|---|---|
 | A function with `@bp.route`, `@app.get` and the other method shortcuts, or named by `add_url_rule(..., view_func=f)`; also inside the factory or under an `if` | `route` | Its blueprint's name; else its file's |
 | A view class (`MethodView`, `View`), with the address of the rule that names it: one unit for the class, not one per verb | `route`, named as the class | Its file's |
@@ -37,7 +37,7 @@ for one app. A first version: it has the reader, the two parts of the app bridge
 | A file's top-level statements that are no import, no definition, no `Blueprint(...)` and no `Table(...)`: one unit for the file | `setup`, named as the file (a package's `__init__.py` as the package) | Its file's |
 | A file under `static/`; a script among them (`.js`, not `.min.js`) is read for addresses | `static` | `app` |
 
-A file's module is its own first blueprint's name, or else the name of the blueprint of the nearest package around it
+A file's namespace is its own first blueprint's name, or else the name of the blueprint of the nearest package around it
 (`auth/routes.py` is in `auth`), or else the file's name. The first package's `__init__.py` is `app`; a deeper one has
 its package's name. Two files of one name that no blueprint tells apart are named with their package
 (`services_mail`, `utils_mail`). `db` is the name of the app's data and needs no file: a table is in `db` whatever

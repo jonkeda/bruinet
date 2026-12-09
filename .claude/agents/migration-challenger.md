@@ -50,7 +50,7 @@ decider or the owner, one that falls is a line in the trail.
 
 The challenge file holds the challenges and, under "The answers, a line each", one line per challenge: accepted,
 changed or refused, and the record that decides it. The answers themselves go into the migration's decisions
-(`.migration/010-plan/020-Decisions.md`, or a module's), never into the challenge file.
+(`.migration/010-plan/020-Decisions.md`, or a namespace's), never into the challenge file.
 
 After the task is done, the file gets "Mattered", a line per challenge: yes or no, and why in a few words. Yes when
 its answer changed what was built, caught a defect or a wrong premise, or removed work; no when the task would

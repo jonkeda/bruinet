@@ -106,7 +106,7 @@ internal static class ExchangesCommand
             var findings = form.ToList();
             var results = settings.TestResults is { } junit && File.Exists(junit) ? TestResultsFile.Read(junit) : null;
             var check = KnownDifferences.CheckAll(rows, folder.ReadDecisions().Decisions.ToDictionary(decision => decision.Id, decision => decision.Status, StringComparer.Ordinal),
-                settings.Folder, settings.Decided, RuleTrace.Named(settings.Tests.Where(Directory.Exists)), settings.Options, results, [.. folder.ReadModules().SelectMany(module => module.Units)], ExchangeFacts.Held(folder, settings));
+                settings.Folder, settings.Decided, RuleTrace.Named(settings.Tests.Where(Directory.Exists)), settings.Options, results, [.. folder.ReadNamespaces().SelectMany(module => module.Units)], ExchangeFacts.Held(folder, settings));
 
             // The tests' folder and their results come with the new app. While every row that is held by tests is
             // due with a unit that is not Built, that they are not there yet is a line and no finding.

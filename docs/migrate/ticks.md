@@ -76,7 +76,7 @@ Out is never got or kept by accident:
   is a finding. One that the old app answers is named in every last line and in the status files (``1 out route is
   answered by the old app: `/x` (D-031)``). When every unit in scope is done and `Old code` is not `kept by` a
   decision, that is a finding: the row leaves the route table, or the old app is kept. The index of the status files
-  then ends its line with `the migration is not finished`: every module may be done while the app is not.
+  then ends its line with `the migration is not finished`: every namespace may be done while the app is not.
 
 What the check finds, each a `finding`:
 
@@ -166,20 +166,20 @@ stays a row for a `person` (`open: Q-7, out by D-021`), and so does a row of the
 `--json` gives an object: `work`, a list with `loop`, `unit`, `tick`, `ready` and `waitsOn` for each, and
 `outOfScope`, a list with `unit` and `decision` for each.
 
-## The modules of the loops
+## The modules
 
-The reader's modules are files and packages. The modules that go through the loops together may be others: a page
-and what only it draws, wherever the files are. `bruinet migrate status` prints after its totals what each module
-of the reader uses, from the `uses` of its units: `auth uses app, db; names addresses of main`. A use that only
+The namespaces are files and packages. The modules that go through the loops together may be others: a page
+and what only it draws, wherever the files are. `bruinet migrate status` prints after its totals what each
+namespace uses, from the `uses` of its units: `auth uses app, db; names addresses of main`. A use that only
 names an address ([the ledger's `addresses`](inventory-format.md#the-ledger)) is said apart. A ledger that was
 opened before its reader said which uses name an address gets one more line: each use then counts as a use of code.
 
-A migration says its loop modules in `020-architecture/095-LoopModules.md`, in two tables that are found by their
-columns. Other columns and all text are for the reader. Without the file every module of the reader is a loop
-module.
+A migration says its modules in `020-architecture/095-Modules.md`, in two tables that are found by their
+columns. Other columns and all text are for the reader. Without the file every namespace is a
+module. The file's old name, `095-LoopModules.md`, and its old column, `Loop module`, are still read.
 
 ```markdown
-| Loop module | Takes | Proven later |
+| Module | Takes | Proven later |
 |---|---|---|
 | errors | errors | `errors.function.internal_error` |
 | main | main, `app.template.index`, `app.form.index` | |
@@ -192,54 +192,54 @@ module.
 
 | Column | Holds |
 |---|---|
-| Loop module | Its name. The order of the rows is the order of the modules |
-| Takes | Modules of the reader and ids of units, with commas. A unit that is named wins over its module |
-| Proven later | Optional. Units that go with this loop module and are proven with a later one, with commas: see [below](#built-and-proven) |
-| Shared unit | The id of a unit in scope that more than one loop module needs |
-| Goes with | The loop module it is built with: the first, in the order of the rows, that reaches it. Empty or `—`: none is said yet |
+| Module | Its name. The order of the rows is the order of the modules |
+| Takes | Namespaces and ids of units, with commas. A unit that is named wins over its namespace |
+| Proven later | Optional. Units that go with this module and are proven with a later one, with commas: see [below](#built-and-proven) |
+| Shared unit | The id of a unit in scope that more than one module needs |
+| Goes with | The module it is built with: the first, in the order of the rows, that reaches it. Empty or `—`: none is said yet |
 | Contract | The ids of the [contracts](architecture-states.md) of a decided state that the unit is under, with commas, or `none:` and why |
 
 Every unit in scope then has one place:
 
 1. A unit in the shared table is shared, and goes with the module its row names. Where a `Takes` has the unit or
-   its module too, the shared row wins, and status says so in a line; it is no finding.
-2. A unit that a loop module takes, itself or by its module, is that module's.
-3. Any other unit follows the uses of code from the units of step 2: reached by one loop module, it goes with that
-   one; reached by more than one, it is shared with no row, and goes with no loop module until the table says;
-   reached by none, it is listed as in no loop module.
+   its namespace too, the shared row wins, and status says so in a line; it is no finding.
+2. A unit that a module takes, itself or by its namespace, is that module's.
+3. Any other unit follows the uses of code from the units of step 2: reached by one module, it goes with that
+   one; reached by more than one, it is shared with no row, and goes with no module until the table says;
+   reached by none, it is listed as in no module.
 
 A finding, which every command that reads the file prints and exits 1 on:
 
-- no table with `Loop module` and `Takes`; a loop module with two rows or that takes nothing;
-- a name in `Takes` that is no module and no unit of the ledger, or that two loop modules take; a unit that a row
-  takes beside its own module (`main, main.route.index`): it says nothing, or was meant for another row;
+- no table with `Module` and `Takes`; a module with two rows or that takes nothing;
+- a name in `Takes` that is no namespace and no unit of the ledger, or that two modules take; a unit that a row
+  takes beside its own namespace (`main, main.route.index`): it says nothing, or was meant for another row;
 - a unit under `Proven later` that is no unit of the ledger;
-- a shared unit that is no unit, is out of scope or has two rows; a `Goes with` that is no loop module, or that is
-  a later loop module than the first that reaches the unit: a shared unit is built with the first module that needs
+- a shared unit that is no unit, is out of scope or has two rows; a `Goes with` that is no module, or that is
+  a later module than the first that reaches the unit: a shared unit is built with the first module that needs
   it;
-- a shared unit that two loop modules reach whose `Contract` is empty, or names a contract that no decided state of
+- a shared unit that two modules reach whose `Contract` is empty, or names a contract that no decided state of
   the migration has.
 
 ```bash
 # working directory: the repository root
-bruinet migrate status --migration <folder>                   # with a line per loop module
-bruinet migrate status --module errors --migration <folder>   # one loop module; exit 0 when it is Built and Proven
+bruinet migrate status --migration <folder>                   # with a line per module
+bruinet migrate status --module errors --migration <folder>   # one module; exit 0 when it is Built and Proven
 bruinet migrate next --module errors --migration <folder>     # what is left for it, the shared units first
 ```
 
 ### Built and Proven
 
-A loop module is **Built and Proven** when it has units and each of these has the Built and the Proven tick: every
+A module is **Built and Proven** when it has units and each of these has the Built and the Proven tick: every
 unit that goes with it, and every shared unit its units reach by code, wherever that one goes. A module whose own
 units are done on top of a shared unit that is not is not done. `status --module` says each reason in a line that
 starts `not Built and Proven:`, and exits 1.
 
-- **A shared unit without a row** holds the first loop module that reaches it, built or not: `` `table.user` is
+- **A shared unit without a row** holds the first module that reaches it, built or not: `` `table.user` is
   shared and has no row ``. `next --module` says the same line first. The later modules that reach it wait for its
   ticks only.
 - **Proven later** is the only way out. A unit that cannot be proven until a later module exists (a page that only
   another module's failure shows) is named in its module's row. The name is taken only when the unit is Built, its
-  `Proven by` in the units table names a unit that goes with a later loop module, and a decision that stands names
+  `Proven by` in the units table names a unit that goes with a later module, and a decision that stands names
   the unit in `Touches`; otherwise the line says which of the three is missing. The module is then Built and Proven
   and says what it left (``2 units are proven with `main` ``), and the later module is not Built and Proven until
   those units are Proven.
@@ -251,7 +251,7 @@ starts `not Built and Proven:`, and exits 1.
 lists the shared units the module needs first, then its own; `--loop` and `--json` work as without it, and each row
 of `work` then has `shared` and `goesWith`.
 
-The index of the modules' status (`030-modules/000-INDEX.md`) gets one table of the loop modules when the migration
+The index of the namespaces' status (`030-modules/000-INDEX.md`) gets one table of the modules when the migration
 says them: name, units, Built, Proven and whether it is Built and Proven, with a line under it for each reason and
 for what is proven later.
 

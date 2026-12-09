@@ -69,8 +69,8 @@ yet: what is below is that pass, cut to one unit. What was only seen once says s
    results are stamped with the code they ran on and the report holds a mark of what it compared, and both count
    for nothing once a file of the new app (the units table's `Built from`) changes.
 9. **`bruinet migrate check --why`.** It sets Described, Built and Proven, or says what is missing.
-10. **In a migration with loop modules:** `bruinet migrate status --module <loop module>` says whether the module
-    is Built and Proven, and each reason why not. `bruinet migrate next --module <loop module>` lists what is left,
+10. **In a migration with modules:** `bruinet migrate status --module <module>` says whether the module
+    is Built and Proven, and each reason why not. `bruinet migrate next --module <module>` lists what is left,
     the shared units first.
 
 ## Done when

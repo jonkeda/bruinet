@@ -179,13 +179,13 @@ public sealed class ContractsAndOwnersTests : IDisposable
         var state = ArchitectureFiles.ReadState(Write(Head + ruled + Tail)).State;
         Assert.Equal(["ARC.R1"], state.Contracts![0].HeldNames);
         Assert.Equal(
-            ["020-Target.arch.md: C-2 is held by `login.ok`, and none is a rule of this state, a recorded exchange or a test in the results. A contract that is fixed with a loop module says so in 'Fixed with'."],
+            ["020-Target.arch.md: C-2 is held by `login.ok`, and none is a rule of this state, a recorded exchange or a test in the results. A contract that is fixed with a module says so in 'Fixed with'."],
             ArchitectureFiles.CheckBorders(state, ["shop", "account"], [], null, _ => false));
         Assert.Empty(ArchitectureFiles.CheckBorders(state, ["shop", "account"], [], null, named => named == "login.ok"));
         // Without a migration to ask, the names are not asked.
         Assert.Empty(ArchitectureFiles.CheckBorders(state, ["shop", "account"], [], null));
 
-        // Fixed with a loop module, a name that is not there yet is no finding: it is that module's to answer for.
+        // Fixed with a module, a name that is not there yet is no finding: it is that module's to answer for.
         var later = """
             ## Contracts
 
@@ -200,7 +200,7 @@ public sealed class ContractsAndOwnersTests : IDisposable
         Assert.Equal(["", "account", "checkout"], state.Contracts!.Select(contract => contract.FixedWith));
         Assert.Equal(["C-2", "C-3"], ArchitectureFiles.Unheld(state, named => named == "layers").Select(contract => contract.Id));
         Assert.Equal(
-            ["020-Target.arch.md: C-3 is fixed with 'checkout', which is no loop module of the migration."],
+            ["020-Target.arch.md: C-3 is fixed with 'checkout', which is no module of the migration."],
             ArchitectureFiles.CheckBorders(state, ["shop", "account"], [], null, named => named == "layers", ["shop", "account"]));
     }
 

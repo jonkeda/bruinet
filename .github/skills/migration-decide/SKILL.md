@@ -12,7 +12,7 @@ in [decisions and roles](../../../docs/migrate/decisions-and-roles.md). The one 
 
 1. **Is it a choice?** Most questions are not. "What does the old app do when the date is empty?" has an answer: read
    the old code, or try it on the running old app. Write the fact down with where it came from, and stop.
-2. **Is it answered?** Look in the migration's own decisions and answers (`.migration/010-plan/`, the module's
+2. **Is it answered?** Look in the migration's own decisions and answers (`.migration/010-plan/`, the namespace's
    `320-Decisions.md`), then the pack's, then Bruinet's. An answer that fits is used, with its id. Stop.
 3. **Decide.** The asker writes the question, the evidence and the options with what each costs, and its own leaning.
    The decider, a separate agent with the charter and without the asker's context, chooses and writes the record:
@@ -22,8 +22,8 @@ in [decisions and roles](../../../docs/migrate/decisions-and-roles.md). The one 
    fields, and no sentence of the record, are what `bruinet migrate check` reads to set the ledger's `out`. A unit
    that has Switched is not put out: its route goes back to the old app first. A record that puts a route out says
    what becomes of its address when the old app goes.
-   A record whose `Touches` stays inside one module goes in that module's `320-Decisions.md`; one that touches
-   more than one module, or the app as a whole, goes in `.migration/010-plan/020-Decisions.md`. Ids are one
+   A record whose `Touches` stays inside one namespace goes in that namespace's `320-Decisions.md`; one that touches
+   more than one namespace, or the app as a whole, goes in `.migration/010-plan/020-Decisions.md`. Ids are one
    series across both, and a record stays where it was decided: it is never moved. A challenge file keeps a line
    per answer that names its record, never the answer itself.
 4. **For a person?** A matter the charter keeps for one, or a decision that is `Sure | low` and `Cost to undo | high`:

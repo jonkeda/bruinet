@@ -2,17 +2,17 @@ using System.Globalization;
 
 namespace Bruinet.Migrate;
 
-// What `bruinet migrate status` prints: every module, one module's units, or why a unit is not done.
+// What `bruinet migrate status` prints: every namespace, one namespace's units, or why a unit is not done.
 internal static class StatusReport
 {
     // `more`: lines that follow the totals, before the line of the out routes and the units that are not done (what
-    // each module uses, the loop modules).
-    public static IReadOnlyList<string> Lines(IReadOnlyList<MigrationModule> modules, string? what, bool why, string? outRoutes = null, IReadOnlyList<string>? more = null)
+    // each module uses, the modules).
+    public static IReadOnlyList<string> Lines(IReadOnlyList<MigrationNamespace> modules, string? what, bool why, string? outRoutes = null, IReadOnlyList<string>? more = null)
     {
         if (what is null)
         {
             var lines = modules.Select(module => string.Create(CultureInfo.InvariantCulture, $"{Path.GetFileName(module.Folder),-24} {module.Done,3} of {module.InScope,-3} done{Out(module)}   {MigrationFolder.Word(module.State)}")).ToList();
-            lines.Add(string.Create(CultureInfo.InvariantCulture, $"{Scope.Totals([.. modules.SelectMany(module => module.Units)])}, in {modules.Count} modules"));
+            lines.Add(string.Create(CultureInfo.InvariantCulture, $"{Scope.Totals([.. modules.SelectMany(module => module.Units)])}, in {modules.Count} namespaces"));
             lines.AddRange(more ?? []);
             if (outRoutes is not null)
             {
@@ -41,7 +41,7 @@ internal static class StatusReport
 
         return modules.SelectMany(module => module.Units).FirstOrDefault(unit => unit.Id == what) is { } unit
             ? [NotDone(unit) ? Why(unit) : unit.Out is { } decision ? $"{unit.Id} is out of scope by {decision}." : $"{unit.Id} is {MigrationFolder.Word(unit.State)}.", .. why ? Held(unit) : []]
-            : throw new ArgumentException($"'{what}' is no module and no unit of this migration. Modules: {string.Join(", ", modules.Select(module => module.Name))}.");
+            : throw new ArgumentException($"'{what}' is no namespace and no unit of this migration. Namespaces: {string.Join(", ", modules.Select(module => module.Name))}.");
     }
 
     // A line per tick the unit has, with what it holds by and the day: the proof the check wrote when it set it.
@@ -64,8 +64,8 @@ internal static class StatusReport
     private static string Mark(LedgerUnit unit, Tick tick)
         => unit.Ticks.TryGetValue(LedgerUnit.Name(tick), out var proof) ? TickCheck.NotApplying(proof.By) ? "-" : "x" : ".";
 
-    // ", 4 out" after a module's count, when it has units that are out of scope.
-    private static string Out(MigrationModule module) => module.Out > 0 ? string.Create(CultureInfo.InvariantCulture, $", {module.Out} out") : string.Empty;
+    // ", 4 out" after a namespace's count, when it has units that are out of scope.
+    private static string Out(MigrationNamespace module) => module.Out > 0 ? string.Create(CultureInfo.InvariantCulture, $", {module.Out} out") : string.Empty;
 
     internal static bool NotDone(LedgerUnit unit) => unit.State is not (UnitState.Done or UnitState.Out);
 

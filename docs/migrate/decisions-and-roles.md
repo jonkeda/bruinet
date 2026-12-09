@@ -20,8 +20,8 @@ and step 1 finds it by reading the code or trying it on the running app.
 
 ## A decision record
 
-App-wide decisions are in `.migration/010-plan/020-Decisions.md`, a module's in its `320-Decisions.md`. A record is a
-section: a heading with its id (`D-001`, or `M02-D-01` for a module's), a table of fields, and five parts in bold.
+App-wide decisions are in `.migration/010-plan/020-Decisions.md`, a namespace's in its `320-Decisions.md`. A record is a
+section: a heading with its id (`D-001`, or `M02-D-01` for a namespace's), a table of fields, and five parts in bold.
 
 ```markdown
 ## D-003: Both apps read Flask's own session cookie

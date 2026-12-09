@@ -56,7 +56,7 @@ public sealed class OutOfScopeCommandTests : IDisposable
         Assert.Equal((0, string.Empty), (again.Exit, again.Output));
 
         var status = await Run("migrate", "status");
-        Assert.Equal(["M01-cli 0 of 0 done, 2 out done", "M02-shop 0 of 1 done doing", "0 of 1 units done, 2 out of scope (D-002), in 2 modules"], Lines(status.Output).Select(Squeezed));
+        Assert.Equal(["M01-cli 0 of 0 done, 2 out done", "M02-shop 0 of 1 done doing", "0 of 1 units done, 2 out of scope (D-002), in 2 namespaces"], Lines(status.Output).Select(Squeezed));
         Assert.Equal(["cli.command.sync is out of scope by D-002."], Lines((await Run("migrate", "status", "cli.command.sync", "--why")).Output));
 
         var next = await Run("migrate", "next");

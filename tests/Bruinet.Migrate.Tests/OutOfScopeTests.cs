@@ -350,7 +350,7 @@ public sealed class OutOfScopeTests : IDisposable
     {
         var (migration, _) = MigrationFolder.Init(_folder, "Shop");
         migration.Open(Inventory(Found("shop.route.index", "shop"), Found("shop.route.export", "shop"), Found("cli.command.init", "cli", "command"), Found("cli.command.sync", "cli", "command")), []);
-        foreach (var module in migration.ReadModules())
+        foreach (var module in migration.ReadNamespaces())
         {
             LedgerFile.Write(Path.Combine(module.Folder, LedgerFile.FileName), module.Units.Select(unit => unit.Id switch
             {
@@ -361,7 +361,7 @@ public sealed class OutOfScopeTests : IDisposable
         }
 
         var written = migration.WriteViews();
-        var modules = migration.ReadModules();
+        var modules = migration.ReadNamespaces();
         var cli = modules.Single(module => module.Name == "cli");
         var units = modules.SelectMany(module => module.Units).ToList();
 
@@ -370,7 +370,7 @@ public sealed class OutOfScopeTests : IDisposable
         Assert.Equal("1 of 1 units done, 3 out of scope (D-007, D-009)", Scope.Totals(units));
         Assert.Equal("3 out of scope (D-007, D-009)", Scope.Said(units));
         Assert.Equal(
-            ["M01-cli 0 of 0 done, 2 out done", "M02-shop 1 of 1 done, 1 out done", "1 of 1 units done, 3 out of scope (D-007, D-009), in 2 modules"],
+            ["M01-cli 0 of 0 done, 2 out done", "M02-shop 1 of 1 done, 1 out done", "1 of 1 units done, 3 out of scope (D-007, D-009), in 2 namespaces"],
             StatusReport.Lines(modules, null, why: true).Select(Squeezed));
         Assert.Equal(["cli: 0 of 0 done, 2 out", "cli.command.init out of scope by D-007", "cli.command.sync out of scope by D-007"], StatusReport.Lines(modules, "cli", why: true).Where((_, index) => index != 1).Select(Squeezed));
         Assert.Equal(["shop.route.export is out of scope by D-009."], StatusReport.Lines(modules, "shop.route.export", why: true));
@@ -388,8 +388,8 @@ public sealed class OutOfScopeTests : IDisposable
         Assert.Contains("030-modules/M01-cli/310-Status.md", written);
         Assert.Empty(migration.StaleViews());
         var index = File.ReadAllText(Path.Combine(migration.Root, "030-modules", "000-INDEX.md"));
-        Assert.Contains("| Module | State | Done | Units | Out | Status |\n|---|---|---:|---:|---:|---|\n| M01-cli | done | 0 | 0 | 2 | [310-Status.md](./M01-cli/310-Status.md) |\n| M02-shop | done | 1 | 1 | 1 |", index, StringComparison.Ordinal);
-        Assert.Contains("2 of 2 modules done; 1 of 1 units done, 3 out of scope (D-007, D-009).", index, StringComparison.Ordinal);
+        Assert.Contains("| Namespace | State | Done | Units | Out | Status |\n|---|---|---:|---:|---:|---|\n| M01-cli | done | 0 | 0 | 2 | [310-Status.md](./M01-cli/310-Status.md) |\n| M02-shop | done | 1 | 1 | 1 |", index, StringComparison.Ordinal);
+        Assert.Contains("2 of 2 namespaces done; 1 of 1 units done, 3 out of scope (D-007, D-009).", index, StringComparison.Ordinal);
         var status = File.ReadAllText(Path.Combine(migration.Root, "030-modules", "M02-shop", "310-Status.md"));
         Assert.Contains("1 of 1 units done, 1 out of scope (D-009).", status, StringComparison.Ordinal);
         Assert.DoesNotContain("| shop.route.export | route |", status, StringComparison.Ordinal);
@@ -397,7 +397,7 @@ public sealed class OutOfScopeTests : IDisposable
 
         // D-028, 5: never "nothing" beside units that are out.
         Assert.Equal(
-            MigrationFolder.Generated + "\n\n# Remaining work\n\nEvery unit of every module that is not done.\n\nNothing remains in scope.\n\n## Out of scope\n\n| Unit | Decision |\n|---|---|\n| cli.command.init | D-007 |\n| cli.command.sync | D-007 |\n| shop.route.export | D-009 |\n",
+            MigrationFolder.Generated + "\n\n# Remaining work\n\nEvery unit of every namespace that is not done.\n\nNothing remains in scope.\n\n## Out of scope\n\n| Unit | Decision |\n|---|---|\n| cli.command.init | D-007 |\n| cli.command.sync | D-007 |\n| shop.route.export | D-009 |\n",
             File.ReadAllText(Path.Combine(migration.Root, "050-remaining", "000-RemainingWork.md")));
         Assert.EndsWith("Nothing remains in scope.\n\n## Out of scope\n\n| Unit | Decision |\n|---|---|\n| shop.route.export | D-009 |\n", File.ReadAllText(Path.Combine(migration.Root, "030-modules", "M02-shop", "930-RemainingWork.md")), StringComparison.Ordinal);
     }
@@ -420,9 +420,9 @@ public sealed class OutOfScopeTests : IDisposable
         var untouched = Unit("cli.command.init", "command", "cli");
         var outOne = Unit("cli.command.sync", "command", "cli") with { Out = "D-007" };
 
-        Assert.Equal(UnitState.Todo, new MigrationModule("cli", "M01-cli", [untouched, outOne]).State);
-        Assert.Equal(UnitState.Doing, new MigrationModule("cli", "M01-cli", [untouched with { Ticks = new Dictionary<string, TickProof> { ["described"] = new("a check") } }, outOne]).State);
-        Assert.Equal(UnitState.Done, new MigrationModule("cli", "M01-cli", [outOne]).State);
+        Assert.Equal(UnitState.Todo, new MigrationNamespace("cli", "M01-cli", [untouched, outOne]).State);
+        Assert.Equal(UnitState.Doing, new MigrationNamespace("cli", "M01-cli", [untouched with { Ticks = new Dictionary<string, TickProof> { ["described"] = new("a check") } }, outOne]).State);
+        Assert.Equal(UnitState.Done, new MigrationNamespace("cli", "M01-cli", [outOne]).State);
     }
 
     [Fact]
@@ -430,7 +430,7 @@ public sealed class OutOfScopeTests : IDisposable
     {
         var (migration, _) = MigrationFolder.Init(_folder, "Shop");
         migration.Open(Inventory(Found("shop.route.index", "shop"), Found("shop.route.export", "shop")), []);
-        var module = migration.ReadModules()[0];
+        var module = migration.ReadNamespaces()[0];
         LedgerFile.Write(Path.Combine(module.Folder, LedgerFile.FileName), module.Units.Select(unit => unit.Id == "shop.route.export" ? unit with { Out = "D-007" } : All.Aggregate(unit, (row, tick) => row.With(tick, new TickProof("a check")))));
         File.WriteAllText(Path.Combine(migration.Root, "020-architecture", TickCheck.UnitsFile), "# Units\n\n| Field | Value |\n|---|---|\n| Routes | `../routes.md` |\n\n## Units\n\n| Unit | Described by | Built in | Proven by |\n|---|---|---|---|\n| shop.route.index | D-001 | a.rs | — |\n");
         File.WriteAllText(Path.Combine(_folder, "routes.md"), "# Routes\n\n| Address | App | Unit |\n|---|---|---|\n| `/` | new | shop.route.index |\n| `/export` | old | `shop.route.export` |\n");
@@ -442,12 +442,12 @@ public sealed class OutOfScopeTests : IDisposable
         Assert.Equal(line, said);
         Assert.StartsWith(line + ": every unit in scope is done and the migration is not.", Assert.Single(findings), StringComparison.Ordinal);
         // The index is where a person reads the app's state: every unit in scope is done, and the migration is not.
-        Assert.EndsWith($"1 of 1 modules done; 1 of 1 units done, 1 out of scope (D-007); the migration is not finished.\n\n{line}.\n", File.ReadAllText(Path.Combine(migration.Root, "030-modules", "000-INDEX.md")), StringComparison.Ordinal);
+        Assert.EndsWith($"1 of 1 namespaces done; 1 of 1 units done, 1 out of scope (D-007); the migration is not finished.\n\n{line}.\n", File.ReadAllText(Path.Combine(migration.Root, "030-modules", "000-INDEX.md")), StringComparison.Ordinal);
         Assert.Contains("| M01-shop | done | 1 | 1 | 1 |", File.ReadAllText(Path.Combine(migration.Root, "030-modules", "000-INDEX.md")), StringComparison.Ordinal);
         Assert.EndsWith($"| shop.route.export | D-007 |\n\n{line}.\n", File.ReadAllText(Path.Combine(migration.Root, "030-modules", "M01-shop", "310-Status.md")), StringComparison.Ordinal);
         Assert.EndsWith($"| shop.route.export | D-007 |\n\n{line}.\n", File.ReadAllText(Path.Combine(migration.Root, "050-remaining", "000-RemainingWork.md")), StringComparison.Ordinal);
         Assert.Empty(migration.StaleViews());
-        Assert.Equal(["1 of 1 units done, 1 out of scope (D-007), in 1 modules", line], StatusReport.Lines(migration.ReadModules(), null, why: false, said).TakeLast(2));
+        Assert.Equal(["1 of 1 units done, 1 out of scope (D-007), in 1 namespaces", line], StatusReport.Lines(migration.ReadNamespaces(), null, why: false, said).TakeLast(2));
         Assert.Equal(["Nothing is left for any loop, and nothing is open; 1 out of scope (D-007).", line], LoopQueue.Lines([], null, "1 out of scope (D-007)", said));
 
         // The row gone from the table: nothing is named any more, and the files say so again.
@@ -455,7 +455,7 @@ public sealed class OutOfScopeTests : IDisposable
         Assert.Equal((string.Empty, null), Flat(migration.OutRoutes()));
         Assert.Contains("030-modules/000-INDEX.md", migration.StaleViews());
         migration.WriteViews();
-        Assert.EndsWith("1 of 1 modules done; 1 of 1 units done, 1 out of scope (D-007).\n", File.ReadAllText(Path.Combine(migration.Root, "030-modules", "000-INDEX.md")), StringComparison.Ordinal);
+        Assert.EndsWith("1 of 1 namespaces done; 1 of 1 units done, 1 out of scope (D-007).\n", File.ReadAllText(Path.Combine(migration.Root, "030-modules", "000-INDEX.md")), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -463,10 +463,10 @@ public sealed class OutOfScopeTests : IDisposable
     {
         var (migration, _) = MigrationFolder.Init(_folder, "Shop");
         migration.Open(Inventory(Found("shop.route.index", "shop"), Found("table.user", "db", "table")), []);
-        var ledger = Path.Combine(migration.ReadModules()[1].Folder, LedgerFile.FileName);
+        var ledger = Path.Combine(migration.ReadNamespaces()[1].Folder, LedgerFile.FileName);
         var before = File.ReadAllText(ledger);
         var decisions = ReadDecisions(Record("D-007", "decided", "shop.route.index", null));
-        var units = migration.ReadModules().SelectMany(module => module.Units).ToList();
+        var units = migration.ReadNamespaces().SelectMany(module => module.Units).ToList();
 
         var read = Scope.Read(decisions, Ids(units));
         var change = Scope.Apply(units, read, decisions);
@@ -481,24 +481,24 @@ public sealed class OutOfScopeTests : IDisposable
         Assert.Equal("0 of 2 units done", Scope.Totals(change.Units));
         Assert.Equal((string.Empty, null), Flat(migration.OutRoutes()));
         Assert.Equal(
-            MigrationFolder.Generated + "\n\n# Modules: index and status\n\n| Module | State | Done | Units | Status |\n|---|---|---:|---:|---|\n"
-            + "| M01-db | todo | 0 | 1 | [310-Status.md](./M01-db/310-Status.md) |\n| M02-shop | todo | 0 | 1 | [310-Status.md](./M02-shop/310-Status.md) |\n\n0 of 2 modules done; 0 of 2 units done.\n",
+            MigrationFolder.Generated + "\n\n# Namespaces: index and status\n\n| Namespace | State | Done | Units | Status |\n|---|---|---:|---:|---|\n"
+            + "| M01-db | todo | 0 | 1 | [310-Status.md](./M01-db/310-Status.md) |\n| M02-shop | todo | 0 | 1 | [310-Status.md](./M02-shop/310-Status.md) |\n\n0 of 2 namespaces done; 0 of 2 units done.\n",
             File.ReadAllText(Path.Combine(migration.Root, "030-modules", "000-INDEX.md")));
         Assert.Equal(
             MigrationFolder.Generated + "\n\n# shop: status\n\n0 of 1 units done.\n\n| Unit | Kind | Described | Built | Proven | Switched | Retired | Open | State | In the old code |\n|---|---|:-:|:-:|:-:|:-:|:-:|---:|---|---|\n"
             + "| shop.route.index | route | · | · | · | · | · | 0 | todo | `app/shop.py:10` |\n",
             File.ReadAllText(Path.Combine(migration.Root, "030-modules", "M02-shop", "310-Status.md")));
-        Assert.Equal(["M01-db 0 of 1 done todo", "M02-shop 0 of 1 done todo", "0 of 2 units done, in 2 modules"], StatusReport.Lines(migration.ReadModules(), null, why: false).Select(Squeezed));
+        Assert.Equal(["M01-db 0 of 1 done todo", "M02-shop 0 of 1 done todo", "0 of 2 units done, in 2 namespaces"], StatusReport.Lines(migration.ReadNamespaces(), null, why: false).Select(Squeezed));
         Assert.Equal("1 not blocked, 0 waiting, 0 for a person", LoopQueue.Lines(LoopQueue.Next([change.Units[0]], [], []), null, Scope.Said(change.Units))[^1]);
 
         // And with every unit done, the remaining work reads as it did.
-        foreach (var module in migration.ReadModules())
+        foreach (var module in migration.ReadNamespaces())
         {
             LedgerFile.Write(Path.Combine(module.Folder, LedgerFile.FileName), module.Units.Select(unit => All.Aggregate(unit, (row, tick) => row.With(tick, new TickProof("a check")))));
         }
 
         migration.WriteViews();
-        Assert.Equal(MigrationFolder.Generated + "\n\n# Remaining work\n\nEvery unit of every module that is not done.\n\nNothing remains.\n", File.ReadAllText(Path.Combine(migration.Root, "050-remaining", "000-RemainingWork.md")));
+        Assert.Equal(MigrationFolder.Generated + "\n\n# Remaining work\n\nEvery unit of every namespace that is not done.\n\nNothing remains.\n", File.ReadAllText(Path.Combine(migration.Root, "050-remaining", "000-RemainingWork.md")));
     }
 
     [Fact]
@@ -509,7 +509,7 @@ public sealed class OutOfScopeTests : IDisposable
         File.WriteAllText(Path.Combine(migration.Root, "010-plan", "020-Decisions.md"),
             "# Decisions\n\n" + Record("D-006", "overturned", "cli.command.seed, web", "cli.command.seed") + Record("D-007", "decided", "cli.command.init, cli.command.sync, no.such.unit", "cli.command.init, cli.command.sync, no.such.unit", "D-007: cli.command.init")
             + Record("D-008", "overturned", "cli.command.drop", "cli.command.drop") + Record("D-009", "decided", "web", null));
-        var module = migration.ReadModules()[0];
+        var module = migration.ReadNamespaces()[0];
         // As the check left it: init is out, and nothing else.
         LedgerFile.Write(Path.Combine(module.Folder, LedgerFile.FileName), module.Units.Select(unit => unit.Id == "cli.command.init" ? unit with { Out = "D-007" } : unit));
 

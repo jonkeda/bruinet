@@ -41,7 +41,7 @@ runs' (seen twice).
 
    | What | Where |
    |---|---|
-   | The specs | Kept: the new app's docs, `specs/`, in a folder per module, since their numbers are per module. The tests name their rules |
+   | The specs | Kept: the new app's docs, `specs/`, in a folder per namespace, since their numbers are per namespace. The tests name their rules |
    | The target state | Kept, as the app's architecture, with its table of known differences (in it or in a file of its own beside it). What it says of both apps running is rewritten for the new app alone; nothing else changes |
    | The decisions | Kept: every record that stands and is about the new app, as written, with its id. Left out: a record overturned, and one about the migration's own work only (keeping or removing the old app, the proxy, the ledger). The note names them |
    | The charter | Shortened: what must not change, what may, what stays with a person. Why the migration was done and what was too expensive go |

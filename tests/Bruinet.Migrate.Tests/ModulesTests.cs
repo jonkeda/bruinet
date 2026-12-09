@@ -1,15 +1,15 @@
 namespace Bruinet.Migrate.Tests;
 
 /// <summary>
-/// What a module uses of the others, the modules of the loops when they are not the reader's, and the units they
+/// What a module uses of the others, the modules when they are not the reader's, and the units they
 /// share. All of it is worked out from the units' <c>uses</c>; the migration's document only says what goes together.
 /// </summary>
-public sealed class LoopModulesTests : IDisposable
+public sealed class ModulesTests : IDisposable
 {
     private const string Document = """
-        # The modules of the loops
+        # The modules
 
-        | Loop module | Takes | Why |
+        | Module | Takes | Why |
         |---|---|---|
         | shop | shop, `page.template.cart` | The cart is drawn only by the shop |
         | account | account | |
@@ -22,9 +22,9 @@ public sealed class LoopModulesTests : IDisposable
         | `page.hook.each_request` | |
         """;
 
-    private readonly string _root = Path.Combine(Path.GetTempPath(), "bruinet-loopmodules-" + Guid.NewGuid().ToString("N"));
+    private readonly string _root = Path.Combine(Path.GetTempPath(), "bruinet-modules-" + Guid.NewGuid().ToString("N"));
 
-    public LoopModulesTests() => Directory.CreateDirectory(_root);
+    public ModulesTests() => Directory.CreateDirectory(_root);
 
     public void Dispose() => Directory.Delete(_root, recursive: true);
 
@@ -33,7 +33,7 @@ public sealed class LoopModulesTests : IDisposable
     {
         var units = Shop();
 
-        var edges = LoopModules.Edges(units, id => units.First(unit => unit.Id == id).Parent);
+        var edges = Modules.Edges(units, id => units.First(unit => unit.Id == id).Parent);
 
         Assert.Contains(new ModuleEdge("shop", "account", true, "shop.route.list", "account.route.login"), edges);
         Assert.Contains(new ModuleEdge("shop", "page", false, "shop.route.list", "page.template.base"), edges);
@@ -48,7 +48,7 @@ public sealed class LoopModulesTests : IDisposable
                 "page uses db; names addresses of account",
                 "shop uses db, page; names addresses of account",
             ],
-            LoopModules.UsesLines(["account", "app", "db", "mail", "page", "shop"], edges, kindsSaid: true));
+            Modules.UsesLines(["account", "app", "db", "mail", "page", "shop"], edges, kindsSaid: true));
     }
 
     [Fact]
@@ -56,13 +56,13 @@ public sealed class LoopModulesTests : IDisposable
     {
         var units = Shop().Select(unit => unit with { Addresses = null }).ToList();
 
-        var map = LoopModules.Map(units);
+        var map = Modules.Map(units);
 
         Assert.False(map.KindsSaid);
         Assert.False(map.FromDocument);
         // A module whose units are all out of scope is still a module, and uses nothing.
         Assert.Equal(["account", "app", "cli", "db", "mail", "page", "shop"], map.Names);
-        var lines = LoopModules.UsesLines(map.Names, map.Edges, map.KindsSaid);
+        var lines = Modules.UsesLines(map.Names, map.Edges, map.KindsSaid);
         Assert.Equal("cli uses no other module", lines[2]);
         Assert.Equal("shop uses account, db, page", lines[6]);
         Assert.Equal("The ledger does not say which uses only name an address: each counts as a use of code.", lines[^1]);
@@ -71,7 +71,7 @@ public sealed class LoopModulesTests : IDisposable
     [Fact]
     public void Without_a_document_every_module_of_the_reader_is_a_loop_module_and_no_unit_is_shared()
     {
-        var map = LoopModules.Map(Shop());
+        var map = Modules.Map(Shop());
 
         Assert.Empty(map.Shared);
         Assert.Empty(map.Apart);
@@ -83,15 +83,15 @@ public sealed class LoopModulesTests : IDisposable
     public void A_loop_module_takes_modules_and_units_and_what_only_it_reaches_and_what_two_reach_is_shared()
     {
         var units = Shop();
-        var (modules, shared, findings) = LoopModules.Read(Write(Document), units);
+        var (modules, shared, findings) = Modules.Read(Write(Document), units);
 
-        var map = LoopModules.Map(units, modules, shared);
+        var map = Modules.Map(units, modules, shared);
 
         Assert.Empty(findings);
         Assert.True(map.FromDocument);
         Assert.Equal(["shop", "account"], map.Names);
         // The cart is a unit of `page` that the document gives to the shop; the table and the mail are reached by
-        // one loop module only, through code, and go with it.
+        // one module only, through code, and go with it.
         Assert.Equal(["page.template.cart", "shop.function.price", "shop.route.list", "table.item"], map.Own.Where(pair => pair.Value == "shop").Select(pair => pair.Key).Order(StringComparer.Ordinal));
         Assert.Equal(["account.route.login", "mail.function.send"], map.Own.Where(pair => pair.Value == "account").Select(pair => pair.Key).Order(StringComparer.Ordinal));
         Assert.Equal(
@@ -104,34 +104,34 @@ public sealed class LoopModulesTests : IDisposable
         // The cart's template and the hook are units of `page`, which no row takes; a shared unit that a row does
         // take is shared all the same, and that is said in a line and is no finding.
         Assert.Empty(map.Notes);
-        var taken = LoopModules.Read(Write(Document.Replace("| account | account |", "| account | account, page |", StringComparison.Ordinal)), units);
+        var taken = Modules.Read(Write(Document.Replace("| account | account |", "| account | account, page |", StringComparison.Ordinal)), units);
         Assert.Empty(taken.Findings);
-        var both = LoopModules.Map(units, taken.Modules, taken.Shared);
+        var both = Modules.Map(units, taken.Modules, taken.Shared);
         Assert.Equal(
             [
-                "page.hook.each_request is taken by account and is in the shared table: the shared row wins, and it goes with no loop module.",
+                "page.hook.each_request is taken by account and is in the shared table: the shared row wins, and it goes with no module.",
                 "page.template.base is taken by account and is in the shared table: the shared row wins, and it goes with account.",
             ],
             both.Notes);
-        Assert.Equal(both.Notes, LoopModules.Lines(both, units).Where(line => line.Contains("the shared row wins", StringComparison.Ordinal)));
+        Assert.Equal(both.Notes, Modules.Lines(both, units).Where(line => line.Contains("the shared row wins", StringComparison.Ordinal)));
         Assert.DoesNotContain("page.hook.each_request", both.Own.Keys);
         // Nothing reaches the start of the program, and no row takes it.
         Assert.Equal(["app.setup.start"], map.Apart);
-        // The shared unit that goes with a loop module is one of its units.
+        // The shared unit that goes with a module is one of its units.
         Assert.Equal(["account.route.login", "mail.function.send", "page.template.base"], map.UnitsOf("account"));
         Assert.Equal(["page.template.base", "table.user"], map.Needs("shop").Select(unit => unit.Unit));
-        // The two loop modules only name each other's addresses: neither uses the other's code.
+        // The two modules only name each other's addresses: neither uses the other's code.
         Assert.All(map.Edges, edge => Assert.True(edge.AddressOnly));
-        Assert.Equal(["shop uses no other module; names addresses of account", "account uses no other module; names addresses of shop"], LoopModules.UsesLines(map.Names, map.Edges, map.KindsSaid));
+        Assert.Equal(["shop uses no other module; names addresses of account", "account uses no other module; names addresses of shop"], Modules.UsesLines(map.Names, map.Edges, map.KindsSaid));
     }
 
     [Fact]
     public void Without_the_kind_of_an_edge_a_link_reaches_as_code_does_and_more_is_shared()
     {
         var units = Shop().Select(unit => unit with { Addresses = null }).ToList();
-        var (modules, shared, _) = LoopModules.Read(Write(Document), units);
+        var (modules, shared, _) = Modules.Read(Write(Document), units);
 
-        var map = LoopModules.Map(units, modules, shared);
+        var map = Modules.Map(units, modules, shared);
 
         // The shop's link to the login page now counts as a call: the account's mail is reached by both.
         Assert.Contains(map.Shared, unit => unit.Unit == "mail.function.send" && !unit.Declared);
@@ -143,7 +143,7 @@ public sealed class LoopModulesTests : IDisposable
     {
         var units = Shop();
         var broken = """
-            | Loop module | Takes |
+            | Module | Takes |
             |---|---|
             | shop | shop, nothing.here |
             | account | account, shop |
@@ -158,29 +158,29 @@ public sealed class LoopModulesTests : IDisposable
             | `cli.command.sync` | shop |
             """;
 
-        var (_, _, findings) = LoopModules.Read(Write(broken), units);
+        var (_, _, findings) = Modules.Read(Write(broken), units);
 
         Assert.Equal(
             [
-                "095-LoopModules.md: the loop module shop takes 'nothing.here', which is no module and no unit of the ledger.",
-                "095-LoopModules.md: 'shop' is taken by shop and by account.",
-                "095-LoopModules.md: the loop module shop has two rows.",
-                "095-LoopModules.md: the loop module empty takes nothing.",
-                "095-LoopModules.md: the shared unit page.template.base goes with 'nobody', which is no loop module.",
-                "095-LoopModules.md: the shared unit page.template.base has two rows.",
-                "095-LoopModules.md: 'no.such.unit' is no unit of the ledger.",
-                "095-LoopModules.md: the shared unit cli.command.sync is out of scope by D-001.",
+                "095-Modules.md: the module shop takes 'nothing.here', which is no namespace and no unit of the ledger.",
+                "095-Modules.md: 'shop' is taken by shop and by account.",
+                "095-Modules.md: the module shop has two rows.",
+                "095-Modules.md: the module empty takes nothing.",
+                "095-Modules.md: the shared unit page.template.base goes with 'nobody', which is no module.",
+                "095-Modules.md: the shared unit page.template.base has two rows.",
+                "095-Modules.md: 'no.such.unit' is no unit of the ledger.",
+                "095-Modules.md: the shared unit cli.command.sync is out of scope by D-001.",
             ],
             findings);
         Assert.Equal(
-            ["095-LoopModules.md: it holds no table with the columns Loop module and Takes."],
-            LoopModules.Read(Write("# Modules\n\n| Module | Why |\n|---|---|\n| shop | |\n"), units).Findings);
+            ["095-Modules.md: it holds no table with the columns Module and Takes."],
+            Modules.Read(Write("# Modules\n\n| Module | Why |\n|---|---|\n| shop | |\n"), units).Findings);
     }
 
     private const string Ordered = """
-        # The modules of the loops
+        # The modules
 
-        | Loop module | Takes | Proven later |
+        | Module | Takes | Proven later |
         |---|---|---|
         | account | account | `mail.function.send` |
         | shop | shop, `page.template.cart` | |
@@ -197,63 +197,63 @@ public sealed class LoopModulesTests : IDisposable
     {
         Tick[] proven = [Tick.Described, Tick.Built, Tick.Proven];
         var units = Shop().Select(unit => unit.Id is "account.route.login" or "mail.function.send" or "page.template.base" ? Ticked(unit, proven) : unit).ToList();
-        var (modules, shared, findings) = LoopModules.Read(Write(Ordered), units);
-        var map = LoopModules.Map(units, modules, shared);
-        Assert.Empty(findings.Concat(LoopModules.MapFindings(map)));
+        var (modules, shared, findings) = Modules.Read(Write(Ordered), units);
+        var map = Modules.Map(units, modules, shared);
+        Assert.Empty(findings.Concat(Modules.MapFindings(map)));
 
         // Every unit that goes with the account is built and proven. The users' table, which it reaches, is not,
         // and goes with nobody: the module is not done. This was "Built and Proven" before.
-        var verdict = LoopModules.Verdict(map, "account", units);
+        var verdict = Modules.Verdict(map, "account", units);
         Assert.False(verdict.Holds);
         Assert.Equal(["`table.user` is shared and has no row", "1 shared unit it reaches lacks Built or Proven: table.user"], verdict.Why);
-        var (lines, done) = LoopModules.Status(map, "account", units, why: false);
+        var (lines, done) = Modules.Status(map, "account", units, why: false);
         Assert.False(done);
         Assert.Equal(
             ["account: 3 units, 3 built, 3 proven; not Built and Proven", "not Built and Proven: `table.user` is shared and has no row", "not Built and Proven: 1 shared unit it reaches lacks Built or Proven: table.user"],
             lines.Take(3));
-        Assert.Contains("table.user: not built, not proven; reached by account, shop; goes with no loop module", lines);
+        Assert.Contains("table.user: not built, not proven; reached by account, shop; goes with no module", lines);
 
-        // Built and proven, it still has no row: it holds the first loop module that reaches it, and that one only.
+        // Built and proven, it still has no row: it holds the first module that reaches it, and that one only.
         units = [.. units.Select(unit => unit.Id == "table.user" ? Ticked(unit, proven) : unit)];
-        Assert.Equal(["`table.user` is shared and has no row"], LoopModules.Verdict(map, "account", units).Why);
-        Assert.DoesNotContain(LoopModules.Verdict(map, "shop", units).Why, reason => reason.Contains("has no row", StringComparison.Ordinal));
-        Assert.Equal("`table.user` is shared and has no row", LoopModules.Next(map, "account", LoopQueue.Next(units, [], []), null)[0]);
+        Assert.Equal(["`table.user` is shared and has no row"], Modules.Verdict(map, "account", units).Why);
+        Assert.DoesNotContain(Modules.Verdict(map, "shop", units).Why, reason => reason.Contains("has no row", StringComparison.Ordinal));
+        Assert.Equal("`table.user` is shared and has no row", Modules.Next(map, "account", LoopQueue.Next(units, [], []), null)[0]);
 
         // With its row the module is done; the shop, which reaches the same units, lacks its own.
-        (modules, shared, findings) = LoopModules.Read(Write(Ordered + UserRow), units);
-        map = LoopModules.Map(units, modules, shared);
-        Assert.Empty(findings.Concat(LoopModules.MapFindings(map)));
-        Assert.True(LoopModules.BuiltAndProven(map, "account", units));
-        Assert.Equal(["4 units that go with it lack Built or Proven"], LoopModules.Verdict(map, "shop", units).Why);
+        (modules, shared, findings) = Modules.Read(Write(Ordered + UserRow), units);
+        map = Modules.Map(units, modules, shared);
+        Assert.Empty(findings.Concat(Modules.MapFindings(map)));
+        Assert.True(Modules.BuiltAndProven(map, "account", units));
+        Assert.Equal(["4 units that go with it lack Built or Proven"], Modules.Verdict(map, "shop", units).Why);
         Assert.Equal(
             [
-                "Loop modules, from 020-architecture/095-LoopModules.md:",
+                "Modules, from 020-architecture/095-Modules.md:",
                 "account: 4 units, 4 built, 4 proven; Built and Proven; needs 2 shared units, 2 built",
                 "shop: 4 units, 0 built, 0 proven; not Built and Proven; needs 2 shared units, 2 built",
                 "account uses no other module; names addresses of shop",
                 "shop uses no other module; names addresses of account",
                 "2 shared units: 2 go with account",
-                "2 units in scope are in no loop module: app.setup.start, page.hook.each_request",
+                "2 units in scope are in no module: app.setup.start, page.hook.each_request",
             ],
-            LoopModules.Lines(map, units));
-        Assert.Contains("'nothing'", Assert.Throws<ArgumentException>(() => LoopModules.Status(map, "nothing", units, why: false)).Message, StringComparison.Ordinal);
+            Modules.Lines(map, units));
+        Assert.Contains("'nothing'", Assert.Throws<ArgumentException>(() => Modules.Status(map, "nothing", units, why: false)).Message, StringComparison.Ordinal);
 
         // A contract that is fixed with the module and names nothing that is there yet holds it too.
-        var context = LoopContext.None with { Unheld = new Dictionary<string, IReadOnlyList<string>> { ["account"] = ["the contract C-2 is fixed with it, and none of what holds it is there yet: `signs_in`"] } };
-        Assert.Equal(["the contract C-2 is fixed with it, and none of what holds it is there yet: `signs_in`"], LoopModules.Verdict(map, "account", units, context).Why);
+        var context = ModuleContext.None with { Unheld = new Dictionary<string, IReadOnlyList<string>> { ["account"] = ["the contract C-2 is fixed with it, and none of what holds it is there yet: `signs_in`"] } };
+        Assert.Equal(["the contract C-2 is fixed with it, and none of what holds it is there yet: `signs_in`"], Modules.Verdict(map, "account", units, context).Why);
 
         // The table for the index of the modules' status.
         Assert.Equal(
             [
-                "## The modules of the loops",
-                "From [095-LoopModules.md](../020-architecture/095-LoopModules.md).",
-                "| Loop module | Units | Built | Proven | Built and Proven |",
+                "## The modules",
+                "From [095-Modules.md](../020-architecture/095-Modules.md).",
+                "| Module | Units | Built | Proven | Built and Proven |",
                 "|---|---|---|---|---|",
                 "| account | 4 | 4 | 4 | yes |",
                 "| shop | 4 | 0 | 0 | no |",
                 "- shop is not Built and Proven: 4 units that go with it lack Built or Proven.",
             ],
-            LoopModules.Table(map, units).Split('\n', StringSplitOptions.RemoveEmptyEntries));
+            Modules.Table(map, units).Split('\n', StringSplitOptions.RemoveEmptyEntries));
     }
 
     [Fact]
@@ -261,76 +261,76 @@ public sealed class LoopModulesTests : IDisposable
     {
         Tick[] proven = [Tick.Described, Tick.Built, Tick.Proven];
         var units = Shop().Select(unit => unit.Id is "account.route.login" or "page.template.base" or "table.user" ? Ticked(unit, proven) : unit.Id == "mail.function.send" ? Ticked(unit, [Tick.Described, Tick.Built]) : unit).ToList();
-        var (modules, shared, _) = LoopModules.Read(Write(Ordered + UserRow), units);
-        var map = LoopModules.Map(units, modules, shared);
+        var (modules, shared, _) = Modules.Read(Write(Ordered + UserRow), units);
+        var map = Modules.Map(units, modules, shared);
         var rows = new Dictionary<string, UnitRow> { ["mail.function.send"] = new("mail.function.send", ["T-001"], ["mail.rs"], ["shop.route.list"]) };
         Decision[] decisions = [new("D-050", "The mail is proven with the shop", "020-Decisions.md", 1, null, "owner", "decided", "high", "low", ["mail.function.send"], "What?", "This.")];
 
         // Its word alone is not taken: each of the three is asked.
-        Assert.Equal(["`mail.function.send` is named under 'Proven later', and its 'Proven by' in the units table names no unit that goes with a later loop module", "1 unit that goes with it lacks Built or Proven"], LoopModules.Verdict(map, "account", units).Why);
-        Assert.Equal("`mail.function.send` is named under 'Proven later', and no decision that stands names it in 'Touches'", LoopModules.Verdict(map, "account", units, new LoopContext(rows, [], LoopContext.None.Unheld)).Why[0]);
-        Assert.Equal("`mail.function.send` is named under 'Proven later', and no decision that stands names it in 'Touches'", LoopModules.Verdict(map, "account", units, new LoopContext(rows, [decisions[0] with { Status = "overturned" }], LoopContext.None.Unheld)).Why[0]);
+        Assert.Equal(["`mail.function.send` is named under 'Proven later', and its 'Proven by' in the units table names no unit that goes with a later module", "1 unit that goes with it lacks Built or Proven"], Modules.Verdict(map, "account", units).Why);
+        Assert.Equal("`mail.function.send` is named under 'Proven later', and no decision that stands names it in 'Touches'", Modules.Verdict(map, "account", units, new ModuleContext(rows, [], ModuleContext.None.Unheld)).Why[0]);
+        Assert.Equal("`mail.function.send` is named under 'Proven later', and no decision that stands names it in 'Touches'", Modules.Verdict(map, "account", units, new ModuleContext(rows, [decisions[0] with { Status = "overturned" }], ModuleContext.None.Unheld)).Why[0]);
         var unbuilt = units.Select(unit => unit.Id == "mail.function.send" ? Ticked(unit, [Tick.Described]) : unit).ToList();
-        Assert.Equal("`mail.function.send` is named under 'Proven later', and it is not Built", LoopModules.Verdict(map, "account", unbuilt, new LoopContext(rows, decisions, LoopContext.None.Unheld)).Why[0]);
+        Assert.Equal("`mail.function.send` is named under 'Proven later', and it is not Built", Modules.Verdict(map, "account", unbuilt, new ModuleContext(rows, decisions, ModuleContext.None.Unheld)).Why[0]);
 
         // With all three the module is done, and says what it left; the later module is not done until it is proven.
-        var context = new LoopContext(rows, decisions, LoopContext.None.Unheld);
-        var verdict = LoopModules.Verdict(map, "account", units, context);
+        var context = new ModuleContext(rows, decisions, ModuleContext.None.Unheld);
+        var verdict = Modules.Verdict(map, "account", units, context);
         Assert.True(verdict.Holds);
         Assert.Equal(["1 unit is proven with `shop`"], verdict.Later);
-        Assert.Contains("account: 4 units, 4 built, 3 proven; Built and Proven; needs 2 shared units, 2 built; 1 unit is proven with `shop`", LoopModules.Lines(map, units, context));
-        Assert.Contains("- account: 1 unit is proven with `shop`.", LoopModules.Table(map, units, context).Split('\n'));
-        Assert.Contains("`mail.function.send` of account is proven with this module, and is not Proven", LoopModules.Verdict(map, "shop", units, context).Why);
+        Assert.Contains("account: 4 units, 4 built, 3 proven; Built and Proven; needs 2 shared units, 2 built; 1 unit is proven with `shop`", Modules.Lines(map, units, context));
+        Assert.Contains("- account: 1 unit is proven with `shop`.", Modules.Table(map, units, context).Split('\n'));
+        Assert.Contains("`mail.function.send` of account is proven with this module, and is not Proven", Modules.Verdict(map, "shop", units, context).Why);
         var all = units.Select(unit => Ticked(unit, proven)).ToList();
-        Assert.True(LoopModules.Verdict(map, "shop", all, context).Holds);
+        Assert.True(Modules.Verdict(map, "shop", all, context).Holds);
     }
 
     [Fact]
     public void A_shared_unit_goes_with_the_first_module_that_needs_it_and_is_under_a_contract_and_a_unit_is_not_taken_beside_its_module()
     {
         var units = Shop();
-        var (modules, shared, findings) = LoopModules.Read(Write(Document), units);
+        var (modules, shared, findings) = Modules.Read(Write(Document), units);
 
         Assert.Empty(findings);
         Assert.Equal(
             [
-                "095-LoopModules.md: the shared unit page.template.base goes with account, and shop reaches it first: a shared unit is built with the first loop module that needs it.",
-                "095-LoopModules.md: the shared unit page.template.base is reached by account, shop and names no contract: the column 'Contract' holds ids of contracts of the target state, or `none:` and why.",
+                "095-Modules.md: the shared unit page.template.base goes with account, and shop reaches it first: a shared unit is built with the first module that needs it.",
+                "095-Modules.md: the shared unit page.template.base is reached by account, shop and names no contract: the column 'Contract' holds ids of contracts of the target state, or `none:` and why.",
             ],
-            LoopModules.MapFindings(LoopModules.Map(units, modules, shared)));
-        Assert.Equal(["C-1", "C-3"], LoopModules.ContractsOf(new SharedUnit("x", [], null, true, "C-1, `C-3`")));
-        Assert.Empty(LoopModules.ContractsOf(new SharedUnit("x", [], null, true, "none: nothing is promised")));
+            Modules.MapFindings(Modules.Map(units, modules, shared)));
+        Assert.Equal(["C-1", "C-3"], Modules.ContractsOf(new SharedUnit("x", [], null, true, "C-1, `C-3`")));
+        Assert.Empty(Modules.ContractsOf(new SharedUnit("x", [], null, true, "none: nothing is promised")));
 
         var beside = Document.Replace("| shop | shop, `page.template.cart` |", "| shop | shop, `shop.function.price`, `page.template.cart` |", StringComparison.Ordinal)
             .Replace("| account | account |", "| account | `account.route.login`, account, `no.such.unit` |", StringComparison.Ordinal).Replace("| account | account, `no.such.unit` | |", "| account | account | |", StringComparison.Ordinal);
         Assert.Equal(
             [
-                "095-LoopModules.md: the loop module shop takes 'shop.function.price' beside its own module shop: it says nothing, or it was meant for another row.",
-                "095-LoopModules.md: the loop module account takes 'no.such.unit', which is no module and no unit of the ledger.",
-                "095-LoopModules.md: the loop module account takes 'account.route.login' beside its own module account: it says nothing, or it was meant for another row.",
+                "095-Modules.md: the module shop takes 'shop.function.price' beside its own namespace shop: it says nothing, or it was meant for another row.",
+                "095-Modules.md: the module account takes 'no.such.unit', which is no namespace and no unit of the ledger.",
+                "095-Modules.md: the module account takes 'account.route.login' beside its own namespace account: it says nothing, or it was meant for another row.",
             ],
-            LoopModules.Read(Write(beside), units).Findings);
+            Modules.Read(Write(beside), units).Findings);
         Assert.Equal(
-            ["095-LoopModules.md: the loop module account names 'no.such.unit' under 'Proven later', which is no unit of the ledger."],
-            LoopModules.Read(Write(Ordered.Replace("`mail.function.send`", "`no.such.unit`", StringComparison.Ordinal)), units).Findings);
+            ["095-Modules.md: the module account names 'no.such.unit' under 'Proven later', which is no unit of the ledger."],
+            Modules.Read(Write(Ordered.Replace("`mail.function.send`", "`no.such.unit`", StringComparison.Ordinal)), units).Findings);
     }
 
     [Fact]
     public void What_is_left_for_a_loop_module_names_the_shared_units_it_needs_first()
     {
         var units = Shop();
-        var (modules, shared, _) = LoopModules.Read(Write(Document), units);
-        var map = LoopModules.Map(units, modules, shared);
+        var (modules, shared, _) = Modules.Read(Write(Document), units);
+        var map = Modules.Map(units, modules, shared);
         var work = LoopQueue.Next(units, [], []);
 
-        var lines = LoopModules.Next(map, "shop", work, null).Select(Squeezed).ToList();
+        var lines = Modules.Next(map, "shop", work, null).Select(Squeezed).ToList();
 
         Assert.Equal(
             [
                 "`table.user` is shared and has no row",
                 "Shared units shop needs first:",
                 "spec page.template.base Described not blocked; goes with account",
-                "spec table.user Described not blocked; goes with no loop module",
+                "spec table.user Described not blocked; goes with no module",
                 "The units of shop:",
                 "spec page.template.cart Described not blocked",
                 "spec shop.function.price Described not blocked",
@@ -339,7 +339,7 @@ public sealed class LoopModulesTests : IDisposable
                 "6 not blocked, 0 waiting, 0 for a person",
             ],
             lines);
-        Assert.Equal(["`table.user` is shared and has no row", "Nothing is left for the migration loop in the loop module shop."], LoopModules.Next(map, "shop", work, "migration"));
+        Assert.Equal(["`table.user` is shared and has no row", "Nothing is left for the migration loop in the module shop."], Modules.Next(map, "shop", work, "migration"));
     }
 
     [Fact]
@@ -369,6 +369,38 @@ public sealed class LoopModulesTests : IDisposable
 
     // A small shop: two modules with pages that link to each other, a page module both draw, tables, a mail
     // function only the account calls, a hook no unit names, the program's start, and a command that is out.
+    [Fact]
+    public void The_document_is_still_read_under_its_old_name_and_with_its_old_column()
+    {
+        var units = Shop();
+        var now = Modules.Read(Write(Document), units);
+        var old = Path.Combine(_root, Modules.OldFileName);
+        File.WriteAllText(old, Document.Replace("| Module |", "| Loop module |", StringComparison.Ordinal));
+        var before = Modules.Read(old, units);
+
+        Assert.Empty(before.Findings);
+        Assert.Equal(now.Modules.Select(module => module.Name), before.Modules.Select(module => module.Name));
+        Assert.Equal(now.Modules.SelectMany(module => module.Takes), before.Modules.SelectMany(module => module.Takes));
+        Assert.Equal(now.Shared, before.Shared);
+
+        // The new name wins where both are there; the old one is found where it is alone.
+        Assert.Equal(Path.Combine(_root, Modules.FileName), Modules.FileIn(_root));
+        File.Delete(Path.Combine(_root, Modules.FileName));
+        Assert.Equal(old, Modules.FileIn(_root));
+        File.Delete(old);
+        Assert.Null(Modules.FileIn(_root));
+    }
+
+    [Fact]
+    public void A_line_of_uses_names_what_it_lists()
+    {
+        var units = Shop();
+        var edges = Modules.Edges(units, id => units.First(unit => unit.Id == id).Parent);
+
+        Assert.Contains(Modules.UsesLines(["table"], edges, kindsSaid: true, "namespace"), line => line == "table uses no other namespace");
+        Assert.Contains(Modules.UsesLines(["table"], edges, kindsSaid: true), line => line == "table uses no other module");
+    }
+
     private static List<LedgerUnit> Shop() =>
     [
         Unit("shop.route.list", "route", "shop", ["page.template.base", "page.template.cart", "shop.function.price", "account.route.login"], ["account.route.login"]),
@@ -396,7 +428,7 @@ public sealed class LoopModulesTests : IDisposable
 
     private string Write(string text)
     {
-        var path = Path.Combine(_root, LoopModules.FileName);
+        var path = Path.Combine(_root, Modules.FileName);
         File.WriteAllText(path, text);
         return path;
     }

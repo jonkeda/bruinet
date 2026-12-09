@@ -12,6 +12,7 @@ longer name that a shorter row must leave alone. A name is replaced where it sta
 
 | Commit | Kind | Old | New |
 | --- | --- | --- | --- |
+| Module and namespace | Migrate's words, no public type: a loop module is a module, a reader's module a namespace. The old file name and column are still read. The generated status files are written anew by the next `bruinet migrate status` | In a migration's record: `020-architecture/095-LoopModules.md`, its column `Loop module`, and links to that file. In scripts that read what `migrate status` prints: `in N modules`, `Loop modules, from` | `095-Modules.md`, the column `Module`; `in N namespaces`, `Modules, from` |
 | ApiFamily | package | `Bruinet.Contracts` | `Bruinet.Api.Contracts` |
 | ApiFamily | package | `Bruinet.Mocking.Http` | `Bruinet.Api.Replay` |
 | ApiFamily | package | `Bruinet.Mocking` | `Bruinet.Api.Mocking` |
