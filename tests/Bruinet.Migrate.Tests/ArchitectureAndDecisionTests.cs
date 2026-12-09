@@ -280,6 +280,37 @@ public sealed class ArchitectureAndDecisionTests : IDisposable
     }
 
     [Fact]
+    public void A_decision_names_a_comparison_for_a_unit_kind_and_one_bruinet_does_not_know_is_refused()
+    {
+        static string With(string id, string value, string status = "decided")
+            => Record(id, "2026-12-02", "migration-decider", status, "high", "low").Replace("| Touches |", $"| Proven by comparison | {value} |\n| Touches |", StringComparison.Ordinal);
+        var text = "# Decisions\n\n"
+            + With("D-001", "static: compare-static")
+            + With("D-002", "`font`: `compare-static`; image: compare-static")
+            + With("D-003", "static: compare-fonts")
+            + With("D-004", "compare-static")
+            + Record("D-005", "2026-12-02", "migration-decider", "decided", "high", "low");
+
+        var (decisions, findings) = DecisionFiles.Read(Write("020-Decisions.md", text));
+
+        Assert.Equal([new KindComparison("static", "compare-static")], decisions[0].Comparisons);
+        Assert.Equal([new KindComparison("font", "compare-static"), new KindComparison("image", "compare-static")], decisions[1].Comparisons);
+        Assert.Empty(decisions[2].Comparisons);
+        Assert.Empty(decisions[4].Comparisons);
+        Assert.Equal(2, findings.Count);
+        Assert.EndsWith("D-003: 'Proven by comparison' names 'compare-fonts' for the unit kind static, which is no comparison Bruinet knows (compare-static).", findings[0], StringComparison.Ordinal);
+        Assert.EndsWith("D-004: 'Proven by comparison' is 'compare-static'; it is a unit kind and its comparison, such as 'static: compare-static'.", findings[1], StringComparison.Ordinal);
+
+        // The comparison of a unit kind is said once, by a decision that stands.
+        var (twice, _) = DecisionFiles.Read(Write("020-Decisions.md", "# Decisions\n\n" + With("D-001", "static: compare-static") + With("D-002", "static: compare-static") + With("D-003", "static: compare-static", "overturned")));
+        Assert.Equal(["D-002: 'Proven by comparison' names the unit kind static, and D-001 names it too: one decision that stands says what proves a unit kind."], Comparisons.Findings(twice));
+        Assert.Equal(("compare-static", "D-001"), (Comparisons.Of(twice)["static"].Comparison, Comparisons.Of(twice)["static"].Decision));
+        var (overturned, _) = DecisionFiles.Read(Write("020-Decisions.md", "# Decisions\n\n" + With("D-003", "static: compare-static", "overturned")));
+        Assert.Empty(Comparisons.Of(overturned));
+        Assert.Empty(Comparisons.Findings(overturned));
+    }
+
+    [Fact]
     public void A_record_with_a_broken_form_gets_a_finding_for_each_break()
     {
         var text = "# Decisions\n\n"

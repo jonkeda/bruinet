@@ -254,6 +254,7 @@ internal sealed partial class MigrationFolder
 
         findings.AddRange(decisions.GroupBy(decision => decision.Id, StringComparer.Ordinal).Where(group => group.Select(decision => decision.File).Distinct(StringComparer.Ordinal).Count() > 1)
             .Select(group => $"{group.Key}: the id is used in two files."));
+        findings.AddRange(Comparisons.Findings(decisions));
         return (decisions, findings);
     }
 

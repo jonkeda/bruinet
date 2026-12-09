@@ -23,6 +23,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   writes, is read by it; a row without one is placed as before.
 
 ### Added
+- **A decision names the comparison that proves a unit kind.** A decision record of a migration may have the field
+  `Proven by comparison`, as `static: compare-static`. `bruinet migrate decisions check` refuses a comparison Bruinet
+  does not know, a value that is no unit kind and comparison, and a unit kind that two decisions that stand name.
 - **`bruinet migrate compare-static` leaves its result in the record.** `040-log/056-StaticCompare.md` has a row for
   each address of each static unit, with `same` or what differs, and for each unit the mark of the bytes of its files
   in the new app (the units table's `Built in`); and what each app answered at the addresses it must not answer. It

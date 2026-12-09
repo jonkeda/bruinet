@@ -56,6 +56,7 @@ section: a heading with its id (`D-001`, or `M02-D-01` for a namespace's), a tab
 | `Touches` | The parts, rules and units built on it. Overturning the record asks for a look at these; nothing reopens them by itself. |
 | `Out of scope` | Optional. The ids of the units this record leaves out of the migration, with commas. Each unit is also in `Touches`. A unit is listed by one record. |
 | `Rests on` | Needed for a unit to be out: for each listed unit the record that this rests on, as `D-004: a.unit; D-012: b.unit, c.unit`. The entry is on the listing record, where it may name the record itself; for a list made before, it is on a later record. One entry per unit. |
+| `Proven by comparison` | Optional. A unit kind and the comparison that proves its units, as `static: compare-static`; more with `;` between them. It counts while the record stands, for a unit of that kind whose row in the units table names nothing in `Proven by` ([the ticks](ticks.md#proven-by-a-comparison)). The check refuses a comparison Bruinet does not know (it knows `compare-static`) and a unit kind that two records that stand name. |
 
 `bruinet migrate decisions check` checks the form, and one rule of substance: a decision that is `Sure | low` and
 `Cost to undo | high` may not be `decided` by an agent. It waits for a person.

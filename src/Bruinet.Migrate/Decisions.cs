@@ -28,12 +28,56 @@ internal sealed record Decision(
     // For a unit that is listed out of scope, here or in an earlier record: the record that this rests on.
     public IReadOnlyList<RestsOn> RestsOn { get; init; } = [];
 
+    // The comparisons this record names for unit kinds (`Proven by comparison`): what proves a unit of that kind whose
+    // row names nothing that proves it.
+    public IReadOnlyList<KindComparison> Comparisons { get; init; } = [];
+
     // What the decisions' own check found on this record. A record with a finding puts nothing out of scope.
     public IReadOnlyList<string> Findings { get; init; } = [];
 
     public bool Waiting => Status == DecisionFiles.Waiting;
 
     public bool ByPerson => DecidedBy.StartsWith("person", StringComparison.OrdinalIgnoreCase);
+}
+
+// One entry of a record's field `Proven by comparison`: the units of this unit kind are proven by this comparison.
+internal sealed record KindComparison(string Kind, string Comparison);
+
+// The comparisons Bruinet has, and what the decisions that stand say of them. A comparison proves a mechanical unit:
+// one that moves as it is, such as a static file.
+internal static class Comparisons
+{
+    public const string Field = "Proven by comparison";
+
+    // `bruinet migrate compare-static`, whose result is 040-log/056-StaticCompare.md.
+    public const string CompareStatic = "compare-static";
+
+    public static IReadOnlyList<string> Known { get; } = [CompareStatic];
+
+    // By unit kind: the comparison and the decision that names it. Only a decision that stands counts, and the first
+    // that names a unit kind.
+    public static IReadOnlyDictionary<string, (string Comparison, string Decision)> Of(IReadOnlyList<Decision> decisions)
+    {
+        var found = new Dictionary<string, (string, string)>(StringComparer.Ordinal);
+        foreach (var decision in decisions.Where(decision => decision.Status == DecisionFiles.Decided))
+        {
+            foreach (var named in decision.Comparisons)
+            {
+                found.TryAdd(named.Kind, (named.Comparison, decision.Id));
+            }
+        }
+
+        return found;
+    }
+
+    // A unit kind that two decisions that stand name.
+    public static IReadOnlyList<string> Findings(IReadOnlyList<Decision> decisions)
+    {
+        var first = Of(decisions);
+        return [.. decisions.Where(decision => decision.Status == DecisionFiles.Decided)
+            .SelectMany(decision => decision.Comparisons.Select(named => named.Kind).Distinct(StringComparer.Ordinal).Where(kind => first[kind].Decision != decision.Id)
+                .Select(kind => $"{decision.Id}: '{Field}' names the unit kind {kind}, and {first[kind].Decision} names it too: one decision that stands says what proves a unit kind."))];
+    }
 }
 
 // One entry of a record's field `Rests on`: the unit is out of scope for as long as that decision stands.
@@ -120,12 +164,33 @@ internal static partial class DecisionFiles
                 restsOn.AddRange(units.Select(unit => new RestsOn(group[..colon].Trim().Trim('`'), unit)));
             }
 
+            // "static: compare-static": a unit kind and the comparison that proves its units.
+            var comparisons = new List<KindComparison>();
+            foreach (var group in fields.GetValueOrDefault(Comparisons.Field, string.Empty).Split([';', ','], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                var colon = group.IndexOf(':', StringComparison.Ordinal);
+                var (kind, comparison) = colon < 0 ? (string.Empty, string.Empty) : (group[..colon].Trim().Trim('`'), group[(colon + 1)..].Trim().Trim('`'));
+                if (kind.Length == 0 || comparison.Length == 0)
+                {
+                    Finding($"'{Comparisons.Field}' is '{group}'; it is a unit kind and its comparison, such as 'static: {Comparisons.CompareStatic}'.");
+                }
+                else if (!Comparisons.Known.Contains(comparison, StringComparer.Ordinal))
+                {
+                    Finding($"'{Comparisons.Field}' names '{comparison}' for the unit kind {kind}, which is no comparison Bruinet knows ({string.Join(", ", Comparisons.Known)}).");
+                }
+                else
+                {
+                    comparisons.Add(new KindComparison(kind, comparison));
+                }
+            }
+
             var decision = new Decision(id, heading.Groups["title"].Value.Trim(), path, section.Line, date, fields.GetValueOrDefault("Decided by", string.Empty).Trim(),
                 status, sure, cost, MarkdownFile.Ids(fields.GetValueOrDefault("Touches")).Concat(Words(fields.GetValueOrDefault("Touches"))).Distinct(StringComparer.Ordinal).ToList(),
                 said["Question"], said["Choice"])
             {
                 OutOfScope = [.. Words(fields.GetValueOrDefault(Scope.Field)).Distinct(StringComparer.Ordinal)],
                 RestsOn = restsOn,
+                Comparisons = comparisons,
                 Findings = own,
             };
 
