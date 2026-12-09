@@ -72,6 +72,7 @@ That was the list.
 | `Beside:` in a scene | a file shown in a pane beside the scene's picture, as it is at each step: `Beside: proxy/routes.md` ([A File Beside A Scene](#a-file-beside-a-scene)); an `.svg` is a drawing whose parts change at the steps ([A Drawing Beside A Scene](#a-drawing-beside-a-scene)) |
 | `Compare:` in a scene | the scene on two apps in one picture, with the two labels: `Compare: The old app, The new app`. The second recording is given to the stitch, never named here ([One Scene On Two Apps In A Script](#one-scene-on-two-apps-in-a-script)) |
 | `Crop:` in a scene | the part of the recorded picture that is shown, as left, top, width and height in percent: `Crop: 0% 24% 100% 76%`. It is fitted as the whole picture would be, and the marks and a zoom follow it. Not with `Beside:` ([One Scene On Two Apps In A Script](#one-scene-on-two-apps-in-a-script)) |
+| `Without:` in a scene | the ids of the parts of the drawing beside the scene that are not in this scene: `Without: new1, tick1` ([Parts That Are Not In This Shot](#parts-that-are-not-in-this-shot)) |
 | `Speed:`, `Hide:` in a scene | the speed of every step without its own, and `Hide: Background` ([For Many Steps At Once](#for-many-steps-at-once)) |
 | `Label:` in a scene | a lower third: a line along the bottom of the scene while it plays, such as who is at work ([The Look](#the-look)) |
 | `Scenario:` | the scenario's address: its file relative to the suite's config, `#`, its name with every run of other characters as one `-` (the `BddScenario` trait) |
@@ -133,6 +134,7 @@ A todo moves through three statuses.
 | `Before` | for `Layout \| Change`: what the `Source` was, a git revision (`HEAD~1`, a commit) or another file |
 | `Kind` | for `Layout \| Chart`: `bar` (the default) or `line` |
 | `Build` | for `Diagram` and `Html`, and `Image` or `Split` with an SVG: the ids of the picture's parts in the order they come in, each when the line says it ([Slides That Move](#slides-that-move)). On an `Image` or `Split` slide with any other picture: `picture`, the picture itself |
+| `Without` | for a slide with a drawing: the ids of the parts that are not in this slide, with a comma between ([Parts That Are Not In This Shot](#parts-that-are-not-in-this-shot)) |
 | `After`, `Wipe` | for `Image` and `Split`: a second picture that wipes the first away, and the words of the line at which it does ([Before And After](#before-and-after)) |
 | `Tick` | `on`: a soft tick as each part comes in ([Ticks](#ticks)) |
 | `Answer` | for `Layout \| Question`: the answer, shown after time to think ([Practice And Questions](#practice-and-questions)) |
@@ -271,6 +273,50 @@ A drawing made for a slide is checked by looking at it: draw the slide alone (`b
 look at the picture, mend the SVG and draw it again. The check only finds the ids; it does not see whether the
 drawing says what the line says.
 
+### A Picture In A Drawing
+
+A drawing may hold a picture: `<image href="delete.png" x="0" y="0" width="1600" height="792"/>` in the SVG, the file
+beside the drawing. What is drawn over it are parts like any other, so a question mark, an arrow, a line through the
+picture or a label on it comes in at its words by `Build`, and the picture itself is a part when its `<image>` has an
+id:
+
+```markdown
+| Layout | Image |
+| Image | pictures/right.svg |
+| Build | mark "decides" |
+```
+
+The maker gives the picture its file's full address when it puts the drawing into a page, on a slide and in the pane
+beside a scene, and only that: an `href` that starts with `#`, with `data:` or with a scheme (`https:`) stays as it
+is, and so does every element that is no `<image>`. `xlink:href` is read as `href` is. A picture that is not there is
+an error (`VID042`), and a picture taken again makes the slide again. Give the drawing the picture's own shape as its
+`viewBox`, so the picture fills it.
+
+### Parts That Are Not In This Shot
+
+A part of a drawing that no `Build` or `Show` names is always there. A drawing that comes back through a video has
+parts that only some of its shots show. `Without` names the parts that are not in this one, so one drawing serves
+them all:
+
+```markdown
+| Layout | Diagram |
+| Image | pictures/tape.svg |
+| Without | new1, new2, tick1, tick2 |
+```
+
+```markdown
+## Scene: It records the old app
+Scenario: Features/create.feature.md#A-product-is-made
+Beside: pictures/tape.svg
+Without: new1, new2, tick1, tick2
+```
+
+A part left out is not seen from the first picture to the last, and neither is a part drawn inside it. It keeps its
+place, so a part that moves onto it (`to`) still lands there. `video check` says when the drawing has no such part,
+when a part is left out and named in `Build` or `Show` too, and when there is no drawing to leave a part out of. It
+does not read which part is inside which: a part inside a left-out part that `Build` names is not seen. Beside a
+scene a changed `Without:` needs `bruinet video stitch`, not a new recording.
+
 ### Pictures One After The Other
 
 `Pictures` on an `Image` slide, in place of `Image`, names several pictures, relative to the script, each after the
@@ -291,7 +337,9 @@ quick draft (`--draft`) shows the first picture.
 slides' own drawer at 1920 by 1080 (`--width`, `--height` for another size; `--wait <css selector>` for a page that
 fills itself after it loads). Keep the picture beside the script and commit it, as a drawing. It is a real picture
 of a real page at the moment it was taken: the command writes the address and that moment (UTC) into `<file>.json`
-beside it, so a review can ask how old it is.
+beside it, so a review can ask how old it is. `--crop "0% 12% 100% 88%"` writes only a part of the picture taken:
+left, top, width and height in percent, as a scene's `Crop:`. The record says the part and the size written. The
+part is cut by ffmpeg, which `picture` needs only then.
 
 ### The Last Picture Of A Scene
 

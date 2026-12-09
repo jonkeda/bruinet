@@ -41,6 +41,7 @@ public static class BddVideoScriptParser
     private const string BesidePrefix = "Beside:";
     private const string ComparePrefix = "Compare:";
     private const string CropPrefix = "Crop:";
+    private const string WithoutPrefix = "Without:";
 
     private const string TitlePrefix = "# Video:";
     private const string ScenePrefix = "## Scene:";
@@ -507,6 +508,10 @@ public static class BddVideoScriptParser
 
         public BddCrop? Crop { get; set; }
 
+        public IReadOnlyList<string> Without { get; private set; } = [];
+
+        public int WithoutLine { get; private set; }
+
         public int? ShowLine { get; private set; }
 
         public void Row(IReadOnlyList<string> cells, int number, Action<BddDiagnosticSeverity, string, string, int> report)
@@ -580,7 +585,7 @@ public static class BddVideoScriptParser
             }
         }
 
-        // A line of the scene before its table that is one of its fields: Speed:, Hide:, Note:, Beside:, Compare:, Crop: or Label:.
+        // A line of the scene before its table that is one of its fields: Speed:, Hide:, Note:, Beside:, Compare:, Crop:, Without: or Label:.
         public bool Field(string line, int number, int sceneNumber, List<BddSceneLabel> labels, List<BddSceneNote> notes, Action<BddDiagnosticSeverity, string, string, int> report)
         {
             if (Value(line, SpeedPrefix) is { } speedText)
@@ -633,6 +638,18 @@ public static class BddVideoScriptParser
                     report(BddDiagnosticSeverity.Error, BadValueCode, string.Create(CultureInfo.InvariantCulture, $"A scene's 'Crop:' is the part of the recorded picture that is shown, as left, top, width and height in percent, inside the picture and at least {BddCrop.Smallest}% each way: 'Crop: 0% 24% 100% 76%'. Not '{cropText}'."), number);
                 }
             }
+            else if (Value(line, WithoutPrefix) is { } without)
+            {
+                WithoutLine = number;
+                if (BddDrawing.ParseWithout(without) is { } ids)
+                {
+                    Without = ids;
+                }
+                else
+                {
+                    report(BddDiagnosticSeverity.Error, BadValueCode, $"A scene's 'Without:' is the ids of the parts of the drawing beside it that are not in this scene, with a comma between: 'Without: new1, tick1'. Not '{without}'.", number);
+                }
+            }
             else if (Value(line, LabelPrefix) is { } label)
             {
                 if (label.Length > 0)
@@ -665,7 +682,7 @@ public static class BddVideoScriptParser
             }
         }
 
-        public BddVideoScene Build() => new(Name, Scenario, Join(_intro), Join(_outro), _lines, Line, Scenario is null ? Line : ScenarioLine) { Speed = Speed, HideBackground = HideBackground, Beside = Beside, Compare = Compare, Crop = Crop, ShowLine = ShowLine };
+        public BddVideoScene Build() => new(Name, Scenario, Join(_intro), Join(_outro), _lines, Line, Scenario is null ? Line : ScenarioLine) { Speed = Speed, HideBackground = HideBackground, Beside = Beside, Compare = Compare, Crop = Crop, ShowLine = ShowLine, Without = Without, WithoutLine = WithoutLine == 0 ? Line : WithoutLine };
 
         private static string? Join(List<string> parts) => parts.Count == 0 ? null : string.Join(' ', parts);
     }

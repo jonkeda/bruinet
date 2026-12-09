@@ -95,7 +95,8 @@ internal static class VideoCommands
         var width = new Option<int>("--width") { Description = $"The picture's width in pixels. Default: {BddSlideScenes.Width}, a slide's.", DefaultValueFactory = _ => BddSlideScenes.Width };
         var height = new Option<int>("--height") { Description = $"The picture's height in pixels. Default: {BddSlideScenes.Height}, a slide's.", DefaultValueFactory = _ => BddSlideScenes.Height };
         var wait = new Option<string?>("--wait") { Description = "A CSS selector that must be seen on the page before the picture is taken, for a page that fills itself after it loads." };
-        var command = new Command("picture", "Take a picture of a page of a running app with the slides' own drawer, for an Image slide or its Pictures. Writes the address and the moment into <file>.json beside it, so a review can ask how old the picture is.") { address, output, width, height, wait };
+        var crop = new Option<string?>("--crop") { Description = "The part of the picture that is written, as left, top, width and height in percent of the picture taken: \"0% 12% 100% 88%\". Cut by ffmpeg, which only a picture with --crop needs." };
+        var command = new Command("picture", "Take a picture of a page of a running app with the slides' own drawer, for an Image slide or its Pictures. Writes the address and the moment into <file>.json beside it, so a review can ask how old the picture is.") { address, output, width, height, wait, crop };
         command.Action(io, (parsed, cancellationToken) => PictureAsync(
             io,
             parsed.GetValue(address)!,
@@ -104,16 +105,20 @@ internal static class VideoCommands
             parsed.GetValue(wait),
             SlideRenderers.Discover(),
             DateTimeOffset.UtcNow,
-            cancellationToken));
+            cancellationToken,
+            parsed.GetValue(crop)));
         return command;
     }
 
     /// <summary>Takes a picture of a page of a running app, and writes where and when beside it. Exit 0 taken, 1 no address, size or drawer, or the page did not answer.</summary>
-    internal static async Task<int> PictureAsync(CliIo io, string address, string png, (int Width, int Height) size, string? wait, ISlideRenderer? renderer, DateTimeOffset now, CancellationToken cancellationToken)
+    internal static async Task<int> PictureAsync(CliIo io, string address, string png, (int Width, int Height) size, string? wait, ISlideRenderer? renderer, DateTimeOffset now, CancellationToken cancellationToken, string? crop = null, Func<string, BddCrop, CancellationToken, Task>? cut = null)
     {
+        var part = crop is null ? null : BddCrop.Parse(crop);
         var problem = !Uri.TryCreate(address, UriKind.Absolute, out var page) || page.Scheme is not ("http" or "https") ? $"the address of a page starts with http:// or https://: not '{address}'."
             : size.Width is < 16 or > 7680 || size.Height is < 16 or > 4320 ? $"--width and --height are pixels, at most 7680 by 4320: not {size.Width} by {size.Height}."
+            : crop is not null && part is null ? string.Create(System.Globalization.CultureInfo.InvariantCulture, $"--crop is the part of the picture that is written, as left, top, width and height in percent, inside the picture and at least {BddCrop.Smallest}% each way: \"0% 12% 100% 88%\". Not '{crop}'.")
             : renderer is null ? SlideRenderers.HowToGet
+            : part is not null && cut is null && Ffmpeg.Find() is null ? Ffmpeg.HowToGet
             : null;
         if (problem is not null)
         {
@@ -132,12 +137,51 @@ internal static class VideoCommands
             return 1;
         }
 
+        var written = size;
+        if (part is not null)
+        {
+            try
+            {
+                await (cut ?? CutAsync)(png, part, cancellationToken).ConfigureAwait(false);
+            }
+            catch (FfmpegException exception)
+            {
+                await io.Error.WriteLineAsync($"error: the picture of {page} was taken and not cut: {exception.Message}").ConfigureAwait(false);
+                return 1;
+            }
+
+            written = ((int)Math.Round(size.Width * part.Width / 100), (int)Math.Round(size.Height * part.Height / 100));
+        }
+
         var record = Path.ChangeExtension(png, ".json");
-        var taken = new { address = page!.AbsoluteUri, taken = now.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ", System.Globalization.CultureInfo.InvariantCulture), width = size.Width, height = size.Height, wait };
+        var taken = new { address = page!.AbsoluteUri, taken = now.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ", System.Globalization.CultureInfo.InvariantCulture), width = written.Width, height = written.Height, wait, crop = part is null ? null : string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{part.Left:0.###}% {part.Top:0.###}% {part.Width:0.###}% {part.Height:0.###}%") };
         await File.WriteAllTextAsync(record, System.Text.Json.JsonSerializer.Serialize(taken, PictureRecord) + Environment.NewLine, cancellationToken).ConfigureAwait(false);
         await io.Out.WriteLineAsync(png).ConfigureAwait(false);
         await io.Out.WriteLineAsync(record).ConfigureAwait(false);
         return 0;
+    }
+
+    // Cuts the part out of a picture, in place: ffmpeg reads the percents against the picture's own size.
+    private static async Task CutAsync(string png, BddCrop part, CancellationToken cancellationToken)
+    {
+        var whole = png + ".whole.png";
+        File.Move(png, whole, overwrite: true);
+        try
+        {
+            var filter = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"crop=iw*{part.Width / 100:0.#####}:ih*{part.Height / 100:0.#####}:iw*{part.Left / 100:0.#####}:ih*{part.Top / 100:0.#####}");
+            await Ffmpeg.RunAsync(["-y", "-v", "error", "-i", whole, "-vf", filter, "-frames:v", "1", png], cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            if (File.Exists(png))
+            {
+                File.Delete(whole);
+            }
+            else
+            {
+                File.Move(whole, png);
+            }
+        }
     }
 
     private static readonly System.Text.Json.JsonSerializerOptions PictureRecord = new() { WriteIndented = true, DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull };

@@ -287,6 +287,12 @@ public sealed record BddVideoSlide(string Title, BddSlideLayout Layout)
     /// <summary>The <c>Build</c> row's line; the heading's when there is none.</summary>
     public int BuildLine { get; init; }
 
+    /// <summary>The parts of the slide's drawing that are not in this slide (<c>Without</c>), by their ids; empty for none.</summary>
+    public IReadOnlyList<string> Without { get; init; } = [];
+
+    /// <summary>The <c>Without</c> row's line; the heading's when there is none.</summary>
+    public int WithoutLine { get; init; }
+
     /// <summary>Whether the slide is drawn as frames, not as one picture: it moves, builds up, or is a page of the suite's own.</summary>
     public bool Moves => Motion || Build.Count > 0 || After is not null || Pictures.Count > 1 || Spots.Any(spot => spot.Words is not null) || Layout is BddSlideLayout.Html or BddSlideLayout.Diagram or BddSlideLayout.Statement or BddSlideLayout.Practice or BddSlideLayout.Question;
 
@@ -403,6 +409,8 @@ internal sealed class BddSlideSection(string title, int line)
     private int _rightMarkLine;
     private IReadOnlyList<BddBuildItem> _build = [];
     private int _buildLine;
+    private IReadOnlyList<string> _without = [];
+    private int _withoutLine;
     private int _tableLine;
     private TableKind _current;
     private bool _fieldsRead;
@@ -517,6 +525,8 @@ internal sealed class BddSlideSection(string title, int line)
             RightMarkLine = _rightMarkLine == 0 ? Line : _rightMarkLine,
             Build = _build,
             BuildLine = _buildLine == 0 ? Line : _buildLine,
+            Without = _without,
+            WithoutLine = _withoutLine == 0 ? Line : _withoutLine,
             Lines = _lines,
             Columns = _table.Count > 0 ? _table[0] : [],
             Rows = [.. _table.Skip(1)],
@@ -745,6 +755,13 @@ internal sealed class BddSlideSection(string title, int line)
                 return true;
             case "build":
                 report(BddDiagnosticSeverity.Error, BddVideoScriptParser.BadValueCode, $"Build is the ids of the picture's parts in the order they come in, each with the words that bring it quoted after it: proxy \"the proxy\", old, new. A part may do something else than come in: out, dim, lit, grey, back, or to <part>. Not '{cells[1]}'.", number);
+                return true;
+            case "without" when BddDrawing.ParseWithout(cells[1]) is { } without:
+                _without = without;
+                _withoutLine = number;
+                return true;
+            case "without":
+                report(BddDiagnosticSeverity.Error, BddVideoScriptParser.BadValueCode, $"Without is the ids of the parts of the slide's drawing that are not in this slide, with a comma between: new1, tick1. Not '{cells[1]}'.", number);
                 return true;
             case "right":
                 _right = value;

@@ -48,6 +48,51 @@ public sealed class VideoPictureCommandTests : IDisposable
     }
 
     [Fact]
+    public async Task A_crop_cuts_the_picture_taken_and_the_record_says_the_part_and_its_size()
+    {
+        var drawer = new Drawer();
+        var png = Path.Combine(_root, "delete.png");
+        var cuts = new List<(string Png, Narrator.BddCrop Part)>();
+
+        var exit = await VideoCommands.PictureAsync(new CliIo(TextReader.Null, new StringWriter(), new StringWriter(), _root, Interactive: false), "http://localhost:5000/delete/1", png,
+            (1920, 1080), null, drawer, Moment, CancellationToken.None, "0% 12.5% 100% 87.5%", (file, part, _) => { cuts.Add((file, part)); return Task.CompletedTask; });
+
+        Assert.Equal(0, exit);
+        Assert.Equal((png, new Narrator.BddCrop(0, 12.5, 100, 87.5)), Assert.Single(cuts));
+        Assert.Equal((1920, 1080), (Assert.Single(drawer.Asked).Width, drawer.Asked[0].Height));
+        using var record = JsonDocument.Parse(File.ReadAllText(Path.Combine(_root, "delete.json")));
+        Assert.Equal((1920, 945, "0% 12.5% 100% 87.5%"), (record.RootElement.GetProperty("width").GetInt32(), record.RootElement.GetProperty("height").GetInt32(), record.RootElement.GetProperty("crop").GetString()));
+    }
+
+    [Theory]
+    [InlineData("half")]
+    [InlineData("0% 50% 100% 60%")]
+    [InlineData("0% 0% 100% 2%")]
+    public async Task What_is_no_crop_is_said_before_any_page_is_asked(string crop)
+    {
+        var drawer = new Drawer();
+        var errors = new StringWriter();
+
+        var exit = await VideoCommands.PictureAsync(new CliIo(TextReader.Null, new StringWriter(), errors, _root, Interactive: false), "http://localhost:5000", Path.Combine(_root, "p.png"),
+            (1920, 1080), null, drawer, Moment, CancellationToken.None, crop, (_, _, _) => Task.CompletedTask);
+
+        Assert.Equal(1, exit);
+        Assert.Contains("--crop is the part of the picture", errors.ToString(), StringComparison.Ordinal);
+        Assert.Empty(drawer.Asked);
+    }
+
+    [Fact]
+    public async Task A_picture_without_a_crop_has_no_crop_in_its_record()
+    {
+        var png = Path.Combine(_root, "whole.png");
+
+        await Run("http://localhost:5000", png, (1920, 1080), wait: null, new Drawer());
+
+        using var record = JsonDocument.Parse(File.ReadAllText(Path.Combine(_root, "whole.json")));
+        Assert.False(record.RootElement.TryGetProperty("crop", out _));
+    }
+
+    [Fact]
     public async Task A_page_that_does_not_answer_or_no_drawer_leaves_no_record()
     {
         var (unanswered, _, why) = await Run("http://localhost:5000", Path.Combine(_root, "p.png"), (1920, 1080), wait: null, new Drawer { Fails = "The page http://localhost:5000/ did not load: refused" });

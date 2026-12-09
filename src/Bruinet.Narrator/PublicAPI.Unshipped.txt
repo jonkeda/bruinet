@@ -1652,3 +1652,11 @@ Bruinet.Narrator.BddVideoLine.Show.get -> System.Collections.Generic.IReadOnlyLi
 Bruinet.Narrator.BddVideoLine.Show.init -> void
 Bruinet.Narrator.BddVideoScene.ShowLine.get -> int?
 Bruinet.Narrator.BddVideoScene.ShowLine.init -> void
+Bruinet.Narrator.BddVideoSlide.Without.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Bruinet.Narrator.BddVideoSlide.Without.init -> void
+Bruinet.Narrator.BddVideoSlide.WithoutLine.get -> int
+Bruinet.Narrator.BddVideoSlide.WithoutLine.init -> void
+Bruinet.Narrator.BddVideoScene.Without.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Bruinet.Narrator.BddVideoScene.Without.init -> void
+Bruinet.Narrator.BddVideoScene.WithoutLine.get -> int
+Bruinet.Narrator.BddVideoScene.WithoutLine.init -> void

@@ -32,6 +32,80 @@ public sealed class BddSlidePicturesTests : IDisposable
     }
 
     [Fact]
+    public void A_drawing_holds_a_picture_by_its_files_full_address_and_nothing_else_of_it_is_touched()
+    {
+        Directory.CreateDirectory(Path.Combine(_folder, "pictures"));
+        File.WriteAllBytes(Path.Combine(_folder, "pictures", "page.png"), [1]);
+        File.WriteAllBytes(Path.Combine(_folder, "pictures", "old page.png"), [2]);
+        var drawing = Path.Combine(_folder, "pictures", "held.svg");
+        File.WriteAllText(drawing, """
+            <?xml version="1.0"?>
+            <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 10 10">
+              <image id="page" href="page.png" width="10" height="10"/>
+              <image xlink:href='old page.png' width="5" height="5"/>
+              <image href="data:image/png;base64,AQID" width="1" height="1"/>
+              <image href="https://example.com/far.png" width="1" height="1"/>
+              <use href="#mark"/><a href="other.svg"><text id="mark">?</text></a>
+            </svg>
+            """);
+        var address = new Uri(Path.Combine(_folder, "pictures", "page.png")).AbsoluteUri;
+
+        var inline = BddDrawing.Inline(drawing);
+        var diagram = BddSlideScenes.Page(Slide("| Layout | Diagram |\n| Image | pictures/held.svg |\n| Build | mark \"right\" |", "Is it right?"), _folder);
+        var image = BddSlideScenes.Page(Slide("| Layout | Image |\n| Image | pictures/held.svg |", "Is it right?"), _folder);
+
+        Assert.StartsWith("<svg", inline, StringComparison.Ordinal);
+        Assert.Contains($"<image id=\"page\" href=\"{address}\"", inline, StringComparison.Ordinal);
+        Assert.Contains($"xlink:href='{new Uri(Path.Combine(_folder, "pictures", "old page.png")).AbsoluteUri}'", inline, StringComparison.Ordinal);
+        Assert.Contains("href=\"data:image/png;base64,AQID\"", inline, StringComparison.Ordinal);
+        Assert.Contains("href=\"https://example.com/far.png\"", inline, StringComparison.Ordinal);
+        Assert.Contains("<use href=\"#mark\"/><a href=\"other.svg\">", inline, StringComparison.Ordinal);
+        Assert.Contains(address, diagram, StringComparison.Ordinal);
+        Assert.Contains(address, image, StringComparison.Ordinal);
+        Assert.Equal(["page.png", "old page.png"], BddDrawing.Pictures(drawing).Select(held => held.Written));
+    }
+
+    [Fact]
+    public void A_picture_a_drawing_holds_must_be_there_and_is_in_the_slides_hash()
+    {
+        File.WriteAllText(Path.Combine(_folder, "held.svg"), """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><image href="page.png" width="10" height="10"/></svg>""");
+        const string Fields = "| Layout | Diagram |\n| Image | held.svg |";
+
+        var missing = Check(Fields, "Line.").Diagnostics;
+        File.WriteAllBytes(Path.Combine(_folder, "page.png"), [1]);
+        var scene = Script($"# Video: V\n\n## Slide: S\n\n| Field | Value |\n| --- | --- |\n{Fields}\n\nLine.\n").Scenes[0];
+        var first = BddSlideScenes.Hash(scene, _folder, "voice", TimeSpan.Zero);
+        File.WriteAllBytes(Path.Combine(_folder, "page.png"), [2]);
+
+        var diagnostic = Assert.Single(missing, diagnostic => diagnostic.Code == BddSlideCheck.NoImageCode);
+        Assert.Contains("'page.png' beside the drawing 'held.svg'", diagnostic.Message, StringComparison.Ordinal);
+        Assert.Empty(Check(Fields, "Line.").Diagnostics);
+        Assert.NotEqual(first, BddSlideScenes.Hash(scene, _folder, "voice", TimeSpan.Zero));
+    }
+
+    [Fact]
+    public void Without_leaves_parts_of_a_drawing_out_of_a_slide_and_out_of_its_hash_when_it_changes()
+    {
+        File.WriteAllText(Path.Combine(_folder, "tape.svg"), """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><g id="old"><rect id="in-1" width="1" height="1"/></g><rect id="new" width="1" height="1"/><rect id="tick" width="1" height="1"/></svg>""");
+        string Fields(string without) => $"| Layout | Diagram |\n| Image | tape.svg |\n| Without | {without} |\n| Build | old \"old\" |";
+        BddVideoScene Scene(string without) => Script($"# Video: V\n\n## Slide: S\n\n| Field | Value |\n| --- | --- |\n{Fields(without)}\n\nThe old app.\n").Scenes[0];
+
+        var slide = Scene("new, tick").Slide!;
+        var page = BddSlideScenes.Page(slide, _folder);
+
+        Assert.Equal(["new", "tick"], slide.Without);
+        Assert.Contains("#new, #tick { visibility: hidden; }", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("visibility: hidden", BddSlideScenes.Page(Slide("| Layout | Diagram |\n| Image | tape.svg |", "Line."), _folder), StringComparison.Ordinal);
+        Assert.NotEqual(BddSlideScenes.Hash(Scene("new, tick"), _folder, "v", TimeSpan.Zero), BddSlideScenes.Hash(Scene("new"), _folder, "v", TimeSpan.Zero));
+        Assert.Empty(Check(Fields("new, tick"), "The old app.").Diagnostics);
+        Assert.Contains("no part with the id 'gone' to leave out", Assert.Single(Check(Fields("gone"), "The old app.").Diagnostics).Message, StringComparison.Ordinal);
+        Assert.Contains("'old' is left out by Without and named in Build", Assert.Single(Check(Fields("old"), "The old app.").Diagnostics).Message, StringComparison.Ordinal);
+        Assert.Contains("Without is the ids", Assert.Single(Check(Fields("new tick"), "The old app.").Diagnostics).Message, StringComparison.Ordinal);
+        File.WriteAllBytes(Path.Combine(_folder, "app.png"), [1]);
+        Assert.Contains("is no SVG", Assert.Single(Check("| Layout | Image |\n| Image | app.png |\n| Without | new |", "Line.").Diagnostics).Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void After_wipes_the_first_picture_away_at_its_words()
     {
         File.WriteAllBytes(Path.Combine(_folder, "old.png"), [1]);

@@ -98,6 +98,12 @@ public sealed record BddVideoScene(
 
     /// <summary>The line of the table's heading when it has a <c>Show</c> column; null when it has none.</summary>
     public int? ShowLine { get; init; }
+
+    /// <summary>The parts of the drawing beside the scene that are not in this scene (<c>Without:</c>), by their ids; empty for none.</summary>
+    public IReadOnlyList<string> Without { get; init; } = [];
+
+    /// <summary>The line of the scene's <c>Without:</c>; the scene's own when it has none.</summary>
+    public int WithoutLine { get; init; }
 }
 
 /// <summary>What is said at one step.</summary>

@@ -55,6 +55,35 @@ public sealed class BddPaneDrawingTests : IDisposable
     }
 
     [Fact]
+    public void Without_leaves_parts_out_of_every_still_of_the_pane_and_is_checked_against_the_drawing_and_Show()
+    {
+        var plan = Assert.Single(Check("| Given I am on the list | The list. | request |", "Beside: flow.svg\nWithout: new, tape\n").Scenes);
+
+        var page = BddPaneDrawing.Page("<svg/>", BddPaneDrawing.Start(plan.Scene.Lines), plan.Scene.Without);
+
+        Assert.Equal(["new", "tape"], plan.Scene.Without);
+        Assert.Contains("#new, #tape { visibility: hidden; }", page, StringComparison.Ordinal);
+        Assert.Contains("#request { opacity: 0; }", page, StringComparison.Ordinal);
+        Assert.Empty(Check("| Given I am on the list | The list. | request |", "Beside: flow.svg\nWithout: new, tape\n").Diagnostics);
+        Assert.Contains("no part with the id 'gone' to leave out", Assert.Single(Check("| Given I am on the list | The list. | request |", "Beside: flow.svg\nWithout: gone\n").Diagnostics).Message, StringComparison.Ordinal);
+        Assert.Contains("'request' is left out by Without and named in Show", Assert.Single(Check("| Given I am on the list | The list. | request |", "Beside: flow.svg\nWithout: request\n").Diagnostics).Message, StringComparison.Ordinal);
+        Assert.Contains("has no 'Beside: <drawing>.svg'", Assert.Single(Check("| Given I am on the list | The list. |", "Without: new\n").Diagnostics).Message, StringComparison.Ordinal);
+        Assert.Contains("A scene's 'Without:' is the ids", Assert.Single(Check("| Given I am on the list | The list. |", "Beside: flow.svg\nWithout: new tape\n").Diagnostics).Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_picture_the_drawing_beside_a_scene_holds_must_be_there()
+    {
+        File.WriteAllText(Path.Combine(_suite, "Features", "held.svg"), """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 3"><image href="page.png" width="4" height="3"/></svg>""");
+
+        var missing = Check("| Given I am on the list | The list. |", "Beside: held.svg\n").Diagnostics;
+        File.WriteAllBytes(Path.Combine(_suite, "Features", "page.png"), [1]);
+
+        Assert.Equal(BddSlideCheck.NoImageCode, Assert.Single(missing).Code);
+        Assert.Empty(Check("| Given I am on the list | The list. |", "Beside: held.svg\n").Diagnostics);
+    }
+
+    [Fact]
     public void Each_part_is_left_as_everything_shown_so_far_leaves_it()
     {
         var parts = new Dictionary<string, BddPaneDrawing.Part>(StringComparer.Ordinal);

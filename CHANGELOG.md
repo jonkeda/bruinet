@@ -8,6 +8,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **A picture in a drawing, parts that are not in a shot, and a picture of a part of a page.** A drawing (an SVG on a
+  `Diagram`, `Image` or `Split` slide, or beside a scene) may hold pictures, `<image href="page.png">`, each a file
+  beside the drawing: the maker gives it the file's full address in the page, `video check` says when it is not
+  there (`VID042`), and its content is in the slide's hash. So a mark on a picture is a part of the drawing over it,
+  brought in by `Build`. `Without` on a slide and `Without:` in a scene name the parts of the drawing that are not in
+  that part of the video, so one drawing serves shots that show different parts; a part left out and named in
+  `Build` or `Show` too is an error. `bruinet video picture --crop "<left>% <top>% <width>% <height>%"` writes only a
+  part of the picture taken, cut by ffmpeg, and says so in the record beside it. New public members:
+  `BddVideoSlide.Without`, `WithoutLine`; `BddVideoScene.Without`, `WithoutLine`.
 - **One scene on two apps in a script, a crop, and touch marks in a compared scene.** A scene of a `*.video.md` says
   `Compare: <left label>, <right label>` and is then shown beside the same scene of the same script kept in a second
   Recordings folder, which only the command names: `bruinet video stitch <script> --beside <folder>` (`revoice`

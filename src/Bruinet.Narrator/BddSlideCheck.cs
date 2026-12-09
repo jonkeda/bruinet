@@ -215,6 +215,23 @@ public static class BddSlideCheck
     }
     private static void CheckBuild(BddVideoSlide slide, string baseFolder, Action<BddDiagnosticSeverity, string, string, int> report)
     {
+        foreach (var drawing in new[] { slide.Image, slide.After }.Where(BddSlidePictures.IsDrawing))
+        {
+            CheckHeld(Path.GetFullPath(Path.Combine(baseFolder, drawing!)), slide.ImageLine, report);
+        }
+
+        if (slide.Without.Count > 0)
+        {
+            if (Parts(slide, baseFolder) is var (drawn, _, drawingKnown, has) && slide.Layout != BddSlideLayout.Html && BddSlidePictures.IsDrawing(slide.Image))
+            {
+                CheckWithout(slide.Without, slide.WithoutLine, slide.Build, drawn, "Build", id => !drawingKnown || has(id), report);
+            }
+            else
+            {
+                report(BddDiagnosticSeverity.Error, BuildCode, $"Without leaves parts of a drawing out: the picture of '{slide.Title}' is no SVG.", slide.WithoutLine);
+            }
+        }
+
         if (slide.Build.Count == 0)
         {
             return;
@@ -252,6 +269,32 @@ public static class BddSlideCheck
             {
                 report(BddDiagnosticSeverity.Error, BuildCode, $"'{item.Id}' moves back before it has moved: write '{item.Id} to <part>' before '{item.Id} back'.", line);
             }
+        }
+    }
+
+    // Each part left out is one the drawing has, and none is also told to do something: the two say opposite things.
+    internal static void CheckWithout(IReadOnlyList<string> without, int line, IEnumerable<BddBuildItem> acted, string shown, string field, Func<string, bool> named, Action<BddDiagnosticSeverity, string, string, int> report)
+    {
+        var told = acted.Select(item => item.Id).ToHashSet(StringComparer.Ordinal);
+        foreach (var id in without)
+        {
+            if (!named(id))
+            {
+                report(BddDiagnosticSeverity.Error, BuildCode, $"{shown} has no part with the id '{id}' to leave out.", line);
+            }
+            else if (told.Contains(id))
+            {
+                report(BddDiagnosticSeverity.Error, BuildCode, $"'{id}' is left out by Without and named in {field}: a part left out is not seen in this part of the video, so take it out of one of the two.", line);
+            }
+        }
+    }
+
+    // Each picture a drawing holds (<image href>) is a file beside the drawing.
+    internal static void CheckHeld(string drawing, int line, Action<BddDiagnosticSeverity, string, string, int> report)
+    {
+        foreach (var (written, path) in BddDrawing.Pictures(drawing).Where(held => !File.Exists(held.Path)))
+        {
+            report(BddDiagnosticSeverity.Error, NoImageCode, $"No picture '{written}' beside the drawing '{Path.GetFileName(drawing)}' that holds it ({Path.GetDirectoryName(path)}).", line);
         }
     }
 

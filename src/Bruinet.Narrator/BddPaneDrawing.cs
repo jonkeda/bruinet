@@ -45,16 +45,14 @@ internal static class BddPaneDrawing
     // The scene's timeline with the drawing's pane: the pages written into its folder, one from each moment on.
     internal static BddSceneTimeline WithPane(string folder, BddSceneTimeline timeline, string drawing, BddVideoScenePlan plan)
     {
-        var text = File.ReadAllText(drawing);
-        var at = text.IndexOf("<svg", StringComparison.OrdinalIgnoreCase);
-        var svg = at < 0 ? string.Empty : text[at..];
+        var svg = BddDrawing.Inline(drawing);
         var parts = Start(plan.Scene.Lines);
         var moves = 0;
         var shots = new List<BddPaneShot>();
         void Shot(double from)
         {
             var name = $"beside-{shots.Count + 1:00}.html";
-            File.WriteAllText(Path.Combine(folder, name), Page(svg, parts));
+            File.WriteAllText(Path.Combine(folder, name), Page(svg, parts, plan.Scene.Without));
             shots.Add(new BddPaneShot(from, name));
         }
 
@@ -80,9 +78,9 @@ internal static class BddPaneDrawing
 
     // The pane's page: the drawing in the page itself, in a slide's colours, each part as it is left. A part that
     // moved is put on its place before the page says it is ready, in the order the parts moved.
-    internal static string Page(string svg, IReadOnlyDictionary<string, Part> parts)
+    internal static string Page(string svg, IReadOnlyDictionary<string, Part> parts, IReadOnlyList<string>? without = null)
     {
-        var css = new StringBuilder();
+        var css = new StringBuilder(BddDrawing.Without(without ?? []));
         foreach (var (id, part) in parts.OrderBy(pair => pair.Key, StringComparer.Ordinal))
         {
             var rules = new List<string>();
@@ -140,6 +138,11 @@ internal static class BddPaneDrawing
     {
         if (!BddSlidePictures.IsDrawing(scene.Beside))
         {
+            if (scene.Without.Count > 0)
+            {
+                report(BddDiagnosticSeverity.Error, BddSlideCheck.BuildCode, $"Without leaves parts of a drawing beside the scene out: '{scene.Name}' has no 'Beside: <drawing>.svg'.", scene.WithoutLine);
+            }
+
             if (scene.ShowLine is { } column)
             {
                 report(BddDiagnosticSeverity.Error, BddSlideCheck.BuildCode, $"Show says what the parts of a drawing beside the scene do at a step: '{scene.Name}' has no 'Beside: <drawing>.svg'.", column);
@@ -157,5 +160,7 @@ internal static class BddPaneDrawing
 
         var text = File.ReadAllText(path);
         BddSlideCheck.CheckParts(scene.Lines.SelectMany(line => line.Show.Select(item => (item, line.Line))), $"'{scene.Beside}'", string.Empty, id => BddSlideCheck.HasId(text, id), "show", report);
+        BddSlideCheck.CheckWithout(scene.Without, scene.WithoutLine, scene.Lines.SelectMany(line => line.Show), $"'{scene.Beside}'", "Show", id => BddSlideCheck.HasId(text, id), report);
+        BddSlideCheck.CheckHeld(path, scene.Line, report);
     }
 }

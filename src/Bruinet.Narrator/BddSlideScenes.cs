@@ -164,6 +164,9 @@ public static partial class BddSlideScenes
             css += "\n" + BddSlideCues.Style(cues);
         }
 
+        // Written here, not with the cues: the page without cues is what a slide's hash reads.
+        css += BddDrawing.Without(slide.Without);
+
         var moves = cues is { Count: > 0 } ? Moves(cues) : string.Empty;
         var shown = BddSlideContent.Of(slide, baseFolder, data);
         var paired = slide is { Layout: BddSlideLayout.File, RightSide: { } rightSide } ? Paired(slide, shown, BddSlideContent.Of(rightSide, baseFolder), rightSide) : null;
@@ -221,9 +224,7 @@ public static partial class BddSlideScenes
 
             if (BddSlidePictures.IsDrawing(path))
             {
-                var svg = File.ReadAllText(path);
-                var at = svg.IndexOf("<svg", StringComparison.OrdinalIgnoreCase);
-                return $"{Open("inline")}{(at < 0 ? string.Empty : svg[at..])}</figure>";
+                return $"{Open("inline")}{BddDrawing.Inline(path)}</figure>";
             }
 
             // The wipe crosses the picture itself, not the slide's width around it.
@@ -282,14 +283,7 @@ public static partial class BddSlideScenes
             return string.Empty;
         }
 
-        var svg = File.ReadAllText(path);
-        if (BddSlideMermaid.IsSource(path))
-        {
-            return BddSlideMermaid.Html(svg);
-        }
-
-        var at = svg.IndexOf("<svg", StringComparison.OrdinalIgnoreCase);
-        return at < 0 ? string.Empty : svg[at..];
+        return BddSlideMermaid.IsSource(path) ? BddSlideMermaid.Html(File.ReadAllText(path)) : BddDrawing.Inline(path);
     }
 
     // A table read from a file is drawn smaller as it gets wider, and denser past six rows: its cells are as
@@ -382,7 +376,9 @@ public static partial class BddSlideScenes
         var bytes = Encoding.UTF8.GetBytes(text.ToString());
         hash.TransformBlock(bytes, 0, bytes.Length, null, 0);
         var pictures = new[] { BddSlideImages.PathOf(slide, baseFolder), slide.After is { } after ? Path.GetFullPath(Path.Combine(baseFolder, after)) : null }
-            .Concat(slide.Pictures.Select(shown => Path.GetFullPath(Path.Combine(baseFolder, shown.File))));
+            .Concat(slide.Pictures.Select(shown => Path.GetFullPath(Path.Combine(baseFolder, shown.File)))).ToList();
+        // A drawing's own pictures: their addresses are in the page, their content is not.
+        pictures.AddRange(pictures.ToList().SelectMany(picture => BddDrawing.Pictures(picture).Select(held => (string?)held.Path)));
         foreach (var picture in pictures)
         {
             var content = picture is not null && File.Exists(picture) ? File.ReadAllBytes(picture) : [];
