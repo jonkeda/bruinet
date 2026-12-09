@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **A scene on two apps, one above the other.** `Stacked: yes` in a scene with `Compare:` puts the second
+  recording below the first, each in a box the picture's whole width, the labels at the left. A wide, low part
+  (`Crop:`) is shown larger that way than side by side, where the width binds. Side by side stays the rule and is
+  as it was. The stitch warns when the arrangement that was not chosen would show the recordings a fifth larger.
 - **A moved box on a scene's last picture makes the slide again.** A slide with `Still` and `Spot` was kept when
   only the box's place changed: the place was not in what a kept slide is compared by.
 - **A part of a scene's picture with a pane beside it.** A scene may have `Crop:` and `Beside:` together, which was

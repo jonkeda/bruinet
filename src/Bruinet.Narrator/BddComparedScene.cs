@@ -26,6 +26,51 @@ internal static class BddComparedScene
     /// <summary>A picture's height.</summary>
     public const int BoxHeight = 504;
 
+    /// <summary>Where the pictures of a stacked scene start from the left, beside their labels.</summary>
+    public const int StackedLeft = 384;
+
+    /// <summary>A stacked picture's width.</summary>
+    public const int StackedWidth = 1488;
+
+    /// <summary>A stacked picture's height.</summary>
+    public const int StackedHeight = 408;
+
+    /// <summary>The first stacked picture's top.</summary>
+    public const int StackedTop = 216;
+
+    /// <summary>The second stacked picture's top.</summary>
+    public const int StackedBelow = 648;
+
+    // The other arrangement is named when it would show the recordings this much larger.
+    private const double ClearlyLarger = 1.2;
+
+    /// <summary>The boxes of two recordings: side by side, or the second below the first.</summary>
+    public static BddBox[] Boxes(bool stacked)
+        => stacked
+            ? [new BddBox(StackedLeft, StackedTop, StackedWidth, StackedHeight), new BddBox(StackedLeft, StackedBelow, StackedWidth, StackedHeight)]
+            : [new BddBox(Left, Top, BoxWidth, BoxHeight), new BddBox(Right, Top, BoxWidth, BoxHeight)];
+
+    /// <summary>How much of its size a recording keeps in a box: what is shown of it, fitted whole.</summary>
+    public static double Scale(BddSceneTimeline scene, BddBox box)
+    {
+        if (scene is not { Width: > 0, Height: > 0 })
+        {
+            return 0;
+        }
+
+        var (_, _, width, height) = scene.Crop?.Pixels(scene.Width, scene.Height) ?? (0, 0, scene.Width, scene.Height);
+        return Math.Min((double)box.Width / width, (double)box.Height / height);
+    }
+
+    /// <summary>What to say when the arrangement that was not chosen shows the recordings clearly larger; null otherwise.</summary>
+    public static string? Smaller(string name, BddSceneTimeline scene, bool stacked)
+    {
+        var (now, other) = (Scale(scene, Boxes(stacked)[0]), Scale(scene, Boxes(!stacked)[0]));
+        return now > 0 && other >= now * ClearlyLarger
+            ? string.Create(CultureInfo.InvariantCulture, $"'{name}' shows its two recordings at {now * 100:0}% of their size; {(stacked ? "side by side ('Stacked: no')" : "one below the other ('Stacked: yes')")} they would be at {other * 100:0}%.")
+            : null;
+    }
+
     /// <summary>Makes the compared scene in <paramref name="folder"/> and gives its timeline, numbered as the item.</summary>
     public static async Task<BddSceneTimeline> MakeAsync(BddReelItem item, string folder, string baseFolder, ISlideRenderer renderer, CancellationToken cancellationToken)
     {
@@ -39,8 +84,8 @@ internal static class BddComparedScene
         var grid = others.Count > 1;
         BddBox[] boxes = grid
             ? [.. Cells.Select(cell => new BddBox(cell.X, cell.Y, CellWidth, CellHeight))]
-            : [new BddBox(Left, Top, BoxWidth, BoxHeight), new BddBox(Right, Top, BoxWidth, BoxHeight)];
-        await File.WriteAllTextAsync(page, grid ? BddSlideScenes.GridPage(item.Name, item.Labels, baseFolder) : BddSlideScenes.ComparePage(item.Name, item.Labels.ElementAtOrDefault(0), item.Labels.ElementAtOrDefault(1), baseFolder), cancellationToken).ConfigureAwait(false);
+            : Boxes(item.Stacked);
+        await File.WriteAllTextAsync(page, grid ? BddSlideScenes.GridPage(item.Name, item.Labels, baseFolder) : BddSlideScenes.ComparePage(item.Name, item.Labels.ElementAtOrDefault(0), item.Labels.ElementAtOrDefault(1), baseFolder, item.Stacked), cancellationToken).ConfigureAwait(false);
         await renderer.RenderAsync(page, picture, BddSlideScenes.Width, BddSlideScenes.Height, cancellationToken).ConfigureAwait(false);
 
         // A recording that is ahead of the left one at a step waits for it there; none is sped or cut (AD-024).
@@ -51,7 +96,7 @@ internal static class BddComparedScene
         await Ffmpeg.RunAsync(
             grid
                 ? GridArguments(picture, [(Path.Combine(item.Folder!, left.Video!), left.Duration), .. others.Select((other, index) => (Path.Combine(other.Folder, other.Timeline.Video!), lengths[index]))], video, before)
-                : Arguments(picture, Path.Combine(item.Folder!, left.Video!), Path.Combine(item.BesideFolder!, right.Video!), video, left.Duration, lengths[0], before[0], before[1]),
+                : Arguments(picture, Path.Combine(item.Folder!, left.Video!), Path.Combine(item.BesideFolder!, right.Video!), video, left.Duration, lengths[0], before[0], before[1], boxes),
             cancellationToken).ConfigureAwait(false);
 
         // What is said was recorded with the left scene: its clips come along.
@@ -75,7 +120,7 @@ internal static class BddComparedScene
             Beside = null,
             Sped = null,
             Hash = null,
-            Warnings = [.. left.Warnings, .. others.SelectMany(other => other.Timeline.Warnings)],
+            Warnings = [.. left.Warnings, .. others.SelectMany(other => other.Timeline.Warnings), .. grid || Smaller(item.Name, left, item.Stacked) is not { } smaller ? Array.Empty<string>() : [smaller]],
         };
         timeline.Save(Path.Combine(folder, BddSceneTimeline.FileName));
         return timeline;
@@ -158,15 +203,17 @@ internal static class BddComparedScene
     }
 
     /// <summary>ffmpeg's arguments: the drawn picture held, and each recording scaled into its box, its last picture held to the end.</summary>
-    public static IReadOnlyList<string> Arguments(string picture, string left, string right, string video, double leftSeconds, double rightSeconds, string leftBefore = "", string rightBefore = "")
+    public static IReadOnlyList<string> Arguments(string picture, string left, string right, string video, double leftSeconds, double rightSeconds, string leftBefore = "", string rightBefore = "", IReadOnlyList<BddBox>? boxes = null)
     {
+        boxes ??= Boxes(stacked: false);
+        var (first, second) = (boxes[0], boxes[1]);
         var duration = Math.Max(leftSeconds, rightSeconds);
         string Box(int input, string name, double own) => string.Create(
             CultureInfo.InvariantCulture,
-            $"[{input}:v]{(input == 1 ? leftBefore : rightBefore)}scale={BoxWidth}:{BoxHeight}:force_original_aspect_ratio=decrease,pad={BoxWidth}:{BoxHeight}:(ow-iw)/2:(oh-ih)/2:color=0x182840,setsar=1,tpad=stop_mode=clone:stop_duration={Math.Max(0, duration - own) + 1:0.###}[{name}]");
+            $"[{input}:v]{(input == 1 ? leftBefore : rightBefore)}scale={first.Width}:{first.Height}:force_original_aspect_ratio=decrease,pad={first.Width}:{first.Height}:(ow-iw)/2:(oh-ih)/2:color=0x182840,setsar=1,tpad=stop_mode=clone:stop_duration={Math.Max(0, duration - own) + 1:0.###}[{name}]");
         var filter = string.Create(
             CultureInfo.InvariantCulture,
-            $"{Box(1, "l", leftSeconds)};{Box(2, "r", rightSeconds)};[0:v][l]overlay={Left}:{Top}[t];[t][r]overlay={Right}:{Top},format=yuv420p[out]");
+            $"{Box(1, "l", leftSeconds)};{Box(2, "r", rightSeconds)};[0:v][l]overlay={first.X}:{first.Y}[t];[t][r]overlay={second.X}:{second.Y},format=yuv420p[out]");
         return
         [
             "-loop", "1", "-framerate", "30", "-i", picture, "-i", left, "-i", right,

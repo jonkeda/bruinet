@@ -312,7 +312,7 @@ public static partial class BddSlideScenes
             .Replace("{{cells}}", cells, StringComparison.Ordinal);
     }
 
-    internal static string ComparePage(string title, string? left, string? right, string baseFolder)
+    internal static string ComparePage(string title, string? left, string? right, string baseFolder, bool stacked = false)
     {
         var css = Resource("slides.css");
         var custom = Path.Combine(baseFolder, StylesheetName);
@@ -324,6 +324,7 @@ public static partial class BddSlideScenes
         return Resource("compare.html")
             .Replace("{{style}}", css.Replace("</", "<\\/", StringComparison.Ordinal), StringComparison.Ordinal)
             .Replace("{{title}}", Encode(title), StringComparison.Ordinal)
+            .Replace("{{arrangement}}", stacked ? " stacked" : string.Empty, StringComparison.Ordinal)
             .Replace("{{left}}", Encode(left), StringComparison.Ordinal)
             .Replace("{{right}}", Encode(right), StringComparison.Ordinal);
     }

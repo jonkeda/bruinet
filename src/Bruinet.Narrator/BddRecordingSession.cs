@@ -472,6 +472,7 @@ public sealed class BddRecordingSession
                 BesideFolder = right.Folder,
                 BesideTimeline = right.Timeline with { Crop = scene.Crop },
                 Labels = scene.Compare!,
+                Stacked = scene.Stacked,
             };
             var made = Path.Combine(folder, $"compare-{left.Number:00}");
             scenes[index] = (made, await BddComparedScene.MakeAsync(item, made, Path.GetDirectoryName(Path.GetFullPath(script.FilePath))!, renderer, cancellationToken).ConfigureAwait(false));

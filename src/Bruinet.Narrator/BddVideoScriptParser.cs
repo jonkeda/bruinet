@@ -41,6 +41,7 @@ public static class BddVideoScriptParser
     private const string BesidePrefix = "Beside:";
     private const string ComparePrefix = "Compare:";
     private const string CropPrefix = "Crop:";
+    private const string StackedPrefix = "Stacked:";
     private const string WithoutPrefix = "Without:";
     private const string SeenPrefix = "Seen:";
     private const string ClaimPrefix = "Claim:";
@@ -299,6 +300,11 @@ public static class BddVideoScriptParser
                 Report(BddDiagnosticSeverity.Error, BadValueCode, $"The scene '{scene.Name}' has 'Compare:' and 'Beside:': a scene is shown beside its namesake of another app or beside a file, not both.", scene.CompareLine);
             }
 
+            if (scene.Stacked && scene.Compare is null)
+            {
+                Report(BddDiagnosticSeverity.Error, BadValueCode, $"The scene '{scene.Name}' has 'Stacked:' and no 'Compare:': only a scene on two apps has a second recording to put below the first.", scene.StackedLine);
+            }
+
             scenes.Add(scene.Build());
             scene = null;
         }
@@ -510,6 +516,10 @@ public static class BddVideoScriptParser
 
         public int CompareLine { get; set; }
 
+        public bool Stacked { get; set; }
+
+        public int StackedLine { get; set; }
+
         public BddCrop? Crop { get; set; }
 
         public IReadOnlyList<string> Without { get; private set; } = [];
@@ -593,7 +603,7 @@ public static class BddVideoScriptParser
             }
         }
 
-        // A line of the scene before its table that is one of its fields: Speed:, Hide:, Note:, Beside:, Compare:, Crop:, Without: or Label:.
+        // A line of the scene before its table that is one of its fields: Speed:, Hide:, Note:, Beside:, Compare:, Stacked:, Crop:, Without: or Label:.
         public bool Field(string line, int number, int sceneNumber, List<BddSceneLabel> labels, List<BddSceneNote> notes, Action<BddDiagnosticSeverity, string, string, int> report)
         {
             if (Value(line, SpeedPrefix) is { } speedText)
@@ -636,6 +646,15 @@ public static class BddVideoScriptParser
                 else
                 {
                     report(BddDiagnosticSeverity.Error, BadValueCode, $"A scene's 'Compare:' is the two labels of the scene shown on two apps, the script's own recording first: 'Compare: The old app, The new app'. Not '{compare}'.", number);
+                }
+            }
+            else if (Value(line, StackedPrefix) is { } stacked)
+            {
+                StackedLine = number;
+                Stacked = stacked.Equals("yes", StringComparison.OrdinalIgnoreCase);
+                if (!Stacked && !stacked.Equals("no", StringComparison.OrdinalIgnoreCase))
+                {
+                    report(BddDiagnosticSeverity.Error, BadValueCode, $"A scene's 'Stacked:' is yes (the second app below the first, each the picture's whole width) or no (side by side): not '{stacked}'.", number);
                 }
             }
             else if (Value(line, CropPrefix) is { } cropText)
@@ -705,7 +724,7 @@ public static class BddVideoScriptParser
             }
         }
 
-        public BddVideoScene Build() => new(Name, Scenario, Join(_intro), Join(_outro), _lines, Line, Scenario is null ? Line : ScenarioLine) { Speed = Speed, HideBackground = HideBackground, Beside = Beside, Compare = Compare, Crop = Crop, ShowLine = ShowLine, Without = Without, WithoutLine = WithoutLine == 0 ? Line : WithoutLine, Seen = Seen, Claims = Claims };
+        public BddVideoScene Build() => new(Name, Scenario, Join(_intro), Join(_outro), _lines, Line, Scenario is null ? Line : ScenarioLine) { Speed = Speed, HideBackground = HideBackground, Beside = Beside, Compare = Compare, Stacked = Stacked, Crop = Crop, ShowLine = ShowLine, Without = Without, WithoutLine = WithoutLine == 0 ? Line : WithoutLine, Seen = Seen, Claims = Claims };
 
         private static string? Join(List<string> parts) => parts.Count == 0 ? null : string.Join(' ', parts);
     }

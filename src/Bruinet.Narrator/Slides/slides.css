@@ -146,6 +146,11 @@ td.mark { outline: 4px solid var(--slide-accent); outline-offset: -4px; font-wei
 .layout-compare .side { position: absolute; top: 300px; width: 896px; }
 .layout-compare .side.left { left: 48px; }
 .layout-compare .side.right { left: 976px; }
+/* The second below the first (Stacked: yes): the labels at the left, each beside its picture. */
+.layout-compare.stacked .side { left: 48px; width: 312px; }
+.layout-compare.stacked .side.left { top: 216px; }
+.layout-compare.stacked .side.right { top: 648px; }
+.layout-compare.stacked .label { height: auto; }
 .layout-compare .label { font-size: 44px; font-weight: 600; height: 72px; padding-left: 20px; border-left: 8px solid var(--slide-accent); line-height: 56px; }
 .layout-grid { padding: 36px 48px; }
 .layout-grid header { margin-bottom: 0; }

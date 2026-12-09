@@ -1675,3 +1675,7 @@ Bruinet.Narrator.BddShotsWritten.Index.get -> string?
 Bruinet.Narrator.BddShotsWritten.Index.init -> void
 const Bruinet.Narrator.BddShotPages.IndexName = "040-shots.html" -> string!
 static Bruinet.Narrator.BddScenePanes.DrawAsync(string! folder, Bruinet.Narrator.BddSceneTimeline! timeline, Bruinet.Recording.ISlideRenderer! renderer, Bruinet.Narrator.BddCrop? crop, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Bruinet.Narrator.BddSceneTimeline!>!
+Bruinet.Narrator.BddVideoScene.Stacked.get -> bool
+Bruinet.Narrator.BddVideoScene.Stacked.init -> void
+Bruinet.Narrator.BddReelItem.Stacked.get -> bool
+Bruinet.Narrator.BddReelItem.Stacked.init -> void

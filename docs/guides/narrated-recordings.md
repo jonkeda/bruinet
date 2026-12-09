@@ -71,6 +71,7 @@ That was the list.
 | `Note:` in a scene | a callout next to the control a step acts on: `Note: When I tap Save \| the old app's answer` ([The Look](#the-look)) |
 | `Beside:` in a scene | a file shown in a pane beside the scene's picture, as it is at each step: `Beside: proxy/routes.md` ([A File Beside A Scene](#a-file-beside-a-scene)); an `.svg` is a drawing whose parts change at the steps ([A Drawing Beside A Scene](#a-drawing-beside-a-scene)) |
 | `Compare:` in a scene | the scene on two apps in one picture, with the two labels: `Compare: The old app, The new app`. The second recording is given to the stitch, never named here ([One Scene On Two Apps In A Script](#one-scene-on-two-apps-in-a-script)) |
+| `Stacked:` in a scene | `yes`: the second app of a `Compare:` below the first, each the picture's whole width; for a wide, low `Crop:` |
 | `Crop:` in a scene | the part of the recorded picture that is shown, as left, top, width and height in percent: `Crop: 0% 24% 100% 76%`. It is fitted as the whole picture would be, and the marks and a zoom follow it. With `Beside:` the part is cut before the pane is laid beside it ([One Scene On Two Apps In A Script](#one-scene-on-two-apps-in-a-script)) |
 | `Seen:`, `Claim:` in a scene | what the viewer sees, in a sentence, and the numbers of the brief's claims the scene shows: `Claim: 7`. For the scene's page ([A Page Per Shot](#a-page-per-shot)) and the brief's check; they change nothing in the video. Before the scene's table, as every field: after it the voice would say them, which is an error |
 | `Without:` in a scene | the ids of the parts of the drawing beside the scene that are not in this scene: `Without: new1, tick1` ([Parts That Are Not In This Shot](#parts-that-are-not-in-this-shot)) |
@@ -1594,6 +1595,11 @@ bruinet video stitch <script> --recordings recordings/old --beside recordings/ne
 - Without `--beside` the stitch stops and names the scene. With it, a scene that is not kept in that folder stops the
   stitch, naming the scene and the folder. Half a comparison is never made.
 - `Compare:` together with `Beside:` is an error: the other half of the picture is given once.
+- `Stacked: yes` puts the second recording below the first, each in a box the picture's whole width (1488 by 408),
+  the labels at the left. It is for a wide, low part: side by side a part is never wider than 896, so its width
+  binds; stacked its height does. The author chooses, since the words may say "on the left": nothing changes by
+  itself when a `Crop:` changes. The stitch warns when the other arrangement would show the recordings a fifth
+  larger. `Stacked:` without `Compare:` is an error.
 - A draft (`bruinet video slides --draft` or `--skip-scenes`) shows a card for the scene, as for any scene.
 - Drawing the picture needs the slide drawer, as a slide does.
 

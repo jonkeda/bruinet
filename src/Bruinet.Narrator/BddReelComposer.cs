@@ -30,6 +30,9 @@ public sealed record BddReelItem(int Number, string Name)
 
     /// <summary>What stands above the left and the right picture of a compared scene.</summary>
     public IReadOnlyList<string> Labels { get; init; } = [];
+
+    /// <summary>The second recording below the first one, each the picture's whole width (a scene's <c>Stacked: yes</c>); side by side otherwise.</summary>
+    public bool Stacked { get; init; }
 }
 
 /// <summary>The same scene as kept in another Recordings folder.</summary>
@@ -268,6 +271,7 @@ public static class BddReelComposer
                 BesideTimeline = others.Count > 0 ? others[0].Timeline : null,
                 Others = others,
                 Labels = labels.Length > 0 ? labels : scene.Compare ?? [],
+                Stacked = scene.Stacked,
             });
         }
 

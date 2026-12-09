@@ -232,6 +232,47 @@ public sealed class BddReelTests : IDisposable
     }
 
     [Fact]
+    public void A_stacked_scene_puts_the_second_recording_below_the_first_each_in_a_wide_box()
+    {
+        var arguments = BddComparedScene.Arguments("b.png", "old.mp4", "new.mp4", "out.mp4", 4.5, 6, boxes: BddComparedScene.Boxes(stacked: true)).ToList();
+        var filter = arguments[arguments.IndexOf("-filter_complex") + 1];
+
+        Assert.Contains("[1:v]scale=1488:408", filter);
+        Assert.Contains("[2:v]scale=1488:408", filter);
+        Assert.Contains("overlay=384:216", filter);
+        Assert.Contains("overlay=384:648", filter);
+        Assert.Contains("layout-compare stacked\"", BddSlideScenes.ComparePage("T", "Old", "New", Path.GetTempPath(), stacked: true));
+        Assert.Contains("layout-compare\"", BddSlideScenes.ComparePage("T", "Old", "New", Path.GetTempPath()));
+    }
+
+    [Fact]
+    public void The_arrangement_that_would_show_two_recordings_clearly_larger_is_named()
+    {
+        BddSceneTimeline Recording(BddCrop? crop) => new(1, "S", "a", "video.mp4", 10, BddStepResultStatus.Passed, [], [], []) { Width = 1280, Height = 720, Crop = crop };
+        var low = Recording(new BddCrop(0, 32, 79, 43));
+
+        // A wide, low part: 0.89 of its size side by side, 1.32 stacked.
+        Assert.Contains("'Stacked: yes'", BddComparedScene.Smaller("The proof", low, stacked: false));
+        Assert.Null(BddComparedScene.Smaller("The proof", low, stacked: true));
+        // A whole picture is larger side by side; a part a little larger the other way is left alone.
+        Assert.Contains("'Stacked: no'", BddComparedScene.Smaller("S", Recording(null), stacked: true));
+        Assert.Null(BddComparedScene.Smaller("S", Recording(null), stacked: false));
+        Assert.Null(BddComparedScene.Smaller("S", Recording(new BddCrop(0, 24, 100, 76)), stacked: false));
+    }
+
+    [Fact]
+    public void Stacked_is_yes_or_no_and_only_for_a_scene_on_two_apps()
+    {
+        static BddVideoScriptParse Parsed(string fields) => BddVideoScriptParser.Parse($"# Video: V\n\n## Scene: S\n\n{fields}Scenario: Features/A.feature.md#A.1\n", Path.Combine(Path.GetTempPath(), "x.video.md"));
+        var both = Parsed("Compare: Old, New\nStacked: yes\n");
+
+        Assert.True(both.Script!.Scenes[0].Stacked);
+        Assert.DoesNotContain(both.Diagnostics, diagnostic => diagnostic.Code == BddVideoScriptParser.BadValueCode);
+        Assert.Contains(Parsed("Stacked: yes\n").Diagnostics, diagnostic => diagnostic.Code == BddVideoScriptParser.BadValueCode);
+        Assert.Contains(Parsed("Compare: Old, New\nStacked: maybe\n").Diagnostics, diagnostic => diagnostic.Code == BddVideoScriptParser.BadValueCode);
+    }
+
+    [Fact]
     public void A_recording_that_is_ahead_at_a_step_waits_there_for_the_left_one_and_is_never_sped()
     {
         BddSceneTimeline Recording(params double[] starts)
