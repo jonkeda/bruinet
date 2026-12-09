@@ -146,6 +146,8 @@ internal static partial class TickCommand
         findings = [.. findings, .. routeFindings];
         var evidence = Evidence(folder, fields, decisions, routes, kept.Decision, scoped) with { RouteFindings = routeFindings.Count };
         findings = [.. findings, .. ChoicesFindings(folder, decisions, evidence.TransformRules), .. TickCheck.ComparisonFindings(scoped, rows, evidence.Comparisons)];
+        // Where the record has a capabilities table, its check is part of this one; a record without one is asked nothing.
+        findings = [.. findings, .. folder.CheckCapabilities(scoped, CapabilitiesCommand.Filed(folder), rows.ToDictionary(row => row.Unit, StringComparer.Ordinal))?.Findings ?? []];
         return new Worked(modules, scoped, rows, evidence, TickCheck.Evaluate(scoped, rows, evidence), change, kept, routes, findings);
     }
 

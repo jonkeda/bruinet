@@ -9,7 +9,42 @@ internal static class CapabilitiesCommand
     public static Command Build(CliIo io) => new("capabilities", $"The capabilities of a migration: what a user or another system can do with the app, each made of units ({Capabilities.Place}).")
     {
         Propose(io),
+        Check(io),
     };
+
+    private static Command Check(CliIo io)
+    {
+        var migration = MigrateCommands.MigrationOption();
+        var command = new Command("check", $"Checks the capabilities table ({Capabilities.Place}). Its form: a row has an id in the form of a spec's id, given once, a name, and in 'Made of' units of the ledger that are in scope, and at most a decision that stands; its cell 'Module' names a module. What it holds: every unit in scope is in one place (a mechanical unit by its unit kind, a unit of the capability that names it, every other unit shared), so a unit in two capabilities, a mechanical unit or a unit of the modules' page's shared table in a capability, and a unit that answers requests and is in no capability are findings; a capability has a unit that answers requests, or names the decision that says why not; a shared unit names something in 'Described by' and 'Proven by' of the units table; a capability is in one module, the one its row names or the one that takes its units; and a spec id in a unit's 'Described by' is the id of its capability. Prints each finding, then as notes the shared units that one capability alone reaches, then the sums beside the count of the ledger. 'bruinet migrate check' has the same findings. A record without the table has none: exit 0. Exit 1 on a finding.")
+        {
+            migration,
+        };
+        command.Action(io, parsed =>
+        {
+            var folder = MigrateCommands.Find(io, parsed.GetValue(migration));
+            var units = Units(folder);
+            if (folder.CheckCapabilities(units, Filed(folder), Rows(folder, units)) is not { } held)
+            {
+                io.Out.WriteLine($"There is no {Capabilities.Place}: this record has no capabilities table, and nothing is asked of it. 'bruinet migrate capabilities propose' proposes one.");
+                return 0;
+            }
+
+            foreach (var finding in held.Findings)
+            {
+                io.Out.WriteLine($"finding  {finding}");
+            }
+
+            foreach (var note in held.Notes)
+            {
+                io.Out.WriteLine($"note     {note}");
+            }
+
+            io.Out.WriteLine(held.Sums);
+            io.Error.WriteLine(held.Findings.Count == 1 ? "1 finding" : $"{held.Findings.Count} findings");
+            return held.Findings.Count == 0 ? 0 : 1;
+        });
+        return command;
+    }
 
     private static Command Propose(CliIo io)
     {

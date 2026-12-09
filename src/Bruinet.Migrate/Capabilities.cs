@@ -19,6 +19,25 @@ internal sealed record Proposal(
     IReadOnlyList<LedgerUnit> Mechanical,
     int Out);
 
+// Where a unit in scope is: in a capability, shared, or mechanical. Every unit in scope is in one of the three.
+internal enum PlaceKind
+{
+    // A unit of the capability whose `Made of` names it.
+    Capability,
+
+    // In no capability and no mechanical unit: it keeps its row in the units table and its five ticks.
+    Shared,
+
+    // It moves as it is and is proven by a comparison.
+    Mechanical,
+}
+
+// The place of one unit; Capability is the id of its capability, for a unit that is in one.
+internal sealed record UnitPlace(PlaceKind Kind, string? Capability = null);
+
+// What the check of the capabilities table found. A note is no finding: it says what an agent may want to look at.
+internal sealed record CapabilitiesChecked(IReadOnlyList<string> Findings, IReadOnlyList<string> Notes, string Sums);
+
 // The capabilities table (020-architecture/096-Capabilities.md): one table for the record, a row per capability.
 // Written by an agent; the reader says what is wrong with its form.
 internal static partial class Capabilities
@@ -237,6 +256,178 @@ internal static partial class Capabilities
         var sum = inCapabilities + proposal.Shared.Count + proposal.ReachedByNone.Count + proposal.Mechanical.Count + proposal.Out;
         lines.Add(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{Count(inCapabilities, "unit", "units")} in capabilities, {proposal.Shared.Count} shared, {proposal.ReachedByNone.Count} reached by none, {proposal.Mechanical.Count} mechanical, {proposal.Out} out of scope: {sum} of the ledger's {ledger}."));
         return lines;
+    }
+
+    // The place of every unit in scope, worked out in this order: a mechanical unit, by its unit kind; a unit of the
+    // capability that names it, the first where two do; every other unit is shared. Nothing declares "shared" here.
+    public static IReadOnlyDictionary<string, UnitPlace> Places(IReadOnlyList<LedgerUnit> units, IReadOnlyList<Capability> capabilities, IReadOnlyDictionary<string, (string Comparison, string Decision)> ofKind)
+    {
+        var named = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var capability in capabilities)
+        {
+            foreach (var unit in capability.Units)
+            {
+                named.TryAdd(unit, capability.Id);
+            }
+        }
+
+        return units.Where(unit => unit.Out is null).ToDictionary(
+            unit => unit.Id,
+            unit => Mechanical(unit, ofKind) ? new UnitPlace(PlaceKind.Mechanical) : named.TryGetValue(unit.Id, out var capability) ? new UnitPlace(PlaceKind.Capability, capability) : new UnitPlace(PlaceKind.Shared),
+            StringComparer.Ordinal);
+    }
+
+    // The modules that take the units of a capability, by a unit's own id or else by its namespace; a unit that no
+    // module takes does not count.
+    public static IReadOnlyList<string> Takers(Capability capability, IReadOnlyList<Module> modules, IReadOnlyDictionary<string, LedgerUnit> byId)
+    {
+        string? Taker(LedgerUnit unit) => modules.FirstOrDefault(module => module.Takes.Contains(unit.Id, StringComparer.Ordinal))?.Name ?? modules.FirstOrDefault(module => module.Takes.Contains(unit.Parent, StringComparer.Ordinal))?.Name;
+        var takers = capability.Units.Where(byId.ContainsKey).Select(unit => Taker(byId[unit])).Where(taker => taker is not null).Select(taker => taker!).ToHashSet(StringComparer.Ordinal);
+        return [.. modules.Select(module => module.Name).Where(takers.Contains)];
+    }
+
+    // The one module a capability is in: the one its row names, or the one that takes its units; null when its row
+    // names none and its units are taken by two modules or by none.
+    public static string? ModuleOf(Capability capability, IReadOnlyList<Module> modules, IReadOnlyDictionary<string, LedgerUnit> byId)
+        => capability.Module ?? (Takers(capability, modules, byId) is { Count: 1 } takers ? takers[0] : null);
+
+    // What the table must hold once its form is right. `rows`: the units table by unit. `modules` and `shared`: the
+    // modules' page, or each namespace a module where the record has none.
+    public static CapabilitiesChecked Check(
+        IReadOnlyList<LedgerUnit> units,
+        IReadOnlyList<Capability> capabilities,
+        IReadOnlyDictionary<string, (string Comparison, string Decision)> ofKind,
+        IReadOnlyDictionary<string, IReadOnlyList<string>>? filed,
+        IReadOnlyDictionary<string, UnitRow> rows,
+        IReadOnlyList<Module> modules,
+        IReadOnlyList<SharedRow> shared)
+    {
+        var findings = new List<string>();
+        void Finding(string what) => findings.Add($"{FileName}: {what}");
+        var inScope = units.Where(unit => unit.Out is null).OrderBy(unit => unit.Id, StringComparer.Ordinal).ToList();
+        var byId = inScope.ToDictionary(unit => unit.Id, StringComparer.Ordinal);
+        var places = Places(units, capabilities, ofKind);
+        var declared = shared.Select(row => row.Unit).ToHashSet(StringComparer.Ordinal);
+
+        // Rule 1: a unit is in one place.
+        foreach (var capability in capabilities)
+        {
+            foreach (var twice in capability.Units.GroupBy(unit => unit, StringComparer.Ordinal).Where(group => group.Count() > 1))
+            {
+                Finding($"{twice.Key} is named twice in {capability.Id}.");
+            }
+
+            foreach (var unit in capability.Units.Distinct(StringComparer.Ordinal).Where(byId.ContainsKey))
+            {
+                if (capabilities.TakeWhile(other => other != capability).FirstOrDefault(other => other.Units.Contains(unit, StringComparer.Ordinal)) is { } first)
+                {
+                    Finding($"{unit} is in {first.Id} and in {capability.Id}: a unit is in one capability.");
+                }
+
+                if (Mechanical(byId[unit], ofKind))
+                {
+                    Finding($"{unit} is in {capability.Id}, and it is a mechanical unit (the unit kind {byId[unit].Kind}): it moves as it is and is in no capability.");
+                }
+
+                if (declared.Contains(unit))
+                {
+                    Finding($"{unit} is in {capability.Id}, and the shared table of the modules' page names it: a shared unit is in no capability.");
+                }
+            }
+        }
+
+        foreach (var unit in inScope.Where(unit => places[unit.Id].Kind == PlaceKind.Shared && Answers(unit, ofKind, filed)))
+        {
+            Finding($"{unit.Id} answers requests and is in no capability.");
+        }
+
+        // Rule 2: a capability has a unit that answers, or names the decision that says why not.
+        foreach (var capability in capabilities.Where(capability => capability.Decision is null && capability.Units.Count > 0 && !capability.Units.Any(unit => byId.TryGetValue(unit, out var known) && Answers(known, ofKind, filed))))
+        {
+            Finding($"the capability {capability.Id} has no unit that answers requests, and its 'Made of' names no decision that says why.");
+        }
+
+        // Rule 3: a shared unit keeps its row in the units table, with what describes and proves it. A unit without a
+        // row is a finding of the units table's own reader.
+        foreach (var unit in inScope.Where(unit => places[unit.Id].Kind == PlaceKind.Shared && rows.ContainsKey(unit.Id)))
+        {
+            foreach (var column in new[] { ("Described by", rows[unit.Id].DescribedBy), ("Proven by", rows[unit.Id].ProvenBy) }.Where(column => column.Item2.Count == 0))
+            {
+                Finding($"the shared unit {unit.Id} names nothing in '{column.Item1}' of {TickCheck.UnitsFile}: a shared unit keeps what describes and proves it.");
+            }
+        }
+
+        findings.AddRange(OneModule(capabilities, modules, byId, places).Concat(Agreement(capabilities, inScope, rows, places)).Select(what => $"{FileName}: {what}"));
+
+        // A shared unit that the units of one capability alone reach may be that capability's: said, and held by nothing.
+        var reach = capabilities.ToDictionary(capability => capability.Id, capability => Modules.Reach([.. capability.Units.Where(byId.ContainsKey)], byId), StringComparer.Ordinal);
+        var notes = inScope.Where(unit => places[unit.Id].Kind == PlaceKind.Shared && !declared.Contains(unit.Id))
+            .Select(unit => (Unit: unit.Id, By: capabilities.Where(capability => reach[capability.Id].Contains(unit.Id)).Select(capability => capability.Id).ToList()))
+            .Where(found => found.By.Count == 1)
+            .Select(found => $"`{found.Unit}` is reached by {found.By[0]} alone and is not in it.").ToList();
+
+        // Rule 6: the sums.
+        var inCapabilities = places.Values.Count(place => place.Kind == PlaceKind.Capability);
+        var sharedCount = places.Values.Count(place => place.Kind == PlaceKind.Shared);
+        var mechanical = places.Values.Count(place => place.Kind == PlaceKind.Mechanical);
+        var outOfScope = units.Count - inScope.Count;
+        var sums = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{Count(capabilities.Count, "capability", "capabilities")} of {Count(inCapabilities, "unit", "units")}, {Count(sharedCount, "shared unit", "shared units")}, {Count(mechanical, "mechanical unit", "mechanical units")}, {outOfScope} out of scope: {inCapabilities + sharedCount + mechanical + outOfScope} of the ledger's {units.Count}.");
+        return new CapabilitiesChecked(findings, notes, sums);
+    }
+
+    // Rule 7: a capability is in one module.
+    private static List<string> OneModule(IReadOnlyList<Capability> capabilities, IReadOnlyList<Module> modules, Dictionary<string, LedgerUnit> byId, IReadOnlyDictionary<string, UnitPlace> places)
+    {
+        var found = new List<string>();
+        var moduleOf = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var capability in capabilities.Where(capability => capability.Units.Count > 0))
+        {
+            if (ModuleOf(capability, modules, byId) is { } module)
+            {
+                moduleOf[capability.Id] = module;
+            }
+            else if (Takers(capability, modules, byId) is { Count: > 1 } takers)
+            {
+                found.Add($"the units of {capability.Id} are taken by {string.Join(" and ", takers)}, and its row names no module: name its module, or cut it in two.");
+            }
+            else
+            {
+                found.Add($"no module takes a unit of {capability.Id}, and its row names no module: name its module.");
+            }
+        }
+
+        foreach (var module in modules)
+        {
+            foreach (var unit in module.Takes.Where(taken => places.TryGetValue(taken, out var place) && place.Capability is { } capability && moduleOf.TryGetValue(capability, out var other) && other != module.Name))
+            {
+                found.Add($"the module {module.Name} takes {unit}, and its capability {places[unit].Capability} is in {moduleOf[places[unit].Capability!]}.");
+            }
+        }
+
+        return found;
+    }
+
+    // Rule 8: until a unit of a capability gives up `Described by`, a spec id in that cell is its capability's id.
+    private static List<string> Agreement(IReadOnlyList<Capability> capabilities, List<LedgerUnit> inScope, IReadOnlyDictionary<string, UnitRow> rows, IReadOnlyDictionary<string, UnitPlace> places)
+    {
+        var found = new List<string>();
+        var ids = capabilities.Select(capability => capability.Id).ToHashSet(StringComparer.Ordinal);
+        foreach (var unit in inScope.Where(unit => rows.ContainsKey(unit.Id)))
+        {
+            foreach (var spec in rows[unit.Id].DescribedBy.Where(TickCheck.IsSpecId).Where(spec => spec != places[unit.Id].Capability))
+            {
+                if (ids.Contains(spec))
+                {
+                    found.Add($"{unit.Id} names {spec} in 'Described by' of {TickCheck.UnitsFile}, and is not in that capability.");
+                }
+                else if (places[unit.Id].Capability is { } own)
+                {
+                    found.Add($"{unit.Id} is in {own}, and names {spec} in 'Described by' of {TickCheck.UnitsFile}: a spec id in that cell is its capability's id.");
+                }
+            }
+        }
+
+        return found;
     }
 
     private static string Count(int count, string one, string many) => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{count} {(count == 1 ? one : many)}");

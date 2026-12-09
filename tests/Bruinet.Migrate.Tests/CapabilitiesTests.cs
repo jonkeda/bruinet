@@ -210,6 +210,163 @@ public sealed class CapabilitiesProposalTests
     }
 }
 
+/// <summary>
+/// What the check holds of a capabilities table whose form is right: every unit in one place, a capability with a unit
+/// that answers, a shared unit with its row, one module for a capability, and the units table in agreement.
+/// </summary>
+public sealed class CapabilitiesCheckTests
+{
+    private static readonly Dictionary<string, (string Comparison, string Decision)> NoComparison = [];
+
+    private static readonly Capability List = new("SHP.01", "See the list", ["shop.route.list", "shop.template.list"], null, null);
+    private static readonly Capability Cart = new("SHP.02", "Fill the cart", ["shop.route.cart", "shop.template.cart", "shop.form.cart", "shop.function.total"], null, null);
+    private static readonly Capability Sign = new("ACC.01", "Sign in and out", ["account.route.login", "account.route.logout", "account.template.login", "account.form.login"], null, null);
+
+    [Fact]
+    public void A_table_that_holds_has_no_finding_and_every_unit_in_scope_has_one_place()
+    {
+        var found = Check([List, Cart, Sign]);
+
+        Assert.Empty(found.Findings);
+        Assert.Equal("3 capabilities of 10 units, 5 shared units, 1 mechanical unit, 1 out of scope: 17 of the ledger's 17.", found.Sums);
+        // The users' table is used by the sign-in alone: it may be its own. That is said, and it is no finding.
+        Assert.Equal(["`table.user` is reached by ACC.01 alone and is not in it."], found.Notes);
+
+        var places = Capabilities.Places(Sample.Units, [List, Cart, Sign], NoComparison);
+        Assert.Equal(16, places.Count);
+        Assert.Equal(new UnitPlace(PlaceKind.Capability, "SHP.02"), places["shop.form.cart"]);
+        Assert.Equal(new UnitPlace(PlaceKind.Shared), places["page.template.base"]);
+        Assert.Equal(new UnitPlace(PlaceKind.Shared), places["mail.function.send"]);
+        Assert.Equal(new UnitPlace(PlaceKind.Mechanical), places["page.static.site.css"]);
+        Assert.False(places.ContainsKey("cli.command.seed"));
+    }
+
+    [Fact]
+    public void A_unit_that_answers_and_is_taken_out_of_the_table_is_a_finding_and_a_unit_that_answers_nothing_is_shared()
+    {
+        var withoutLogout = Sign with { Units = ["account.route.login", "account.template.login", "account.form.login"] };
+        // Two rules see it: it answers, and its row in the units table still names the capability.
+        Assert.Equal(
+            [
+                "096-Capabilities.md: account.route.logout answers requests and is in no capability.",
+                "096-Capabilities.md: account.route.logout names ACC.01 in 'Described by' of 090-Units.md, and is not in that capability.",
+            ],
+            Check([List, Cart, withoutLogout]).Findings);
+
+        // A template taken out is shared: no finding, and a note that one capability alone reaches it.
+        var withoutTemplate = Check([List with { Units = ["shop.route.list"] }, Cart, Sign]);
+        Assert.Empty(withoutTemplate.Findings);
+        Assert.Contains("`shop.template.list` is reached by SHP.01 alone and is not in it.", withoutTemplate.Notes);
+
+        // A hook that requests are filed under answers too.
+        var filed = new Dictionary<string, IReadOnlyList<string>> { ["account.hook.not_found"] = ["missing-page"] };
+        Assert.Equal(["096-Capabilities.md: account.hook.not_found answers requests and is in no capability."], Check([List, Cart, Sign], filed: filed).Findings);
+    }
+
+    [Fact]
+    public void A_unit_in_two_capabilities_or_twice_in_one_is_a_finding()
+    {
+        var alsoTheTemplate = Cart with { Units = [.. Cart.Units, "shop.template.list"] };
+        Assert.Equal(["096-Capabilities.md: shop.template.list is in SHP.01 and in SHP.02: a unit is in one capability."], Check([List, alsoTheTemplate, Sign]).Findings);
+
+        var twice = List with { Units = [.. List.Units, "shop.template.list"] };
+        Assert.Equal(["096-Capabilities.md: shop.template.list is named twice in SHP.01."], Check([twice, Cart, Sign]).Findings);
+    }
+
+    [Fact]
+    public void A_mechanical_unit_and_a_unit_of_the_shared_table_are_in_no_capability()
+    {
+        var withTheStyle = List with { Units = [.. List.Units, "page.static.site.css"] };
+        Assert.Equal(["096-Capabilities.md: page.static.site.css is in SHP.01, and it is a mechanical unit (the unit kind static): it moves as it is and is in no capability."], Check([withTheStyle with { Module = "shop" }, Cart, Sign]).Findings);
+
+        var withTheBase = List with { Units = [.. List.Units, "page.template.base"] };
+        Assert.Equal(
+            ["096-Capabilities.md: page.template.base is in SHP.01, and the shared table of the modules' page names it: a shared unit is in no capability."],
+            Check([withTheBase with { Module = "shop" }, Cart, Sign], shared: [new SharedRow("page.template.base", null)]).Findings);
+    }
+
+    [Fact]
+    public void A_capability_has_a_unit_that_answers_or_names_the_decision_that_says_why_not()
+    {
+        var mail = new Capability("SHP.03", "Send the weekly mail", ["mail.function.send"], null, "mail");
+
+        Assert.Equal(["096-Capabilities.md: the capability SHP.03 has no unit that answers requests, and its 'Made of' names no decision that says why."], Check([List, Cart, Sign, mail]).Findings);
+        Assert.Empty(Check([List, Cart, Sign, mail with { Decision = "D-012" }]).Findings);
+    }
+
+    [Fact]
+    public void A_shared_unit_keeps_what_describes_and_proves_it_in_the_units_table()
+    {
+        var rows = Rows();
+        rows["table.item"] = new UnitRow("table.item", [], ["store.rs"], []);
+        // A unit of a capability is not asked, and neither is a mechanical unit: step 2 left it as a reason on the unit.
+        rows["shop.template.list"] = new UnitRow("shop.template.list", [], ["list.html"], []);
+        rows["page.static.site.css"] = new UnitRow("page.static.site.css", ["T-003"], ["site.css"], []);
+        // A unit without a row is the units table's own finding.
+        rows.Remove("mail.function.send");
+
+        Assert.Equal(
+            [
+                "096-Capabilities.md: the shared unit table.item names nothing in 'Described by' of 090-Units.md: a shared unit keeps what describes and proves it.",
+                "096-Capabilities.md: the shared unit table.item names nothing in 'Proven by' of 090-Units.md: a shared unit keeps what describes and proves it.",
+            ],
+            Check([List, Cart, Sign], rows: rows).Findings);
+    }
+
+    [Fact]
+    public void A_capability_is_in_one_module()
+    {
+        // Each namespace is a module here. The users' table is of the namespace `table`, the sign-in of `account`.
+        var withTheTable = Sign with { Units = [.. Sign.Units, "table.user"] };
+        Assert.Equal(["096-Capabilities.md: the units of ACC.01 are taken by account and table, and its row names no module: name its module, or cut it in two."], Check([List, Cart, withTheTable]).Findings);
+        Assert.Empty(Check([List, Cart, withTheTable with { Module = "account" }]).Findings);
+
+        // With a modules' page that takes two namespaces, no module takes the table: it does not count.
+        IReadOnlyList<Module> page = [new("shop", ["shop"]), new("account", ["account"])];
+        Assert.Empty(Check([List, Cart, withTheTable], modules: page).Findings);
+        Assert.Equal(new Dictionary<string, string?> { ["SHP.01"] = "shop", ["ACC.01"] = "account" }, new[] { List, withTheTable }.ToDictionary(capability => capability.Id, capability => Capabilities.ModuleOf(capability, page, Sample.Units.ToDictionary(unit => unit.Id))));
+
+        // A capability whose units no module takes says its module.
+        var mail = new Capability("SHP.03", "Send the weekly mail", ["mail.function.send"], "D-012", null);
+        Assert.Equal(["096-Capabilities.md: no module takes a unit of SHP.03, and its row names no module: name its module."], Check([List, Cart, Sign, mail], modules: page).Findings);
+
+        // `Takes` names a unit for one module, and its capability is in another.
+        IReadOnlyList<Module> crossed = [new("shop", ["shop", "account.form.login"]), new("account", ["account"])];
+        Assert.Equal(["096-Capabilities.md: the module shop takes account.form.login, and its capability ACC.01 is in account."], Check([List, Cart, Sign with { Module = "account" }], modules: crossed).Findings);
+    }
+
+    [Fact]
+    public void Until_a_unit_gives_up_its_cell_a_spec_id_in_Described_by_is_its_capabilitys_id()
+    {
+        var rows = Rows();
+        // A unit outside the capability that names it.
+        rows["shop.function.total"] = new UnitRow("shop.function.total", ["SHP.01"], ["total.rs"], ["SHP.01"]);
+        // A unit of a capability that names a spec that is no capability.
+        rows["account.form.login"] = new UnitRow("account.form.login", ["ACC.09"], ["login.html"], ["ACC.09"]);
+        // A shared unit may name a spec that is no capability: nothing is held there.
+        rows["table.item"] = new UnitRow("table.item", ["OLD.01"], ["store.rs"], ["SHP.01"]);
+
+        Assert.Equal(
+            [
+                "096-Capabilities.md: account.form.login is in ACC.01, and names ACC.09 in 'Described by' of 090-Units.md: a spec id in that cell is its capability's id.",
+                "096-Capabilities.md: shop.function.total names SHP.01 in 'Described by' of 090-Units.md, and is not in that capability.",
+            ],
+            Check([List, Cart, Sign], rows: rows).Findings);
+    }
+
+    // The units table as it would be: a route names its capability, every other unit a transform rule and a route.
+    private static Dictionary<string, UnitRow> Rows()
+    {
+        var capability = new Dictionary<string, string> { ["shop.route.list"] = "SHP.01", ["shop.route.cart"] = "SHP.02", ["account.route.login"] = "ACC.01", ["account.route.logout"] = "ACC.01" };
+        return Sample.Units.Where(unit => unit.Out is null).ToDictionary(
+            unit => unit.Id,
+            unit => capability.TryGetValue(unit.Id, out var id) ? new UnitRow(unit.Id, [id], ["web.rs"], [id]) : new UnitRow(unit.Id, ["T-001"], ["web.rs"], ["shop.route.list"]));
+    }
+
+    private static CapabilitiesChecked Check(IReadOnlyList<Capability> capabilities, IReadOnlyDictionary<string, IReadOnlyList<string>>? filed = null, Dictionary<string, UnitRow>? rows = null, IReadOnlyList<Module>? modules = null, IReadOnlyList<SharedRow>? shared = null)
+        => Capabilities.Check(Sample.Units, capabilities, NoComparison, filed, rows ?? Rows(), modules ?? [.. Sample.Units.Select(unit => unit.Parent).Distinct().Order(StringComparer.Ordinal).Select(name => new Module(name, [name]))], shared ?? []);
+}
+
 // A shop of two modules: what the tests of the capabilities read.
 internal static class Sample
 {

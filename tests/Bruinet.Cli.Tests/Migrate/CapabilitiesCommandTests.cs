@@ -42,6 +42,83 @@ public sealed class CapabilitiesCommandTests : IDisposable
         Assert.StartsWith("0 capabilities proposed", propose.Output, StringComparison.Ordinal);
     }
 
+    private const string Table = """
+        # The capabilities
+
+        | Capability | Name | Made of | Module |
+        |---|---|---|---|
+        | ACC.01 | Sign in | `account.route.login`, `account.form.login` | |
+        | SHP.01 | See the list | `shop.route.list` | |
+        """;
+
+    [Fact]
+    public async Task Check_asks_nothing_of_a_record_without_a_table()
+    {
+        Units("exchanges");
+
+        var check = await Run("migrate", "capabilities", "check");
+
+        Assert.Equal((0, string.Empty), (check.Exit, check.Errors));
+        Assert.StartsWith("There is no 020-architecture/096-Capabilities.md: this record has no capabilities table", check.Output, StringComparison.Ordinal);
+        Assert.DoesNotContain("Capabilities", (await Run("migrate", "check", "--dry-run")).Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Check_holds_the_table_and_migrate_check_has_the_same_findings()
+    {
+        Units("exchanges");
+        Write(".migration/020-architecture/096-Capabilities.md", Table);
+
+        var holds = await Run("migrate", "capabilities", "check");
+        Assert.Equal((0, "0 findings\n"), (holds.Exit, holds.Errors));
+        Assert.Equal("2 capabilities of 3 units, 2 shared units, 1 mechanical unit, 0 out of scope: 6 of the ledger's 6.\n", holds.Output);
+        Assert.DoesNotContain("finding", (await Run("migrate", "check", "--dry-run")).Output, StringComparison.Ordinal);
+
+        // A unit that answers and is taken out of the table; and the form in two capabilities.
+        Write(".migration/020-architecture/096-Capabilities.md", Table.Replace("| SHP.01 | See the list | `shop.route.list` | |", "| SHP.01 | See the list | `account.form.login` | account |", StringComparison.Ordinal));
+        var broken = await Run("migrate", "capabilities", "check");
+        Assert.Equal((1, "3 findings\n"), (broken.Exit, broken.Errors));
+        Assert.Equal(
+            [
+                "finding  096-Capabilities.md: account.form.login is in ACC.01 and in SHP.01: a unit is in one capability.",
+                "finding  096-Capabilities.md: shop.route.list answers requests and is in no capability.",
+                "finding  096-Capabilities.md: the capability SHP.01 has no unit that answers requests, and its 'Made of' names no decision that says why.",
+            ],
+            broken.Output.Split('\n').Where(line => line.StartsWith("finding", StringComparison.Ordinal)));
+        var check = await Run("migrate", "check", "--dry-run");
+        Assert.Equal(1, check.Exit);
+        Assert.Contains("finding  096-Capabilities.md: shop.route.list answers requests and is in no capability.\n", check.Output, StringComparison.Ordinal);
+        Assert.Contains("3 findings", check.Errors, StringComparison.Ordinal);
+        // A note is the capabilities check's own: migrate check prints none.
+        Assert.DoesNotContain("note", check.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task An_id_without_a_spec_changes_no_tick_and_a_row_that_names_it_is_held_to_the_capability()
+    {
+        // The units name their exchanges, as in a record that writes no spec: the id is the capability's own.
+        Units("exchanges");
+        var without = await Run("migrate", "check", "--why", "--dry-run");
+        Write(".migration/020-architecture/096-Capabilities.md", Table);
+        var with = await Run("migrate", "check", "--why", "--dry-run");
+
+        Assert.Equal((without.Exit, without.Output, without.Errors), (with.Exit, with.Output, with.Errors));
+        Assert.DoesNotContain("finding", with.Output, StringComparison.Ordinal);
+
+        // A row that names the id is not described by it while no spec has it: the reason is the one it always was.
+        Units("ACC.01");
+        var named = await Run("migrate", "check", "--why", "--dry-run");
+        Assert.Contains("not      account.route.login: Described: there is no spec ACC.01\n", named.Output, StringComparison.Ordinal);
+        // And the agreement holds it: the list's route names the sign-in's id and is not in it.
+        Assert.Contains("finding  096-Capabilities.md: shop.route.list names ACC.01 in 'Described by' of 090-Units.md, and is not in that capability.\n", named.Output, StringComparison.Ordinal);
+    }
+
+    // A units table in which every unit that answers is described by `described`, and the others by a decision.
+    private void Units(string described) => Write(".migration/020-architecture/090-Units.md",
+        "# Units\n\n| Field | Value |\n|---|---|\n| Target | `../target` |\n\n## Units\n\n| Unit | Described by | Built in | Proven by |\n|---|---|---|---|\n"
+        + $"| account.route.login | {described} | web.rs | exchanges |\n| account.form.login | {described} | login.html | account.route.login |\n| shop.route.list | {described} | web.rs | exchanges |\n"
+        + "| page.template.base | D-001 | base.html | shop.route.list |\n| page.static.site.css | D-001 | site.css | — |\n| page.function.unused | D-001 | web.rs | shop.route.list |\n");
+
     private void Ledgers(bool at)
     {
         Write(".migration/030-modules/M01-account/900-Ledger.jsonl",

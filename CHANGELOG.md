@@ -31,6 +31,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   unit kind a decision names a comparison for, is mechanical. What several reach is shared; the rest is listed as
   reached by none. It prints rows in the form of `020-architecture/096-Capabilities.md` and writes nothing: an agent
   joins what one spec describes and gives each an id and a name. No file of a pack is read.
+- **`bruinet migrate capabilities check`, and the same in `bruinet migrate check`.** The table's form, and what it
+  holds: every unit in scope is in one place (mechanical, a capability's, or shared), a capability has a unit that
+  answers requests or names a decision, a shared unit keeps what describes and proves it, a capability is in one
+  module, and a spec id in a unit's `Described by` is its capability's id. A unit that answers and is in no
+  capability is a finding; so is a unit in two. A shared unit that one capability alone reaches is a note. A record
+  without `096-Capabilities.md` is asked nothing, by either command.
 - **A static file is Proven by the static comparison.** `bruinet migrate check` sets Proven for a unit whose row in
   the units table names nothing in `Proven by`, when a decision that stands names a comparison for its unit kind and
   the result of `compare-static` has every address of the unit as the same on both apps, with the unit's files in the

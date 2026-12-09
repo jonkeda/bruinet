@@ -140,6 +140,40 @@ internal sealed partial class MigrationFolder
         return new ModuleReading(map, findings, new ModuleContext(rows, ReadDecisions().Decisions, unheld), found);
     }
 
+    // The modules and the shared rows of the modules' page; without the page each namespace is a module.
+    private (IReadOnlyList<Module> Modules, IReadOnlyList<SharedRow> Shared) ModulesOf(IReadOnlyList<LedgerUnit> units)
+    {
+        if (Modules.FileIn(Path.Combine(Root, "020-architecture")) is { } file)
+        {
+            var (modules, shared, _) = Modules.Read(file, units);
+            return (modules, shared);
+        }
+
+        return ([.. units.Select(unit => unit.Parent).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).Select(name => new Module(name, [name]))], []);
+    }
+
+    // The rows of the capabilities table and what its reader found; null when the record has no table.
+    public (IReadOnlyList<Capability> Rows, IReadOnlyList<string> Findings)? ReadCapabilities(IReadOnlyList<LedgerUnit> units)
+    {
+        var file = Path.Combine(Root, Capabilities.Place);
+        return File.Exists(file) ? Capabilities.Read(file, units, ReadDecisions().Decisions, [.. ModulesOf(units).Modules.Select(module => module.Name)]) : null;
+    }
+
+    // The check of the capabilities table: what its reader found, then what the table must hold. Null when the record
+    // has no table: nothing is asked of such a record. `filed`: by unit, the requests filed under it; `rows`: the
+    // units table by unit.
+    public CapabilitiesChecked? CheckCapabilities(IReadOnlyList<LedgerUnit> units, IReadOnlyDictionary<string, IReadOnlyList<string>>? filed, IReadOnlyDictionary<string, UnitRow> rows)
+    {
+        if (ReadCapabilities(units) is not { } read)
+        {
+            return null;
+        }
+
+        var (modules, shared) = ModulesOf(units);
+        var held = Capabilities.Check(units, read.Rows, Comparisons.Of(ReadDecisions().Decisions), filed, rows, modules, shared);
+        return held with { Findings = [.. read.Findings, .. held.Findings] };
+    }
+
     // Whether a name is a recorded exchange of the migration or a test in the test results its settings name.
     private Func<string, bool> Found()
     {

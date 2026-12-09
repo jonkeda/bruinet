@@ -6,6 +6,7 @@ made of. It is written by an agent, from a proposal that a command makes, and a 
 
 ```text
 bruinet migrate capabilities propose [--migration <folder>]
+bruinet migrate capabilities check [--migration <folder>]
 ```
 
 The commands are in [the command line's reference](../run/cli.md). The units, the inventory and the ledger are in
@@ -68,3 +69,56 @@ It joins nothing and gives no id. An agent joins what one spec describes (log in
 name, and writes the page. The fifth column is a help for that and is not kept.
 
 Exit 1 with a finding when the ledger gives no unit the field `at`: the reader does not say where units answer.
+
+## The check
+
+`bruinet migrate capabilities check` reads the table and says what is wrong with it. `bruinet migrate check` has the
+same findings among its own, so a table that does not hold fails the check of the migration.
+
+**A record without the table is asked nothing.** `capabilities check` says so and exits 0, and `migrate check` says
+nothing new. A record gets the table when its capabilities are cut.
+
+Every unit in scope is in one place, worked out in this order:
+
+| Place | Which units |
+| --- | --- |
+| Mechanical | A mechanical unit, by its unit kind |
+| A capability | A unit that the `Made of` of a row names |
+| Shared | Every other unit. Nothing declares it: a unit that is in no capability is shared. It keeps its row in the units table and its five ticks |
+
+What the check holds, beside the form of the table:
+
+1. **One place.** A finding: a unit in two capabilities, or twice in one; a mechanical unit in a capability; a unit
+   that the shared table of [the modules' page](inventory-format.md) names, in a capability; and a unit that answers
+   requests and is in no capability. A unit that answers nothing and is in no capability is shared: no finding.
+2. **A capability answers.** It has a unit that answers requests, or its `Made of` names the decision that says why
+   it has none.
+3. **A shared unit keeps its row.** Its row in the units table names something in `Described by` and in `Proven by`.
+   A unit without a row is a finding of the units table's own reader.
+4. **A mechanical unit** whose row names nothing that proves it is proven by the comparison a decision names for its
+   unit kind; without the decision the tick says so. That is no finding of this check ([the ticks](ticks.md)).
+5. **The sums.** The units of the capabilities, the shared units, the mechanical units and the units out of scope
+   are the ledger's units. The check prints the line.
+6. **One module.** A capability is in one module: the one its row names, or the one that takes its units, by a
+   unit's id or by its namespace. A unit that no module takes does not count. A finding: its units are taken by two
+   modules, or by none, and the row names no module; and a module's `Takes` that names a unit whose capability is in
+   another module. The units of a capability go with its module, whatever their namespace.
+7. **The units table agrees.** A spec id in a unit's `Described by` is the id of its capability. A finding: a unit
+   that names a capability's id there and is not in it; and a unit of a capability that names another spec id.
+   `Proven by` is not held: a shared unit is proven by the capabilities that use it.
+
+Nothing asks for a spec of an id, and nothing asks for a capability of a spec.
+
+**A note is no finding.** A shared unit that the units of one capability alone reach, through uses of code, and that
+the shared table does not name, may be that capability's own:
+
+```text
+note     `blog.function.get_post` is reached by BLG.03 alone and is not in it.
+```
+
+Only `capabilities check` prints notes. A unit that is taken into or out of a capability loses nothing: the ticks are
+worked out from evidence each time.
+
+The word "shared" has a second, narrower use: the shared table of the modules' page names the units that go with a
+module that reach does not give them, and the contract where two modules reach one. A unit that several capabilities
+of one module use is shared here and needs no row there.
