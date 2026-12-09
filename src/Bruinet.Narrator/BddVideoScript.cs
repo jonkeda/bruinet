@@ -104,6 +104,12 @@ public sealed record BddVideoScene(
 
     /// <summary>The line of the scene's <c>Without:</c>; the scene's own when it has none.</summary>
     public int WithoutLine { get; init; }
+
+    /// <summary>What the viewer sees in the scene, in a sentence (<c>Seen:</c>): for its shot's page, not for the video; null for none.</summary>
+    public string? Seen { get; init; }
+
+    /// <summary>The numbers of the brief's claims the scene shows (<c>Claim:</c>); empty for none.</summary>
+    public IReadOnlyList<string> Claims { get; init; } = [];
 }
 
 /// <summary>What is said at one step.</summary>

@@ -42,6 +42,8 @@ public static class BddVideoScriptParser
     private const string ComparePrefix = "Compare:";
     private const string CropPrefix = "Crop:";
     private const string WithoutPrefix = "Without:";
+    private const string SeenPrefix = "Seen:";
+    private const string ClaimPrefix = "Claim:";
 
     private const string TitlePrefix = "# Video:";
     private const string ScenePrefix = "## Scene:";
@@ -207,6 +209,12 @@ public static class BddVideoScriptParser
 
             if (!scene.TableSeen && scene.Field(line, number, scenes.Count + 1, labels, notes, Report))
             {
+                continue;
+            }
+
+            if (BddDrawing.IsMisplacedField(line))
+            {
+                Report(BddDiagnosticSeverity.Error, BadValueCode, $"'{line}' stands after the scene's table, so the voice would say it: a scene's 'Seen:' and 'Claim:' stand before its table.", number);
                 continue;
             }
 
@@ -512,6 +520,10 @@ public static class BddVideoScriptParser
 
         public int WithoutLine { get; private set; }
 
+        public string? Seen { get; private set; }
+
+        public IReadOnlyList<string> Claims { get; private set; } = [];
+
         public int? ShowLine { get; private set; }
 
         public void Row(IReadOnlyList<string> cells, int number, Action<BddDiagnosticSeverity, string, string, int> report)
@@ -650,6 +662,21 @@ public static class BddVideoScriptParser
                     report(BddDiagnosticSeverity.Error, BadValueCode, $"A scene's 'Without:' is the ids of the parts of the drawing beside it that are not in this scene, with a comma between: 'Without: new1, tick1'. Not '{without}'.", number);
                 }
             }
+            else if (Value(line, SeenPrefix) is { } seen)
+            {
+                Seen = seen.Length > 0 ? seen : null;
+            }
+            else if (Value(line, ClaimPrefix) is { } claim)
+            {
+                if (BddDrawing.ParseClaims(claim) is { } numbers)
+                {
+                    Claims = numbers;
+                }
+                else
+                {
+                    report(BddDiagnosticSeverity.Error, BadValueCode, $"A scene's 'Claim:' is the numbers of the brief's claims the scene shows, with a comma between: 'Claim: 4, 5'. Not '{claim}'.", number);
+                }
+            }
             else if (Value(line, LabelPrefix) is { } label)
             {
                 if (label.Length > 0)
@@ -682,7 +709,7 @@ public static class BddVideoScriptParser
             }
         }
 
-        public BddVideoScene Build() => new(Name, Scenario, Join(_intro), Join(_outro), _lines, Line, Scenario is null ? Line : ScenarioLine) { Speed = Speed, HideBackground = HideBackground, Beside = Beside, Compare = Compare, Crop = Crop, ShowLine = ShowLine, Without = Without, WithoutLine = WithoutLine == 0 ? Line : WithoutLine };
+        public BddVideoScene Build() => new(Name, Scenario, Join(_intro), Join(_outro), _lines, Line, Scenario is null ? Line : ScenarioLine) { Speed = Speed, HideBackground = HideBackground, Beside = Beside, Compare = Compare, Crop = Crop, ShowLine = ShowLine, Without = Without, WithoutLine = WithoutLine == 0 ? Line : WithoutLine, Seen = Seen, Claims = Claims };
 
         private static string? Join(List<string> parts) => parts.Count == 0 ? null : string.Join(' ', parts);
     }

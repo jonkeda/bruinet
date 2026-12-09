@@ -1660,3 +1660,17 @@ Bruinet.Narrator.BddVideoScene.Without.get -> System.Collections.Generic.IReadOn
 Bruinet.Narrator.BddVideoScene.Without.init -> void
 Bruinet.Narrator.BddVideoScene.WithoutLine.get -> int
 Bruinet.Narrator.BddVideoScene.WithoutLine.init -> void
+Bruinet.Narrator.BddVideoSlide.Seen.get -> string?
+Bruinet.Narrator.BddVideoSlide.Seen.init -> void
+Bruinet.Narrator.BddVideoSlide.Claims.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Bruinet.Narrator.BddVideoSlide.Claims.init -> void
+Bruinet.Narrator.BddVideoScene.Seen.get -> string?
+Bruinet.Narrator.BddVideoScene.Seen.init -> void
+Bruinet.Narrator.BddVideoScene.Claims.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Bruinet.Narrator.BddVideoScene.Claims.init -> void
+Bruinet.Narrator.BddVideoBrief.Numbers.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Bruinet.Narrator.BddVideoBrief.Numbers.init -> void
+Bruinet.Narrator.BddVideoBrief.ClaimOf(string! number) -> string?
+Bruinet.Narrator.BddShotsWritten.Index.get -> string?
+Bruinet.Narrator.BddShotsWritten.Index.init -> void
+const Bruinet.Narrator.BddShotPages.IndexName = "040-shots.html" -> string!

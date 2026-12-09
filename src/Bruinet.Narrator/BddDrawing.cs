@@ -48,6 +48,17 @@ internal static partial class BddDrawing
         return ids.Length > 0 && ids.All(id => Id().IsMatch(id)) ? ids : null;
     }
 
+    // A Claim cell or value: the numbers of the brief's claims with a comma between; null when it is not that.
+    public static IReadOnlyList<string>? ParseClaims(string? text)
+    {
+        var numbers = (text ?? string.Empty).Split(',', StringSplitOptions.TrimEntries);
+        return numbers.Length > 0 && numbers.All(number => number.Length is > 0 and <= 12 && number.All(char.IsLetterOrDigit)) ? numbers : null;
+    }
+
+    // Whether a line of a part's words is a field in the wrong place: it would be said by the voice.
+    public static bool IsMisplacedField(string line)
+        => line.StartsWith("Seen:", StringComparison.OrdinalIgnoreCase) || line.StartsWith("Claim:", StringComparison.OrdinalIgnoreCase);
+
     private static string Decoded(Match match) => System.Net.WebUtility.HtmlDecode(match.Groups["href"].Value);
 
     // A file beside the drawing: not a place in the drawing (#id), not content of its own (data:), not an address

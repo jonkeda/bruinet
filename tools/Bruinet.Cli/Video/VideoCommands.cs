@@ -50,7 +50,7 @@ internal static class VideoCommands
         return command;
     }
 
-    /// <summary>Writes a script's shot pages beside it and says which were written and removed. Exit 0 written, 1 no script, no drawer, or the script has errors.</summary>
+    /// <summary>Writes a script's shot pages beside it and says which were written and removed. Exit 0 written, 1 no script, no drawer, or the script has an error that is no part's own.</summary>
     internal static async Task<int> ShotsAsync(CliIo io, string path, string? recordings, ISlideRenderer? renderer, CancellationToken cancellationToken)
     {
         var problem = !File.Exists(path) ? $"there is no script {path}" : renderer is null ? SlideRenderers.HowToGet : null;
@@ -71,6 +71,11 @@ internal static class VideoCommands
             foreach (var page in shots.Written)
             {
                 await io.Out.WriteLineAsync($"written  {page.Path}").ConfigureAwait(false);
+            }
+
+            if (shots.Index is { } all)
+            {
+                await io.Out.WriteLineAsync($"written  {all}").ConfigureAwait(false);
             }
 
             foreach (var page in shots.Removed)

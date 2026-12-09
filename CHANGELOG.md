@@ -8,6 +8,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Everything about a shot on its page, and a page of all shots.** A slide's fields `Seen` and `Claim` and a
+  scene's `Seen:` and `Claim:` say what the viewer sees and which of the brief's claims the part shows; they change
+  nothing in the video. `bruinet video shots` shows them on the part's page, with the fields the part is made with
+  as the script writes them and a scene's steps, and writes `040-shots.html`: every shot small, in order, a link to
+  its page. A part that cannot be made yet (a picture or a scenario that is not there) gets a page that says so,
+  where the command wrote no page at all; a link in a Markdown document beside the script to a shot's page that is
+  gone is a warning. A claim of the brief is shown when a part names its number; the brief's "where it is shown"
+  cell then holds only the reason for a claim that is not shown. A page no longer has "Comes from": its fields are
+  under "Made with".
 - **A picture in a drawing, parts that are not in a shot, and a picture of a part of a page.** A drawing (an SVG on a
   `Diagram`, `Image` or `Split` slide, or beside a scene) may hold pictures, `<image href="page.png">`, each a file
   beside the drawing: the maker gives it the file's full address in the page, `video check` says when it is not

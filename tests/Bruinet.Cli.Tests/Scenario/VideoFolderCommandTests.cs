@@ -99,7 +99,8 @@ public sealed class VideoFolderCommandTests : IDisposable
         Assert.Contains("2 pages written, 0 removed.", output.ToString(), StringComparison.Ordinal);
         Assert.Contains($"removed  {Path.Combine(_folder, "040b-it-stopped.html")}", output.ToString(), StringComparison.Ordinal);
         Assert.Contains("2 pages written, 1 removed.", output.ToString(), StringComparison.Ordinal);
-        Assert.Equal(["010-Brief.md", "040a-a-shop.html", "040b-it-stopped-moving.html", "demo.video.md"], Directory.GetFileSystemEntries(_folder).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+        Assert.Contains($"written  {Path.Combine(_folder, "040-shots.html")}", output.ToString(), StringComparison.Ordinal);
+        Assert.Equal(["010-Brief.md", "040-shots.html", "040a-a-shop.html", "040b-it-stopped-moving.html", "demo.video.md"], Directory.GetFileSystemEntries(_folder).Select(Path.GetFileName).Order(StringComparer.Ordinal));
         Assert.False(Directory.Exists(Path.Combine(_root, "VideoOutput")));
     }
 

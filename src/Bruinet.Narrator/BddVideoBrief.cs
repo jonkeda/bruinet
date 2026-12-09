@@ -95,6 +95,14 @@ public static partial class BddVideoBudget
 /// <param name="Claims">Each claim the voice makes, where it is shown, and its line.</param>
 public sealed record BddVideoBrief(string Path, IReadOnlyDictionary<string, (string Value, int Line)> Fields, IReadOnlyList<(string Claim, string Shown, int Line)> Claims)
 {
+    /// <summary>Each claim's number, in the order of <see cref="Claims"/>: its <c>#</c> cell, or its place in the table when the brief has no such column. A part names it in its <c>Claim</c>.</summary>
+    public IReadOnlyList<string> Numbers { get; init; } = [];
+
+    /// <summary>The claim with a number; null when the brief has none.</summary>
+    /// <param name="number">The number, as a part's <c>Claim</c> names it.</param>
+    public string? ClaimOf(string number)
+        => Numbers.ToList().FindIndex(known => string.Equals(known, number, StringComparison.OrdinalIgnoreCase)) is >= 0 and var index && index < Claims.Count ? Claims[index].Claim : null;
+
     /// <summary>What a brief's name has after the script's name.</summary>
     public const string Suffix = ".brief.md";
 
@@ -148,6 +156,8 @@ public sealed record BddVideoBrief(string Path, IReadOnlyDictionary<string, (str
         var claims = new List<(string, string, int)>();
         string? table = null;
         var (claimColumn, shownColumn) = (0, 1);
+        var numberColumn = -1;
+        var numbers = new List<string>();
         var lines = text.ReplaceLineEndings("\n").Split('\n');
         for (var index = 0; index < lines.Length; index++)
         {
@@ -171,6 +181,7 @@ public sealed record BddVideoBrief(string Path, IReadOnlyDictionary<string, (str
                 claimColumn = cells.FindIndex(cell => cell.StartsWith("Claim", StringComparison.OrdinalIgnoreCase));
                 shownColumn = cells.FindIndex(cell => cell.Contains("shown", StringComparison.OrdinalIgnoreCase)) is >= 0 and var shown ? shown : claimColumn + 1;
                 table = cells[0].Equals("Field", StringComparison.OrdinalIgnoreCase) ? "fields" : claimColumn >= 0 ? "claims" : "other";
+                numberColumn = table == "claims" ? cells.FindIndex(cell => cell == "#") : numberColumn;
                 continue;
             }
 
@@ -181,10 +192,11 @@ public sealed record BddVideoBrief(string Path, IReadOnlyDictionary<string, (str
             else if (table == "claims" && cells.Count > claimColumn && cells[claimColumn].Length > 0)
             {
                 claims.Add((cells[claimColumn], cells.Count > shownColumn ? cells[shownColumn] : string.Empty, index + 1));
+                numbers.Add(numberColumn >= 0 && cells.Count > numberColumn && cells[numberColumn].Length > 0 ? cells[numberColumn] : claims.Count.ToString(System.Globalization.CultureInfo.InvariantCulture));
             }
         }
 
-        return new BddVideoBrief(path, fields, claims);
+        return new BddVideoBrief(path, fields, claims) { Numbers = numbers };
     }
 
     /// <summary>The brief's value of a field; null when it has none, or only a placeholder in angle brackets.</summary>
@@ -254,13 +266,40 @@ public sealed record BddVideoBrief(string Path, IReadOnlyDictionary<string, (str
             report(Path, Code, "The video ends with no words and no Next card: the last thing a viewer gets is the one action.", Fields["Action"].Line);
         }
 
-        foreach (var (claim, shown, line) in Claims)
+        CheckClaims(script, report);
+    }
+
+    // Each claim has its shot, or a reason why it has none.
+    private void CheckClaims(BddVideoScript script, Action<string, string, string, int> report)
+    {
+        // A part that names a claim owns its shot (Claim); the brief's cell then holds only why a claim is not shown.
+        var named = script.Scenes.SelectMany(scene => scene.Slide?.Claims ?? scene.Claims).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var scene in script.Scenes)
         {
+            foreach (var number in (scene.Slide?.Claims ?? scene.Claims).Where(number => ClaimOf(number) is null))
+            {
+                report(script.FilePath, ClaimCode, $"The part '{scene.Name}' shows claim {number}, which the brief ({System.IO.Path.GetFileName(Path)}) does not have.", scene.Line);
+            }
+        }
+
+        foreach (var twice in Numbers.GroupBy(number => number, StringComparer.OrdinalIgnoreCase).Where(group => group.Count() > 1))
+        {
+            report(Path, ClaimCode, $"The brief has claim {twice.Key} {twice.Count()} times: a part names a claim by its number, so each has its own.", Claims[Numbers.ToList().LastIndexOf(twice.Key)].Line);
+        }
+
+        for (var index = 0; index < Claims.Count; index++)
+        {
+            var (claim, shown, line) = Claims[index];
+            if (index < Numbers.Count && named.Contains(Numbers[index]))
+            {
+                continue;
+            }
+
             if (shown.Length == 0)
             {
-                report(Path, NoShotCode, $"The claim \"{claim}\" has no shot yet: say where it is shown once the shot list has its part.", line);
+                report(Path, NoShotCode, $"The claim \"{claim}\" has no shot yet: name it in the Claim of the part that shows it{(index < Numbers.Count ? $" (Claim | {Numbers[index]})" : string.Empty)}, or say here why it is not shown.", line);
             }
-            else if (!Shows(script, shown))
+            else if (named.Count == 0 && !Shows(script, shown))
             {
                 report(Path, ClaimCode, $"The claim \"{claim}\" is shown by '{shown}', which is no part, command, file or picture of the script: a claim the voice makes is shown, not only said.", line);
             }

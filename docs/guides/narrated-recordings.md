@@ -72,6 +72,7 @@ That was the list.
 | `Beside:` in a scene | a file shown in a pane beside the scene's picture, as it is at each step: `Beside: proxy/routes.md` ([A File Beside A Scene](#a-file-beside-a-scene)); an `.svg` is a drawing whose parts change at the steps ([A Drawing Beside A Scene](#a-drawing-beside-a-scene)) |
 | `Compare:` in a scene | the scene on two apps in one picture, with the two labels: `Compare: The old app, The new app`. The second recording is given to the stitch, never named here ([One Scene On Two Apps In A Script](#one-scene-on-two-apps-in-a-script)) |
 | `Crop:` in a scene | the part of the recorded picture that is shown, as left, top, width and height in percent: `Crop: 0% 24% 100% 76%`. It is fitted as the whole picture would be, and the marks and a zoom follow it. Not with `Beside:` ([One Scene On Two Apps In A Script](#one-scene-on-two-apps-in-a-script)) |
+| `Seen:`, `Claim:` in a scene | what the viewer sees, in a sentence, and the numbers of the brief's claims the scene shows: `Claim: 7`. For the scene's page ([A Page Per Shot](#a-page-per-shot)) and the brief's check; they change nothing in the video. Before the scene's table, as every field: after it the voice would say them, which is an error |
 | `Without:` in a scene | the ids of the parts of the drawing beside the scene that are not in this scene: `Without: new1, tick1` ([Parts That Are Not In This Shot](#parts-that-are-not-in-this-shot)) |
 | `Speed:`, `Hide:` in a scene | the speed of every step without its own, and `Hide: Background` ([For Many Steps At Once](#for-many-steps-at-once)) |
 | `Label:` in a scene | a lower third: a line along the bottom of the scene while it plays, such as who is at work ([The Look](#the-look)) |
@@ -137,6 +138,7 @@ A todo moves through three statuses.
 | `Without` | for a slide with a drawing: the ids of the parts that are not in this slide, with a comma between ([Parts That Are Not In This Shot](#parts-that-are-not-in-this-shot)) |
 | `After`, `Wipe` | for `Image` and `Split`: a second picture that wipes the first away, and the words of the line at which it does ([Before And After](#before-and-after)) |
 | `Tick` | `on`: a soft tick as each part comes in ([Ticks](#ticks)) |
+| `Seen`, `Claim` | what the viewer sees, in a sentence, and the numbers of the brief's claims the slide shows (`4, 5`). For the slide's page ([A Page Per Shot](#a-page-per-shot)) and the brief's check; they change nothing in the video |
 | `Answer` | for `Layout \| Question`: the answer, shown after time to think ([Practice And Questions](#practice-and-questions)) |
 | `Generate`, `From` | for `Image` and `Split` with no `Image`: what a picture an image model makes shows, and a picture it is made from ([Pictures An Image Model Makes](#pictures-an-image-model-makes)) |
 
@@ -692,11 +694,18 @@ In [a video's folder](#a-videos-folder) the brief is `010-Brief.md`; `<name>.bri
 
 The brief's warnings (`VID072`) are a field left out or a kind not known; a `Length` other than the script's; a
 `Training` video longer than 6 minutes, which is best made as parts; first words later than 5 seconds in; and a video
-that ends with neither words nor a `Next` card. Each claim must be shown where its row says: a part by its name, or a
-`Run`, `Source`, `Image`, `After`, `Data`, `Page`, `Output` or `Right` of a slide, or a scene's scenario. A claim
-shown nowhere is a warning of its own (`VID073`). A claim whose "where it is shown" is still empty has no shot yet,
-which is said apart (`VID074`): the brief is written before the shots are, and the cell is filled at the shot list.
-A `|` in a cell is written `\|`.
+that ends with neither words nor a `Next` card.
+
+**A claim's shot is named by the part.** A part says which claims it shows: `Claim | 4, 5` on a slide, `Claim: 7`
+in a scene. A claim's number is its `#` cell in the brief's table, or its place in the table when the brief has no
+such column. A claim that a part names is shown. A claim that no part names needs a reason in its "where it is
+shown" cell ("not said"); with an empty cell it has no shot yet (`VID074`). A part that names a claim the brief
+does not have, and a number the brief has twice, warn (`VID073`). So a shot that is joined, moved or renamed takes
+its claims with it.
+
+A script in which no part has a `Claim` is checked as before: each claim must be shown where its row says, a part by
+its name, or a `Run`, `Source`, `Image`, `After`, `Data`, `Page`, `Output` or `Right` of a slide, or a scene's
+scenario, and a claim shown nowhere is `VID073`. A `|` in a cell of the brief is written `\|`.
 
 The check reads only what it checks. The fields are the first table of `Field | Value`; a field it does not know
 (`State`, `Seen on`, `App`) is left to the reader. The claims are the table with a column whose heading starts with
@@ -1385,10 +1394,10 @@ Shop.UITests/
     migrate-an-app/
       010-Brief.md                 why, for whom, the one idea, the claims
       020-Script.md                the words
-      030-Storyboard.md            the words with what is seen
-      040-Shotlist.md              every shot: its kind, its source, its seconds
-      migrate-an-app.video.md      what the maker reads
-      040a-a-shop-on-web-forms.html     a page per shot, written by `bruinet video shots`
+      030-Storyboard.md            the overview: a row per shot with a link to its page, what must be made, the comments
+      migrate-an-app.video.md      what the maker reads: per shot what is seen, heard, shown and how it is made
+      040-shots.html               all shots, small, written by `bruinet video shots`
+      040a-a-shop-on-web-forms.html     a page per shot, written by the same command
       pictures/
   VideoOutput/
     migrate-an-app/
@@ -1415,14 +1424,26 @@ Shop.UITests/
 
 `bruinet video shots <script or folder> [--recordings <folder>]` writes a page for every part of the script beside
 it, named by a letter in the video's order and the part's title: `040a-a-shop-on-web-forms.html`,
-`040b-nobody-dares-to-switch.html`; after `z` come `za`, `zb`, so the names still sort. It is what a person looks at
-to judge a shot before the video is made.
+`040b-nobody-dares-to-switch.html`; after `z` come `za`, `zb`, so the names still sort. It also writes
+`040-shots.html`, the page of all shots. They are what a person looks at to judge a shot before the video is made:
+everything about one shot is on its page, so nothing is read in two tables.
 
 | On the page | Is |
 | --- | --- |
 | The picture, in a frame of 16 by 9 | a slide as a draft draws it (`slides --draft`), half a second before its end; a scene's last picture when its recording is kept, else the draft's card for it |
-| The text, beside the picture, or beneath it on a narrow screen | the part's title, the words heard (a slide's line; a scene's intro, its steps' `Say` and its outro), its kind (the slide's layout, or `Scene`), its seconds, and where it comes from (a scene's scenario; a slide's `Image`, `Still`, `Pictures`, `Source`, `Run`, `Page` or `Data`) |
-| The header | `Shot b of 25`, and Previous and Next; the left and right arrow keys do the same |
+| The text, beside the picture, or beneath it on a narrow screen | the part's title; **Seen**, its `Seen` sentence; **Heard**, the words (a slide's line; a scene's intro, its steps' `Say` and its outro); **Shows**, each claim its `Claim` names, with the brief's sentence; **Made with**, its kind (the slide's layout, or `Scene`), its seconds and its own fields as the script writes them; and a scene's steps |
+| The header | `Shot b of 25`, and All shots, Previous and Next; the left and right arrow keys do the last two |
+| `040-shots.html` | every shot's picture, small, in the video's order, with its letter, title, kind and seconds, each a link to its page; and the seconds added up |
+
+**A part that cannot be made yet still has its page.** A script is written before everything it shows is there. A
+part with an error of its own (a picture that is not there, `VID042`; a drawing's part or word, `VID041`, `VID045`;
+a scene without its scenario, or with a scenario or step that is not found, `VID004`, `VID011` to `VID013`) gets a
+page with a card, "Not made yet", the error's words, and its text; the command says so as a warning. Any other
+error stops the command, and no page is written.
+
+**A link to a page that is gone.** A page's name holds its letter and its title, so a shot that is joined, moved or
+renamed gets another name. The command reads the Markdown documents beside the script and warns of each link to a
+shot's page that it did not write.
 
 Each page is one file with its picture, style and script in it: nothing is fetched, so it opens from disk and can
 be sent as it is. The picture is 960 wide. The pages are written, not kept by hand: each starts with a comment that

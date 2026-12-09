@@ -179,7 +179,7 @@ public sealed class BddVideoBriefTests : IDisposable
         Assert.All(said, diagnostic => Assert.Equal(BddDiagnosticSeverity.Warning, diagnostic.Severity));
         Assert.DoesNotContain(said, diagnostic => diagnostic.Code == BddVideoBrief.Code);
         var noShot = Assert.Single(said, diagnostic => diagnostic.Code == BddVideoBrief.NoShotCode);
-        Assert.Equal("The claim \"Each decision has a record\" has no shot yet: say where it is shown once the shot list has its part.", noShot.Message);
+        Assert.Equal("The claim \"Each decision has a record\" has no shot yet: name it in the Claim of the part that shows it (Claim | 2), or say here why it is not shown.", noShot.Message);
         Assert.Equal(31, noShot.Location!.LineNumber);
         Assert.Contains("It took ten minutes", Assert.Single(said, diagnostic => diagnostic.Code == BddVideoBrief.ClaimCode).Message, StringComparison.Ordinal);
     }
@@ -216,6 +216,90 @@ public sealed class BddVideoBriefTests : IDisposable
         Assert.Equal("A training part with no Layout | Question slide only tells: let the viewer try the step and check it.", Said(Practice));
         Assert.Contains("no Layout | Practice and no Layout | Question", Said("## Slide: S\n\n| Field | Value |\n| --- | --- |\n| Layout | Title |\n\nHello.\n"), StringComparison.Ordinal);
         Assert.Null(Said(Practice + Question));
+    }
+
+    [Fact]
+    public void A_part_that_names_a_claim_owns_its_shot_and_the_briefs_cell_then_holds_only_a_reason()
+    {
+        File.WriteAllText(Path.Combine(_folder, "v.brief.md"), """
+            # Brief
+
+            | Field | Value |
+            | --- | --- |
+            | Viewer | An owner |
+
+            ## Claims
+
+            | # | Claim | Where it is shown |
+            | --- | --- | --- |
+            | 1 | Twelve units are done | not said, not shown |
+            | 2 | A rule comes first | |
+            | 3 | Both apps answer the same | |
+            | 3 | The old app can go | b, c |
+            """);
+        var check = Check("""
+            # Video: V
+
+            ## Slide: The rule
+
+            | Field | Value |
+            | --- | --- |
+            | Layout | Statement |
+            | Seen | The rule, large |
+            | Claim | 2, 8 |
+
+            A rule comes first.
+
+            ## Scene: Both
+
+            Scenario: f.feature.md#S
+            Seen: Two apps side by side
+            Claim: 3
+            """);
+
+        var said = check.Diagnostics.Where(diagnostic => diagnostic.Code is BddVideoBrief.ClaimCode or BddVideoBrief.NoShotCode).Select(diagnostic => diagnostic.Message).ToList();
+        // Claim 1 has its reason, 2 and 3 their parts; the cell "b, c" is no longer read as a part's name.
+        Assert.Equal(2, said.Count);
+        Assert.Contains("The part 'The rule' shows claim 8, which the brief (v.brief.md) does not have.", said);
+        Assert.Contains("The brief has claim 3 2 times: a part names a claim by its number, so each has its own.", said);
+        var script = check.Script!;
+        Assert.Equal("The rule, large", script.Scenes[0].Slide!.Seen);
+        Assert.Equal(["2", "8"], script.Scenes[0].Slide!.Claims);
+        Assert.Equal("Two apps side by side", script.Scenes[1].Seen);
+        Assert.Equal(["3"], script.Scenes[1].Claims);
+        Assert.Null(script.Scenes[1].Intro);
+    }
+
+    [Fact]
+    public void Seen_or_Claim_where_the_voice_would_say_it_is_an_error()
+    {
+        var check = Check("""
+            # Video: V
+
+            ## Slide: S
+
+            | Field | Value |
+            | --- | --- |
+            | Layout | Title |
+            | Claim | the second |
+
+            Seen: The title.
+
+            ## Scene: Both
+
+            Scenario: f.feature.md#S
+
+            | Step | Say |
+            | --- | --- |
+            | When I tap Sync | You tap. |
+
+            Claim: 3
+            """);
+
+        var errors = check.Diagnostics.Where(diagnostic => diagnostic.Severity == BddDiagnosticSeverity.Error && diagnostic.Code == BddVideoScriptParser.BadValueCode).Select(diagnostic => diagnostic.Message).ToList();
+        Assert.Contains(errors, error => error.StartsWith("Claim is the numbers of the brief's claims", StringComparison.Ordinal));
+        Assert.Contains(errors, error => error.StartsWith("'Seen: The title.' stands in the words of the slide 'S'", StringComparison.Ordinal));
+        Assert.Contains(errors, error => error.StartsWith("'Claim: 3' stands after the scene's table", StringComparison.Ordinal));
     }
 
     private BddVideoScriptCheck Check(string text) => BddVideoScriptCheck.Check(text, Path.Combine(_folder, "v.video.md"));

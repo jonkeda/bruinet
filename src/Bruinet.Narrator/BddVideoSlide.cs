@@ -293,6 +293,12 @@ public sealed record BddVideoSlide(string Title, BddSlideLayout Layout)
     /// <summary>The <c>Without</c> row's line; the heading's when there is none.</summary>
     public int WithoutLine { get; init; }
 
+    /// <summary>What the viewer sees on the slide, in a sentence (<c>Seen</c>): for its shot's page, not for the video; null for none.</summary>
+    public string? Seen { get; init; }
+
+    /// <summary>The numbers of the brief's claims the slide shows (<c>Claim</c>); empty for none.</summary>
+    public IReadOnlyList<string> Claims { get; init; } = [];
+
     /// <summary>Whether the slide is drawn as frames, not as one picture: it moves, builds up, or is a page of the suite's own.</summary>
     public bool Moves => Motion || Build.Count > 0 || After is not null || Pictures.Count > 1 || Spots.Any(spot => spot.Words is not null) || Layout is BddSlideLayout.Html or BddSlideLayout.Diagram or BddSlideLayout.Statement or BddSlideLayout.Practice or BddSlideLayout.Question;
 
@@ -411,6 +417,8 @@ internal sealed class BddSlideSection(string title, int line)
     private int _buildLine;
     private IReadOnlyList<string> _without = [];
     private int _withoutLine;
+    private string? _seen;
+    private IReadOnlyList<string> _claims = [];
     private int _tableLine;
     private TableKind _current;
     private bool _fieldsRead;
@@ -424,6 +432,9 @@ internal sealed class BddSlideSection(string title, int line)
     }
 
     public string Title { get; } = title;
+
+    /// <summary>Lines of the slide's words that are a field in the wrong place (<c>Seen:</c>, <c>Claim:</c>).</summary>
+    public List<string> Misplaced { get; } = [];
 
     public int Line { get; } = line;
 
@@ -464,6 +475,11 @@ internal sealed class BddSlideSection(string title, int line)
     public void Text(string text)
     {
         _current = TableKind.None;
+        if (BddDrawing.IsMisplacedField(text))
+        {
+            Misplaced.Add(text);
+        }
+
         if (text.StartsWith("- ", StringComparison.Ordinal) || text.StartsWith("* ", StringComparison.Ordinal))
         {
             _lines.Add(text[2..].Trim());
@@ -475,6 +491,11 @@ internal sealed class BddSlideSection(string title, int line)
 
     public (BddVideoSlide Slide, string? Spoken) Build(Action<BddDiagnosticSeverity, string, string, int> report)
     {
+        foreach (var misplaced in Misplaced)
+        {
+            report(BddDiagnosticSeverity.Error, BddVideoScriptParser.BadValueCode, $"'{misplaced}' stands in the words of the slide '{Title}', so the voice would say it: a slide's Seen and Claim are rows of its Field table.", Line);
+        }
+
         if (_layout is null && _layoutLine == 0)
         {
             report(BddDiagnosticSeverity.Error, LayoutCode, $"The slide '{Title}' has no Layout: {string.Join(", ", Enum.GetNames<BddSlideLayout>())}.", Line);
@@ -527,6 +548,8 @@ internal sealed class BddSlideSection(string title, int line)
             BuildLine = _buildLine == 0 ? Line : _buildLine,
             Without = _without,
             WithoutLine = _withoutLine == 0 ? Line : _withoutLine,
+            Seen = _seen,
+            Claims = _claims,
             Lines = _lines,
             Columns = _table.Count > 0 ? _table[0] : [],
             Rows = [.. _table.Skip(1)],
@@ -762,6 +785,15 @@ internal sealed class BddSlideSection(string title, int line)
                 return true;
             case "without":
                 report(BddDiagnosticSeverity.Error, BddVideoScriptParser.BadValueCode, $"Without is the ids of the parts of the slide's drawing that are not in this slide, with a comma between: new1, tick1. Not '{cells[1]}'.", number);
+                return true;
+            case "seen":
+                _seen = value;
+                return true;
+            case "claim" when BddDrawing.ParseClaims(cells[1]) is { } claims:
+                _claims = claims;
+                return true;
+            case "claim":
+                report(BddDiagnosticSeverity.Error, BddVideoScriptParser.BadValueCode, $"Claim is the numbers of the brief's claims the slide shows, with a comma between: 4, 5. Not '{cells[1]}'.", number);
                 return true;
             case "right":
                 _right = value;
