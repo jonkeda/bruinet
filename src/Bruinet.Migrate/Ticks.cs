@@ -687,6 +687,9 @@ internal static partial class TickCheck
     private static List<string> Tokens(string? cell)
         => [.. (cell ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(token => token.Trim('`')).Where(token => token.Length > 0 && token != DoesNotApply)];
 
+    // Whether a word has the form of a spec's id. A capability's id has the same form.
+    public static bool IsSpecId(string word) => SpecId().IsMatch(word);
+
     // A journey's id: letters, a dot and a number, with more such parts in front for a site of several products.
     [GeneratedRegex(@"^(?:[A-Z][A-Z0-9]*\.)+\d+$", RegexOptions.CultureInvariant)]
     private static partial Regex SpecId();
