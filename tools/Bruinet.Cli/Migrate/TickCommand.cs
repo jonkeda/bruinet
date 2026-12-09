@@ -145,7 +145,7 @@ internal static partial class TickCommand
         var routeFindings = TickCheck.RouteFindings(routes ?? [], scoped, decisions);
         findings = [.. findings, .. routeFindings];
         var evidence = Evidence(folder, fields, decisions, routes, kept.Decision, scoped) with { RouteFindings = routeFindings.Count };
-        findings = [.. findings, .. ChoicesFindings(folder, decisions, evidence.TransformRules)];
+        findings = [.. findings, .. ChoicesFindings(folder, decisions, evidence.TransformRules), .. TickCheck.ComparisonFindings(scoped, rows, evidence.Comparisons)];
         return new Worked(modules, scoped, rows, evidence, TickCheck.Evaluate(scoped, rows, evidence), change, kept, routes, findings);
     }
 
@@ -202,7 +202,8 @@ internal static partial class TickCommand
             routes,
             ExchangeFacts.Of(folder),
             ExchangeFacts.DueNotHeld(folder, decisions, units),
-            ResultsNotOfThisCode: results is null ? null : ExchangeFacts.NotOfThisCode(folder, results));
+            ResultsNotOfThisCode: results is null ? null : ExchangeFacts.NotOfThisCode(folder, results),
+            Comparisons: new ComparisonEvidence(Comparisons.Of(decisions), StaticResultFile.Read(Path.Combine(folder.Root, StaticResultFile.Place)), row => StaticResultFile.MarkOf(target, row.BuiltIn)));
     }
 
     // An id in a spec's Choices that names no record of the migration or of Bruinet (AD-063).

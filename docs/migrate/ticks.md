@@ -34,7 +34,7 @@ Paths are from the `.migration` folder.
 | Unit | The unit's id |
 | Described by | A spec's journey id (`AUT.01`), a transform rule (`T-003`) for a unit without behaviour of its own, a decision (`D-011`), or the word `exchanges`: [the recorded exchanges](exchanges.md) that the table of requests files under the unit |
 | Built in | The files of the target that hold its new version. `file#name` is a file whose code holds that name as a word: not in a comment (`//`, `#`, `*`, `--`, `<!--` at the start of a line) and not in a text between quotes. Units that share a file are told apart by a function each has in it, so a unit whose handler was taken out is not built although its file is there. Pick a name that is the unit's own |
-| Proven by | A spec, other units for a unit that is proven when what uses it is, or the word `exchanges`: the unit's exchanges in [the compare report](exchanges.md#comparing). It also says what [the gate of a switch](exchanges.md#the-gate-of-a-switch) asks: the exchanges, of the new app, only when it names `exchanges` |
+| Proven by | A spec, other units for a unit that is proven when what uses it is, or the word `exchanges`: the unit's exchanges in [the compare report](exchanges.md#comparing). It also says what [the gate of a switch](exchanges.md#the-gate-of-a-switch) asks: the exchanges, of the new app, only when it names `exchanges`. Empty for a unit that [a comparison](#proven-by-a-comparison) proves |
 
 ## What each tick needs
 
@@ -44,12 +44,48 @@ A tick holds only when the one before it holds.
 |---|---|
 | Described | Every spec named is there, passes the format check, is accepted, and has a scenario for each of its rules; every transform rule named exists; every decision named exists and stands (`Status \| decided`): an overturned record describes nothing. With `exchanges`: at least one exchange is filed under the unit, and each has the old app's recorded answer (`by 4 exchanges`) |
 | Built | Every file named is in the target, and the target's own tests all passed, in results whose stamp says they are of the new app's code as it is (`the test results have no stamp…`, `` `target/src/x.rs` is not what was tested ``) |
-| Proven | For every spec named: each rule has a scenario that is `same` in a parity report, and no scenario that names it has another verdict than `same` or `not run`. For every unit named: that unit is proven. With `exchanges`: the compare report is there, [counts](exchanges.md#whose-answers-and-of-which-code) (it is the new app's, nobody changed it, and every file it compared is as it was) and has every exchange of the unit as `same` or `as decided`; otherwise the tick says why the report is no evidence, or which exchange and its verdict |
+| Proven | For every spec named: each rule has a scenario that is `same` in a parity report, and no scenario that names it has another verdict than `same` or `not run`. For every unit named: that unit is proven. With `exchanges`: the compare report is there, [counts](exchanges.md#whose-answers-and-of-which-code) (it is the new app's, nobody changed it, and every file it compared is as it was) and has every exchange of the unit as `same` or `as decided`; otherwise the tick says why the report is no evidence, or which exchange and its verdict. With nothing named: [by the comparison](#proven-by-a-comparison) a decision names for the unit's kind, or not at all (`its row names nothing that proves it`) |
 | Switched | While [the route table](#the-route-table) has a finding, no unit (`the route table has a finding`). A unit that the route table names, whatever its kind (a route, a static file, the hook behind `*`): every row that names it says `new`, and the tick names the first that does not. No [known difference](exchanges.md#the-known-differences) that is due with the unit is still not held (`KD-01 is due with it and is not held`). Any other unit: every route that reaches it, through what uses it, is on the new app; a unit no route reaches follows the routes of its module, or all routes. Only routes in scope count: the tick means that an address in scope runs the unit on the new app. A unit whose reaching routes are all [out of scope](#out-of-scope) is not switched, and no routes at all set no tick |
 | Retired | The old code no longer has the unit's file. A table or a sequence that both apps use stays in the database: the tick does not apply. With `Old code \| kept by D-017` in the fields it applies to no unit, and a migration whose old app stays is done when every unit is switched. A tick that does not apply shows as `—` in the status files, with the reason under the table, and counts as set |
 
 A scenario that needs a browser is `not run` on the head without one, and the other way round: so a rule is proven by
 the reports of both heads together.
+
+### Proven by a comparison
+
+A unit that moves as it is, such as a static file, has no spec: nothing says what it does but its bytes. It is a
+**mechanical unit**, and a comparison of both apps proves it.
+
+1. **A decision names the comparison for the unit kind**, in its field `Proven by comparison`
+   ([decisions](decisions-and-roles.md)): `static: compare-static`. It counts while the record stands. Bruinet knows
+   one comparison, `compare-static`.
+2. **`bruinet migrate compare-static` leaves its result** in `040-log/056-StaticCompare.md`: a row for each address of
+   each static unit in scope, with `same` or what differs, and for each unit the mark of the bytes of the files its row
+   names in `Built in`. The result has no commit, port or time: two runs on the same apps write the same file.
+3. **`bruinet migrate check` sets Proven** for a unit of that kind whose row names nothing in `Proven by`, when the
+   result is the comparison's own and unchanged, every address the inventory gives the unit now is in it as `same`, and
+   the mark computed again is the row's (`compare-static (D-041): the same on both apps at 1 address`).
+
+| The tick says | When |
+|---|---|
+| `there is no result of compare-static, which D-041 names for the unit kind static` | The comparison was not run |
+| `the result of compare-static was changed after it was written, or was not written by the comparison` | A verdict was turned by hand, or the file was written by hand |
+| `the result of compare-static has no row for it`, `… has no verdict for` an address | The unit or the address came after the comparison |
+| `` `/site.css` is `differs: bytes 3 and 4 bytes` in the result of compare-static `` | The two apps do not answer the same there |
+| `its files in the new app are not what was compared (wwwroot/site.css)` | The result is stale: the file changed since. Run the comparison again |
+| `the inventory gives it no address to compare` | The reader gave the unit no `at` |
+
+**The row wins.** A unit whose row names something in `Proven by` is proven by that, as before: a static file that
+names the layout that links it stays proven by the layout. One guard holds whatever the row names: a unit that the
+result says is not the same on both apps, while its files in the new app are what was compared, is a finding of the
+check. So is a unit kind that a decision names and no unit in scope has. Without a decision for its unit kind a unit
+is as before, and nothing is a finding.
+
+A result is stale by the unit's own files only: building a page takes Proven from no static file. It goes on counting
+after the old app is removed, for as long as the mark holds; it cannot be made again then. Not covered, until a tick
+keeps a fingerprint of all it rests on ([Not built](#not-built)): the old app's file, the code that serves the file,
+and the settings' `compareStatic.extra`. The mark is of bytes, as the comparison is: a checkout that writes other line
+ends has other bytes, and the unit is not Proven there until the comparison runs on it.
 
 ## Out of scope
 

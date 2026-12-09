@@ -23,6 +23,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   writes, is read by it; a row without one is placed as before.
 
 ### Added
+- **A static file is Proven by the static comparison.** `bruinet migrate check` sets Proven for a unit whose row in
+  the units table names nothing in `Proven by`, when a decision that stands names a comparison for its unit kind and
+  the result of `compare-static` has every address of the unit as the same on both apps, with the unit's files in the
+  new app as they were compared. A row that names something is proven as before. A result changed by hand, a unit or
+  an address it does not have, and a file changed since prove nothing, and the tick says which. A unit that the result
+  says differs while its files are what was compared is a finding, whatever its row names; so is a unit kind that a
+  decision names and no unit in scope has ([the ticks](docs/migrate/ticks.md#proven-by-a-comparison)).
 - **A decision names the comparison that proves a unit kind.** A decision record of a migration may have the field
   `Proven by comparison`, as `static: compare-static`. `bruinet migrate decisions check` refuses a comparison Bruinet
   does not know, a value that is no unit kind and comparison, and a unit kind that two decisions that stand name.

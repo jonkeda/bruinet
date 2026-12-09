@@ -31,7 +31,17 @@ internal sealed record TickEvidence(
     // How many findings the route table has: with one, no unit is switched.
     int RouteFindings = 0,
     // Why the results of the target's own tests are not of the code as it is; null when they are.
-    string? ResultsNotOfThisCode = null);
+    string? ResultsNotOfThisCode = null,
+    // The comparisons that prove a unit whose row names nothing that proves it; null when nothing was read.
+    ComparisonEvidence? Comparisons = null);
+
+// What is known of the comparisons. OfKind: by unit kind, the comparison and the decision that stands and names it.
+// Static: what the last `compare-static` left; null when there is none. MarkNow: the mark of the files of the new app
+// that a unit's row names, as they are.
+internal sealed record ComparisonEvidence(
+    IReadOnlyDictionary<string, (string Comparison, string Decision)> OfKind,
+    StaticResult? Static,
+    Func<UnitRow, string> MarkNow);
 
 // What is known of the recorded exchanges. Filed: by unit, the exchanges the table of requests files under it; null
 // when there is no table. Recorded: the exchanges with a recorded answer. Report: what the last compare left; null
@@ -297,7 +307,7 @@ internal static partial class TickCheck
     {
         if (row.ProvenBy.Count == 0)
         {
-            return (false, "its row names nothing that proves it");
+            return NamesNothing(row, evidence, units);
         }
 
         string? byExchanges = null;
@@ -381,6 +391,84 @@ internal static partial class TickCheck
 
         var others = row.ProvenBy.Where(token => token != ExchangesWord).ToList();
         return (true, string.Join("; ", new[] { byExchanges, others.Count > 0 ? $"parity of {string.Join(", ", others)}" : null }.Where(part => part is not null)));
+    }
+
+    // The row wins where it names something. A unit whose row names nothing is proven by the comparison that a
+    // decision names for its unit kind: a static file moves as it is, and no spec says what it does.
+    private static (bool, string) NamesNothing(UnitRow row, TickEvidence evidence, IReadOnlyList<LedgerUnit> units)
+        => units.FirstOrDefault(unit => unit.Id == row.Unit) is { } unit && evidence.Comparisons is { } comparisons && comparisons.OfKind.TryGetValue(unit.Kind, out var named)
+            ? ByComparison(unit, row, named.Comparison, named.Decision, comparisons)
+            : (false, "its row names nothing that proves it");
+
+    // Proven by the result of a comparison: the result is the comparison's own, it has every address the inventory
+    // gives the unit now as the same on both apps, and the unit's files in the new app are what was compared.
+    private static (bool, string) ByComparison(LedgerUnit unit, UnitRow row, string comparison, string decision, ComparisonEvidence evidence)
+    {
+        if (evidence.Static is not { } result)
+        {
+            return (false, $"there is no result of {comparison}, which {decision} names for the unit kind {unit.Kind}");
+        }
+
+        if (!result.Sealed)
+        {
+            return (false, $"the result of {comparison} was changed after it was written, or was not written by the comparison");
+        }
+
+        if (unit.At is not { Count: > 0 } addresses)
+        {
+            return (false, "the inventory gives it no address to compare");
+        }
+
+        var rows = result.Rows.Where(found => found.Unit == unit.Id).ToList();
+        if (rows.Count == 0)
+        {
+            return (false, $"the result of {comparison} has no row for it");
+        }
+
+        foreach (var address in addresses)
+        {
+            if (rows.FirstOrDefault(found => found.Address == address) is not { } compared)
+            {
+                return (false, $"the result of {comparison} has no verdict for `{address}`");
+            }
+
+            if (compared.Verdict != StaticResultFile.Same)
+            {
+                return (false, $"`{address}` is `{compared.Verdict}` in the result of {comparison}");
+            }
+        }
+
+        return rows.Exists(found => found.Mark != evidence.MarkNow(row))
+            ? (false, $"its files in the new app are not what was compared ({string.Join(", ", row.BuiltIn)})")
+            : (true, string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{comparison} ({decision}): the same on both apps at {addresses.Count} {(addresses.Count == 1 ? "address" : "addresses")}"));
+    }
+
+    // What is wrong between the comparisons and the units. A unit kind that a decision names and no unit in scope
+    // has. And a unit that the result says is not the same on both apps while its files in the new app are what was
+    // compared, whatever its row names: a row that names the unit that links a file does not make the file the same.
+    public static IReadOnlyList<string> ComparisonFindings(IReadOnlyList<LedgerUnit> units, IReadOnlyList<UnitRow> rows, ComparisonEvidence? evidence)
+    {
+        if (evidence is null)
+        {
+            return [];
+        }
+
+        var inScope = units.Where(unit => unit.Out is null).ToList();
+        var findings = evidence.OfKind.OrderBy(pair => pair.Key, StringComparer.Ordinal).Where(pair => !inScope.Exists(unit => unit.Kind == pair.Key))
+            .Select(pair => $"{pair.Value.Decision}: '{Comparisons.Field}' names the unit kind {pair.Key}, and the ledger has no unit of that kind in scope.").ToList();
+        if (evidence.Static is { Sealed: true } result)
+        {
+            var byUnit = rows.ToDictionary(row => row.Unit, StringComparer.Ordinal);
+            foreach (var found in result.Rows.Where(found => found.Verdict != StaticResultFile.Same))
+            {
+                if (inScope.Exists(unit => unit.Id == found.Unit) && byUnit.TryGetValue(found.Unit, out var row) && evidence.MarkNow(row) == found.Mark)
+                {
+                    findings.Add($"{StaticResultFile.Name}: {found.Unit} is not the same on both apps at `{found.Address}` ({found.Verdict}), and its files in the new app are what was compared.");
+                }
+            }
+        }
+
+        return findings;
     }
 
     private static (bool, string) Switched(LedgerUnit unit, IReadOnlyList<LedgerUnit> units, UnitRow row, TickEvidence evidence)
