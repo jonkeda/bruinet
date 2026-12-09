@@ -25,7 +25,8 @@ training for people using it. A length belongs to a kind; there is no length rig
 
 ## 2. The Brief
 
-Before the script, a brief beside it: `<name>.brief.md`. A person decides what is in it; `bruinet video check`
+Before the script, a brief beside it: `<name>.brief.md`, or `010-Brief.md` in
+[a video's folder](narrated-recordings.md#a-videos-folder). A person decides what is in it; `bruinet video check`
 reads it with the script ([The Brief](narrated-recordings.md#the-brief)).
 
 | Field | Answers |

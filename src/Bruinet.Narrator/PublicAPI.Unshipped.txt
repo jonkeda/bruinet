@@ -1581,3 +1581,47 @@ const Bruinet.Narrator.BddSlideScenes.StillName = "still.png" -> string!
 static Bruinet.Narrator.BddSlideScenes.LastFrameArguments(string! video, string! picture) -> System.Collections.Generic.IReadOnlyList<string!>!
 Bruinet.Narrator.BddSlideRequest.SceneVideo.get -> System.Func<string!, string?>?
 Bruinet.Narrator.BddSlideRequest.SceneVideo.init -> void
+const Bruinet.Narrator.BddRecordings.OutputFolderName = "VideoOutput" -> string!
+const Bruinet.Narrator.BddRecordings.ScriptsFolderName = "VideoScripts" -> string!
+static Bruinet.Narrator.BddRecordings.FolderFor(string! scriptPath, string? named = null, string? configDirectory = null) -> string!
+static Bruinet.Narrator.BddRecordings.FolderFor(string! scriptPath, string? named, System.Func<string!>! elsewhere) -> string!
+static Bruinet.Narrator.BddRecordings.OutputFolder(string! scriptPath) -> string?
+Bruinet.Narrator.BddVideoFolder
+const Bruinet.Narrator.BddVideoFolder.BriefName = "010-Brief.md" -> string!
+static Bruinet.Narrator.BddVideoFolder.Script(string! path, out string? problem) -> string?
+const Bruinet.Narrator.BddVideoBrief.NoShotCode = "VID074" -> string!
+Bruinet.Narrator.BddShotPage
+Bruinet.Narrator.BddShotPage.BddShotPage(string! Letter, string! Title, string! Path, string! Picture) -> void
+Bruinet.Narrator.BddShotPage.Letter.get -> string!
+Bruinet.Narrator.BddShotPage.Letter.init -> void
+Bruinet.Narrator.BddShotPage.Path.get -> string!
+Bruinet.Narrator.BddShotPage.Path.init -> void
+Bruinet.Narrator.BddShotPage.Picture.get -> string!
+Bruinet.Narrator.BddShotPage.Picture.init -> void
+Bruinet.Narrator.BddShotPage.Title.get -> string!
+Bruinet.Narrator.BddShotPage.Title.init -> void
+Bruinet.Narrator.BddShotPages
+const Bruinet.Narrator.BddShotPages.Marker = "<!-- Written by 'bruinet video shots'" -> string!
+const Bruinet.Narrator.BddShotPages.PictureWidth = 960 -> int
+const Bruinet.Narrator.BddShotPages.Prefix = "040" -> string!
+static Bruinet.Narrator.BddShotPages.FileName(int index, string! title) -> string!
+static Bruinet.Narrator.BddShotPages.Letter(int index) -> string!
+static Bruinet.Narrator.BddShotPages.WriteAsync(Bruinet.Narrator.BddShotRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Bruinet.Narrator.BddShotsWritten!>!
+Bruinet.Narrator.BddShotRequest
+Bruinet.Narrator.BddShotRequest.BddShotRequest(string! ScriptPath, Bruinet.Recording.ISlideRenderer! Renderer) -> void
+Bruinet.Narrator.BddShotRequest.Recordings.get -> string?
+Bruinet.Narrator.BddShotRequest.Recordings.init -> void
+Bruinet.Narrator.BddShotRequest.Renderer.get -> Bruinet.Recording.ISlideRenderer!
+Bruinet.Narrator.BddShotRequest.Renderer.init -> void
+Bruinet.Narrator.BddShotRequest.ScriptPath.get -> string!
+Bruinet.Narrator.BddShotRequest.ScriptPath.init -> void
+Bruinet.Narrator.BddShotRequest.WorkFolder.get -> string?
+Bruinet.Narrator.BddShotRequest.WorkFolder.init -> void
+Bruinet.Narrator.BddShotsWritten
+Bruinet.Narrator.BddShotsWritten.BddShotsWritten(System.Collections.Generic.IReadOnlyList<Bruinet.Narrator.BddShotPage!>! Written, System.Collections.Generic.IReadOnlyList<string!>! Removed, System.Collections.Generic.IReadOnlyList<string!>! Warnings) -> void
+Bruinet.Narrator.BddShotsWritten.Removed.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Bruinet.Narrator.BddShotsWritten.Removed.init -> void
+Bruinet.Narrator.BddShotsWritten.Warnings.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Bruinet.Narrator.BddShotsWritten.Warnings.init -> void
+Bruinet.Narrator.BddShotsWritten.Written.get -> System.Collections.Generic.IReadOnlyList<Bruinet.Narrator.BddShotPage!>!
+Bruinet.Narrator.BddShotsWritten.Written.init -> void

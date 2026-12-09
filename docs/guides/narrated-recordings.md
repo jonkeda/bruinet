@@ -612,6 +612,7 @@ when `Pause` or `Say` change.
 ## The Brief
 
 A script can have a brief beside it, `<name>.brief.md`: what the video is for, decided before the script is written.
+In [a video's folder](#a-videos-folder) the brief is `010-Brief.md`; `<name>.brief.md` wins when both are there.
 `bruinet video check` reads it and checks the script against it; what it finds is a warning, at the brief's line.
 
 ```markdown
@@ -642,7 +643,15 @@ The brief's warnings (`VID072`) are a field left out or a kind not known; a `Len
 `Training` video longer than 6 minutes, which is best made as parts; first words later than 5 seconds in; and a video
 that ends with neither words nor a `Next` card. Each claim must be shown where its row says: a part by its name, or a
 `Run`, `Source`, `Image`, `After`, `Data`, `Page`, `Output` or `Right` of a slide, or a scene's scenario. A claim
-shown nowhere is a warning of its own (`VID073`). A `|` in a cell is written `\|`.
+shown nowhere is a warning of its own (`VID073`). A claim whose "where it is shown" is still empty has no shot yet,
+which is said apart (`VID074`): the brief is written before the shots are, and the cell is filled at the shot list.
+A `|` in a cell is written `\|`.
+
+The check reads only what it checks. The fields are the first table of `Field | Value`; a field it does not know
+(`State`, `Seen on`, `App`) is left to the reader. The claims are the table with a column whose heading starts with
+`Claim`; where each is shown is the column whose heading has `shown` in it, so a brief may number its claims or add
+a `True as of` column. Other tables and sections (the story, one word per thing, what must not be said, comments)
+are not read.
 
 The words have a budget: a voice says about 2.3 words a second and stays clear up to 2.6. With a `Length`, the check
 warns when the lines have more words than it leaves time for (`VID071`). A made video is measured too: a part said
@@ -1262,7 +1271,8 @@ a warning.
 
 ## What You Get
 
-In the Recordings folder, for a script `how-todo-works.video.md`:
+In the Recordings folder (for a script under `VideoScripts`, its folder in `VideoOutput`:
+[A Video's Folder](#a-videos-folder)), for a script `how-todo-works.video.md`:
 
 | File | Holds |
 | --- | --- |
@@ -1276,6 +1286,66 @@ happened and marked in the timeline. A scenario recorded on its own is named aft
 Kept scenes (Narrator mode, or `BRUINET_RECORD_KEEP`) stay in `<script>.scenes\scene-NN`: the
 scene's `video.mp4`, its spoken lines and its `timeline.json`, which holds what the scene was
 recorded from. A scene whose lines, steps, voice, beat, pause or `Say` changed since is out of date.
+
+## A Video's Folder
+
+A video can have a folder of its own: the documents a person reads, and one `*.video.md`, which is what the maker
+reads.
+
+```text
+Shop.UITests/
+  VideoScripts/
+    migrate-an-app/
+      010-Brief.md                 why, for whom, the one idea, the claims
+      020-Script.md                the words
+      030-Storyboard.md            the words with what is seen
+      040-Shotlist.md              every shot: its kind, its source, its seconds
+      migrate-an-app.video.md      what the maker reads
+      040a-a-shop-on-web-forms.html     a page per shot, written by `bruinet video shots`
+      pictures/
+  VideoOutput/
+    migrate-an-app/
+      migrate-an-app.mp4, .srt, .timeline.json, .timeline.html, .script.json
+      migrate-an-app.frames/       the pictures of --png
+      migrate-an-app.scenes/       the kept scenes
+```
+
+- **The folder is the video.** Every `bruinet video` command that takes a script (`check`, `slides`, `stitch`,
+  `revoice`, `review`, `images`, `settings`, `shots`) takes its folder too: a folder that holds one `*.video.md` is
+  that script. A folder with none, or with more than one, is an error that names the folder and what it holds. The
+  video's name stays the script's: `migrate-an-app.video.md` makes `migrate-an-app.mp4`.
+- **The brief** is `<name>.brief.md` beside the script, or `010-Brief.md` in the same folder
+  ([The Brief](#the-brief)). The other numbered documents are for people; the maker does not read them.
+- **What is made goes to its own folder.** A script anywhere under a folder named `VideoScripts` writes to
+  `VideoOutput/<the same path>` beside that `VideoScripts`: the video, the captions, the timeline, the pictures, a
+  draft, the review page and the kept scenes. Nothing made is written among the scripts, except the shot pages. A
+  folder that is named still wins: `--out`, `--recordings`, `BRUINET_RECORD_DIR`, the editor's or the Presenter's
+  Recordings folder. A recording by a test run and a `stitch` from the command line use the same rule, so the scenes
+  one keeps are where the other looks. A reel under `VideoScripts` goes to `VideoOutput` too.
+- **A script elsewhere** writes where it did: `TestResults/recordings`.
+
+### A Page Per Shot
+
+`bruinet video shots <script or folder> [--recordings <folder>]` writes a page for every part of the script beside
+it, named by a letter in the video's order and the part's title: `040a-a-shop-on-web-forms.html`,
+`040b-nobody-dares-to-switch.html`; after `z` come `za`, `zb`, so the names still sort. It is what a person looks at
+to judge a shot before the video is made.
+
+| On the page | Is |
+| --- | --- |
+| The picture, in a frame of 16 by 9 | a slide as a draft draws it (`slides --draft`), half a second before its end; a scene's last picture when its recording is kept, else the draft's card for it |
+| The text, beside the picture, or beneath it on a narrow screen | the part's title, the words heard (a slide's line; a scene's intro, its steps' `Say` and its outro), its kind (the slide's layout, or `Scene`), its seconds, and where it comes from (a scene's scenario; a slide's `Image`, `Still`, `Pictures`, `Source`, `Run`, `Page` or `Data`) |
+| The header | `Shot b of 25`, and Previous and Next; the left and right arrow keys do the same |
+
+Each page is one file with its picture, style and script in it: nothing is fetched, so it opens from disk and can
+be sent as it is. The picture is 960 wide. The pages are written, not kept by hand: each starts with a comment that
+says so, running the command again writes them all again, and a page of a part that is gone is removed (only a
+page that carries the comment; a file of your own with such a name is left).
+
+No voice is asked, so the pages are made without a key and without a cost. The seconds are then the check's, from
+the words, and marked `about` (`at least` for a scene); once the video is made with the same parts they are the
+made video's. A slide that moves shows how it stands with every part in, and the first of its `Pictures`, as a
+draft does.
 
 ### A Thumbnail
 

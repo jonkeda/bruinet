@@ -131,9 +131,10 @@ public sealed class BddRecordingSession
         BddVideoScriptCheck? script = null;
         var name = "scenarios";
         var small = false;
+        string? path = null;
         if (record is not ("1" or "true" or "TRUE" or "True"))
         {
-            var path = Path.IsPathRooted(record) ? record : Path.GetFullPath(Path.Combine(configDirectory, record));
+            path = Path.IsPathRooted(record) ? record : Path.GetFullPath(Path.Combine(configDirectory, record));
             // A draft has a card where each scene will be, so its slides are made without a run.
             var drafted = read(BddVideoDraft.Variable)?.Trim();
             var draft = drafted is { Length: > 0 } && drafted is not "0";
@@ -150,7 +151,8 @@ public sealed class BddRecordingSession
             name = Path.GetFileName(path)[..^BddVideoScript.Extension.Length] + (draft ? BddVideoDraft.Suffix : string.Empty);
         }
 
-        var folder = read(FolderVariable) is { Length: > 0 } named ? named : DefaultTestArtifactPathProvider.Create().RunDirectory;
+        static string Run() => DefaultTestArtifactPathProvider.Create().RunDirectory;
+        var folder = path is null ? read(FolderVariable) is { Length: > 0 } named ? named : Run() : BddRecordings.FolderFor(path, read(FolderVariable), Run);
         // A draft never goes where scenes are kept: a card must not stand in a recorded scene's place.
         var keep = script is not null && !name.EndsWith(BddVideoDraft.Suffix, StringComparison.Ordinal)
             && read(KeepVariable)?.Trim() is { Length: > 0 } kept && kept is not "0" && !kept.Equals("false", StringComparison.OrdinalIgnoreCase);
@@ -193,7 +195,7 @@ public sealed class BddRecordingSession
                 return [];
             }
 
-            var keptFolders = new[] { BddKeptScenes.Folder(folder, written.FilePath), BddKeptScenes.Folder(Path.Combine(configDirectory, "TestResults", "recordings"), written.FilePath) };
+            var keptFolders = new[] { BddKeptScenes.Folder(folder, written.FilePath), BddKeptScenes.Folder(BddRecordings.FolderFor(written.FilePath, null, configDirectory), written.FilePath) };
             return [.. (name.EndsWith(BddVideoDraft.Suffix, StringComparison.Ordinal) ? keptFolders : keptFolders.Prepend(scenes)).Select(Path.GetFullPath).Distinct(StringComparer.OrdinalIgnoreCase)];
         }
     }

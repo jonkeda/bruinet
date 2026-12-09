@@ -36,6 +36,23 @@ public sealed class BddKeptScenesTests : IDisposable
     public void Dispose() => Directory.Delete(_root, recursive: true);
 
     [Fact]
+    public void The_kept_scenes_and_the_made_video_of_a_script_under_VideoScripts_are_found_in_VideoOutput()
+    {
+        var script = Path.Combine(Directory.CreateDirectory(Path.Combine(_root, "VideoScripts", "demo")).FullName, "demo.video.md");
+        File.WriteAllText(script, "# Video: Demo\n\n## Slide: One\n\n| Field | Value |\n| --- | --- |\n| Layout | Title |\n\nOne.\n");
+        var output = Directory.CreateDirectory(Path.Combine(_root, "VideoOutput", "demo")).FullName;
+        File.WriteAllBytes(Path.Combine(output, "demo.mp4"), [0]);
+        new BddVideoTimeline("Demo", [new BddSceneTimeline(1, "One", null, "video.mp4", 7, BddStepResultStatus.Passed, [], [], [])]).Save(Path.Combine(output, "demo.timeline.json"));
+
+        var view = BddVideoTimelineView.ForScript(script);
+
+        Assert.Equal(Path.Combine(output, "demo.scenes"), BddKeptScenes.Folder(BddRecordings.FolderFor(script), script), ignoreCase: true);
+        Assert.Equal(Path.Combine(output, "demo.mp4"), view.Video, ignoreCase: true);
+        // A script elsewhere keeps its scenes where it did.
+        Assert.Equal(Path.Combine(_root, "TestResults", "recordings", "a.scenes"), BddKeptScenes.Folder(BddRecordings.FolderFor(Path.Combine(_root, "Features", "a.video.md")), "a.video.md"), ignoreCase: true);
+    }
+
+    [Fact]
     public void A_changed_line_makes_its_scene_out_of_date_and_only_that_one()
     {
         var before = Plans("You tap Sync.");

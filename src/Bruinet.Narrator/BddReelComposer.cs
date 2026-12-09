@@ -81,13 +81,13 @@ public static class BddReelComposer
         return null;
     }
 
-    /// <summary>Where a reel's video goes when no path is given: the Recordings folder of the reel's repository, as <c>&lt;name&gt;.mp4</c>.</summary>
+    /// <summary>Where a reel's video goes when no path is given: as <c>&lt;name&gt;.mp4</c> in <see cref="BddRecordings.OutputFolder"/> for a reel under <c>VideoScripts</c>, else in the Recordings folder of the reel's repository.</summary>
     /// <param name="reelPath">The reel file.</param>
     public static string DefaultVideo(string reelPath)
     {
         ArgumentNullException.ThrowIfNull(reelPath);
         var full = Path.GetFullPath(reelPath);
-        return Path.Combine(BddRecordings.DefaultFolder(Path.GetDirectoryName(full)!), NameOf(full) + ".mp4");
+        return Path.Combine(BddRecordings.FolderFor(full, null, () => BddRecordings.DefaultFolder(Path.GetDirectoryName(full)!)), NameOf(full) + ".mp4");
     }
 
     /// <summary>A reel's name: its file name without <c>.reel.md</c>.</summary>
@@ -211,7 +211,7 @@ public static class BddReelComposer
 
         var recordings = part.Recordings is { } named
             ? Path.GetFullPath(Environment.ExpandEnvironmentVariables(named), reelFolder)
-            : read(BddRecordingSession.FolderVariable) is { Length: > 0 } configured ? Path.GetFullPath(configured) : BddRecordings.DefaultFolder(suite);
+            : BddRecordings.FolderFor(scriptPath, read(BddRecordingSession.FolderVariable) is { Length: > 0 } configured ? Path.GetFullPath(configured) : null, () => BddRecordings.DefaultFolder(suite));
         var kept = BddKeptScenes.Folder(recordings, scriptPath);
         var besides = part.Beside is { } other
             ? BddReelPart.BesideFolders(other).Select(folder => BddKeptScenes.Folder(Path.GetFullPath(Environment.ExpandEnvironmentVariables(folder), reelFolder), scriptPath)).ToList()

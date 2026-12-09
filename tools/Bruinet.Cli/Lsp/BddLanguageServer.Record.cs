@@ -42,7 +42,7 @@ public sealed partial class BddLanguageServer
             return RecordTargetResult.Not($"{suite.Name} runs its scenarios with [Theory], so they have no address to record by. Change it to [BddScenarioTheory].");
         }
 
-        var folder = RecordingsFolder(request.RecordingsFolder, suite);
+        var folder = RecordingsFolder(request.RecordingsFolder, suite, path);
         var variables = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             [BddRecordingSession.FolderVariable] = folder,
@@ -106,13 +106,13 @@ public sealed partial class BddLanguageServer
             return [];
         }
 
-        return RecordingsOf(path, RecordingsFolder(request.RecordingsFolder, suite));
+        return RecordingsOf(path, RecordingsFolder(request.RecordingsFolder, suite, path));
     }
 
     // The videos the preview lists: a video script's, or a feature file's scenarios'.
     private IReadOnlyList<Bruinet.Bdd.Preview.BddPreviewRecording> PreviewRecordings(BddServerFile file, string? setting)
         => file.Suite is { } suite && RecordState(file) is not null
-            ? RecordingsOf(file.Path, RecordingsFolder(setting, suite)).Select(video => new Bruinet.Bdd.Preview.BddPreviewRecording(video.Path, video.Name, video.Written)).ToList()
+            ? RecordingsOf(file.Path, RecordingsFolder(setting, suite, file.Path)).Select(video => new Bruinet.Bdd.Preview.BddPreviewRecording(video.Path, video.Name, video.Written)).ToList()
             : [];
 
     // Whether Record can work for the file: ffmpeg first, then a suite that runs scenarios by address.
@@ -156,7 +156,9 @@ public sealed partial class BddLanguageServer
             .ToList();
     }
 
-    // The setting's folder, else the recordings folder in the suite's results.
-    private static string RecordingsFolder(string? setting, BddSuite suite)
-        => setting is { Length: > 0 } ? Path.GetFullPath(setting) : BddRecordings.DefaultFolder(suite.ProjectDirectory);
+    // The setting's folder, else a script's own output folder, else the recordings folder in the suite's results.
+    private static string RecordingsFolder(string? setting, BddSuite suite, string path)
+        => setting is { Length: > 0 } ? Path.GetFullPath(setting)
+            : BddVideoScript.IsVideoScript(path) ? BddRecordings.FolderFor(path, null, () => BddRecordings.DefaultFolder(suite.ProjectDirectory))
+            : BddRecordings.DefaultFolder(suite.ProjectDirectory);
 }

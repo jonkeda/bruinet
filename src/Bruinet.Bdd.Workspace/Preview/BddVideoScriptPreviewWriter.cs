@@ -128,7 +128,7 @@ internal sealed class BddVideoScriptPreviewWriter(string text, string filePath, 
     {
         var name = BddKeptScenes.NameOf(filePath) + ".mp4";
         var video = options.Recordings.FirstOrDefault(recording => string.Equals(recording.Name, name, StringComparison.OrdinalIgnoreCase))?.Path
-            ?? BddVideoTimelineView.VideoOf(filePath, Path.Combine(_check.ConfigDirectory ?? Path.GetDirectoryName(filePath)!, "TestResults", "recordings"));
+            ?? BddVideoTimelineView.VideoOf(filePath, BddRecordings.FolderFor(filePath, null, _check.ConfigDirectory ?? Path.GetDirectoryName(filePath)!));
         var timelinePath = video is null ? null : Path.ChangeExtension(video, ".timeline.json");
         var timeline = timelinePath is not null && File.Exists(timelinePath) ? BddVideoTimeline.Load(timelinePath) : null;
         return BddVideoTimelineView.Of(_check, timeline, timeline is null ? null : video, text, timeline is null ? null : File.GetLastWriteTimeUtc(timelinePath!));

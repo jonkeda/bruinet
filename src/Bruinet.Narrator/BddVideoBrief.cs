@@ -86,9 +86,9 @@ public static partial class BddVideoBudget
 }
 
 /// <summary>
-/// A video's brief, beside its script as <c>&lt;name&gt;.brief.md</c>: what kind of video it is, for whom, its one idea,
-/// its story, the one action, its length, and the claims its voice makes with where each is shown. The check reads it
-/// against the script.
+/// A video's brief, beside its script as <c>&lt;name&gt;.brief.md</c> or, in a video's folder, as <c>010-Brief.md</c>: what
+/// kind of video it is, for whom, its one idea, its story, the one action, its length, and the claims its voice makes
+/// with where each is shown. The check reads it against the script; what else a brief says is for its readers.
 /// </summary>
 /// <param name="Path">The brief's file.</param>
 /// <param name="Fields">Its fields by name, case ignored, with their lines.</param>
@@ -104,6 +104,9 @@ public sealed record BddVideoBrief(string Path, IReadOnlyDictionary<string, (str
     /// <summary>Warning: a claim of the brief is not shown by any part of the script.</summary>
     public const string ClaimCode = "VID073";
 
+    /// <summary>Warning: a claim of the brief does not say yet where it is shown.</summary>
+    public const string NoShotCode = "VID074";
+
     /// <summary>The kinds of video a brief names, each with its own structure and length.</summary>
     public static readonly IReadOnlyList<string> Kinds = ["teaser", "explainer", "demo", "case study", "walkthrough", "tutorial", "training", "onboarding", "what's new"];
 
@@ -117,19 +120,25 @@ public sealed record BddVideoBrief(string Path, IReadOnlyDictionary<string, (str
 
     private static readonly string[] Needed = ["Kind", "Audience", "One idea", "Action", "Length"];
 
-    /// <summary>The brief beside a script, or null when there is none.</summary>
+    /// <summary>
+    /// The brief beside a script, or null when there is none: <c>&lt;name&gt;.brief.md</c>, else the
+    /// <see cref="BddVideoFolder.BriefName"/> of a video's folder.
+    /// </summary>
     /// <param name="scriptPath">The script's file.</param>
     public static BddVideoBrief? Beside(string scriptPath)
     {
         ArgumentNullException.ThrowIfNull(scriptPath);
         var full = System.IO.Path.GetFullPath(scriptPath);
-        var name = System.IO.Path.GetFileName(full);
-        var stem = name.EndsWith(".video.md", StringComparison.OrdinalIgnoreCase) ? name[..^".video.md".Length] : System.IO.Path.GetFileNameWithoutExtension(name);
-        var path = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(full)!, stem + Suffix);
-        return File.Exists(path) ? Parse(File.ReadAllText(path), path) : null;
+        var folder = System.IO.Path.GetDirectoryName(full)!;
+        var path = new[] { System.IO.Path.Combine(folder, BddKeptScenes.NameOf(full) + Suffix), System.IO.Path.Combine(folder, BddVideoFolder.BriefName) }.FirstOrDefault(File.Exists);
+        return path is null ? null : Parse(File.ReadAllText(path), path);
     }
 
-    /// <summary>Reads a brief: its first table of <c>Field | Value</c>, and a table whose header starts with <c>Claim</c>.</summary>
+    /// <summary>
+    /// Reads a brief: its first table of <c>Field | Value</c>, and a table with a column whose heading starts with
+    /// <c>Claim</c>; where each claim is shown is the column whose heading has <c>shown</c> in it, else the one after
+    /// the claim. Other fields, columns, tables and sections are not the check's and are left unread.
+    /// </summary>
     /// <param name="text">The brief's text.</param>
     /// <param name="path">Its file.</param>
     public static BddVideoBrief Parse(string text, string path)
@@ -138,6 +147,7 @@ public sealed record BddVideoBrief(string Path, IReadOnlyDictionary<string, (str
         var fields = new Dictionary<string, (string, int)>(StringComparer.OrdinalIgnoreCase);
         var claims = new List<(string, string, int)>();
         string? table = null;
+        var (claimColumn, shownColumn) = (0, 1);
         var lines = text.ReplaceLineEndings("\n").Split('\n');
         for (var index = 0; index < lines.Length; index++)
         {
@@ -157,8 +167,10 @@ public sealed record BddVideoBrief(string Path, IReadOnlyDictionary<string, (str
 
             if (table is null)
             {
-                table = cells[0].Equals("Field", StringComparison.OrdinalIgnoreCase) ? "fields"
-                    : cells[0].StartsWith("Claim", StringComparison.OrdinalIgnoreCase) ? "claims" : "other";
+                // The columns are found by their headings: a brief may number its claims, or say since when each is true.
+                claimColumn = cells.FindIndex(cell => cell.StartsWith("Claim", StringComparison.OrdinalIgnoreCase));
+                shownColumn = cells.FindIndex(cell => cell.Contains("shown", StringComparison.OrdinalIgnoreCase)) is >= 0 and var shown ? shown : claimColumn + 1;
+                table = cells[0].Equals("Field", StringComparison.OrdinalIgnoreCase) ? "fields" : claimColumn >= 0 ? "claims" : "other";
                 continue;
             }
 
@@ -166,9 +178,9 @@ public sealed record BddVideoBrief(string Path, IReadOnlyDictionary<string, (str
             {
                 fields[cells[0]] = (cells[1], index + 1);
             }
-            else if (table == "claims" && cells.Count >= 2 && cells[0].Length > 0)
+            else if (table == "claims" && cells.Count > claimColumn && cells[claimColumn].Length > 0)
             {
-                claims.Add((cells[0], cells[1], index + 1));
+                claims.Add((cells[claimColumn], cells.Count > shownColumn ? cells[shownColumn] : string.Empty, index + 1));
             }
         }
 
@@ -244,7 +256,11 @@ public sealed record BddVideoBrief(string Path, IReadOnlyDictionary<string, (str
 
         foreach (var (claim, shown, line) in Claims)
         {
-            if (!Shows(script, shown))
+            if (shown.Length == 0)
+            {
+                report(Path, NoShotCode, $"The claim \"{claim}\" has no shot yet: say where it is shown once the shot list has its part.", line);
+            }
+            else if (!Shows(script, shown))
             {
                 report(Path, ClaimCode, $"The claim \"{claim}\" is shown by '{shown}', which is no part, command, file or picture of the script: a claim the voice makes is shown, not only said.", line);
             }

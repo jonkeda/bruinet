@@ -470,7 +470,7 @@ public static partial class BddVideoTimelineView
     private sealed record StampPart(int Number, string Name, string Hash, List<string> Lines);
 
     private static string DefaultRecordings(string scriptPath, string? config)
-        => Path.Combine(config ?? Path.GetDirectoryName(scriptPath)!, "TestResults", "recordings");
+        => BddRecordings.FolderFor(scriptPath, null, config ?? Path.GetDirectoryName(scriptPath)!);
 
     [GeneratedRegex("<[^>]+>")]
     private static partial Regex Tags();

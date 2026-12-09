@@ -336,6 +336,27 @@ public sealed class BddRecordingSessionTests : IDisposable
     }
 
     [Fact]
+    public void A_script_under_VideoScripts_records_and_keeps_its_scenes_in_VideoOutput_unless_a_folder_is_named()
+    {
+        var folder = Directory.CreateDirectory(Path.Combine(_suite, "VideoScripts", "demo")).FullName;
+        File.Copy(Path.Combine(_suite, "Features", "a.video.md"), Path.Combine(folder, "demo.video.md"));
+        BddRecordingSession Session(string? named, string? keep) => BddRecordingSession.FromEnvironment(_suite, new Dictionary<string, string?>
+        {
+            [BddRecordingSession.Variable] = "VideoScripts/demo/demo.video.md",
+            [BddRecordingSession.FolderVariable] = named,
+            [BddRecordingSession.KeepVariable] = keep,
+            [Ffmpeg.Variable] = Environment.ProcessPath,
+        }.GetValueOrDefault)!;
+
+        var output = Path.Combine(_suite, "VideoOutput", "demo");
+
+        Assert.Equal(Path.Combine(output, "demo.run"), Session(null, null).ScenesFolder, ignoreCase: true);
+        Assert.Equal(Path.Combine(output, "demo.scenes"), Session(null, "1").ScenesFolder, ignoreCase: true);
+        Assert.Equal(Path.Combine(_suite, "Recordings", "demo.scenes"), Session(Path.Combine(_suite, "Recordings"), "1").ScenesFolder, ignoreCase: true);
+        Assert.Contains(Path.Combine(output, "demo.scenes"), Session(null, "1").RecordedFolders, StringComparer.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public async Task The_pause_comes_from_the_script_else_BRUINET_PAUSE_else_the_default_and_reaches_each_scene()
     {
         var script = Path.Combine(_suite, "Features", "a.video.md");

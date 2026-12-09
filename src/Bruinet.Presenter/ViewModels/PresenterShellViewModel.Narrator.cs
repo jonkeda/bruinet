@@ -73,9 +73,12 @@ public sealed partial class PresenterShellViewModel
         return Task.CompletedTask;
     }
 
-    // Where videos and the script's kept scenes go: the setting, or the suite's TestResults\recordings.
+    // Where videos and the script's kept scenes go: the setting, a script's own output folder, or the suite's TestResults\recordings.
     private string? RecordingsFolder()
-        => _recordingsFolder.Length > 0 ? _recordingsFolder : WorkspacePath is { } workspace ? BddRecordings.DefaultFolder(workspace) : null;
+        => _recordingsFolder.Length > 0 ? _recordingsFolder
+            : WorkspacePath is not { } workspace ? null
+            : Narrator.ScriptPath is { } script ? BddRecordings.FolderFor(script, null, () => BddRecordings.DefaultFolder(workspace))
+            : BddRecordings.DefaultFolder(workspace);
 
     private string? ScenesFolder()
         => Narrator.ScriptPath is { } script && RecordingsFolder() is { } recordings ? BddKeptScenes.Folder(recordings, script) : null;

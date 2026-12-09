@@ -20,7 +20,73 @@ internal static class VideoCommands
         Images(io),
         Thumbnail(io),
         Picture(io),
+        Shots(io),
     };
+
+    private const string ScriptOrFolder = "A video script (*.video.md), or a video's folder: one that holds one *.video.md.";
+
+    private const string WhereMade = "VideoOutput/<the script's path under VideoScripts> for a script under a VideoScripts folder, else TestResults/recordings beside the suite's bdd.config.md";
+
+    // The script a command is given: the file, or the one *.video.md of a video's folder. Null, and said, when the folder names none.
+    private static string? ScriptOf(CliIo io, string given)
+    {
+        var script = BddVideoFolder.Script(Path.GetFullPath(given, io.CurrentDirectory), out var problem);
+        if (problem is not null)
+        {
+            io.Error.WriteLine($"error: {problem}");
+        }
+
+        return script;
+    }
+
+    private static Command Shots(CliIo io)
+    {
+        var file = new Argument<string>("file") { Description = ScriptOrFolder };
+        var recordings = new Option<string?>("--recordings") { Description = $"The folder the script's scenes are kept in, for a scene's last picture. Default: {WhereMade}." };
+        var command = new Command("shots", $"Write a page per part of a script beside it, {BddShotPages.Prefix}<letter>-<title>.html: the part's picture in a frame of 16 by 9, the words heard, its kind, its seconds and where it comes from, with the pages before and after. Each page is one file with nothing fetched. No voice is asked. Pages of parts that are gone are removed.") { file, recordings };
+        command.Action(io, (parsed, cancellationToken) => ScriptOf(io, parsed.GetValue(file)!) is { } path
+            ? ShotsAsync(io, path, parsed.GetValue(recordings) is { } given ? Path.GetFullPath(given, io.CurrentDirectory) : null, SlideRenderers.Discover(), cancellationToken)
+            : Task.FromResult(1));
+        return command;
+    }
+
+    /// <summary>Writes a script's shot pages beside it and says which were written and removed. Exit 0 written, 1 no script, no drawer, or the script has errors.</summary>
+    internal static async Task<int> ShotsAsync(CliIo io, string path, string? recordings, ISlideRenderer? renderer, CancellationToken cancellationToken)
+    {
+        var problem = !File.Exists(path) ? $"there is no script {path}" : renderer is null ? SlideRenderers.HowToGet : null;
+        if (problem is not null)
+        {
+            await io.Error.WriteLineAsync($"error: {problem}").ConfigureAwait(false);
+            return 1;
+        }
+
+        try
+        {
+            var shots = await BddShotPages.WriteAsync(new BddShotRequest(path, renderer!) { Recordings = recordings }, cancellationToken).ConfigureAwait(false);
+            foreach (var warning in shots.Warnings)
+            {
+                await io.Error.WriteLineAsync($"warning: {warning}").ConfigureAwait(false);
+            }
+
+            foreach (var page in shots.Written)
+            {
+                await io.Out.WriteLineAsync($"written  {page.Path}").ConfigureAwait(false);
+            }
+
+            foreach (var page in shots.Removed)
+            {
+                await io.Out.WriteLineAsync($"removed  {page}").ConfigureAwait(false);
+            }
+
+            await io.Out.WriteLineAsync($"{shots.Written.Count} pages written, {shots.Removed.Count} removed.").ConfigureAwait(false);
+            return 0;
+        }
+        catch (InvalidOperationException exception)
+        {
+            await io.Error.WriteLineAsync($"error: {exception.Message}").ConfigureAwait(false);
+            return 1;
+        }
+    }
 
     private static Command Picture(CliIo io)
     {
@@ -78,16 +144,12 @@ internal static class VideoCommands
 
     private static Command Images(CliIo io)
     {
-        var file = new Argument<string>("file") { Description = "A video script (*.video.md) with slides that Generate their picture." };
+        var file = new Argument<string>("file") { Description = "A video script (*.video.md) with slides that Generate their picture, or its folder." };
         var list = new Option<bool>("--list") { Description = "Only say which pictures are made and which are not; ask nothing of the model." };
         var command = new Command("images", $"Make the pictures a script's slides Generate, with the image model set up as {ImageSecrets.Section} in voice.secrets.json: each once, kept in images/ beside the script to commit. A picture already made is not asked again; delete it to make it anew.") { file, list };
-        command.Action(io, (parsed, cancellationToken) => ImagesAsync(
-            io,
-            Path.GetFullPath(parsed.GetValue(file)!, io.CurrentDirectory),
-            parsed.GetValue(list),
-            secrets => new AzureImageModel(secrets),
-            Environment.GetEnvironmentVariable,
-            cancellationToken));
+        command.Action(io, (parsed, cancellationToken) => ScriptOf(io, parsed.GetValue(file)!) is { } path
+            ? ImagesAsync(io, path, parsed.GetValue(list), secrets => new AzureImageModel(secrets), Environment.GetEnvironmentVariable, cancellationToken)
+            : Task.FromResult(1));
         return command;
     }
 
@@ -169,18 +231,14 @@ internal static class VideoCommands
 
     private static Command Review(CliIo io)
     {
-        var file = new Argument<string>("file") { Description = "A video script (*.video.md)." };
-        var recordings = new Option<string?>("--recordings") { Description = "The Recordings folder the video was made in. Default: TestResults/recordings beside the suite's bdd.config.md." };
+        var file = new Argument<string>("file") { Description = ScriptOrFolder };
+        var recordings = new Option<string?>("--recordings") { Description = $"The Recordings folder the video was made in. Default: {WhereMade}." };
         var serve = new Option<bool>("--serve") { Description = "Serve the page on this machine, so a note written on it is added to <script>.review.md with a picture of the moment. Stops with Ctrl+C." };
         var port = new Option<int>("--port") { Description = "The port --serve listens on, on localhost. Default: a free one." };
         var command = new Command("review", "The timeline of a script's made video (or, before one is made, of the check's lengths): its parts, lines, steps, actions, zooms and overlays on one axis under the video, a click plays from there and opens the line; what changed in the script since is marked. Writes <name>.timeline.html beside the video, or with --serve takes notes into <script>.review.md.") { file, recordings, serve, port };
-        command.Action(io, (parsed, cancellationToken) => ReviewAsync(
-            io,
-            Path.GetFullPath(parsed.GetValue(file)!, io.CurrentDirectory),
-            parsed.GetValue(recordings) is { } given ? Path.GetFullPath(given, io.CurrentDirectory) : null,
-            parsed.GetValue(serve),
-            parsed.GetValue(port),
-            cancellationToken));
+        command.Action(io, (parsed, cancellationToken) => ScriptOf(io, parsed.GetValue(file)!) is { } path
+            ? ReviewAsync(io, path, parsed.GetValue(recordings) is { } given ? Path.GetFullPath(given, io.CurrentDirectory) : null, parsed.GetValue(serve), parsed.GetValue(port), cancellationToken)
+            : Task.FromResult(1));
         return command;
     }
 
@@ -193,7 +251,7 @@ internal static class VideoCommands
             return 1;
         }
 
-        var folder = recordings ?? Path.Combine(BddVideoScriptCheck.FindConfigDirectory(Path.GetDirectoryName(path)) ?? Path.GetDirectoryName(path)!, "TestResults", "recordings");
+        var folder = BddRecordings.FolderFor(path, recordings);
         if (!serve)
         {
             Directory.CreateDirectory(folder);
@@ -227,33 +285,25 @@ internal static class VideoCommands
 
     private static Command Stitch(CliIo io)
     {
-        var file = new Argument<string>("file") { Description = "A video script (*.video.md) whose scenes were recorded and kept." };
-        var recordings = new Option<string?>("--recordings") { Description = "The Recordings folder the scenes were kept in. Default: TestResults/recordings beside the suite's bdd.config.md." };
+        var file = new Argument<string>("file") { Description = "A video script (*.video.md) whose scenes were recorded and kept, or its folder." };
+        var recordings = new Option<string?>("--recordings") { Description = $"The Recordings folder the scenes were kept in. Default: {WhereMade}." };
         var png = Png();
         var command = new Command("stitch", "Make a script's video from its kept scenes: its slides drawn (kept ones reused) and every part stitched with the script's look. Nothing is run.") { file, recordings, png };
-        command.Action(io, (parsed, cancellationToken) => StitchAsync(
-            io,
-            Path.GetFullPath(parsed.GetValue(file)!, io.CurrentDirectory),
-            parsed.GetValue(recordings) is { } given ? Path.GetFullPath(given, io.CurrentDirectory) : null,
-            Environment.GetEnvironmentVariable,
-            parsed.GetValue(png),
-            cancellationToken));
+        command.Action(io, (parsed, cancellationToken) => ScriptOf(io, parsed.GetValue(file)!) is { } path
+            ? StitchAsync(io, path, parsed.GetValue(recordings) is { } given ? Path.GetFullPath(given, io.CurrentDirectory) : null, Environment.GetEnvironmentVariable, parsed.GetValue(png), cancellationToken)
+            : Task.FromResult(1));
         return command;
     }
 
     private static Command Revoice(CliIo io)
     {
-        var file = new Argument<string>("file") { Description = "A video script (*.video.md) whose scenes were recorded and kept." };
-        var recordings = new Option<string?>("--recordings") { Description = "The Recordings folder the scenes were kept in. Default: TestResults/recordings beside the suite's bdd.config.md." };
+        var file = new Argument<string>("file") { Description = "A video script (*.video.md) whose scenes were recorded and kept, or its folder." };
+        var recordings = new Option<string?>("--recordings") { Description = $"The Recordings folder the scenes were kept in. Default: {WhereMade}." };
         var png = Png();
         var command = new Command("revoice", "Say a script's kept scenes again in its voice, their pictures as recorded (a line longer than its place is said faster to fit), then stitch the video. Nothing is run.") { file, recordings, png };
-        command.Action(io, (parsed, cancellationToken) => RevoiceAsync(
-            io,
-            Path.GetFullPath(parsed.GetValue(file)!, io.CurrentDirectory),
-            parsed.GetValue(recordings) is { } given ? Path.GetFullPath(given, io.CurrentDirectory) : null,
-            Environment.GetEnvironmentVariable,
-            parsed.GetValue(png),
-            cancellationToken));
+        command.Action(io, (parsed, cancellationToken) => ScriptOf(io, parsed.GetValue(file)!) is { } path
+            ? RevoiceAsync(io, path, parsed.GetValue(recordings) is { } given ? Path.GetFullPath(given, io.CurrentDirectory) : null, Environment.GetEnvironmentVariable, parsed.GetValue(png), cancellationToken)
+            : Task.FromResult(1));
         return command;
     }
 
@@ -261,7 +311,7 @@ internal static class VideoCommands
     internal static async Task<int> RevoiceAsync(CliIo io, string path, string? recordings, Func<string, string?> read, bool png, CancellationToken cancellationToken)
     {
         var config = BddVideoScriptCheck.FindConfigDirectory(Path.GetDirectoryName(path)) ?? Path.GetDirectoryName(path)!;
-        var folder = recordings ?? Path.Combine(config, "TestResults", "recordings");
+        var folder = BddRecordings.FolderFor(path, recordings, config);
         try
         {
             var session = BddRecordingSession.FromEnvironment(config, name => name switch
@@ -292,7 +342,7 @@ internal static class VideoCommands
     internal static async Task<int> StitchAsync(CliIo io, string path, string? recordings, Func<string, string?> read, bool png, CancellationToken cancellationToken)
     {
         var config = BddVideoScriptCheck.FindConfigDirectory(Path.GetDirectoryName(path)) ?? Path.GetDirectoryName(path)!;
-        var folder = recordings ?? Path.Combine(config, "TestResults", "recordings");
+        var folder = BddRecordings.FolderFor(path, recordings, config);
         try
         {
             var session = BddRecordingSession.FromEnvironment(config, name => name switch
@@ -316,8 +366,8 @@ internal static class VideoCommands
 
     private static Command Slides(CliIo io)
     {
-        var file = new Argument<string>("file") { Description = "A video script (*.video.md) of slides alone." };
-        var output = new Option<string?>("--out", "-o") { Description = "The folder the video goes in. Default: the Recordings folder of the script's repository (TestResults/recordings)." };
+        var file = new Argument<string>("file") { Description = "A video script (*.video.md) of slides alone, or its folder." };
+        var output = new Option<string?>("--out", "-o") { Description = $"The folder the video goes in. Default: {BddRecordingSession.FolderVariable}, else VideoOutput/<the script's path under VideoScripts> for a script under a VideoScripts folder, else the run's folder in TestResults." };
         var skip = new Option<bool>("--skip-scenes") { Description = "For a script that also has scenes: make its slides alone, with a card where each scene will be, as <name>.draft.mp4. Nothing is run and no kept scene is touched." };
         var draft = new Option<bool>("--draft") { Description = "--skip-scenes, and quicker to make: no slide moves, no avatar and no music. The voice and the words are the script's own, so each part is as long as it will be." };
         var png = Png();
@@ -326,9 +376,9 @@ internal static class VideoCommands
         {
             // A draft is made beside the scenes, never where they are kept.
             var drafted = parsed.GetValue(draft) ? BddVideoDraft.Fast : parsed.GetValue(skip) ? "1" : null;
-            return SlidesAsync(
+            return ScriptOf(io, parsed.GetValue(file)!) is not { } path ? Task.FromResult(1) : SlidesAsync(
                 io,
-                Path.GetFullPath(parsed.GetValue(file)!, io.CurrentDirectory),
+                path,
                 parsed.GetValue(output) is { } given ? Path.GetFullPath(given, io.CurrentDirectory) : null,
                 drafted is null ? Environment.GetEnvironmentVariable : name => name == BddVideoDraft.Variable ? drafted : name == BddRecordingSession.KeepVariable ? null : Environment.GetEnvironmentVariable(name),
                 parsed.GetValue(png),
@@ -383,9 +433,9 @@ internal static class VideoCommands
 
     private static Command Settings(CliIo io)
     {
-        var file = new Argument<string>("file") { Description = "A video script (*.video.md)." };
+        var file = new Argument<string>("file") { Description = ScriptOrFolder };
         var command = new Command("settings", $"Say what a video script ends up with and where each field came from: the script, or a {BddVideoSettings.FileName} beside it or above.") { file };
-        command.Action(io, parsed => SettingsOf(io, Path.GetFullPath(parsed.GetValue(file)!, io.CurrentDirectory)));
+        command.Action(io, parsed => ScriptOf(io, parsed.GetValue(file)!) is { } path ? SettingsOf(io, path) : 1);
         return command;
     }
 
@@ -465,11 +515,15 @@ internal static class VideoCommands
 
     private static Command Check(CliIo io)
     {
-        var file = new Argument<string>("file") { Description = "A video script (*.video.md) or a reel (*.reel.md)." };
+        var file = new Argument<string>("file") { Description = "A video script (*.video.md), a video's folder (one that holds one *.video.md), or a reel (*.reel.md)." };
         var command = new Command("check", "Check a video script or a reel: its form, its slides, and for a reel that every part's scenes are kept in its voice. Exit 1 on an error.") { file };
         command.Action(io, parsed =>
         {
-            var path = Path.GetFullPath(parsed.GetValue(file)!, io.CurrentDirectory);
+            if (ScriptOf(io, parsed.GetValue(file)!) is not { } path)
+            {
+                return 1;
+            }
+
             if (IsReel(path))
             {
                 return Report(io, BddReelComposer.Plan(File.ReadAllText(path), path).Diagnostics);

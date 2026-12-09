@@ -8,6 +8,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **A folder is a video, what it makes goes to `VideoOutput`, and a page per shot.** Every `bruinet video` command
+  that takes a script takes its folder too: a folder that holds one `*.video.md`. The brief is also found as
+  `010-Brief.md` beside the script (`<name>.brief.md` wins); its claims are read by their columns' headings, what
+  else it says is left unread, and a claim with no "where it is shown" yet is `VID074`, apart from one shown
+  nowhere (`VID073`). A script under a folder named `VideoScripts` writes its video, captions, timeline, pictures,
+  drafts, review page and kept scenes to `VideoOutput/<the same path>` beside it, by one rule
+  (`BddRecordings.FolderFor`) that the recording run, the command line, the editors and the Presenter share; a
+  folder that is named still wins, and a script elsewhere writes where it did. `bruinet video shots <script or
+  folder>` writes a page per part beside the script, `040<letter>-<title>.html`: its picture as a draft draws it
+  (a scene's last kept picture, or its card), the words heard, its kind, seconds and source, previous and next. One
+  file each, nothing fetched, no voice asked; written again each run, and a page of a part that is gone is
+  removed. New public members: `BddRecordings.OutputFolder`, `FolderFor`, `ScriptsFolderName`, `OutputFolderName`;
+  `BddVideoFolder`; `BddVideoBrief.NoShotCode`; `BddShotPages`, `BddShotRequest`, `BddShotPage`, `BddShotsWritten`
+  ([A Video's Folder](docs/guides/narrated-recordings.md#a-videos-folder)).
 - **Pictures one after the other, a scene's last picture, the picture as a part, and a place on it.** On an
   `Image` slide `Pictures` shows several pictures, each taking the place of the one before at its words; `Still`
   on an `Image` or `Split` slide shows the last picture of a recorded scene of the same script, and a card until

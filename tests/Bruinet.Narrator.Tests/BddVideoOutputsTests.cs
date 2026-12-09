@@ -4,6 +4,32 @@ namespace Bruinet.Narrator.Tests;
 public sealed class BddVideoOutputsTests
 {
     [Fact]
+    public void A_script_under_VideoScripts_writes_to_VideoOutput_at_the_same_path_and_one_elsewhere_where_it_did()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "bruinet-where", "Suite");
+        var grouped = Path.Combine(root, "VideoScripts", "training", "1-read", "1-read.video.md");
+        var elsewhere = Path.Combine(root, "Features", "a.video.md");
+
+        Assert.Equal(Path.Combine(root, "VideoOutput", "training", "1-read"), BddRecordings.OutputFolder(grouped));
+        Assert.Equal(Path.Combine(root, "VideoOutput"), BddRecordings.OutputFolder(Path.Combine(root, "videoscripts", "top.video.md")));
+        Assert.Null(BddRecordings.OutputFolder(elsewhere));
+        // A folder that was named wins; a script elsewhere goes where its caller wrote before.
+        Assert.Equal("named", BddRecordings.FolderFor(grouped, "named", () => "before"));
+        Assert.Equal(Path.Combine(root, "VideoOutput", "training", "1-read"), BddRecordings.FolderFor(grouped, null, () => "before"));
+        Assert.Equal("before", BddRecordings.FolderFor(elsewhere, string.Empty, () => "before"));
+        Assert.Equal(Path.Combine(root, "TestResults", "recordings"), BddRecordings.FolderFor(elsewhere, null, root));
+        Assert.Equal(Path.Combine(root, "VideoOutput", "training", "1-read"), BddRecordings.FolderFor(grouped, null, root));
+    }
+
+    [Fact]
+    public void A_reel_under_VideoScripts_goes_to_VideoOutput_too()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "bruinet-where", "Suite");
+
+        Assert.Equal(Path.Combine(root, "VideoOutput", "all", "all.mp4"), BddReelComposer.DefaultVideo(Path.Combine(root, "VideoScripts", "all", "all.reel.md")));
+    }
+
+    [Fact]
     public void The_chapter_list_has_a_line_per_part_from_0_00()
     {
         var timeline = new BddVideoTimeline("T",
