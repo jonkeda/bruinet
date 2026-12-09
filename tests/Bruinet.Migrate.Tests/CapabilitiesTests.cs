@@ -86,6 +86,52 @@ public sealed class CapabilitiesTableTests : IDisposable
     }
 }
 
+/// <summary>
+/// Which units answer requests and which are mechanical, worked out from what the record has: the addresses of the
+/// inventory, the table of requests, the unit kind `static` and the decisions. No file of a pack says it.
+/// </summary>
+public sealed class CapabilitiesAnswerTests
+{
+    private static readonly Dictionary<string, (string Comparison, string Decision)> NoComparison = [];
+
+    [Fact]
+    public void A_static_file_is_mechanical_and_so_is_a_unit_of_a_unit_kind_a_decision_names_a_comparison_for()
+    {
+        var byKind = new Dictionary<string, (string Comparison, string Decision)> { ["template"] = ("compare-static", "D-041") };
+
+        Assert.True(Capabilities.Mechanical(Unit("page.static.site.css"), NoComparison));
+        Assert.False(Capabilities.Mechanical(Unit("page.template.base"), NoComparison));
+        Assert.True(Capabilities.Mechanical(Unit("page.template.base"), byKind));
+        Assert.False(Capabilities.Mechanical(Unit("shop.route.list"), byKind));
+    }
+
+    [Fact]
+    public void A_unit_answers_when_the_inventory_gives_it_an_address_or_a_request_is_filed_under_it()
+    {
+        var filed = new Dictionary<string, IReadOnlyList<string>> { ["account.hook.not_found"] = ["missing-page"], ["page.static.site.css"] = ["the-style"] };
+
+        Assert.True(Capabilities.Answers(Unit("shop.route.list"), NoComparison, null));
+        Assert.False(Capabilities.Answers(Unit("shop.template.list"), NoComparison, filed));
+        // A hook has no address of its own: the requests filed under it say that it answers.
+        Assert.False(Capabilities.Answers(Unit("account.hook.not_found"), NoComparison, null));
+        Assert.True(Capabilities.Answers(Unit("account.hook.not_found"), NoComparison, filed));
+        // Mechanical comes first: a static file has an address and requests, and is no capability.
+        Assert.False(Capabilities.Answers(Unit("page.static.site.css"), NoComparison, filed));
+        // A unit that is out of scope answers nothing here.
+        Assert.False(Capabilities.Answers(Unit("shop.route.list") with { Out = "D-003" }, NoComparison, null));
+    }
+
+    [Fact]
+    public void A_ledger_in_which_no_unit_has_an_address_field_is_a_finding_and_one_with_empty_fields_is_not()
+    {
+        Assert.Null(Capabilities.NoAddresses(Sample.Units));
+        Assert.Null(Capabilities.NoAddresses([.. Sample.Units.Select(unit => unit with { At = [] })]));
+        Assert.StartsWith("the ledger gives no unit an address (`at`): the reader does not say where units answer.", Capabilities.NoAddresses([.. Sample.Units.Select(unit => unit with { At = null })]));
+    }
+
+    private static LedgerUnit Unit(string id) => Sample.Units.Single(unit => unit.Id == id);
+}
+
 // A shop of two modules: what the tests of the capabilities read.
 internal static class Sample
 {

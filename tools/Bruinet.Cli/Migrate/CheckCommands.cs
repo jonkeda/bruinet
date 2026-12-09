@@ -242,7 +242,7 @@ internal static class CheckCommands
             var folder = MigrateCommands.Find(io, parsed.GetValue(migration));
             var settings = MigrationSettings.Of(folder);
             var inventory = InventoryFile.Read(Path.Combine(folder.Root, InventoryPlace));
-            var statics = inventory.Units.Where(unit => unit.Kind == "static").ToList();
+            var statics = inventory.Units.Where(unit => unit.Kind == Capabilities.StaticKind).ToList();
             var outOfScope = Scope.Read(folder.ReadDecisions().Decisions, [.. inventory.Units.Select(unit => unit.Id)]).Out;
             var kept = statics.Where(unit => !outOfScope.ContainsKey(unit.Id)).ToList();
             var left = statics.Where(unit => outOfScope.ContainsKey(unit.Id)).ToList();
