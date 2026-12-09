@@ -12,8 +12,10 @@ public sealed class BddSceneRevoiceTests : IDisposable
     {
         var kept = new BddSceneTimeline(1, "S", "a", "video.mp4", 10, BddStepResultStatus.Passed, [], [new("A real shop.", "intro.wav", 0, 1), new("On the left, the old app.", "line-3.wav", 1, 3)], []);
 
-        Assert.Equal(["On the left, the old app."], BddKeptScenes.OtherWords(kept, ["A real shop.", "Above, the old app.", null]));
-        Assert.Empty(BddKeptScenes.OtherWords(kept, ["A  real <emphasis>shop.</emphasis>", "On the left,  the old app."]));
+        Assert.Equal(["On the left, the old app."], BddKeptScenes.OtherWords(kept, [("intro.wav", "A real shop."), ("line-3.wav", "Above, the old app."), ("outro.wav", null)]));
+        Assert.Empty(BddKeptScenes.OtherWords(kept, [("intro.wav", "A  real <emphasis>shop.</emphasis>"), ("line-3.wav", "On the left,  the old app.")]));
+        // The same words at another step are another line: the kept clip is at the old step.
+        Assert.Equal(["On the left, the old app."], BddKeptScenes.OtherWords(kept, [("intro.wav", "A real shop."), ("line-5.wav", "On the left, the old app.")]));
     }
 
     [Fact]

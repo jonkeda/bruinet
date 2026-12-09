@@ -157,7 +157,7 @@ public static class BddScenePanes
         ArgumentNullException.ThrowIfNull(shots);
         var (fit, top) = Fit(recorded);
         var filter = new StringBuilder(string.Create(CultureInfo.InvariantCulture,
-            $"[0:v]{cut}scale={Even(recorded.Width * fit)}:{Even(recorded.Height * fit)},pad={Width}:{Height}:0:{top}:color=0x14171c[p0]"));
+            $"[0:v]{cut}scale={Even(recorded.Width * fit)}:{Even(recorded.Height * fit)},pad={Width}:{Height}:0:{top}:color=0x0f1b2d[p0]"));
         for (var index = 0; index < shots.Count; index++)
         {
             var from = index == 0 ? 0 : shots[index].At;

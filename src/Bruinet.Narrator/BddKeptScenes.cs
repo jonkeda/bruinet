@@ -142,14 +142,19 @@ public static class BddKeptScenes
     /// <param name="kept">The kept scene.</param>
     /// <param name="plan">The scene as the script has it now.</param>
     internal static IReadOnlyList<string> OtherWords(BddSceneTimeline kept, BddVideoScenePlan plan)
-        => OtherWords(kept, plan.Says.Values.Select(say => say.Say).Append(plan.Scene.Intro).Append(plan.Scene.Outro));
+        => OtherWords(kept, plan.Says.Select(say => ((string?)$"line-{say.Key}.wav", (string?)say.Value.Say)).Append(("intro.wav", plan.Scene.Intro)).Append(("outro.wav", plan.Scene.Outro)));
 
-    /// <summary>The lines a kept scene says that are not among <paramref name="said"/>, what the script says in it now.</summary>
-    internal static IReadOnlyList<string> OtherWords(BddSceneTimeline kept, IEnumerable<string?> said)
+    /// <summary>
+    /// The lines a kept scene says that are not among <paramref name="said"/>, what the script says in it now, each
+    /// with the clip it is kept as: a line moved to another step is another line.
+    /// </summary>
+    internal static IReadOnlyList<string> OtherWords(BddSceneTimeline kept, IEnumerable<(string? Wav, string? Text)> said)
     {
-        var now = said
-            .Where(text => !string.IsNullOrWhiteSpace(text)).Select(text => Plain(text!)).ToHashSet(StringComparer.Ordinal);
-        return [.. kept.Clips.Select(clip => clip.Text).Where(text => !string.IsNullOrWhiteSpace(text) && !now.Contains(Plain(text)))];
+        var now = said.Where(line => !string.IsNullOrWhiteSpace(line.Text)).Select(line => (line.Wav, Text: Plain(line.Text!))).ToList();
+        return [.. kept.Clips
+            .Where(clip => !string.IsNullOrWhiteSpace(clip.Text))
+            .Where(clip => !now.Any(line => string.Equals(line.Text, Plain(clip.Text), StringComparison.Ordinal) && (clip.Wav is null || line.Wav is null || string.Equals(line.Wav, clip.Wav, StringComparison.OrdinalIgnoreCase))))
+            .Select(clip => clip.Text)];
     }
 
     /// <summary>A kept scene's warnings with the one about other words as it is now.</summary>
@@ -159,7 +164,7 @@ public static class BddKeptScenes
         var rest = kept.Warnings.Where(warning => !warning.StartsWith(OtherWordsWarning, StringComparison.Ordinal));
         return others.Count == 0
             ? [.. rest]
-            : [.. rest, $"{OtherWordsWarning} '{kept.Name}' still says \"{string.Join("\", \"", others)}\". Say it again (video revoice) or record it again."];
+            : [.. rest, $"{OtherWordsWarning} '{kept.Name}' says, or says at another step, \"{string.Join("\", \"", others)}\". Say it again (video revoice) or record it again."];
     }
 
     // A line without its markup and with single spaces: what is compared, not what is said.
