@@ -209,6 +209,8 @@ public sealed class BddSlideTests : IDisposable
         Assert.NotEqual(spotted, Hash("| Image | a.png |\n| Spot | 1% 2% 3% 4% \"two\" |"));
         Assert.NotEqual(spotted, Hash("| Image | a.png |\n| Spot | 1% 2% 3% 5% \"one\" |"));
         Assert.NotEqual(Hash("| Still | X |"), Hash("| Still | Y |"));
+        // A Still not recorded yet is a card, so the box is not in the page: its place is hashed by itself.
+        Assert.NotEqual(Hash("| Still | X |\n| Spot | 1% 2% 3% 4% \"one\" |"), Hash("| Still | X |\n| Spot | 9% 2% 3% 4% \"one\" |"));
 
         File.WriteAllBytes(Path.Combine(_folder, "b.png"), [3]);
         Assert.NotEqual(first, Hash(Pictures));

@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **A moved box on a scene's last picture makes the slide again.** A slide with `Still` and `Spot` was kept when
+  only the box's place changed: the place was not in what a kept slide is compared by.
 - **A part of a scene's picture with a pane beside it.** A scene may have `Crop:` and `Beside:` together, which was
   an error: the part is cut out of the recorded picture before the pane is laid beside it, so the pane is whole. A
   reel does not cut such a kept scene again.

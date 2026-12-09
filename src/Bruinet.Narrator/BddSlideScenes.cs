@@ -366,6 +366,12 @@ public static partial class BddSlideScenes
             text.AppendLine(string.Join(',', slide.Pictures.Select(picture => picture.Words).Concat(slide.Spots.Select(spot => spot.Words))));
         }
 
+        if (slide.Still is not null && slide.Spots.Count > 0)
+        {
+            // A Still's page is a card until its scene is recorded, so a box's place is not in it: a moved box is a changed slide.
+            text.AppendLine(string.Join(',', slide.Spots.Select(spot => string.Create(CultureInfo.InvariantCulture, $"{spot.Left} {spot.Top} {spot.Width} {spot.Height}"))));
+        }
+
         if (slide.Still is not null)
         {
             var recorded = still is not null && File.Exists(still) ? new FileInfo(still) : null;
