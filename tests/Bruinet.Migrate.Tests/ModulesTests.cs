@@ -401,6 +401,60 @@ public sealed class ModulesTests : IDisposable
         Assert.Contains(Modules.UsesLines(["table"], edges, kindsSaid: true), line => line == "table uses no other module");
     }
 
+    [Fact]
+    public void With_capabilities_a_unit_goes_with_its_capabilitys_module_and_without_them_the_map_is_as_it_was()
+    {
+        var units = Shop();
+        var (modules, shared, _) = Modules.Read(Write(Document), units);
+        var before = Modules.Map(units, modules, shared);
+
+        // Capabilities whose units are where they were change no place: the map only gains the capability of each.
+        IReadOnlyList<Capability> inPlace =
+        [
+            new("SHP.01", "See the list", ["shop.route.list", "shop.function.price", "page.template.cart"], null, null),
+            new("ACC.01", "Sign in", ["account.route.login"], null, null),
+        ];
+        var same = Modules.Map(units, modules, shared, inPlace);
+        Assert.Equal(before.Own, same.Own);
+        Assert.Equal(before.Shared.Select(unit => (unit.Unit, unit.GoesWith, Names(unit.ReachedBy))), same.Shared.Select(unit => (unit.Unit, unit.GoesWith, Names(unit.ReachedBy))));
+        Assert.Equal(before.Apart, same.Apart);
+        Assert.Equal(before.Notes, same.Notes);
+        Assert.Equal(before.Edges, same.Edges);
+        Assert.Equal("SHP.01", same.Capability["page.template.cart"]);
+        Assert.Equal(new Dictionary<string, string> { ["SHP.01"] = "shop", ["ACC.01"] = "account" }, same.CapabilityModule);
+        Assert.Empty(before.Capability);
+        Assert.Empty(Modules.Map(units, modules, shared, []).Capability);
+
+        // A capability that names its module takes a unit with it, though another module takes that unit; a unit of
+        // the shared table stays shared.
+        IReadOnlyList<Capability> across = [new("ACC.01", "Sign in", ["account.route.login", "page.template.cart", "page.template.base"], null, "account")];
+        var moved = Modules.Map(units, modules, shared, across);
+        Assert.Equal("shop", before.Own["page.template.cart"]);
+        Assert.Equal("account", moved.Own["page.template.cart"]);
+        Assert.Contains("page.template.cart is of ACC.01, which is in account: it goes with account, and not with shop.", moved.Notes);
+        Assert.Contains(moved.Shared, unit => unit.Unit == "page.template.base");
+        Assert.False(moved.Capability.ContainsKey("page.template.base"));
+    }
+
+    [Fact]
+    public void Without_a_document_a_capability_takes_a_unit_out_of_its_namespace()
+    {
+        var units = Shop();
+        var before = Modules.Map(units);
+        IReadOnlyList<Capability> capabilities = [new("SHP.01", "See the list", ["shop.route.list", "app.setup.start"], null, "shop")];
+
+        var map = Modules.Map(units, capabilities: capabilities);
+
+        Assert.Equal("app", before.Own["app.setup.start"]);
+        Assert.Equal("shop", map.Own["app.setup.start"]);
+        Assert.Equal(["app.setup.start is of SHP.01, which is in shop: it goes with shop, and not with app."], map.Notes);
+        Assert.False(map.FromDocument);
+        // Two namespaces and no module named: the capability's module is not said, and nothing moves.
+        var unsaid = Modules.Map(units, capabilities: [capabilities[0] with { Module = null }]);
+        Assert.Equal(before.Own, unsaid.Own);
+        Assert.Empty(unsaid.CapabilityModule);
+    }
+
     private static List<LedgerUnit> Shop() =>
     [
         Unit("shop.route.list", "route", "shop", ["page.template.base", "page.template.cart", "shop.function.price", "account.route.login"], ["account.route.login"]),

@@ -115,11 +115,11 @@ internal sealed partial class MigrationFolder
         var found = Found();
         if (Modules.FileIn(architecture) is not { } file)
         {
-            return new ModuleReading(Modules.Map(units), [], ModuleContext.None, found);
+            return new ModuleReading(Modules.Map(units, capabilities: ReadCapabilities(units)?.Rows), [], ModuleContext.None, found);
         }
 
         var (modules, shared, read) = Modules.Read(file, units);
-        var map = Modules.Map(units, modules, shared) with { Document = Path.GetFileName(file) };
+        var map = Modules.Map(units, modules, shared, ReadCapabilities(units)?.Rows) with { Document = Path.GetFileName(file) };
         var findings = read.Concat(Modules.MapFindings(map)).ToList();
         var unitsFile = Path.Combine(architecture, TickCheck.UnitsFile);
         var ids = units.Select(unit => unit.Id).ToHashSet(StringComparer.Ordinal);

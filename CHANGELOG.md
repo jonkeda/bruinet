@@ -37,6 +37,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   module, and a spec id in a unit's `Described by` is its capability's id. A unit that answers and is in no
   capability is a finding; so is a unit in two. A shared unit that one capability alone reaches is a note. A record
   without `096-Capabilities.md` is asked nothing, by either command.
+- **A unit of a capability goes with the capability's module.** With a capabilities table, `bruinet migrate status
+  --module` and `next --module` count a unit with the module of its capability, whatever its namespace and whatever
+  `Takes` says; a unit that is moved so is named in a line beside the modules' lines. A shared row still wins. Without
+  the table the modules are as they were.
 - **A static file is Proven by the static comparison.** `bruinet migrate check` sets Proven for a unit whose row in
   the units table names nothing in `Proven by`, when a decision that stands names a comparison for its unit kind and
   the result of `compare-static` has every address of the unit as the same on both apps, with the unit's files in the

@@ -102,7 +102,9 @@ What the check holds, beside the form of the table:
 6. **One module.** A capability is in one module: the one its row names, or the one that takes its units, by a
    unit's id or by its namespace. A unit that no module takes does not count. A finding: its units are taken by two
    modules, or by none, and the row names no module; and a module's `Takes` that names a unit whose capability is in
-   another module. The units of a capability go with its module, whatever their namespace.
+   another module. The units of a capability go with its module, whatever their namespace: `bruinet migrate status
+   --module` and `next --module` count them there. What wins for the module a unit goes with: a row of the shared
+   table, then its capability's module, then `Takes`, then reach.
 7. **The units table agrees.** A spec id in a unit's `Described by` is the id of its capability. A finding: a unit
    that names a capability's id there and is not in it; and a unit of a capability that names another spec id.
    `Proven by` is not held: a shared unit is proven by the capabilities that use it.

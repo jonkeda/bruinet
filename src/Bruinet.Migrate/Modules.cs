@@ -48,6 +48,12 @@ internal sealed record ModuleMap(
     // By module: the units its row names as proven later, with a later module.
     public IReadOnlyDictionary<string, IReadOnlyList<string>> ProvenLater { get; init; } = new Dictionary<string, IReadOnlyList<string>>();
 
+    // By unit: the capability whose `Made of` names it, where the record has a capabilities table.
+    public IReadOnlyDictionary<string, string> Capability { get; init; } = new Dictionary<string, string>();
+
+    // By capability: the one module it is in; a capability whose module is not said is not here.
+    public IReadOnlyDictionary<string, string> CapabilityModule { get; init; } = new Dictionary<string, string>();
+
     // The first module, in the order of the table, that reaches a shared unit; null when none does.
     public string? First(SharedUnit unit) => Names.FirstOrDefault(name => unit.ReachedBy.Contains(name, StringComparer.Ordinal));
 
@@ -246,10 +252,12 @@ internal static class Modules
         return shared;
     }
 
-    // Puts every unit in scope in its place. A unit the document's shared table names is shared. A unit, or its
-    // namespace, that a module takes is that module's. Of the others: what the units of one loop
+    // Puts every unit in scope in its place. A unit the document's shared table names is shared. A unit of a
+    // capability goes with the capability's module, whatever its namespace. A unit, or its namespace, that a module
+    // takes is that module's. Of the others: what the units of one loop
     // module alone reach, through uses of code, goes with it; what two reach is shared; what none reaches is apart.
-    public static ModuleMap Map(IReadOnlyList<LedgerUnit> units, IReadOnlyList<Module>? modules = null, IReadOnlyList<SharedRow>? shared = null)
+    // Without capabilities it gives what it gave before there were any.
+    public static ModuleMap Map(IReadOnlyList<LedgerUnit> units, IReadOnlyList<Module>? modules = null, IReadOnlyList<SharedRow>? shared = null, IReadOnlyList<Capability>? capabilities = null)
     {
         var inScope = units.Where(unit => unit.Out is null).ToDictionary(unit => unit.Id, StringComparer.Ordinal);
         var fromDocument = modules is not null;
@@ -263,6 +271,33 @@ internal static class Modules
             if (takenBy.TryGetValue(unit.Id, out var module) || takenBy.TryGetValue(unit.Parent, out module))
             {
                 own[unit.Id] = module;
+            }
+        }
+
+        // A capability is in one module, and its units go with it: the capability says how the work is cut, and the
+        // namespace does not.
+        var capabilityOf = new Dictionary<string, string>(StringComparer.Ordinal);
+        var capabilityModule = new Dictionary<string, string>(StringComparer.Ordinal);
+        var moved = new List<string>();
+        foreach (var capability in capabilities ?? [])
+        {
+            var module = Capabilities.ModuleOf(capability, modules, inScope);
+            if (module is not null)
+            {
+                capabilityModule[capability.Id] = module;
+            }
+
+            foreach (var unit in capability.Units.Where(unit => inScope.ContainsKey(unit) && !declared.ContainsKey(unit)))
+            {
+                if (capabilityOf.TryAdd(unit, capability.Id) && module is not null && own.GetValueOrDefault(unit) != module)
+                {
+                    if (own.TryGetValue(unit, out var taker))
+                    {
+                        moved.Add($"{unit} is of {capability.Id}, which is in {module}: it goes with {module}, and not with {taker}.");
+                    }
+
+                    own[unit] = module;
+                }
             }
         }
 
@@ -296,7 +331,9 @@ internal static class Modules
         return new ModuleMap(fromDocument, [.. modules.Select(module => module.Name)], own, [.. sharedUnits.OrderBy(unit => unit.Unit, StringComparer.Ordinal)], apart,
             Edges(units, id => own.GetValueOrDefault(id)), units.Any(unit => unit.Addresses is not null))
         {
-            Notes = [.. notes],
+            Notes = [.. notes, .. moved.Order(StringComparer.Ordinal)],
+            Capability = capabilityOf,
+            CapabilityModule = capabilityModule,
             ProvenLater = modules.Where(module => module.ProvenLater.Count > 0).ToDictionary(module => module.Name, module => module.ProvenLater, StringComparer.Ordinal),
         };
     }
