@@ -8,7 +8,7 @@ namespace Bruinet.Cli.Migrate;
 // bruinet migrate check: the five ticks of every unit, set from evidence and from nothing else.
 internal static partial class TickCommand
 {
-    private const string Architecture = "020-architecture";
+    internal const string Architecture = "020-architecture";
     private const string Log = "040-log";
 
     public static Command Build(CliIo io)

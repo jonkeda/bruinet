@@ -137,6 +137,7 @@ invariants behind it - what must stay true when *changing* Bruinet - are in
 - [The Recorded Exchanges](migrate/exchanges.md) - the old app's whole answers, recorded once and asked again of the new app
 - [Random Walks On Two Apps](migrate/walks.md) - sequences of a suite's own actions on the old and the new app, compared after each, with the old app as the oracle
 - [The Parity Run](migrate/parity-run.md) - one suite on the old and on the new app side by side, the data each scenario left, and one report for every test tool
+- [The Capabilities Table](migrate/capabilities.md) - what a user can do with the app, each made of units: the table, the proposal a command makes of it, and what its check holds
 - [The Five Ticks And The Units Table](migrate/ticks.md) - how a unit's ticks are set from evidence and never by hand, and the pyramid report
 
 ## Maintenance Rules

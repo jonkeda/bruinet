@@ -132,6 +132,84 @@ public sealed class CapabilitiesAnswerTests
     private static LedgerUnit Unit(string id) => Sample.Units.Single(unit => unit.Id == id);
 }
 
+/// <summary>
+/// The proposal: a capability for each unit that answers requests, with what it alone reaches and what uses it alone;
+/// the rest shared, mechanical or reached by none. It joins nothing and gives no id.
+/// </summary>
+public sealed class CapabilitiesProposalTests
+{
+    private static readonly Dictionary<string, (string Comparison, string Decision)> NoComparison = [];
+
+    [Fact]
+    public void Every_unit_that_answers_is_a_capability_with_what_it_alone_reaches_and_the_form_that_uses_it()
+    {
+        var rows = new Dictionary<string, UnitRow> { ["shop.route.cart"] = new("shop.route.cart", ["T-001", "SHP.02"], [], []) };
+
+        var proposal = Capabilities.Propose(Sample.Units, NoComparison, null, rows);
+
+        Assert.Equal(["account.route.login", "account.route.logout", "shop.route.cart", "shop.route.list"], proposal.Capabilities.Select(capability => capability.Answers));
+        // A template and a table that one route alone reaches go with it; a form that uses its route goes with it too,
+        // though no route uses the form.
+        Assert.Equal(["account.form.login", "account.template.login", "table.user"], proposal.Capabilities[0].With);
+        Assert.Empty(proposal.Capabilities[1].With);
+        Assert.Equal(["shop.form.cart", "shop.function.total", "shop.template.cart"], proposal.Capabilities[2].With);
+        Assert.Equal(["shop.template.list"], proposal.Capabilities[3].With);
+        Assert.Equal("SHP.02", proposal.Capabilities[2].Spec);
+        Assert.Null(proposal.Capabilities[3].Spec);
+        Assert.Equal(["page.template.base", "table.item"], proposal.Shared);
+        // A hook that uses only what is shared, and a function nothing uses, are reached by none.
+        Assert.Equal(["account.hook.not_found", "mail.function.send"], proposal.ReachedByNone);
+        Assert.Equal(["page.static.site.css"], proposal.Mechanical.Select(unit => unit.Id));
+        Assert.Equal(1, proposal.Out);
+    }
+
+    [Fact]
+    public void A_unit_that_requests_are_filed_under_is_a_capability_and_a_static_file_with_requests_is_not()
+    {
+        var filed = new Dictionary<string, IReadOnlyList<string>> { ["account.hook.not_found"] = ["missing-page"], ["page.static.site.css"] = ["the-style"] };
+
+        var proposal = Capabilities.Propose(Sample.Units, NoComparison, filed);
+
+        Assert.Equal(5, proposal.Capabilities.Count);
+        Assert.Contains(proposal.Capabilities, capability => capability.Answers == "account.hook.not_found");
+        Assert.Equal(["mail.function.send"], proposal.ReachedByNone);
+        Assert.Equal(["page.static.site.css"], proposal.Mechanical.Select(unit => unit.Id));
+    }
+
+    [Fact]
+    public void The_other_way_goes_on_until_nothing_moves_and_a_unit_between_two_capabilities_stays()
+    {
+        IReadOnlyList<LedgerUnit> units =
+        [
+            .. Sample.Units,
+            // Uses the cart's form, which is placed only by the other way: placed a round later.
+            Sample.Unit("shop.class.checker", "class", ["shop.form.cart"]),
+            // Uses the checker and the login's form: between two capabilities, whatever the order.
+            Sample.Unit("a.class.both", "class", ["shop.class.checker", "account.form.login"]),
+            // Uses a unit that stays, and one of the list: what stays is shared, so it goes with the list.
+            Sample.Unit("z.class.lister", "class", ["mail.function.send", "shop.template.list"]),
+        ];
+
+        var proposal = Capabilities.Propose(units, NoComparison, null);
+
+        Assert.Contains("shop.class.checker", proposal.Capabilities.Single(capability => capability.Answers == "shop.route.cart").With);
+        Assert.Contains("z.class.lister", proposal.Capabilities.Single(capability => capability.Answers == "shop.route.list").With);
+        Assert.Equal(["a.class.both", "account.hook.not_found", "mail.function.send"], proposal.ReachedByNone);
+    }
+
+    [Fact]
+    public void What_is_printed_has_the_rows_in_the_tables_form_and_the_sum_of_the_ledger()
+    {
+        var lines = Capabilities.Lines(Capabilities.Propose(Sample.Units, NoComparison, null, new Dictionary<string, UnitRow> { ["shop.route.list"] = new("shop.route.list", ["SHP.01"], [], []) }), Sample.Units.Count);
+
+        Assert.Equal("4 capabilities proposed, one for each unit that answers requests. Join what one spec describes, and give each an id and a name:", lines[0]);
+        Assert.Contains("| | | `shop.route.list`, `shop.template.list` | | SHP.01 |", lines);
+        Assert.Contains("Shared, reached by several (2): `page.template.base`, `table.item`", lines);
+        Assert.Contains("Mechanical (1): 1 of the unit kind static", lines);
+        Assert.Equal("11 units in capabilities, 2 shared, 2 reached by none, 1 mechanical, 1 out of scope: 17 of the ledger's 17.", lines[^1]);
+    }
+}
+
 // A shop of two modules: what the tests of the capabilities read.
 internal static class Sample
 {

@@ -23,6 +23,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   writes, is read by it; a row without one is placed as before.
 
 ### Added
+- **`bruinet migrate capabilities propose`: the capabilities table as it is first made.** A capability is one thing a
+  user or another system can do with the app, made of units. The command reads the ledger and proposes one for each
+  unit that answers requests: a unit in scope that is no mechanical unit and that the inventory gives an address
+  (`at`) or the table of requests files a request under. With it go the units that it alone reaches through uses of
+  code, and the units nothing reaches that use units of it alone (a form). A unit of the unit kind `static`, or of a
+  unit kind a decision names a comparison for, is mechanical. What several reach is shared; the rest is listed as
+  reached by none. It prints rows in the form of `020-architecture/096-Capabilities.md` and writes nothing: an agent
+  joins what one spec describes and gives each an id and a name. No file of a pack is read.
 - **A static file is Proven by the static comparison.** `bruinet migrate check` sets Proven for a unit whose row in
   the units table names nothing in `Proven by`, when a decision that stands names a comparison for its unit kind and
   the result of `compare-static` has every address of the unit as the same on both apps, with the unit's files in the

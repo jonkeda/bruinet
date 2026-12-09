@@ -24,6 +24,7 @@ internal static class MigrateCommands
         NextCommand.Exceptions(io),
         TickCommand.Build(io),
         TickCommand.Gate(io),
+        CapabilitiesCommand.Build(io),
         ProveCommand.Build(io),
         PyramidCommand.Build(io),
         ProxyCommand.Build(io),

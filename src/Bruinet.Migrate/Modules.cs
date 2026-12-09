@@ -549,7 +549,7 @@ internal static class Modules
     }
 
     // Everything the units reach through uses of code, themselves left out.
-    private static HashSet<string> Reach(IReadOnlyList<string> from, Dictionary<string, LedgerUnit> inScope)
+    internal static HashSet<string> Reach(IReadOnlyList<string> from, Dictionary<string, LedgerUnit> inScope)
     {
         var reached = new HashSet<string>(StringComparer.Ordinal);
         var queue = new Queue<string>(from);
