@@ -47,9 +47,17 @@ public static class BddVideoReview
         var parts = BddVideoLength.Of(script);
         var notes = new List<BddDiagnostic>();
         var lines = File.ReadAllLines(file);
+        var partColumn = -1;
         for (var index = 0; index < lines.Length; index++)
         {
             var cells = lines[index].Trim().Trim('|').Split('|').Select(cell => cell.Trim()).ToList();
+            // A table that says each row's part: the part of the video that was reviewed, which the script's lengths now may not give.
+            if (lines[index].TrimStart().StartsWith('|') && cells.Count > 0 && cells[0].Equals("At", StringComparison.OrdinalIgnoreCase))
+            {
+                partColumn = cells.FindIndex(cell => cell.Equals("Part", StringComparison.OrdinalIgnoreCase));
+                continue;
+            }
+
             if (!lines[index].TrimStart().StartsWith('|') || cells.Count < 2 || BddVideoLength.TryParse(cells[0]) is not { } at)
             {
                 continue;
@@ -60,7 +68,7 @@ public static class BddVideoReview
                 continue;
             }
 
-            notes.Add(new BddDiagnostic(BddDiagnosticSeverity.Warning, NoteCode, $"{BddVideoLength.Show(at)}, {Where(parts, at)}: {cells[1]}", new BddSourceLocation(file, index + 1)));
+            notes.Add(new BddDiagnostic(BddDiagnosticSeverity.Warning, NoteCode, $"{BddVideoLength.Show(at)}, {(partColumn > 0 && partColumn < cells.Count && cells[partColumn].Length > 0 ? cells[partColumn] : Where(parts, at))}: {cells[1]}", new BddSourceLocation(file, index + 1)));
         }
 
         return notes;

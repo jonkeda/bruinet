@@ -30,6 +30,23 @@ public sealed class BddVideoComposerTests : IDisposable
     }
 
     [Fact]
+    public void A_long_line_is_captioned_in_pieces_of_at_most_two_lines_cut_at_a_sentence_where_one_is_near()
+    {
+        const string Long = "It is built on Web Forms. And Web Forms has stopped moving. Nothing new comes to it. Every year, fewer people want to work on it. Maybe you have an app like this.";
+        var pieces = BddVideoComposer.CaptionPieces(10, 22, Long);
+
+        Assert.Equal(2, pieces.Count);
+        Assert.All(pieces, piece => Assert.InRange(piece.Text.Length, 1, BddVideoComposer.CaptionLetters));
+        Assert.EndsWith(".", pieces[0].Text, StringComparison.Ordinal);
+        Assert.Equal(Long, string.Join(' ', pieces.Select(piece => piece.Text)));
+        Assert.Equal((10d, 22d), (pieces[0].Start, pieces[^1].End));
+        Assert.Equal(pieces[0].End, pieces[1].Start);
+        // A short line is one caption, and a line without a space is cut where it must be.
+        Assert.Single(BddVideoComposer.CaptionPieces(0, 2, "Tap Sync."));
+        Assert.Equal(2, BddVideoComposer.CaptionPieces(0, 2, new string('a', 100)).Count);
+    }
+
+    [Fact]
     public void Scenes_are_put_on_one_clock_with_a_chapter_each()
     {
         var plan = BddVideoComposer.Plan("How it works", Scenes(), Path.Combine(_scenes, "out.mp4"));

@@ -40,6 +40,18 @@ public sealed class BddVideoEditorTests : IDisposable
     }
 
     [Fact]
+    public void A_note_that_says_its_part_keeps_it_whatever_the_scripts_lengths_are_now()
+    {
+        var script = Path.Combine(_folder, "p.video.md");
+        File.WriteAllText(script, "# Video: V\n\n## Slide: First\n\n| Field | Value |\n| --- | --- |\n| Layout | Title |\n| Hold | 5 |\n\n## Slide: Second\n\n| Field | Value |\n| --- | --- |\n| Layout | Title |\n| Hold | 5 |\n");
+        File.WriteAllText(BddVideoReview.FileOf(script), "# Review\n\n| At | Note | Done | Part |\n| --- | --- | --- | --- |\n| 0:02 | The title is cut | | 2 Second |\n");
+
+        var note = Assert.Single(BddVideoScriptCheck.Check(File.ReadAllText(script), script, configDirectory: _folder).Diagnostics, diagnostic => diagnostic.Code == BddVideoReview.NoteCode);
+
+        Assert.Contains("0:02, 2 Second: The title is cut", note.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void A_note_on_the_made_video_names_the_part_it_falls_in_and_a_done_note_is_left_alone()
     {
         var script = Path.Combine(_folder, "v.video.md");

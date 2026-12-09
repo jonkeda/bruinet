@@ -143,6 +143,11 @@ public sealed class BddVideoZoomTests : IDisposable
         Assert.Contains("[v0]tpad=stop_mode=clone:stop_duration=0.3[h1];[h1][v1]xfade=transition=fade:duration=0.3:offset=5[joined]", faded, StringComparison.Ordinal);
         Assert.DoesNotContain("concat=", faded, StringComparison.Ordinal);
         Assert.Contains("concat=n=2", Graph(scenes, BddVideoLook.None), StringComparison.Ordinal);
+        // With a Fade as well, only the video's start and end go through black: not each part between.
+        var both = Graph(scenes, new BddVideoLook { Join = BddVideoJoin.Fade, Fade = TimeSpan.FromMilliseconds(300) });
+        Assert.Equal((1, 1), (both.Split("fade=t=in").Length - 1, both.Split("fade=t=out").Length - 1));
+        var cut = Graph(scenes, new BddVideoLook { Fade = TimeSpan.FromMilliseconds(300) });
+        Assert.Equal((scenes.Count, scenes.Count), (cut.Split("fade=t=in").Length - 1, cut.Split("fade=t=out").Length - 1));
         Assert.Equal(BddVideoJoin.Fade, BddVideoScriptParser.Parse("# Video: V\n\n| Field | Value |\n| --- | --- |\n| Join | fade |\n", Path.Combine(_folder, "x.video.md")).Script!.Look.Join);
     }
 

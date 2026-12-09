@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **A long spoken line is captioned in pieces.** A caption was one spoken line, however long: a slide's whole text
+  stood for twelve seconds. A line of more than 84 letters (two lines of 42) is now cut into pieces of about the same
+  length, each at most 84: at the end of a sentence where one is near, else at a comma, else at a space. Each piece
+  gets its share of the line's time by its letters. A shorter line is one caption, as it was.
+- **`Join | fade` with `Fade`: no black between the parts.** Each part faded to black before the next faded in over
+  it, so the join went through black all the same. With both set, only the video's start and its end fade from and
+  to black.
+- **A stacked compared scene shows no bands.** Each recording was padded to its wide box in the box's colour, and
+  the page drew a box of its own behind it: bands beside the picture and a seam between the two. Stacked, a recording
+  is laid unpadded in the middle of its box, on the slide's own background. Side by side is as it was.
+- **A review row that says its part keeps it.** `video check` placed every row of a review file by the lengths the
+  script has now, which is the wrong part once a `Hold` changed. A table with a `Part` column, as `video note`
+  writes, is read by it; a row without one is placed as before.
+
 ### Added
 - **A kept scene that says other words than the script.** A scene's speech is made when it is recorded, and a stitch
   took it as it was: a line changed afterwards stayed as recorded, without a word. The stitch now warns, naming the

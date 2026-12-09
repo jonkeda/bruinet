@@ -820,7 +820,7 @@ a scene's hash, and changing it needs no new recording, only the video made agai
 | `Focus \| on` | while an action is looked at, the picture round its control goes dark, leaving the control and a little room round it as they are. Keys and swipes are left alone |
 | `Blur \| 1700,2,48,36` | that area is blurred in every recorded scene, not on a slide: for a name, an account picture, a path. The numbers are the video's pixels. The area is shrunk to one colour for every cell of up to 40 pixels and stretched back, so nothing of it comes back by raising the contrast |
 | `Fade \| 350` | each scene fades in from black and out to black; the video's length does not change |
-| `Join \| fade` | each part fades into the next over 0.3 s: the last picture of one is held while the next starts at its own time, so no line, mark or chapter moves |
+| `Join \| fade` | each part fades into the next over 0.3 s: the last picture of one is held while the next starts at its own time, so no line, mark or chapter moves. With `Fade` set as well, only the video's start and end go through black |
 | `Zoom \| on` | a little before an action the picture comes closer round its control, up to twice, and goes back after it; actions close together share one stretch. The marks move with the picture, the avatar stays as it is. A control already large is not zoomed, and at the edge of the picture the window stays inside it, so the control is off the middle |
 | `Label:` in a scene, `Counter \| on` | a line along the bottom of a recorded scene while it plays, and which step of how many it is at in the top-left corner; not on a slide, which has its own title. Drawn after a zoom, and with `Touches \| off` too |
 | `Music \| bed.mp3` | the file plays under the voice for the whole video, again from its start when it ends, and fades out at the end. While a line is said it is pressed down by the line itself |
@@ -1374,7 +1374,7 @@ In the Recordings folder (for a script under `VideoScripts`, its folder in `Vide
 | File | Holds |
 | --- | --- |
 | `how-todo-works.mp4` | the scenes joined, the voice laid in, a chapter per scene; a new recording replaces it |
-| `.srt` | the captions: a cue per spoken line, and one after a failed step |
+| `.srt` | the captions: a cue per spoken line, and one after a failed step. A line of more than 84 letters is cut into pieces of at most 84, at the end of a sentence where one is near, each with its share of the line's time |
 | `.timeline.json` | each scene's steps (start, end, result, message), lines and interactions, on the video's clock |
 
 The video is made when the last scene of the script has run; a failed scene is recorded as it

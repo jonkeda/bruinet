@@ -338,7 +338,7 @@ public static class BddVideoComposer
     {
         ArgumentNullException.ThrowIfNull(timeline);
         var cues = timeline.Scenes
-            .SelectMany(scene => scene.Clips.Where(clip => clip.Text.Length > 0).Select(clip => (clip.Start, clip.End, clip.Text))
+            .SelectMany(scene => scene.Clips.Where(clip => clip.Text.Length > 0).SelectMany(clip => CaptionPieces(clip.Start, clip.End, clip.Text))
                 .Concat(scene.Steps
                     .Where(step => step.Status == BddStepResultStatus.Failed)
                     .Select(step => (Start: step.End, End: step.End + FailureCaption.TotalSeconds, Text: $"Failed: {step.Text}{(step.Message is { } message ? $" ({message})" : string.Empty)}"))))
@@ -351,6 +351,78 @@ public static class BddVideoComposer
         }
 
         return srt.ToString();
+    }
+
+    // A part's fade from and to black. Parts that fade into each other do not go through black between them: only
+    // the video's start and end fade.
+    private static string Fades(double fade, double length, bool fadeIn, bool fadeOut)
+        => fade > 0 && length > fade * 2
+            ? (fadeIn ? $",fade=t=in:st=0:d={Seconds(fade)}" : string.Empty) + (fadeOut ? $",fade=t=out:st={Seconds(length - fade)}:d={Seconds(fade)}" : string.Empty)
+            : string.Empty;
+
+    /// <summary>The most letters a caption has: two lines of 42.</summary>
+    internal const int CaptionLetters = 84;
+
+    // How far from an even cut the end of a sentence, or else a comma, is still taken.
+    private const int CaptionReach = 24;
+
+    /// <summary>
+    /// A spoken line as captions: one when it has at most <see cref="CaptionLetters"/> letters, else pieces of about
+    /// the same length, each at most that long, cut at the end of a sentence where one is near, else at a comma, else
+    /// at a space. Each piece gets its share of the line's time by its letters.
+    /// </summary>
+    /// <param name="start">When the line starts.</param>
+    /// <param name="end">When it ends.</param>
+    /// <param name="text">What is said.</param>
+    internal static IReadOnlyList<(double Start, double End, string Text)> CaptionPieces(double start, double end, string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        if (text.Length <= CaptionLetters)
+        {
+            return [(start, end, text)];
+        }
+
+        var count = (int)Math.Ceiling((double)text.Length / CaptionLetters);
+        var cuts = new List<int> { 0 };
+        for (var piece = 1; piece < count; piece++)
+        {
+            var from = cuts[^1];
+            var target = from + ((text.Length - from) / (count - piece + 1));
+            // A cut leaves this piece and every later one short enough.
+            var least = Math.Max(from + 1, text.Length - (CaptionLetters * (count - piece)));
+            // One more than the most letters: the space a piece ends on is not shown.
+            var most = Math.Min(text.Length - 1, from + CaptionLetters + 1);
+            cuts.Add(CaptionCut(text, least, most, target));
+        }
+
+        cuts.Add(text.Length);
+        var pieces = new List<(double Start, double End, string Text)>();
+        for (var index = 0; index + 1 < cuts.Count; index++)
+        {
+            var words = text[cuts[index]..cuts[index + 1]].Trim();
+            if (words.Length > 0)
+            {
+                pieces.Add((start + ((end - start) * cuts[index] / text.Length), start + ((end - start) * cuts[index + 1] / text.Length), words));
+            }
+        }
+
+        return pieces;
+    }
+
+    // Where a line is cut between least and most: after the sentence end nearest the target when one is in reach,
+    // else after the nearest comma in reach, else after the nearest space, else at the target.
+    private static int CaptionCut(string text, int least, int most, int target)
+    {
+        int? Nearest(Func<int, bool> ends, int reach)
+            => Enumerable.Range(least, Math.Max(0, most - least + 1))
+                .Where(at => text[at - 1] == ' ' && Math.Abs(at - target) <= reach && ends(at))
+                .Cast<int?>()
+                .MinBy(at => Math.Abs(at!.Value - target));
+
+        return Nearest(at => at >= 2 && text[at - 2] is '.' or '?' or '!' or ':', CaptionReach)
+            ?? Nearest(at => at >= 2 && text[at - 2] is ',' or ';', CaptionReach)
+            ?? Nearest(_ => true, text.Length)
+            ?? Math.Clamp(target, least, most - 1);
     }
 
     private static List<double> Offsets(List<(string Folder, BddSceneTimeline Scene)> scenes)
@@ -503,21 +575,19 @@ public static class BddVideoComposer
         var sized = width > 0 && height > 0;
         var fade = look.Fade.TotalSeconds;
         var graph = new StringBuilder();
+        var crossFade = look.Join == BddVideoJoin.Fade && scenes.Count > 1;
         for (var index = 0; index < scenes.Count; index++)
         {
             // A scene with a sped or cut step is shortened first; the rest is as for any scene.
             var shortened = BddSceneSpeed.Filter(index, spans[index], $"c{index}");
             var source = shortened is null ? $"[{index}:v]" : $"[c{index}]";
             var length = scenes[index].Scene.Duration;
-            var fades = fade > 0 && length > fade * 2
-                ? $",fade=t=in:st=0:d={Seconds(fade)},fade=t=out:st={Seconds(length - fade)}:d={Seconds(fade)}"
-                : string.Empty;
+            var fades = Fades(fade, length, !crossFade || index == 0, !crossFade || index == scenes.Count - 1);
             // A cropped scene: only that part of its picture, fitted as the whole would be.
             var fit = sized ? $"{BddCrop.Filter(scenes[index].Scene)}scale={width}:{height}:force_original_aspect_ratio=decrease,pad={width}:{height}:(ow-iw)/2:(oh-ih)/2," : string.Empty;
             graph.Append(shortened).Append(CultureInfo.InvariantCulture, $"{source}{fit}setsar=1,fps=30{fades}[v{index}];");
         }
 
-        var crossFade = look.Join == BddVideoJoin.Fade && scenes.Count > 1;
         if (!crossFade)
         {
             for (var index = 0; index < scenes.Count; index++)

@@ -96,7 +96,7 @@ internal static class BddComparedScene
         await Ffmpeg.RunAsync(
             grid
                 ? GridArguments(picture, [(Path.Combine(item.Folder!, left.Video!), left.Duration), .. others.Select((other, index) => (Path.Combine(other.Folder, other.Timeline.Video!), lengths[index]))], video, before)
-                : Arguments(picture, Path.Combine(item.Folder!, left.Video!), Path.Combine(item.BesideFolder!, right.Video!), video, left.Duration, lengths[0], before[0], before[1], boxes),
+                : Arguments(picture, Path.Combine(item.Folder!, left.Video!), Path.Combine(item.BesideFolder!, right.Video!), video, left.Duration, lengths[0], before[0], before[1], boxes, padded: !item.Stacked),
             cancellationToken).ConfigureAwait(false);
 
         // What is said was recorded with the left scene: its clips come along.
@@ -203,17 +203,21 @@ internal static class BddComparedScene
     }
 
     /// <summary>ffmpeg's arguments: the drawn picture held, and each recording scaled into its box, its last picture held to the end.</summary>
-    public static IReadOnlyList<string> Arguments(string picture, string left, string right, string video, double leftSeconds, double rightSeconds, string leftBefore = "", string rightBefore = "", IReadOnlyList<BddBox>? boxes = null)
+    public static IReadOnlyList<string> Arguments(string picture, string left, string right, string video, double leftSeconds, double rightSeconds, string leftBefore = "", string rightBefore = "", IReadOnlyList<BddBox>? boxes = null, bool padded = true)
     {
         boxes ??= Boxes(stacked: false);
         var (first, second) = (boxes[0], boxes[1]);
+        // A picture that is not padded to its box is laid in the box's middle: the slide shows round it.
+        string Place(BddBox box) => padded
+            ? string.Create(CultureInfo.InvariantCulture, $"{box.X}:{box.Y}")
+            : string.Create(CultureInfo.InvariantCulture, $"x={box.X}+({box.Width}-w)/2:y={box.Y}+({box.Height}-h)/2");
         var duration = Math.Max(leftSeconds, rightSeconds);
         string Box(int input, string name, double own) => string.Create(
             CultureInfo.InvariantCulture,
-            $"[{input}:v]{(input == 1 ? leftBefore : rightBefore)}scale={first.Width}:{first.Height}:force_original_aspect_ratio=decrease,pad={first.Width}:{first.Height}:(ow-iw)/2:(oh-ih)/2:color=0x182840,setsar=1,tpad=stop_mode=clone:stop_duration={Math.Max(0, duration - own) + 1:0.###}[{name}]");
+            $"[{input}:v]{(input == 1 ? leftBefore : rightBefore)}scale={first.Width}:{first.Height}:force_original_aspect_ratio=decrease,{(padded ? string.Create(CultureInfo.InvariantCulture, $"pad={first.Width}:{first.Height}:(ow-iw)/2:(oh-ih)/2:color=0x182840,") : string.Empty)}setsar=1,tpad=stop_mode=clone:stop_duration={Math.Max(0, duration - own) + 1:0.###}[{name}]");
         var filter = string.Create(
             CultureInfo.InvariantCulture,
-            $"{Box(1, "l", leftSeconds)};{Box(2, "r", rightSeconds)};[0:v][l]overlay={first.X}:{first.Y}[t];[t][r]overlay={second.X}:{second.Y},format=yuv420p[out]");
+            $"{Box(1, "l", leftSeconds)};{Box(2, "r", rightSeconds)};[0:v][l]overlay={Place(first)}[t];[t][r]overlay={Place(second)},format=yuv420p[out]");
         return
         [
             "-loop", "1", "-framerate", "30", "-i", picture, "-i", left, "-i", right,

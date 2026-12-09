@@ -241,6 +241,11 @@ public sealed class BddReelTests : IDisposable
         Assert.Contains("[2:v]scale=1488:408", filter);
         Assert.Contains("overlay=384:216", filter);
         Assert.Contains("overlay=384:648", filter);
+        // Stacked, a picture is not padded to its wide box: it lies in the box's middle and the slide shows round it.
+        var bare = BddComparedScene.Arguments("b.png", "old.mp4", "new.mp4", "out.mp4", 4.5, 6, boxes: BddComparedScene.Boxes(stacked: true), padded: false);
+        var unpadded = bare[bare.ToList().IndexOf("-filter_complex") + 1];
+        Assert.DoesNotContain(",pad=", unpadded);
+        Assert.Contains("overlay=x=384+(1488-w)/2:y=648+(408-h)/2", unpadded);
         Assert.Contains("layout-compare stacked\"", BddSlideScenes.ComparePage("T", "Old", "New", Path.GetTempPath(), stacked: true));
         Assert.Contains("layout-compare\"", BddSlideScenes.ComparePage("T", "Old", "New", Path.GetTempPath()));
     }
