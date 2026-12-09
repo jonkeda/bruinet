@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **A part of a scene's picture with a pane beside it.** A scene may have `Crop:` and `Beside:` together, which was
+  an error: the part is cut out of the recorded picture before the pane is laid beside it, so the pane is whole. A
+  reel does not cut such a kept scene again.
 - **Everything about a shot on its page, and a page of all shots.** A slide's fields `Seen` and `Claim` and a
   scene's `Seen:` and `Claim:` say what the viewer sees and which of the brief's claims the part shows; they change
   nothing in the video. `bruinet video shots` shows them on the part's page, with the fields the part is made with

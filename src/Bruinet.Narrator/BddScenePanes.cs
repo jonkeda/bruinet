@@ -55,7 +55,20 @@ public static class BddScenePanes
     /// <param name="timeline">The scene's timeline, with <see cref="BddSceneTimeline.Beside"/>.</param>
     /// <param name="renderer">Draws the pane's pages.</param>
     /// <param name="cancellationToken">Stops the drawing.</param>
-    public static async Task<BddSceneTimeline> DrawAsync(string folder, BddSceneTimeline timeline, ISlideRenderer renderer, CancellationToken cancellationToken = default)
+    public static Task<BddSceneTimeline> DrawAsync(string folder, BddSceneTimeline timeline, ISlideRenderer renderer, CancellationToken cancellationToken = default)
+        => DrawAsync(folder, timeline, renderer, null, cancellationToken);
+
+    /// <summary>
+    /// Draws the pane beside a part of the scene's recorded picture (<c>Crop:</c>): the part is cut out first and
+    /// fitted on the left as a whole picture is, so the pane is never cut. The timeline that comes back has no crop,
+    /// since its picture is cut already, and keeps what was recorded whole, so the next stitch cuts from that again.
+    /// </summary>
+    /// <param name="folder">The scene's folder.</param>
+    /// <param name="timeline">The scene's timeline, with <see cref="BddSceneTimeline.Beside"/>.</param>
+    /// <param name="renderer">Draws the pane's pages.</param>
+    /// <param name="crop">The part of the recorded picture that is shown; null for all of it.</param>
+    /// <param name="cancellationToken">Stops the drawing.</param>
+    public static async Task<BddSceneTimeline> DrawAsync(string folder, BddSceneTimeline timeline, ISlideRenderer renderer, BddCrop? crop, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(timeline);
         ArgumentNullException.ThrowIfNull(renderer);
@@ -70,6 +83,7 @@ public static class BddScenePanes
             return timeline;
         }
 
+        var (shown, cut) = Part(recorded, crop);
         var pictures = new List<string>();
         string[] before = [];
         for (var index = 0; index < pane.Shots.Count; index++)
@@ -98,7 +112,7 @@ public static class BddScenePanes
             arguments.AddRange(["-loop", "1", "-i", picture]);
         }
 
-        arguments.AddRange(["-filter_complex", Filter(recorded, pane.Shots), "-map", "[v]", "-map", "0:a?", "-shortest", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "veryfast", "-crf", "20", Path.Combine(folder, VideoName)]);
+        arguments.AddRange(["-filter_complex", Filter(shown, pane.Shots, cut), "-map", "[v]", "-map", "0:a?", "-shortest", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "veryfast", "-crf", "20", Path.Combine(folder, VideoName)]);
         await Ffmpeg.RunAsync(arguments, cancellationToken).ConfigureAwait(false);
 
         return timeline with
@@ -106,7 +120,8 @@ public static class BddScenePanes
             Video = VideoName,
             Width = Width,
             Height = Height,
-            Source = SourceOf(recorded),
+            Source = SourceOf(shown),
+            Crop = null,
             Beside = pane with { Recorded = recorded },
         };
     }
@@ -115,12 +130,34 @@ public static class BddScenePanes
     /// <param name="recorded">The recorded picture.</param>
     /// <param name="shots">The pane's moments.</param>
     public static string Filter(BddPanePicture recorded, IReadOnlyList<BddPaneShot> shots)
+        => Filter(recorded, shots, string.Empty);
+
+    // The part of a recorded picture a crop keeps, as a picture of its own with the area of the driver's coordinates
+    // it shows, and ffmpeg's filter that cuts it out; the picture itself and no filter without a crop.
+    internal static (BddPanePicture Shown, string Cut) Part(BddPanePicture recorded, BddCrop? crop)
+    {
+        if (crop is null)
+        {
+            return (recorded, string.Empty);
+        }
+
+        var (x, y, width, height) = crop.Pixels(recorded.Width, recorded.Height);
+        var source = recorded.Source ?? new BddBox(0, 0, recorded.Width, recorded.Height);
+        var part = new BddBox(
+            source.X + (int)Math.Round((double)x * source.Width / recorded.Width),
+            source.Y + (int)Math.Round((double)y * source.Height / recorded.Height),
+            (int)Math.Round((double)width * source.Width / recorded.Width),
+            (int)Math.Round((double)height * source.Height / recorded.Height));
+        return (recorded with { Width = width, Height = height, Source = part }, string.Create(CultureInfo.InvariantCulture, $"crop={width}:{height}:{x}:{y},"));
+    }
+
+    internal static string Filter(BddPanePicture recorded, IReadOnlyList<BddPaneShot> shots, string cut)
     {
         ArgumentNullException.ThrowIfNull(recorded);
         ArgumentNullException.ThrowIfNull(shots);
         var (fit, top) = Fit(recorded);
         var filter = new StringBuilder(string.Create(CultureInfo.InvariantCulture,
-            $"[0:v]scale={Even(recorded.Width * fit)}:{Even(recorded.Height * fit)},pad={Width}:{Height}:0:{top}:color=0x14171c[p0]"));
+            $"[0:v]{cut}scale={Even(recorded.Width * fit)}:{Even(recorded.Height * fit)},pad={Width}:{Height}:0:{top}:color=0x14171c[p0]"));
         for (var index = 0; index < shots.Count; index++)
         {
             var from = index == 0 ? 0 : shots[index].At;

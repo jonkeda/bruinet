@@ -293,14 +293,10 @@ public static class BddVideoScriptParser
                 Report(BddDiagnosticSeverity.Error, NoScenarioCode, $"The scene '{scene.Name}' has no 'Scenario: <address>' line, so nothing runs in it.", scene.Line);
             }
 
-            // Both ask for the other half of the picture; a crop of a picture with a pane beside it would cut the pane.
+            // Both ask for the other half of the picture. A crop goes with a pane: the part is cut before the pane is laid beside it.
             if (scene.Beside is not null && scene.Compare is not null)
             {
                 Report(BddDiagnosticSeverity.Error, BadValueCode, $"The scene '{scene.Name}' has 'Compare:' and 'Beside:': a scene is shown beside its namesake of another app or beside a file, not both.", scene.CompareLine);
-            }
-            else if (scene.Beside is not null && scene.Crop is not null)
-            {
-                Report(BddDiagnosticSeverity.Error, BadValueCode, $"The scene '{scene.Name}' has 'Crop:' and 'Beside:': a scene with a file beside it shows its whole picture.", scene.Line);
             }
 
             scenes.Add(scene.Build());

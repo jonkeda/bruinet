@@ -71,7 +71,7 @@ That was the list.
 | `Note:` in a scene | a callout next to the control a step acts on: `Note: When I tap Save \| the old app's answer` ([The Look](#the-look)) |
 | `Beside:` in a scene | a file shown in a pane beside the scene's picture, as it is at each step: `Beside: proxy/routes.md` ([A File Beside A Scene](#a-file-beside-a-scene)); an `.svg` is a drawing whose parts change at the steps ([A Drawing Beside A Scene](#a-drawing-beside-a-scene)) |
 | `Compare:` in a scene | the scene on two apps in one picture, with the two labels: `Compare: The old app, The new app`. The second recording is given to the stitch, never named here ([One Scene On Two Apps In A Script](#one-scene-on-two-apps-in-a-script)) |
-| `Crop:` in a scene | the part of the recorded picture that is shown, as left, top, width and height in percent: `Crop: 0% 24% 100% 76%`. It is fitted as the whole picture would be, and the marks and a zoom follow it. Not with `Beside:` ([One Scene On Two Apps In A Script](#one-scene-on-two-apps-in-a-script)) |
+| `Crop:` in a scene | the part of the recorded picture that is shown, as left, top, width and height in percent: `Crop: 0% 24% 100% 76%`. It is fitted as the whole picture would be, and the marks and a zoom follow it. With `Beside:` the part is cut before the pane is laid beside it ([One Scene On Two Apps In A Script](#one-scene-on-two-apps-in-a-script)) |
 | `Seen:`, `Claim:` in a scene | what the viewer sees, in a sentence, and the numbers of the brief's claims the scene shows: `Claim: 7`. For the scene's page ([A Page Per Shot](#a-page-per-shot)) and the brief's check; they change nothing in the video. Before the scene's table, as every field: after it the voice would say them, which is an error |
 | `Without:` in a scene | the ids of the parts of the drawing beside the scene that are not in this scene: `Without: new1, tick1` ([Parts That Are Not In This Shot](#parts-that-are-not-in-this-shot)) |
 | `Speed:`, `Hide:` in a scene | the speed of every step without its own, and `Hide: Background` ([For Many Steps At Once](#for-many-steps-at-once)) |
@@ -1601,8 +1601,12 @@ bruinet video stitch <script> --recordings recordings/old --beside recordings/ne
 height, in percent of the picture), fitted into the frame, or into its box, as the whole picture would be. In a
 compared scene both recordings are cropped alike. A value that is not four percentages inside the picture, or keeps
 less than 5% of it either way, is an error of the check. A mark on what was cut away is not drawn. `Crop:` is read
-when the video is made, like `Speed`: changing it needs a new stitch, not a new recording. A scene with a file
-`Beside:` it shows its whole picture, so `Crop:` there is an error.
+when the video is made, like `Speed`: changing it needs a new stitch, not a new recording.
+
+A scene with a file or a drawing `Beside:` it may have a `Crop:` too: the part is cut out of the recorded picture
+first and fitted into the left of the picture as a whole picture is, so the pane is never cut. The left is 1180
+wide, so a part that is wide and low leaves bands above and below it; cut the width too to make the app larger. In
+such a scene a mark on what was cut away is still drawn, outside the part: cut where nothing is touched.
 
 **The marks.** Each recording's touch marks are drawn in its own box, from its own log: the same ring, pointer or
 outline as in any scene, at the times that recording did them. A key's chip is the left recording's. A compared

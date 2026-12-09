@@ -518,7 +518,8 @@ public sealed class BddRecordingSession
             if (File.Exists(path))
             {
                 var speeds = plan.Says.Where(pair => pair.Value.Speed is not null).ToDictionary(pair => pair.Key, pair => pair.Value.Speed!.Value);
-                (BddSceneSpeed.WithSpeeds(BddSceneTimeline.Load(path), speeds) with { Crop = plan.Scene.Crop }).Save(path);
+                // A scene with a pane is cut when the pane is drawn: its made picture has the pane in it.
+                (BddSceneSpeed.WithSpeeds(BddSceneTimeline.Load(path), speeds) with { Crop = plan.Scene.Beside is null ? plan.Scene.Crop : null }).Save(path);
             }
         }
     }
@@ -551,7 +552,7 @@ public sealed class BddRecordingSession
             if (scene.Beside is not null && timeline.Beside is not null)
             {
                 var renderer = SlideRenderer ?? throw new InvalidOperationException(SlideRenderers.HowToGet);
-                (await BddScenePanes.DrawAsync(SceneFolder(number), timeline, renderer, cancellationToken).ConfigureAwait(false)).Save(path);
+                (await BddScenePanes.DrawAsync(SceneFolder(number), timeline, renderer, scene.Crop, cancellationToken).ConfigureAwait(false)).Save(path);
             }
         }
     }

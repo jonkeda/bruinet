@@ -79,6 +79,56 @@ public sealed class BddScenePanesTests : IDisposable
         Assert.True(new FileInfo(Path.Combine(_folder, BddScenePanes.VideoName)).Length > 0);
     }
 
+    [Fact]
+    public void A_part_of_the_picture_is_cut_first_and_fitted_as_a_whole_picture_is()
+    {
+        var recorded = new BddPanePicture("video.mp4", 1920, 1080, new BddBox(0, 0, 960, 540));
+
+        var (shown, cut) = BddScenePanes.Part(recorded, new BddCrop(0, 25, 50, 75));
+
+        Assert.Equal("crop=960:810:0:270,", cut);
+        Assert.Equal(new BddPanePicture("video.mp4", 960, 810, new BddBox(0, 135, 480, 405)), shown);
+        Assert.StartsWith("[0:v]crop=960:810:0:270,scale=", BddScenePanes.Filter(shown, [new BddPaneShot(0, "a.txt")], cut), StringComparison.Ordinal);
+        Assert.Equal((recorded, string.Empty), BddScenePanes.Part(recorded, null));
+        // A point of the part lands where the part was fitted: its top-left corner is the made picture's left edge.
+        var source = BddScenePanes.SourceOf(shown);
+        Assert.Equal(0, source.X);
+        Assert.InRange((135 - source.Y) * 1080.0 / source.Height, 40, 44);
+    }
+
+    [FfmpegFact]
+    public async Task A_cropped_scene_with_a_pane_comes_back_without_a_crop_and_keeps_what_was_recorded_whole()
+    {
+        await Ffmpeg.RunAsync(["-y", "-f", "lavfi", "-i", "color=c=blue:s=800x600:d=1", "-pix_fmt", "yuv420p", Path.Combine(_folder, "video.mp4")]);
+        await File.WriteAllTextAsync(Path.Combine(_folder, "beside-01.txt"), "| Address | App |\n");
+        var crop = new BddCrop(0, 50, 100, 50);
+        var timeline = new BddSceneTimeline(1, "S", "a#A", "video.mp4", 1, BddStepResultStatus.Passed, [], [], [], 800, 600)
+        {
+            Beside = new BddScenePane("routes.md", [new BddPaneShot(0, "beside-01.txt")]),
+        };
+
+        var made = await BddScenePanes.DrawAsync(_folder, timeline, new ColourRenderer(), crop);
+        // The next stitch: the made timeline, and the script's crop again. It cuts from what was recorded, not twice.
+        var again = await BddScenePanes.DrawAsync(_folder, made, new ColourRenderer(), crop);
+
+        Assert.Null(made.Crop);
+        Assert.Equal((BddScenePanes.VideoName, 1920, 1080), (made.Video, made.Width, made.Height));
+        Assert.Equal(new BddPanePicture("video.mp4", 800, 600, null), made.Beside!.Recorded);
+        Assert.Equal(made, again);
+        Assert.NotEqual(made.Source, (await BddScenePanes.DrawAsync(_folder, made, new ColourRenderer())).Source);
+    }
+
+    [Fact]
+    public void A_reel_does_not_cut_a_kept_scene_with_a_pane_again()
+    {
+        var scene = Assert.Single(BddVideoScriptParser.Parse("# Video: V\n\n## Scene: S\nScenario: a#A\nBeside: routes.md\nCrop: 0% 50% 100% 50%\n", "x.video.md").Script!.Scenes);
+        var plain = new BddSceneTimeline(1, "S", "a#A", "video.mp4", 1, BddStepResultStatus.Passed, [], [], [], 800, 600);
+        var drawn = plain with { Beside = new BddScenePane("routes.md", []) { Recorded = new BddPanePicture("video.mp4", 800, 600, null) } };
+
+        Assert.Equal(scene.Crop, BddReelComposer.CropOf(scene, plain));
+        Assert.Null(BddReelComposer.CropOf(scene, drawn));
+    }
+
     // Draws a page as a plain grey picture of the size asked: ffmpeg stands in for the browser.
     private sealed class ColourRenderer : ISlideRenderer
     {

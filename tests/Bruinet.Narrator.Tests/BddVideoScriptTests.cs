@@ -398,7 +398,9 @@ public sealed class BddVideoScriptCheckTests : IDisposable
             """, "x.video.md");
 
         var errors = parse.Diagnostics.Where(diagnostic => diagnostic.Code == BddVideoScriptParser.BadValueCode).ToList();
-        Assert.Equal([5, 10, 14, 16], errors.Select(diagnostic => diagnostic.Location.LineNumber));
+        // A part of the picture with a pane beside it is no error: the part is cut before the pane is laid beside it.
+        Assert.Equal([5, 10, 14], errors.Select(diagnostic => diagnostic.Location.LineNumber));
+        Assert.Equal(new BddCrop(0, 0, 50, 50), parse.Script!.Scenes[3].Crop);
         Assert.Contains("'Compare:' and 'Beside:'", errors[1].Message, StringComparison.Ordinal);
         Assert.Contains("inside the picture", errors[2].Message, StringComparison.Ordinal);
     }

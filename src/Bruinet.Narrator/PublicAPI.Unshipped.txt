@@ -1674,3 +1674,4 @@ Bruinet.Narrator.BddVideoBrief.ClaimOf(string! number) -> string?
 Bruinet.Narrator.BddShotsWritten.Index.get -> string?
 Bruinet.Narrator.BddShotsWritten.Index.init -> void
 const Bruinet.Narrator.BddShotPages.IndexName = "040-shots.html" -> string!
+static Bruinet.Narrator.BddScenePanes.DrawAsync(string! folder, Bruinet.Narrator.BddSceneTimeline! timeline, Bruinet.Recording.ISlideRenderer! renderer, Bruinet.Narrator.BddCrop? crop, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Bruinet.Narrator.BddSceneTimeline!>!
