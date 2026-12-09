@@ -229,6 +229,31 @@ a word of a label is not taken for one. What Mermaid cannot draw is written on t
 page also finds the slide's table, its numbers and the cues in `window.bruinetSlide` (`columns`, `rows`,
 `numbers`, `cues`), to draw a chart from.
 
+### A Part Does More Than Come In
+
+A part may be named more than once in a `Build`, and a word after its id says what it does at its words:
+
+```markdown
+| Build | new "new app", block1 to slot1 "first module", block3 dim "waits", block1 back "goes back", block3 lit "its turn" |
+```
+
+| Written | The part |
+| --- | --- |
+| `id` | comes in |
+| `id out` | goes out |
+| `id dim` | goes to a third of its strength |
+| `id lit` | comes back to full strength, with a glow in the slide's accent |
+| `id grey` | loses its colour, over two seconds |
+| `id to other` | moves until its middle is on the middle of the part `other`, in just under a second. `other` is a place in the drawing, which may be a shape with no fill |
+| `id back` | moves back to where it was drawn |
+
+A part named first with one of these words is there from the start; a part named first plainly comes in at its
+words. Each thing a part does starts from where the one before left it: a part that moved and is then dimmed stays
+where it moved to. A part keeps the place its drawing gave it (an SVG's `transform`, which is how Mermaid places a
+node): a move is added to it. The check names a part to move onto that the picture lacks, and a `back` before a
+`to`. On an `Html` page, `window.bruinetSlide.acts` lists what each part does, in order (`id`, `at`, `verb`,
+`target`), beside `cues`, which holds each part's first moment.
+
 ### A Drawing On Any Picture Slide
 
 An `Image` or `Split` slide whose `Image` is an SVG has it drawn into the page, as a `Diagram` does, so the drawing

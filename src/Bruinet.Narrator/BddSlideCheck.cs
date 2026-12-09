@@ -178,14 +178,29 @@ public static class BddSlideCheck
 
         var path = Path.GetFullPath(Path.Combine(baseFolder, file));
         var text = File.Exists(path) ? File.ReadAllText(path) : null;
+        bool Named(string id) => BddSlideMermaid.IsSource(file)
+            ? BddSlideMermaid.Names(text ?? string.Empty, id)
+            : text?.Contains($"id=\"{id}\"", StringComparison.Ordinal) == true || text?.Contains($"id='{id}'", StringComparison.Ordinal) == true;
+
+        var moved = new HashSet<string>(StringComparer.Ordinal);
         foreach (var item in slide.Build)
         {
-            var named = BddSlideMermaid.IsSource(file)
-                ? BddSlideMermaid.Names(text ?? string.Empty, item.Id)
-                : text?.Contains($"id=\"{item.Id}\"", StringComparison.Ordinal) == true || text?.Contains($"id='{item.Id}'", StringComparison.Ordinal) == true;
-            if (text is not null && !named)
+            if (text is not null && !Named(item.Id))
             {
                 report(BddDiagnosticSeverity.Error, BuildCode, $"'{file}' has no part with the id '{item.Id}' to build.", slide.BuildLine);
+            }
+
+            if (item is { Verb: BddBuildVerb.To, Target: { } target })
+            {
+                moved.Add(item.Id);
+                if (text is not null && !Named(target))
+                {
+                    report(BddDiagnosticSeverity.Error, BuildCode, $"'{file}' has no part with the id '{target}' for '{item.Id}' to move onto.", slide.BuildLine);
+                }
+            }
+            else if (item.Verb == BddBuildVerb.Back && !moved.Contains(item.Id))
+            {
+                report(BddDiagnosticSeverity.Error, BuildCode, $"'{item.Id}' moves back before it has moved: write '{item.Id} to <part>' before '{item.Id} back'.", slide.BuildLine);
             }
         }
     }
@@ -203,10 +218,10 @@ public static class BddSlideCheck
             return;
         }
 
-        foreach (var cue in BddSlideCues.Times(slide.Build, line, TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(12)).Where(cue => !cue.Found))
+        // In the order of the Build: a part may be named more than once.
+        foreach (var (cue, item) in BddSlideCues.Times(slide.Build, line, TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(12)).Zip(slide.Build).Where(pair => !pair.First.Found))
         {
-            var item = slide.Build.First(build => build.Id == cue.Id);
-            report(BddDiagnosticSeverity.Warning, BuildCode, $"The line of '{slide.Title}' does not say \"{item.Cue}\", so '{item.Id}' comes in between the parts around it.", slide.BuildLine);
+            report(BddDiagnosticSeverity.Warning, BuildCode, $"The line of '{slide.Title}' does not say \"{item.Cue}\", so what '{item.Id}' does falls between the parts around it.", slide.BuildLine);
         }
     }
 

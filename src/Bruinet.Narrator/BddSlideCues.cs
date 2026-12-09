@@ -11,6 +11,37 @@ public sealed record BddBuildItem(string Id, string? Words)
 {
     /// <summary>The words the line is searched for.</summary>
     public string Cue => Words ?? Id.Replace('-', ' ').Replace('_', ' ');
+
+    /// <summary>What the part does at its words; it comes in when nothing is written after its id.</summary>
+    public BddBuildVerb Verb { get; init; }
+
+    /// <summary>The part it moves onto (<c>to</c>); null for every other verb.</summary>
+    public string? Target { get; init; }
+}
+
+/// <summary>What a part of a slide's picture does at its words (<c>Build</c>).</summary>
+public enum BddBuildVerb
+{
+    /// <summary>It comes in.</summary>
+    In,
+
+    /// <summary>It goes out (<c>out</c>).</summary>
+    Out,
+
+    /// <summary>It goes to a third of its strength (<c>dim</c>).</summary>
+    Dim,
+
+    /// <summary>It comes back to full strength, in the slide's accent (<c>lit</c>).</summary>
+    Lit,
+
+    /// <summary>It moves onto another part (<c>to other</c>).</summary>
+    To,
+
+    /// <summary>It moves back to where it was drawn (<c>back</c>).</summary>
+    Back,
+
+    /// <summary>It loses its colour (<c>grey</c>).</summary>
+    Grey,
 }
 
 /// <summary>When a part comes in on a slide (M1): the moment its words are said, in the slide's seconds.</summary>
@@ -19,6 +50,12 @@ public sealed record BddBuildItem(string Id, string? Words)
 /// <param name="Found">Whether its words are in the line; when not, it comes in between its neighbours.</param>
 public sealed record BddCue(string Id, double At, bool Found)
 {
+    /// <summary>What the part does then; it comes in by default.</summary>
+    public BddBuildVerb Verb { get; init; }
+
+    /// <summary>The part it moves onto (<see cref="BddBuildVerb.To"/>); null otherwise.</summary>
+    public string? Target { get; init; }
+
     /// <summary>How long the part takes to come in, in seconds; null for the fade every part has. The pause bar of a Practice or Question slide fills for this long.</summary>
     public double? Length { get; init; }
 }
@@ -49,7 +86,15 @@ public static partial class BddSlideCues
                 return null;
             }
 
-            items.Add(new BddBuildItem(match.Groups["id"].Value, match.Groups["words"].Success ? match.Groups["words"].Value : null));
+            var verb = match.Groups["verb"].Success ? Enum.Parse<BddBuildVerb>(match.Groups["verb"].Value, ignoreCase: true) : BddBuildVerb.In;
+            var target = match.Groups["target"].Success ? match.Groups["target"].Value : null;
+            if ((verb == BddBuildVerb.To) != (target is not null))
+            {
+                // 'to' names the part moved onto, and no other verb names one.
+                return null;
+            }
+
+            items.Add(new BddBuildItem(match.Groups["id"].Value, match.Groups["words"].Success ? match.Groups["words"].Value : null) { Verb = verb, Target = target });
         }
 
         return items.Count == 0 ? null : items;
@@ -68,7 +113,7 @@ public static partial class BddSlideCues
         {
             // No line to follow: the parts come in evenly over the first two thirds of the slide.
             var span = duration.TotalSeconds * 2 / 3;
-            return [.. items.Select((item, index) => new BddCue(item.Id, Round(span * index / Math.Max(1, items.Count)), Found: false))];
+            return [.. items.Select((item, index) => new BddCue(item.Id, Round(span * index / Math.Max(1, items.Count)), Found: false) { Verb = item.Verb, Target = item.Target })];
         }
 
         var plain = SpokenLine.Parse(line).Plain;
@@ -100,7 +145,7 @@ public static partial class BddSlideCues
         {
             if (found[index] is { } known)
             {
-                cues.Add(new BddCue(items[index].Id, Round(known), Found: true));
+                cues.Add(new BddCue(items[index].Id, Round(known), Found: true) { Verb = items[index].Verb, Target = items[index].Target });
                 continue;
             }
 
@@ -108,11 +153,20 @@ public static partial class BddSlideCues
             var next = Enumerable.Range(index + 1, items.Count - index - 1).FirstOrDefault(other => found[other] is not null, -1);
             var after = next < 0 ? end : found[next]!.Value;
             var gap = next < 0 ? items.Count - index : next - index + 1;
-            cues.Add(new BddCue(items[index].Id, Round(before + ((after - before) / gap)), Found: false));
+            cues.Add(new BddCue(items[index].Id, Round(before + ((after - before) / gap)), Found: false) { Verb = items[index].Verb, Target = items[index].Target });
         }
 
         return cues;
     }
+
+    /// <summary>How long a part takes to move onto another, or back.</summary>
+    public const double MoveSeconds = 0.9;
+
+    /// <summary>How long a part takes to lose its colour.</summary>
+    public const double GreySeconds = 2;
+
+    /// <summary>The strength a dimmed part is left with.</summary>
+    public const double DimStrength = 0.33;
 
     /// <summary>The style that brings each part in at its cue; a page drawn frame by frame plays it the same on any machine.</summary>
     /// <param name="cues">The cues.</param>
@@ -122,7 +176,8 @@ public static partial class BddSlideCues
         var css = new StringBuilder("@keyframes bruinet-build { from { opacity: 0; } to { opacity: 1; } }\n")
             .Append("@keyframes bruinet-wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }\n")
             .Append("@keyframes bruinet-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }\n");
-        foreach (var cue in cues)
+        var acted = Acted(cues);
+        foreach (var cue in cues.Where(cue => !acted.Contains(cue.Id)))
         {
             // The picture After wipes the first away from the left; every other part fades in.
             if (cue.Length is { } length)
@@ -139,8 +194,127 @@ public static partial class BddSlideCues
             }
         }
 
+        if (acted.Count == 0)
+        {
+            return css.ToString();
+        }
+
+        // A part that does more than come in once: each thing it does is an animation of its own, in the order of the
+        // cues. Only a part that comes in first is held at its start before it; every later animation takes hold when
+        // its moment comes and keeps its end, so it starts from wherever the ones before it left the part.
+        css.Append(CultureInfo.InvariantCulture, $"@keyframes bruinet-act-in {{ to {{ opacity: 1; }} }}\n")
+            .Append(CultureInfo.InvariantCulture, $"@keyframes bruinet-act-out {{ to {{ opacity: 0; filter: none; }} }}\n")
+            .Append(CultureInfo.InvariantCulture, $"@keyframes bruinet-act-dim {{ to {{ opacity: {DimStrength:0.##}; filter: none; }} }}\n")
+            .Append(CultureInfo.InvariantCulture, $"@keyframes bruinet-act-lit {{ to {{ opacity: 1; filter: drop-shadow(0 0 10px var(--slide-accent)); }} }}\n")
+            .Append(CultureInfo.InvariantCulture, $"@keyframes bruinet-act-grey {{ to {{ filter: grayscale(1); }} }}\n")
+            .Append(CultureInfo.InvariantCulture, $"@keyframes bruinet-act-back {{ to {{ translate: 0 0; }} }}\n");
+        var move = 0;
+        foreach (var id in acted)
+        {
+            var animations = new List<string>();
+            var first = true;
+            foreach (var cue in cues.Where(cue => cue.Id == id))
+            {
+                var at = string.Create(CultureInfo.InvariantCulture, $"{cue.At:0.###}s");
+                switch (cue.Verb)
+                {
+                    case BddBuildVerb.In when first:
+                        animations.Add($"bruinet-build {Seconds(FadeSeconds)} ease-out {at} both");
+                        break;
+                    case BddBuildVerb.To:
+                        // The distance is measured in the page, when it has drawn itself (Script).
+                        move++;
+                        css.Append(CultureInfo.InvariantCulture, $"@keyframes bruinet-move-{move} {{ to {{ translate: var(--bruinet-move-{move}-x, 0px) var(--bruinet-move-{move}-y, 0px); }} }}\n");
+                        animations.Add($"bruinet-move-{move} {Seconds(MoveSeconds)} ease-in-out {at} forwards");
+                        break;
+                    case BddBuildVerb.Back:
+                        animations.Add($"bruinet-act-back {Seconds(MoveSeconds)} ease-in-out {at} forwards");
+                        break;
+                    case BddBuildVerb.Grey:
+                        animations.Add($"bruinet-act-grey {Seconds(GreySeconds)} ease-in-out {at} forwards");
+                        break;
+                    default:
+                        animations.Add($"bruinet-act-{cue.Verb.ToString().ToLowerInvariant()} {Seconds(FadeSeconds)} ease-out {at} forwards");
+                        break;
+                }
+
+                first = false;
+            }
+
+            css.Append(CultureInfo.InvariantCulture, $"#{CssId(id)} {{ animation: {string.Join(", ", animations)}; }}\n");
+        }
+
         return css.ToString();
     }
+
+    /// <summary>
+    /// The script that measures how far each moving part goes (<c>to</c>), once the page has drawn itself: from the
+    /// part's middle to the middle of the part it moves onto, in the units the part is drawn in, so the drawing's
+    /// scale and a draft's size do not change where it lands. Empty when no part moves.
+    /// </summary>
+    /// <param name="cues">The cues.</param>
+    public static string Script(IReadOnlyList<BddCue> cues)
+    {
+        ArgumentNullException.ThrowIfNull(cues);
+        var acted = Acted(cues);
+        var moves = new List<string>();
+        var move = 0;
+        foreach (var id in acted)
+        {
+            foreach (var cue in cues.Where(cue => cue.Id == id && cue.Verb == BddBuildVerb.To))
+            {
+                move++;
+                moves.Add($"[{System.Text.Json.JsonSerializer.Serialize(id)},{System.Text.Json.JsonSerializer.Serialize(cue.Target)},{move.ToString(CultureInfo.InvariantCulture)}]");
+            }
+        }
+
+        if (moves.Count == 0)
+        {
+            return string.Empty;
+        }
+
+        return $$"""
+            (() => {
+              const moves = [{{string.Join(",", moves)}}];
+              // The middle of a part on the screen: through its own matrix when it is drawn in an SVG.
+              const middle = part => {
+                if (part.getBBox && part.getScreenCTM) {
+                  const box = part.getBBox(), matrix = part.getScreenCTM();
+                  const x = box.x + box.width / 2, y = box.y + box.height / 2;
+                  return { x: matrix.a * x + matrix.c * y + matrix.e, y: matrix.b * x + matrix.d * y + matrix.f };
+                }
+                const box = part.getBoundingClientRect();
+                return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+              };
+              const measure = () => {
+                for (const [id, target, number] of moves) {
+                  const part = document.getElementById(id), other = document.getElementById(target);
+                  if (!part || !other) { continue; }
+                  const from = middle(part), to = middle(other);
+                  let dx = to.x - from.x, dy = to.y - from.y;
+                  // A part of an SVG moves in its parent's units, not in the screen's.
+                  const parent = part.parentNode;
+                  if (part.getBBox && parent && parent.getScreenCTM) {
+                    const matrix = parent.getScreenCTM(), det = matrix.a * matrix.d - matrix.b * matrix.c;
+                    if (det) { [dx, dy] = [(matrix.d * dx - matrix.c * dy) / det, (matrix.a * dy - matrix.b * dx) / det]; }
+                  }
+                  part.style.setProperty(`--bruinet-move-${number}-x`, `${dx}px`);
+                  part.style.setProperty(`--bruinet-move-${number}-y`, `${dy}px`);
+                }
+              };
+              // After the page has drawn itself: a Mermaid diagram holds window.bruinetReady until it has.
+              const drawn = Promise.resolve(window.bruinetReady).then(measure);
+              window.bruinetReady = drawn;
+              if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", () => { window.bruinetReady = Promise.resolve(window.bruinetReady).then(measure); }); }
+            })();
+            """;
+    }
+
+    // The parts that do more than come in once: one named with a verb, or named more than once.
+    private static List<string> Acted(IReadOnlyList<BddCue> cues)
+        => [.. cues.GroupBy(cue => cue.Id).Where(group => group.Count() > 1 || group.Any(cue => cue.Verb != BddBuildVerb.In)).Select(group => group.Key)];
+
+    private static string Seconds(double seconds) => string.Create(CultureInfo.InvariantCulture, $"{seconds:0.###}s");
 
     // The words' place in the line, from a place on: whole words, case ignored; -1 when they are not there. Words that
     // end in punctuation (a Statement's "switch.") are whole too: no letter before or after them, not a word boundary.
@@ -185,6 +359,6 @@ public static partial class BddSlideCues
 
     private static double Round(double seconds) => Math.Round(seconds, 3);
 
-    [GeneratedRegex("""\s*(?:(?<id>[A-Za-z][\w-]*)\s*(?:"(?<words>[^"]+)")?|(?<bad>[^,]+))\s*(?:,|$)""")]
+    [GeneratedRegex("""\s*(?:(?<id>[A-Za-z][\w-]*)(?:\s+(?<verb>out|dim|lit|back|grey|to)(?:\s+(?<target>[A-Za-z][\w-]*))?)?\s*(?:"(?<words>[^"]+)")?|(?<bad>[^,]+))\s*(?:,|$)""", RegexOptions.IgnoreCase)]
     private static partial Regex Item();
 }

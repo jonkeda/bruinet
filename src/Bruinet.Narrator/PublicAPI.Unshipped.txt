@@ -1525,3 +1525,23 @@ Bruinet.Narrator.BddCue.Length.init -> void
 static Bruinet.Narrator.BddSlideCues.Viewer(Bruinet.Narrator.BddVideoSlide! slide, System.TimeSpan? speech, System.TimeSpan duration) -> System.Collections.Generic.IReadOnlyList<Bruinet.Narrator.BddCue!>!
 const Bruinet.Narrator.BddSlideCues.PauseId = "bruinet-pause" -> string!
 const Bruinet.Narrator.BddSlideCues.AnswerId = "bruinet-answer" -> string!
+Bruinet.Narrator.BddBuildItem.Target.get -> string?
+Bruinet.Narrator.BddBuildItem.Target.init -> void
+Bruinet.Narrator.BddBuildItem.Verb.get -> Bruinet.Narrator.BddBuildVerb
+Bruinet.Narrator.BddBuildItem.Verb.init -> void
+Bruinet.Narrator.BddBuildVerb
+Bruinet.Narrator.BddBuildVerb.Back = 5 -> Bruinet.Narrator.BddBuildVerb
+Bruinet.Narrator.BddBuildVerb.Dim = 2 -> Bruinet.Narrator.BddBuildVerb
+Bruinet.Narrator.BddBuildVerb.Grey = 6 -> Bruinet.Narrator.BddBuildVerb
+Bruinet.Narrator.BddBuildVerb.In = 0 -> Bruinet.Narrator.BddBuildVerb
+Bruinet.Narrator.BddBuildVerb.Lit = 3 -> Bruinet.Narrator.BddBuildVerb
+Bruinet.Narrator.BddBuildVerb.Out = 1 -> Bruinet.Narrator.BddBuildVerb
+Bruinet.Narrator.BddBuildVerb.To = 4 -> Bruinet.Narrator.BddBuildVerb
+Bruinet.Narrator.BddCue.Target.get -> string?
+Bruinet.Narrator.BddCue.Target.init -> void
+Bruinet.Narrator.BddCue.Verb.get -> Bruinet.Narrator.BddBuildVerb
+Bruinet.Narrator.BddCue.Verb.init -> void
+const Bruinet.Narrator.BddSlideCues.DimStrength = 0.33 -> double
+const Bruinet.Narrator.BddSlideCues.GreySeconds = 2 -> double
+const Bruinet.Narrator.BddSlideCues.MoveSeconds = 0.9 -> double
+static Bruinet.Narrator.BddSlideCues.Script(System.Collections.Generic.IReadOnlyList<Bruinet.Narrator.BddCue!>! cues) -> string!

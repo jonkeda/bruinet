@@ -652,7 +652,7 @@ internal sealed class BddSlideSection(string title, int line)
                 _buildLine = number;
                 return true;
             case "build":
-                report(BddDiagnosticSeverity.Error, BddVideoScriptParser.BadValueCode, $"Build is the ids of the picture's parts in the order they come in, each with the words that bring it quoted after it: proxy \"the proxy\", old, new. Not '{cells[1]}'.", number);
+                report(BddDiagnosticSeverity.Error, BddVideoScriptParser.BadValueCode, $"Build is the ids of the picture's parts in the order they come in, each with the words that bring it quoted after it: proxy \"the proxy\", old, new. A part may do something else than come in: out, dim, lit, grey, back, or to <part>. Not '{cells[1]}'.", number);
                 return true;
             case "right":
                 _right = value;

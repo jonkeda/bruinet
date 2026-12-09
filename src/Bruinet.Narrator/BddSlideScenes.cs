@@ -118,9 +118,11 @@ public static partial class BddSlideScenes
             columns = data?.Columns ?? slide.Columns,
             rows = data?.Rows ?? slide.Rows,
             numbers = (data?.Numbers ?? slide.Numbers).Select(number => new { label = number.Label, value = number.Value }),
-            cues = (cues ?? []).ToDictionary(cue => cue.Id, cue => cue.At),
+            // A part named more than once is found here by its first moment; all it does is in acts, in order.
+            cues = (cues ?? []).GroupBy(cue => cue.Id).ToDictionary(group => group.Key, group => group.First().At),
+            acts = (cues ?? []).Select(cue => new { id = cue.Id, at = cue.At, verb = cue.Verb.ToString().ToLowerInvariant(), target = cue.Target }),
         });
-        var style = cues is { Count: > 0 } ? $"<style>{BddSlideCues.Style(cues)}</style>" : string.Empty;
+        var style = cues is { Count: > 0 } ? $"<style>{BddSlideCues.Style(cues)}</style>{Moves(cues)}" : string.Empty;
         var head = $"<base href=\"{Encode(new Uri(Path.GetDirectoryName(path)! + Path.DirectorySeparatorChar).AbsoluteUri)}\"><script>window.bruinetSlide = {said.Replace("</", "<\\/", StringComparison.Ordinal)};</script>{style}";
         var at = html.IndexOf("<head>", StringComparison.OrdinalIgnoreCase);
         return at < 0 ? head + html : html.Insert(at + "<head>".Length, head);
@@ -156,6 +158,7 @@ public static partial class BddSlideScenes
             css += "\n" + BddSlideCues.Style(cues);
         }
 
+        var moves = cues is { Count: > 0 } ? Moves(cues) : string.Empty;
         var shown = BddSlideContent.Of(slide, baseFolder, data);
         var paired = slide is { Layout: BddSlideLayout.File, RightSide: { } rightSide } ? Paired(slide, shown, BddSlideContent.Of(rightSide, baseFolder), rightSide) : null;
         // A table the slide writes itself shows its icons; one from a file or a run is shown as it is.
@@ -163,6 +166,7 @@ public static partial class BddSlideScenes
 
         return Resource(slide.Layout.ToString().ToLowerInvariant() + ".html")
             .Replace(FilePanel, paired ?? FilePanel, StringComparison.Ordinal)
+            .Replace("</body>", moves + "</body>", StringComparison.Ordinal)
             .Replace("<body class=\"slide ", slide.AvatarBeside ? "<body class=\"slide with-avatar " : "<body class=\"slide ", StringComparison.Ordinal)
             .Replace("{{style}}", css.Replace("</", "<\\/", StringComparison.Ordinal), StringComparison.Ordinal)
             .Replace("{{title}}", Encode(data?.Title ?? slide.Title), StringComparison.Ordinal)
@@ -182,6 +186,10 @@ public static partial class BddSlideScenes
             .Replace("{{terminal}}", Terminal(shown, slide), StringComparison.Ordinal)
             .Replace("{{numbers}}", string.Concat(shown.Numbers.Take(BddVideoSlide.MaxNumbers).Select(number => $"<div class=\"number\"><span class=\"value\">{Encode(number.Value)}</span><span class=\"label\">{Encode(number.Label)}</span></div>")), StringComparison.Ordinal);
     }
+
+    // The script that measures how far a moving part goes, as an element of the page; empty when none moves.
+    private static string Moves(IReadOnlyList<BddCue> cues)
+        => BddSlideCues.Script(cues) is { Length: > 0 } script ? $"<script>{script.Replace("</", "<\\/", StringComparison.Ordinal)}</script>" : string.Empty;
 
     // An Image or Split slide's picture: an SVG in the page itself, so the slide's colours and a Build reach it, any other
     // picture as an image; a picture still to be made says what it will show. With After, the second picture over the first.
@@ -310,6 +318,13 @@ public static partial class BddSlideScenes
             .AppendLine(instructions)
             .AppendLine(beat.TotalMilliseconds.ToString(CultureInfo.InvariantCulture))
             .AppendLine(slide.Hold?.TotalMilliseconds.ToString(CultureInfo.InvariantCulture));
+        if (slide.Build.Any(item => item.Verb != BddBuildVerb.In))
+        {
+            // What a part does is not in the page until its cues are known: a changed verb is a changed slide. A Build
+            // of parts that only come in hashes as it did, so slides kept before verbs stay kept.
+            text.AppendLine(string.Join(',', slide.Build.Select(item => $"{item.Id} {item.Verb} {item.Target} {item.Words}")));
+        }
+
         using var hash = SHA256.Create();
         var bytes = Encoding.UTF8.GetBytes(text.ToString());
         hash.TransformBlock(bytes, 0, bytes.Length, null, 0);
