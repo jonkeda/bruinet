@@ -41,7 +41,7 @@ One JSON file, by convention `.migration/020-architecture/100-Inventory.json`.
 | `facts` | What the reader saw of the whole app that is no unit, in the pack's own words (migrations, translations). May be empty or missing. Bruinet keeps it and does not read it. |
 | `warnings` | What the reader skipped or could not read, a line each, starting with the file. May be empty or missing. Bruinet keeps it and does not read it. |
 | `units[].id` | The unit's id, unique in the inventory. It is the unit's name everywhere else: in the ledger, a spec, a decision. |
-| `units[].kind` | What it is. The pack names the kinds, and Bruinet takes any: `route`, `table`, `template` and `form` are common; `class` (a plain class) and `setup` (a file's top-level statements) are the Flask pack's too. |
+| `units[].kind` | What it is. The pack names the kinds, and Bruinet takes any: `route`, `table`, `template` and `form` are common; `class` (a plain class) and `setup` (a file's top-level statements) are the Flask pack's too. One unit kind Bruinet knows by its name: `static`, a file the app serves as it is. `bruinet migrate compare-static` takes the units of it, and such a unit is a mechanical unit and in no capability ([capabilities](capabilities.md)). |
 | `units[].module` | The namespace it is in: where the reader found it, and a folder name (letters, digits, `-`, `_`) |
 | `units[].name` | Its name in the code |
 | `units[].file`, `line` | Where it is, from the source's root with forward slashes, and its first line from 1 |

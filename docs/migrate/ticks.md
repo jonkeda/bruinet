@@ -51,6 +51,9 @@ A tick holds only when the one before it holds.
 A scenario that needs a browser is `not run` on the head without one, and the other way round: so a rule is proven by
 the reports of both heads together.
 
+Where the record has a capabilities table (`020-architecture/096-Capabilities.md`), the findings of
+[its check](capabilities.md#the-check) are among this check's. A record without the table is asked nothing.
+
 ### Proven by a comparison
 
 A unit that moves as it is, such as a static file, has no spec: nothing says what it does but its bytes. It is a

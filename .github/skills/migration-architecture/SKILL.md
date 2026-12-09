@@ -29,21 +29,33 @@ in the code, what may use what, rules with ids, and the aspects. The source is *
    the contracts it is under or `none:` and why. Do not name a unit beside its own namespace. A unit that can only be
    proven with a later module goes under `Proven later`, with a decision that names it. Leave no shared unit
    without a row: it holds the first module that reaches it. `bruinet migrate status` prints the findings.
-5. **Build one worked example**: one small slice that shows every aspect, in code that runs. Compare it with the old
+5. **Cut the capabilities** (`020-architecture/096-Capabilities.md`,
+   [the form and the check](../../../docs/migrate/capabilities.md)): what a user or another system can do with the
+   app, each made of units. Run `bruinet migrate capabilities propose`: it gives a capability for each unit that
+   answers requests, with the units that go with it, and the spec each names. Join the rows that one spec will
+   describe (log in and log out). Give each an id in the form of a spec's id, and a name of a few words; a spec
+   written later takes the id. Name the module in the row only where its units are of two modules. Leave what the
+   proposal lists as shared or reached by none out of the table, unless one capability alone uses it. Then
+   `bruinet migrate capabilities check`: no finding, and read each note: a shared unit that one capability alone
+   reaches is that capability's, or stays shared for a reason you can say. Do not edit a units table or a modules'
+   page to make the check pass: where they differ, one of them is wrong, and you say which.
+6. **Build one worked example**: one small slice that shows every aspect, in code that runs. Compare it with the old
    app on real data. It is reviewed harder than anything after it. Write `050-WorkedExample.md`: where each aspect is
    in the code, what proves it, and what the slice found.
-6. **Draft the transform rules** the example used (skill `migration-rule`), each with both sides as files.
-7. **Cut the route** (`040-Route.md`): steps that each leave both apps building and the tests passing. `bruinet
+7. **Draft the transform rules** the example used (skill `migration-rule`), each with both sides as files.
+8. **Cut the route** (`040-Route.md`): steps that each leave both apps building and the tests passing. `bruinet
    architecture gap <source> <target>` shows the parts no rule reaches yet.
-8. **Check.** `bruinet architecture check`, and `bruinet migrate decisions check`.
+9. **Check.** `bruinet architecture check`, `bruinet migrate decisions check`, and `bruinet migrate capabilities
+   check`.
 
 ## Done when
 
-`bruinet architecture check` has no finding, the target's decisions are in the week's digest, and the worked example
+`bruinet architecture check` and `bruinet migrate capabilities check` have no finding, the target's decisions are in the week's digest, and the worked example
 is the same as the old app for the same data.
 
 ## Never
 
 - Write a target that the worked example does not show.
 - Put a rule in a state without saying what checks it.
+- Put a unit in two capabilities, or leave a unit that answers requests in none.
 - Let the worked example pass by changing what it is compared with.
