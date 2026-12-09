@@ -233,7 +233,7 @@ internal static class CheckCommands
     public static Command CompareStatic(CliIo io)
     {
         var migration = MigrateCommands.MigrationOption();
-        var command = new Command("compare-static", $"Starts both apps of the migration's settings ({MigrationSettings.Place}) on free ports and asks each as a browser does (gzip and deflate allowed, the body decoded before it is compared): every address of each static unit of the inventory that no decision puts out of scope, which must have the same status, bytes, Content-Type and Content-Encoding on both; one address of each kind (extension) a decision leaves out, which the new app must answer 404; and compareStatic.extra, the addresses only the new app answers, which the old app must answer 404. Exit 1 on a difference, 2 when an app cannot start.")
+        var command = new Command("compare-static", $"Starts both apps of the migration's settings ({MigrationSettings.Place}) on free ports and asks each as a browser does (gzip and deflate allowed, the body decoded before it is compared): every address of each static unit of the inventory that no decision puts out of scope, which must have the same status, bytes, Content-Type and Content-Encoding on both; one address of each kind (extension) a decision leaves out, which the new app must answer 404; and compareStatic.extra, the addresses only the new app answers, which the old app must answer 404. Writes the result to {StaticResultFile.Place} of the record: a verdict for each address, and for each unit the mark of the bytes of its files in the new app (the units table's 'Built in'), which 'bruinet migrate check' reads. Exit 1 on a difference, 2 when an app cannot start.")
         {
             migration,
         };
@@ -261,6 +261,8 @@ internal static class CheckCommands
                 await io.Out.WriteLineAsync(difference).ConfigureAwait(false);
             }
 
+            StaticResultFile.Write(Path.Combine(folder.Root, StaticResultFile.Place), report, StaticFacts.Marks(folder));
+            await io.Out.WriteLineAsync($"Written: {StaticResultFile.Place} of the record, a verdict for each address.").ConfigureAwait(false);
             await io.Out.WriteLineAsync(report.Differences.Count > 0
                 ? $"{report.Differences.Count} differences in {report.Kept} static files and {report.OutKinds.Count} out addresses."
                 : $"The new app serves the {report.Kept} static files no decision puts out of scope as the old app does, and none of the {report.OutKinds.Count} kinds of address a decision leaves out ({string.Join(", ", report.OutKinds)}); the old app answers 404 at the {report.Extra} addresses only the new app answers.").ConfigureAwait(false);

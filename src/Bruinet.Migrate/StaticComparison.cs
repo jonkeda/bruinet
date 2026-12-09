@@ -7,8 +7,21 @@ namespace Bruinet.Migrate;
 /// <summary>An answer as a browser reads it: its status, its body decoded, its Content-Type and Content-Encoding.</summary>
 internal sealed record StaticAnswer(int Status, byte[] Body, string ContentType, string ContentEncoding);
 
+/// <summary>One address of a static unit that is kept: <c>same</c>, or <c>differs</c> with what differs.</summary>
+internal sealed record StaticVerdict(string Unit, string Address, string Verdict);
+
+/// <summary>An address that one app must not answer: the app, and <c>404</c> or what it answered.</summary>
+internal sealed record StaticOther(string Address, string App, string Verdict);
+
 /// <summary>What the static comparison found, and what it asked.</summary>
-internal sealed record StaticReport(IReadOnlyList<string> Differences, int Kept, IReadOnlyList<string> OutKinds, int Extra);
+internal sealed record StaticReport(IReadOnlyList<string> Differences, int Kept, IReadOnlyList<string> OutKinds, int Extra)
+{
+    /// <summary>A verdict for each address of each kept unit, in the order they were asked.</summary>
+    public IReadOnlyList<StaticVerdict> Verdicts { get; init; } = [];
+
+    /// <summary>The addresses that one app must not answer, each with what it did.</summary>
+    public IReadOnlyList<StaticOther> Others { get; init; } = [];
+}
 
 // The static files of both apps compared as a browser asks for them: every address of a static unit that no decision
 // puts out of scope asked of both, the same status, bytes, Content-Type and Content-Encoding; one address of each kind
@@ -67,8 +80,11 @@ internal static class StaticComparison
     public static async Task<StaticReport> CompareAsync(HttpClient http, Uri old, Uri @new, IReadOnlyList<InventoryUnit> kept, IReadOnlyList<InventoryUnit> outOfScope, IReadOnlyList<string> extra, CancellationToken cancel)
     {
         var differences = new List<string>();
-        foreach (var address in kept.SelectMany(unit => unit.At ?? []))
+        var verdicts = new List<StaticVerdict>();
+        var others = new List<StaticOther>();
+        foreach (var (unit, address) in kept.SelectMany(unit => (unit.At ?? []).Select(address => (unit.Id, address))))
         {
+            var before = differences.Count;
             var was = await FetchAsync(http, new Uri(old, address), cancel).ConfigureAwait(false);
             var now = await FetchAsync(http, new Uri(@new, address), cancel).ConfigureAwait(false);
             if (was.Status != now.Status)
@@ -90,6 +106,9 @@ internal static class StaticComparison
             {
                 differences.Add($"{address}: Content-Encoding '{was.ContentEncoding}' and '{now.ContentEncoding}'");
             }
+
+            verdicts.Add(new StaticVerdict(unit, address, differences.Count == before ? StaticResultFile.Same
+                : $"{StaticResultFile.Differs}: {string.Join("; ", differences.Skip(before).Select(difference => difference[(address.Length + 2)..]))}"));
         }
 
         // One address of each kind that is left out: the first unit's of that kind.
@@ -101,7 +120,9 @@ internal static class StaticComparison
 
         foreach (var address in kinds.Values)
         {
-            if ((await FetchAsync(http, new Uri(@new, address), cancel).ConfigureAwait(false)).Status is var status and not 404)
+            var status = (await FetchAsync(http, new Uri(@new, address), cancel).ConfigureAwait(false)).Status;
+            others.Add(new StaticOther(address, "new", StaticResultFile.Answer(status)));
+            if (status != 404)
             {
                 differences.Add($"{address}: out of scope, and the new app answers {status}");
             }
@@ -109,12 +130,14 @@ internal static class StaticComparison
 
         foreach (var address in extra)
         {
-            if ((await FetchAsync(http, new Uri(old, address), cancel).ConfigureAwait(false)).Status is var status and not 404)
+            var status = (await FetchAsync(http, new Uri(old, address), cancel).ConfigureAwait(false)).Status;
+            others.Add(new StaticOther(address, "old", StaticResultFile.Answer(status)));
+            if (status != 404)
             {
                 differences.Add($"{address}: an address only the new app answers, and the old app answers {status}");
             }
         }
 
-        return new StaticReport(differences, kept.Count, [.. kinds.Keys], extra.Count);
+        return new StaticReport(differences, kept.Count, [.. kinds.Keys], extra.Count) { Verdicts = verdicts, Others = others };
     }
 }

@@ -23,6 +23,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   writes, is read by it; a row without one is placed as before.
 
 ### Added
+- **`bruinet migrate compare-static` leaves its result in the record.** `040-log/056-StaticCompare.md` has a row for
+  each address of each static unit, with `same` or what differs, and for each unit the mark of the bytes of its files
+  in the new app (the units table's `Built in`); and what each app answered at the addresses it must not answer. It
+  has no commit, port or time: two runs on the same apps write the same file. The file says the mark of its own rows,
+  so a verdict changed by hand shows.
 - **A kept scene that says other words than the script.** A scene's speech is made when it is recorded, and a stitch
   took it as it was: a line changed afterwards stayed as recorded, without a word. The stitch now warns, naming the
   scene and the lines, and `video revoice` says such a scene again; it left every scene that was already in the
