@@ -73,6 +73,27 @@ yet: what is below is that pass, cut to one unit. What was only seen once says s
     is Built and Proven, and each reason why not. `bruinet migrate next --module <module>` lists what is left,
     the shared units first.
 
+## A mechanical unit
+
+A unit that moves as it is, such as a static file, is not built by the steps above: no spec says what it does, and its
+bytes at its address are all there is. Done once, on a copy of eShop, for 64 static files that no page links.
+
+1. **Move the files** by the pack's rule, and give each its row: `Described by` the decision or rule that keeps it,
+   `Built in` its file in the new app, `Proven by` empty. A file that a page or the layout links may name that unit
+   in `Proven by` instead: the row wins where it names something.
+2. **A decision names the comparison for the unit kind**, once for the migration: the field `Proven by comparison`,
+   as `static: compare-static` (`migration-decide`). `bruinet migrate decisions check` refuses a comparison Bruinet
+   does not know.
+3. **`bruinet migrate target-tests`, then `bruinet migrate compare-static`**, after the last change to the files. It
+   starts both apps and writes `040-log/056-StaticCompare.md`: a verdict per address, a mark per unit of its files in
+   the new app. Do not edit it: a result that was changed proves nothing.
+4. **`bruinet migrate check --why`** sets Proven for each such unit, or says why not: no result, an address that
+   differs, a file changed since. A file that differs is fixed in the new app, or is a known difference with a
+   decision; then the comparison runs again. Only the files that changed are stale: the others stay Proven.
+
+Run the comparison while the old app can still start. After the old app is removed the result cannot be made again,
+and it counts for as long as the files are what was compared ([the ticks](../../../docs/migrate/ticks.md#proven-by-a-comparison)).
+
 ## Done when
 
 The check sets Proven for the unit; nothing about it is under "Open questions" of the target state; the reviewer's
