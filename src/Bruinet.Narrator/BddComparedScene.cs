@@ -4,10 +4,10 @@ using Bruinet.Recording;
 namespace Bruinet.Narrator;
 
 /// <summary>
-/// A reel's compared scene (<c>Beside</c>): two kept recordings of one scene in one picture, each under its
-/// label. Nothing is run (AD-047). The left recording owns the clock: its steps, lines and captions stay where
-/// they are. Both start together, the scene lasts as long as the longer one, and the shorter one's last
-/// picture is held. Touch marks are not drawn: their places are those of the whole picture.
+/// A compared scene (a reel's <c>Beside</c>, a script's <c>Compare:</c>): two kept recordings of one scene in one
+/// picture, each under its label. Nothing is run (AD-047, AD-067). The left recording owns the clock: its steps,
+/// lines and captions stay where they are. Both start together, the scene lasts as long as the longer one, and the
+/// shorter one's last picture is held. Each recording's touch marks are drawn in its own box, at its own times.
 /// </summary>
 internal static class BddComparedScene
 {
@@ -37,14 +37,21 @@ internal static class BddComparedScene
         var video = Path.Combine(folder, "video.mp4");
         var others = item.Others.Count > 0 ? item.Others : [new BddReelOther(item.BesideFolder!, right)];
         var grid = others.Count > 1;
+        BddBox[] boxes = grid
+            ? [.. Cells.Select(cell => new BddBox(cell.X, cell.Y, CellWidth, CellHeight))]
+            : [new BddBox(Left, Top, BoxWidth, BoxHeight), new BddBox(Right, Top, BoxWidth, BoxHeight)];
         await File.WriteAllTextAsync(page, grid ? BddSlideScenes.GridPage(item.Name, item.Labels, baseFolder) : BddSlideScenes.ComparePage(item.Name, item.Labels.ElementAtOrDefault(0), item.Labels.ElementAtOrDefault(1), baseFolder), cancellationToken).ConfigureAwait(false);
         await renderer.RenderAsync(page, picture, BddSlideScenes.Width, BddSlideScenes.Height, cancellationToken).ConfigureAwait(false);
 
-        var duration = others.Select(other => other.Timeline.Duration).Prepend(left.Duration).Max();
+        // A recording that is ahead of the left one at a step waits for it there; none is sped or cut (AD-024).
+        var holds = others.Select(other => Holds(left, other.Timeline)).ToList();
+        var lengths = others.Select((other, index) => other.Timeline.Duration + holds[index].Sum(hold => hold.Seconds)).ToList();
+        var before = others.Select((other, index) => BddCrop.Filter(other.Timeline) + HoldFilter(holds[index])).Prepend(BddCrop.Filter(left)).ToList();
+        var duration = lengths.Prepend(left.Duration).Max();
         await Ffmpeg.RunAsync(
             grid
-                ? GridArguments(picture, [(Path.Combine(item.Folder!, left.Video!), left.Duration), .. others.Select(other => (Path.Combine(other.Folder, other.Timeline.Video!), other.Timeline.Duration))], video)
-                : Arguments(picture, Path.Combine(item.Folder!, left.Video!), Path.Combine(item.BesideFolder!, right.Video!), video, left.Duration, right.Duration),
+                ? GridArguments(picture, [(Path.Combine(item.Folder!, left.Video!), left.Duration), .. others.Select((other, index) => (Path.Combine(other.Folder, other.Timeline.Video!), lengths[index]))], video, before)
+                : Arguments(picture, Path.Combine(item.Folder!, left.Video!), Path.Combine(item.BesideFolder!, right.Video!), video, left.Duration, lengths[0], before[0], before[1]),
             cancellationToken).ConfigureAwait(false);
 
         // What is said was recorded with the left scene: its clips come along.
@@ -60,8 +67,12 @@ internal static class BddComparedScene
             Duration = duration,
             Width = BddSlideScenes.Width,
             Height = BddSlideScenes.Height,
-            Interactions = null,
+            // Each recording's marks in its own box, in the made picture's pixels; a key's chip is the left recording's.
+            Interactions = BddTouchOverlay.InBox(left, boxes[0], time => time, keys: true),
+            BesideInteractions = [.. others.Select((other, index) => BddTouchOverlay.InBox(other.Timeline, boxes[index + 1], time => Held(holds[index], time), keys: false))],
             Source = null,
+            Crop = null,
+            Beside = null,
             Sped = null,
             Hash = null,
             Warnings = [.. left.Warnings, .. others.SelectMany(other => other.Timeline.Warnings)],
@@ -69,6 +80,48 @@ internal static class BddComparedScene
         timeline.Save(Path.Combine(folder, BddSceneTimeline.FileName));
         return timeline;
     }
+
+    // A wait shorter than this is not worth a held picture.
+    private const double ShortestHold = 0.1;
+
+    // The first picture is never held: a recording has to start with one.
+    private const double FirstHold = 0.04;
+
+    /// <summary>
+    /// Where a recording beside the first one waits: at each step it reaches before the first recording does, its
+    /// picture is held until the first one starts that step. Empty when the two did not run the same steps.
+    /// </summary>
+    public static IReadOnlyList<(double At, double Seconds)> Holds(BddSceneTimeline first, BddSceneTimeline other)
+    {
+        var holds = new List<(double At, double Seconds)>();
+        if (first.Steps.Count != other.Steps.Count || first.Steps.Zip(other.Steps).Any(pair => !string.Equals(pair.First.Text, pair.Second.Text, StringComparison.Ordinal)))
+        {
+            return holds;
+        }
+
+        var held = 0d;
+        for (var index = 0; index < first.Steps.Count; index++)
+        {
+            var ahead = first.Steps[index].Start - (other.Steps[index].Start + held);
+            if (ahead >= ShortestHold)
+            {
+                holds.Add((Math.Max(FirstHold, other.Steps[index].Start), ahead));
+                held += ahead;
+            }
+        }
+
+        return holds;
+    }
+
+    /// <summary>Where a moment of a held recording is in the compared scene.</summary>
+    public static double Held(IReadOnlyList<(double At, double Seconds)> holds, double time)
+        => time + holds.Where(hold => hold.At <= time).Sum(hold => hold.Seconds);
+
+    /// <summary>ffmpeg's filters that hold a recording's picture at each wait: every picture after it comes later, and the gap is filled with the one before.</summary>
+    public static string HoldFilter(IReadOnlyList<(double At, double Seconds)> holds)
+        => holds.Count == 0
+            ? string.Empty
+            : string.Create(CultureInfo.InvariantCulture, $"setpts='PTS+({string.Join('+', holds.Select(hold => string.Create(CultureInfo.InvariantCulture, $"gte(T,{hold.At:0.###})*{hold.Seconds:0.###}")))})/TB',fps=30,");
 
     /// <summary>A grid's cell: its width (<c>grid.html</c>).</summary>
     public const int CellWidth = 704;
@@ -80,7 +133,7 @@ internal static class BddComparedScene
     public static readonly (int X, int Y)[] Cells = [(232, 188), (984, 188), (232, 652), (984, 652)];
 
     /// <summary>ffmpeg's arguments for a grid of three or four: the drawn picture held, each recording in its cell, its last picture held to the end.</summary>
-    public static IReadOnlyList<string> GridArguments(string picture, IReadOnlyList<(string Video, double Seconds)> recordings, string video)
+    public static IReadOnlyList<string> GridArguments(string picture, IReadOnlyList<(string Video, double Seconds)> recordings, string video, IReadOnlyList<string>? before = null)
     {
         var duration = recordings.Max(recording => recording.Seconds);
         var filter = new System.Text.StringBuilder();
@@ -89,7 +142,7 @@ internal static class BddComparedScene
         for (var index = 0; index < recordings.Count; index++)
         {
             arguments.AddRange(["-i", recordings[index].Video]);
-            filter.Append(CultureInfo.InvariantCulture, $"[{index + 1}:v]scale={CellWidth}:{CellHeight}:force_original_aspect_ratio=decrease,pad={CellWidth}:{CellHeight}:(ow-iw)/2:(oh-ih)/2:color=0x182840,setsar=1,tpad=stop_mode=clone:stop_duration={Math.Max(0, duration - recordings[index].Seconds) + 1:0.###}[c{index}];");
+            filter.Append(CultureInfo.InvariantCulture, $"[{index + 1}:v]{before?[index]}scale={CellWidth}:{CellHeight}:force_original_aspect_ratio=decrease,pad={CellWidth}:{CellHeight}:(ow-iw)/2:(oh-ih)/2:color=0x182840,setsar=1,tpad=stop_mode=clone:stop_duration={Math.Max(0, duration - recordings[index].Seconds) + 1:0.###}[c{index}];");
             var next = index + 1 == recordings.Count ? "g" : $"t{index}";
             filter.Append(CultureInfo.InvariantCulture, $"[{last}][c{index}]overlay={Cells[index].X}:{Cells[index].Y}[{next}];");
             last = next;
@@ -105,12 +158,12 @@ internal static class BddComparedScene
     }
 
     /// <summary>ffmpeg's arguments: the drawn picture held, and each recording scaled into its box, its last picture held to the end.</summary>
-    public static IReadOnlyList<string> Arguments(string picture, string left, string right, string video, double leftSeconds, double rightSeconds)
+    public static IReadOnlyList<string> Arguments(string picture, string left, string right, string video, double leftSeconds, double rightSeconds, string leftBefore = "", string rightBefore = "")
     {
         var duration = Math.Max(leftSeconds, rightSeconds);
         string Box(int input, string name, double own) => string.Create(
             CultureInfo.InvariantCulture,
-            $"[{input}:v]scale={BoxWidth}:{BoxHeight}:force_original_aspect_ratio=decrease,pad={BoxWidth}:{BoxHeight}:(ow-iw)/2:(oh-ih)/2:color=0x182840,setsar=1,tpad=stop_mode=clone:stop_duration={Math.Max(0, duration - own) + 1:0.###}[{name}]");
+            $"[{input}:v]{(input == 1 ? leftBefore : rightBefore)}scale={BoxWidth}:{BoxHeight}:force_original_aspect_ratio=decrease,pad={BoxWidth}:{BoxHeight}:(ow-iw)/2:(oh-ih)/2:color=0x182840,setsar=1,tpad=stop_mode=clone:stop_duration={Math.Max(0, duration - own) + 1:0.###}[{name}]");
         var filter = string.Create(
             CultureInfo.InvariantCulture,
             $"{Box(1, "l", leftSeconds)};{Box(2, "r", rightSeconds)};[0:v][l]overlay={Left}:{Top}[t];[t][r]overlay={Right}:{Top},format=yuv420p[out]");

@@ -250,7 +250,7 @@ public static class BddReelComposer
             {
                 if (BddKeptScenes.Recorded(beside, index + 1) is { Video: not null } namesake)
                 {
-                    others.Add(new BddReelOther(BddKeptScenes.SceneFolder(beside, index + 1), namesake));
+                    others.Add(new BddReelOther(BddKeptScenes.SceneFolder(beside, index + 1), namesake with { Crop = scene.Crop }));
                 }
                 else
                 {
@@ -261,11 +261,12 @@ public static class BddReelComposer
             items.Add(new BddReelItem(items.Count + 1, scene.Name)
             {
                 Folder = BddKeptScenes.SceneFolder(kept, index + 1),
-                Timeline = timeline,
+                // The scene's Crop is read from the script now, as a stitch of the script reads it.
+                Timeline = timeline with { Crop = scene.Crop },
                 BesideFolder = others.Count > 0 ? others[0].Folder : null,
                 BesideTimeline = others.Count > 0 ? others[0].Timeline : null,
                 Others = others,
-                Labels = labels,
+                Labels = labels.Length > 0 ? labels : scene.Compare ?? [],
             });
         }
 

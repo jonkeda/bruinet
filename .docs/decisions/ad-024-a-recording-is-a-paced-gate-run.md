@@ -25,7 +25,9 @@ hand drift from the speech and slow every test run. Evidence (at 9f27d29d):
 **A compared scene has the left recording's clock (2026-12-04).** A reel's `Beside` shows two recordings of one
 scene in one picture (AD-047). Each was a paced gate run of its own, so there are two clocks. The scene keeps the
 left one: its step times, lines and captions. The right recording starts with it and is neither sped nor cut; the
-scene lasts as long as the longer, and the shorter one's last picture is held. Touch marks are not drawn.
+scene lasts as long as the longer, and the shorter one's last picture is held. Since 2026-12-09 (AD-067) each
+recording's touch marks are drawn in its own box at its own times, and a right recording that reaches a step before
+the left one is held there until the left one starts it: still neither sped nor cut, and never pulled forward.
 
 **Ruled out:**
 - a host recording the screen itself, or a separate runner for videos;

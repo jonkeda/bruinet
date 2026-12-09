@@ -29,6 +29,8 @@ environments at once; kept scenes are already the unit a person re-records.
 - a `Command` field on a Terminal slide: the command would be typed twice, in the script and in the step that
   runs it, and the two would drift. The step writes it as the first line of its output;
 - a field in the video script that names the app or a second recording: the script would know its hosts.
+  Superseded in part by AD-067 (2026-12-09): a scene may say that it is compared (`Compare:` and two labels). It
+  still names no app, host, script or folder; that half of this line stands.
 
 **Broken when:**
 - `BddSlideTests` fail: a layout without its part checks clean, a value reaches the page unencoded, `slides.css` is

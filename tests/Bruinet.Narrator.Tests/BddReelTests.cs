@@ -232,6 +232,101 @@ public sealed class BddReelTests : IDisposable
     }
 
     [Fact]
+    public void A_recording_that_is_ahead_at_a_step_waits_there_for_the_left_one_and_is_never_sped()
+    {
+        BddSceneTimeline Recording(params double[] starts)
+            => new(1, "S", "a", "video.mp4", 10, BddStepResultStatus.Passed, [.. starts.Select((start, index) => new BddTimedStep(index, $"Step {index}", start, start + 0.5, BddStepResultStatus.Passed))], [], []);
+
+        // The right one reaches its second step a second early, and its third half a second late: one wait, no catching up.
+        var holds = BddComparedScene.Holds(Recording(0, 3, 5), Recording(0, 2, 4.5));
+        var behind = BddComparedScene.Holds(Recording(0, 2, 4), Recording(0, 3, 6));
+        var other = BddComparedScene.Holds(Recording(0, 3), Recording(0, 2, 4));
+
+        Assert.Equal([(2d, 1d)], holds);
+        Assert.Equal((1.5, 3.5, 5.5), (BddComparedScene.Held(holds, 1.5), BddComparedScene.Held(holds, 2.5), BddComparedScene.Held(holds, 4.5)));
+        Assert.Equal("setpts='PTS+(gte(T,2)*1)/TB',fps=30,", BddComparedScene.HoldFilter(holds));
+        Assert.Empty(behind);
+        Assert.Empty(other);
+        Assert.Equal(string.Empty, BddComparedScene.HoldFilter(other));
+    }
+
+    [Fact]
+    public void A_compared_scenes_recordings_are_cropped_and_held_before_they_are_fitted_into_their_boxes()
+    {
+        var arguments = BddComparedScene.Arguments("b.png", "old.mp4", "new.mp4", "out.mp4", 4.5, 6, "crop=640:240:0:240,", "crop=640:240:0:240,setpts='PTS+(gte(T,2)*1)/TB',fps=30,").ToList();
+        var filter = arguments[arguments.IndexOf("-filter_complex") + 1];
+
+        Assert.Contains("[1:v]crop=640:240:0:240,scale=896:504", filter);
+        Assert.Contains("[2:v]crop=640:240:0:240,setpts='PTS+(gte(T,2)*1)/TB',fps=30,scale=896:504", filter);
+    }
+
+    [Fact]
+    public void A_scripts_Crop_goes_with_its_scene_into_a_reel_and_its_Compare_labels_a_reels_Beside()
+    {
+        var script = Scenes("Web.UITests", "intro.video.md");
+        File.WriteAllText(script, File.ReadAllText(script).Replace("Scenario: Features", "Compare: Old, New\nCrop: 0% 24% 100% 76%\nScenario: Features", StringComparison.Ordinal));
+        Keep(script, 1, "Jenny", "recordings");
+        Keep(script, 1, "Jenny", "recordings-new");
+
+        var plan = Plan("Jenny", "Web.UITests › intro.video.md", "| Recordings | recordings |\n| Beside | recordings-new |");
+
+        Assert.True(plan.Success, string.Join("\n", plan.Diagnostics));
+        Assert.Equal(new BddCrop(0, 24, 100, 76), plan.Items[1].Timeline!.Crop);
+        Assert.Equal(new BddCrop(0, 24, 100, 76), plan.Items[1].BesideTimeline!.Crop);
+        Assert.Equal(["Old", "New"], plan.Items[1].Labels);
+    }
+
+    [FfmpegFact]
+    public async Task A_compared_scene_shows_both_recordings_cropped_under_their_labels_with_each_ones_marks_in_its_box()
+    {
+        // Two recordings of 640 by 480, grey and blue, their lower half shown; a tap in each on the same place, a second apart.
+        var work = Directory.CreateDirectory(Path.Combine(_root, "work")).FullName;
+        (string Folder, BddSceneTimeline Timeline) Recording(string name, string colour, double tapAt)
+        {
+            var folder = Directory.CreateDirectory(Path.Combine(_root, name)).FullName;
+            var timeline = new BddSceneTimeline(1, "On both", "Features/a.feature.md#a", "video.mp4", 4, BddStepResultStatus.Passed, [], [], [], 640, 480,
+                Interactions: [new BddTimedInteraction(Bruinet.Core.Recording.InteractionKind.Tap, tapAt, new BddBox(300, 340, 40, 40))]) { Crop = new BddCrop(0, 50, 100, 50) };
+            Bruinet.Recording.Ffmpeg.RunAsync(["-y", "-v", "error", "-f", "lavfi", "-i", $"color=c={colour}:size=640x480:rate=30", "-t", "4", "-pix_fmt", "yuv420p", Path.Combine(folder, "video.mp4")]).GetAwaiter().GetResult();
+            return (folder, timeline);
+        }
+
+        var left = Recording("old", "gray", 1.5);
+        var right = Recording("new", "0x2040a0", 2.5);
+        var item = new BddReelItem(1, "On both") { Folder = left.Folder, Timeline = left.Timeline, BesideFolder = right.Folder, BesideTimeline = right.Timeline, Labels = ["Old", "New"] };
+
+        var made = await BddComparedScene.MakeAsync(item, Path.Combine(work, "compare-01"), _root, new Drawer(), CancellationToken.None);
+        var video = await BddVideoComposer.StitchAsync("On both", [(Path.Combine(work, "compare-01"), made)], Path.Combine(work, "out.mp4"), work);
+
+        // The lower half, 640 by 240, is fitted by the box's width: 896 by 336, 84 under the box's top. The tap is at (496, 636) and (1424, 636).
+        Assert.Equal((new BddBox(468, 608, 56, 56), 1.5), (made.Interactions![0].Bounds, made.Interactions[0].At));
+        Assert.Equal((new BddBox(1396, 608, 56, 56), 2.5), (made.BesideInteractions![0][0].Bounds, made.BesideInteractions[0][0].At));
+        Assert.Null(made.Crop);
+        var (oldPicture, newPicture) = (await PixelAsync(video.Video, 0.5, 100, 600), await PixelAsync(video.Video, 0.5, 1100, 600));
+        Assert.True(Math.Abs(oldPicture.R - oldPicture.B) < 20 && oldPicture.R > 90, $"The left box shows the grey recording: {oldPicture}.");
+        Assert.True(newPicture.B > newPicture.R + 60, $"The right box shows the blue recording: {newPicture}.");
+        var padded = await PixelAsync(video.Video, 0.5, 100, 400);
+        Assert.True(padded.R < 60 && padded.B < 100, $"Above the fitted part the box is its dark ground: {padded}.");
+        var (leftTap, rightEarly, rightTap) = (await PixelAsync(video.Video, 1.55, 504, 644), await PixelAsync(video.Video, 1.55, 1432, 644), await PixelAsync(video.Video, 2.55, 1432, 644));
+        Assert.True(leftTap is { R: > 150, G: < 90, B: < 90 }, $"The left recording's tap is drawn in its box at its time: {leftTap}.");
+        Assert.True(rightEarly.B > rightEarly.R + 60, $"The right recording's tap is not drawn at the left one's time: {rightEarly}.");
+        Assert.True(rightTap is { R: > 150, G: < 90, B: < 90 }, $"The right recording's tap is drawn in its box at its own time: {rightTap}.");
+    }
+
+    private async Task<(int R, int G, int B)> PixelAsync(string video, double seconds, int x, int y)
+    {
+        var raw = Path.Combine(_root, $"pixel-{Guid.NewGuid():N}.raw");
+        await Bruinet.Recording.Ffmpeg.RunAsync(["-y", "-v", "error", "-ss", seconds.ToString(System.Globalization.CultureInfo.InvariantCulture), "-i", video, "-frames:v", "1", "-vf", $"crop=2:2:{x}:{y}", "-f", "rawvideo", "-pix_fmt", "rgb24", raw]);
+        var bytes = await File.ReadAllBytesAsync(raw);
+        return (bytes[0], bytes[1], bytes[2]);
+    }
+
+    private sealed class Drawer : Bruinet.Recording.ISlideRenderer
+    {
+        public Task RenderAsync(string htmlPath, string pngPath, int width, int height, CancellationToken cancellationToken = default)
+            => Bruinet.Recording.Ffmpeg.RunAsync(["-y", "-v", "error", "-f", "lavfi", "-i", $"color=c=black:s={width}x{height}", "-frames:v", "1", pngPath], cancellationToken);
+    }
+
+    [Fact]
     public void A_reels_default_video_is_named_after_it()
         => Assert.Equal("showcase", BddReelComposer.NameOf(Path.Combine(_root, "showcase.reel.md")));
 

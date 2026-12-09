@@ -160,6 +160,28 @@ public sealed class BddVideoComposerTests : IDisposable
         Assert.DoesNotContain("subtitles", off.Arguments[off.Arguments.ToList().IndexOf("-filter_complex") + 1], StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void A_cropped_scene_is_cut_before_it_is_fitted_and_a_compared_scenes_marks_move_with_the_clock()
+    {
+        var scenes = Scenes();
+        scenes[0] = (scenes[0].Folder, scenes[0].Scene with { Crop = new BddCrop(0, 25, 100, 75) });
+        scenes[1] = (scenes[1].Folder, scenes[1].Scene with
+        {
+            Interactions = [new BddTimedInteraction(Core.Recording.InteractionKind.Tap, 1, new BddBox(100, 100, 40, 40))],
+            BesideInteractions = [[new BddTimedInteraction(Core.Recording.InteractionKind.Tap, 2, new BddBox(500, 100, 40, 40))]],
+        });
+
+        var plan = BddVideoComposer.Plan("How it works", scenes, Path.Combine(_scenes, "out.mp4"), BddTouchMarks.Default with { Look = BddVideoLook.None with { Zoom = true } });
+        var graph = plan.Arguments[plan.Arguments.ToList().IndexOf("-filter_complex") + 1];
+
+        // The first scene's size is still the video's: the part is fitted into the whole frame.
+        Assert.Contains("[0:v]crop=640:360:0:120,scale=640:480:force_original_aspect_ratio=decrease", graph, StringComparison.Ordinal);
+        Assert.Contains("[1:v]scale=640:480", graph, StringComparison.Ordinal);
+        Assert.Equal(7, Assert.Single(Assert.Single(plan.Timeline.Scenes[1].BesideInteractions!)).At);
+        // A compared scene is not zoomed.
+        Assert.Empty(plan.Actions);
+    }
+
     [FfmpegFact]
     public async Task A_tap_is_drawn_in_the_accent_on_the_video_and_not_before_its_ring_starts()
     {

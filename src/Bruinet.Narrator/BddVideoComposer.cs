@@ -116,6 +116,7 @@ public static class BddVideoComposer
                 Clips = [.. scene.Clips.Select(clip => clip with { Wav = null, Start = clip.Start + offset, End = clip.End + offset })],
                 Sounds = null,
                 Interactions = scene.Interactions?.Select(interaction => interaction with { At = interaction.At + offset }).ToList(),
+                BesideInteractions = scene.BesideInteractions?.Select(IReadOnlyList<BddTimedInteraction> (other) => [.. other.Select(interaction => interaction with { At = interaction.At + offset })]).ToList(),
                 Sped = scene.Sped?.Select(span => span with { Start = span.Start + offset, End = span.End + offset }).ToList(),
             });
             offset += scene.Duration;
@@ -511,7 +512,8 @@ public static class BddVideoComposer
             var fades = fade > 0 && length > fade * 2
                 ? $",fade=t=in:st=0:d={Seconds(fade)},fade=t=out:st={Seconds(length - fade)}:d={Seconds(fade)}"
                 : string.Empty;
-            var fit = sized ? $"scale={width}:{height}:force_original_aspect_ratio=decrease,pad={width}:{height}:(ow-iw)/2:(oh-ih)/2," : string.Empty;
+            // A cropped scene: only that part of its picture, fitted as the whole would be.
+            var fit = sized ? $"{BddCrop.Filter(scenes[index].Scene)}scale={width}:{height}:force_original_aspect_ratio=decrease,pad={width}:{height}:(ow-iw)/2:(oh-ih)/2," : string.Empty;
             graph.Append(shortened).Append(CultureInfo.InvariantCulture, $"{source}{fit}setsar=1,fps=30{fades}[v{index}];");
         }
 
@@ -603,7 +605,8 @@ public static class BddVideoComposer
         foreach (var (_, scene) in scenes)
         {
             // The driver's boxes, where they land in the composed picture: a scene may be scaled to fit it.
-            interactions.AddRange((scene.Interactions ?? [])
+            // A compared scene is not zoomed: coming closer to one recording would push the other out.
+            interactions.AddRange((scene.BesideInteractions is null ? scene.Interactions ?? [] : [])
                 .Select(interaction => BddTouchOverlay.InFrame(scene, interaction.Bounds, width, height) is { } box ? interaction with { At = interaction.At + offset, Bounds = box } : null)
                 .OfType<BddTimedInteraction>());
             offset += scene.Duration;

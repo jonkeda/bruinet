@@ -39,6 +39,8 @@ public static class BddVideoScriptParser
     private const string HidePrefix = "Hide:";
     private const string NotePrefix = "Note:";
     private const string BesidePrefix = "Beside:";
+    private const string ComparePrefix = "Compare:";
+    private const string CropPrefix = "Crop:";
 
     private const string TitlePrefix = "# Video:";
     private const string ScenePrefix = "## Scene:";
@@ -282,6 +284,16 @@ public static class BddVideoScriptParser
                 Report(BddDiagnosticSeverity.Error, NoScenarioCode, $"The scene '{scene.Name}' has no 'Scenario: <address>' line, so nothing runs in it.", scene.Line);
             }
 
+            // Both ask for the other half of the picture; a crop of a picture with a pane beside it would cut the pane.
+            if (scene.Beside is not null && scene.Compare is not null)
+            {
+                Report(BddDiagnosticSeverity.Error, BadValueCode, $"The scene '{scene.Name}' has 'Compare:' and 'Beside:': a scene is shown beside its namesake of another app or beside a file, not both.", scene.CompareLine);
+            }
+            else if (scene.Beside is not null && scene.Crop is not null)
+            {
+                Report(BddDiagnosticSeverity.Error, BadValueCode, $"The scene '{scene.Name}' has 'Crop:' and 'Beside:': a scene with a file beside it shows its whole picture.", scene.Line);
+            }
+
             scenes.Add(scene.Build());
             scene = null;
         }
@@ -487,6 +499,12 @@ public static class BddVideoScriptParser
 
         public string? Beside { get; set; }
 
+        public IReadOnlyList<string>? Compare { get; set; }
+
+        public int CompareLine { get; set; }
+
+        public BddCrop? Crop { get; set; }
+
         public void Row(IReadOnlyList<string> cells, int number, Action<BddDiagnosticSeverity, string, string, int> report)
         {
             _tableSeen = true;
@@ -520,7 +538,7 @@ public static class BddVideoScriptParser
             }
         }
 
-        // A line of the scene before its table that is one of its fields: Speed:, Hide:, Note:, Beside: or Label:.
+        // A line of the scene before its table that is one of its fields: Speed:, Hide:, Note:, Beside:, Compare:, Crop: or Label:.
         public bool Field(string line, int number, int sceneNumber, List<BddSceneLabel> labels, List<BddSceneNote> notes, Action<BddDiagnosticSeverity, string, string, int> report)
         {
             if (Value(line, SpeedPrefix) is { } speedText)
@@ -552,6 +570,26 @@ public static class BddVideoScriptParser
             else if (Value(line, BesidePrefix) is { } beside)
             {
                 Beside = beside.Length > 0 ? beside : null;
+            }
+            else if (Value(line, ComparePrefix) is { } compare)
+            {
+                CompareLine = number;
+                if (compare.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries) is { Length: 2 } names)
+                {
+                    Compare = names;
+                }
+                else
+                {
+                    report(BddDiagnosticSeverity.Error, BadValueCode, $"A scene's 'Compare:' is the two labels of the scene shown on two apps, the script's own recording first: 'Compare: The old app, The new app'. Not '{compare}'.", number);
+                }
+            }
+            else if (Value(line, CropPrefix) is { } cropText)
+            {
+                Crop = BddCrop.Parse(cropText);
+                if (Crop is null)
+                {
+                    report(BddDiagnosticSeverity.Error, BadValueCode, string.Create(CultureInfo.InvariantCulture, $"A scene's 'Crop:' is the part of the recorded picture that is shown, as left, top, width and height in percent, inside the picture and at least {BddCrop.Smallest}% each way: 'Crop: 0% 24% 100% 76%'. Not '{cropText}'."), number);
+                }
             }
             else if (Value(line, LabelPrefix) is { } label)
             {
@@ -585,7 +623,7 @@ public static class BddVideoScriptParser
             }
         }
 
-        public BddVideoScene Build() => new(Name, Scenario, Join(_intro), Join(_outro), _lines, Line, Scenario is null ? Line : ScenarioLine) { Speed = Speed, HideBackground = HideBackground, Beside = Beside };
+        public BddVideoScene Build() => new(Name, Scenario, Join(_intro), Join(_outro), _lines, Line, Scenario is null ? Line : ScenarioLine) { Speed = Speed, HideBackground = HideBackground, Beside = Beside, Compare = Compare, Crop = Crop };
 
         private static string? Join(List<string> parts) => parts.Count == 0 ? null : string.Join(' ', parts);
     }

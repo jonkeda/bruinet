@@ -216,6 +216,64 @@ public sealed class BddTouchOverlayTests
         Assert.Contains("Keys,,0,0,0,,{\\fad(80,250)}Ctrl  +  F5", Pointer(Scene(1000, 500, keys)), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void A_cropped_scene_has_its_marks_where_the_part_is_fitted_and_none_on_what_was_cut_away()
+    {
+        // The lower half of 1000 by 500 fills the width and is padded above and below: y 250..500 lands on 125..375.
+        var kept = Tap(1, new BddBox(480, 365, 40, 20));
+        var cut = Tap(2, new BddBox(480, 90, 40, 20));
+        var scene = Scene(1000, 500, kept, cut) with { Crop = new BddCrop(0, 50, 100, 50) };
+
+        var ass = Ass(scene);
+
+        Assert.Contains(@"\pos(500,250)", ass, StringComparison.Ordinal);
+        Assert.DoesNotContain("0:00:02.00", ass, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_cropped_scene_keeps_the_area_its_video_shows()
+    {
+        // The window at (100, 200) in logical units, recorded at twice the pixels; the right half is shown, twice as large.
+        var scene = Scene(1600, 1200, Tap(1, new BddBox(680, 490, 40, 20))) with { Source = new BddBox(100, 200, 800, 600), Crop = new BddCrop(50, 0, 50, 100) };
+
+        var ass = BddTouchOverlay.Ass(new BddVideoTimeline("T", [scene]), 1600, 1200, BddTouchMarks.Default)!;
+
+        // 700 in the driver's units is 1200 in the picture, 400 into the part of 800: 400 * 1.5 after the fit, behind a pad of 200.
+        Assert.Contains(@"\pos(800,600)", ass, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_recordings_marks_are_rewritten_into_its_box_of_a_compared_scene()
+    {
+        var swipe = new BddTimedInteraction(InteractionKind.Swipe, 3, new BddBox(0, 0, 640, 480)) { From = new BddSpot(320, 100), To = new BddSpot(320, 300) };
+        var key = new BddTimedInteraction(InteractionKind.Key, 4, new BddBox(0, 0, 0, 0)) { Key = "Enter" };
+        var scene = Scene(640, 480, Tap(1, new BddBox(300, 220, 40, 40)), swipe, key);
+
+        // 640 by 480 in a box of 896 by 504 at (976, 384): fitted by its height, 672 wide, 112 from the box's left.
+        var placed = BddTouchOverlay.InBox(scene, new BddBox(976, 384, 896, 504), time => time + 2, keys: false);
+
+        Assert.Equal(2, placed.Count);
+        Assert.Equal((3d, new BddBox(1403, 615, 42, 42)), (placed[0].At, placed[0].Bounds));
+        Assert.Equal((new BddSpot(1424, 489), new BddSpot(1424, 699)), (placed[1].From, placed[1].To));
+        Assert.Single(BddTouchOverlay.InBox(scene, new BddBox(48, 384, 896, 504), time => time, keys: true), interaction => interaction.Kind == InteractionKind.Key);
+    }
+
+    [Fact]
+    public void A_compared_scene_draws_the_marks_of_both_recordings_each_at_its_own_time()
+    {
+        var scene = Scene(1920, 1080, Tap(1, new BddBox(476, 616, 40, 40))) with
+        {
+            BesideInteractions = [[Tap(2.5, new BddBox(1404, 616, 40, 40))]],
+        };
+
+        var ass = Ass(scene);
+
+        Assert.Contains(@"Dialogue: 2,0:00:01.00,0:00:01.40,Mark,", ass, StringComparison.Ordinal);
+        Assert.Contains(@"\pos(496,636)", ass, StringComparison.Ordinal);
+        Assert.Contains(@"Dialogue: 2,0:00:02.50,0:00:02.90,Mark,", ass, StringComparison.Ordinal);
+        Assert.Contains(@"\pos(1424,636)", ass, StringComparison.Ordinal);
+    }
+
     private static string Pointer(BddSceneTimeline scene)
         => BddTouchOverlay.Ass(new BddVideoTimeline("T", [scene]), scene.Width, scene.Height, BddTouchMarks.Default with { Mode = BddTouchMode.Pointer })!;
 

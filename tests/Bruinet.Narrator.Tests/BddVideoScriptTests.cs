@@ -319,6 +319,84 @@ public sealed class BddVideoScriptCheckTests : IDisposable
         Assert.Equal([5, 6], parse.Diagnostics.Where(diagnostic => diagnostic.Code == BddVideoScriptParser.BadValueCode).Select(diagnostic => diagnostic.Location.LineNumber));
     }
 
+    [Fact]
+    public void Compare_gives_a_scene_its_two_labels_and_Crop_the_part_of_the_picture_it_shows()
+    {
+        var parse = BddVideoScriptParser.Parse("""
+            # Video: V
+
+            ## Scene: On both apps
+            Scenario: Features/A.feature.md#A.1-Opens
+            Compare: The old app, The new app
+            Crop: 0% 24% 100% 76%
+
+            ## Scene: Alone
+            Scenario: Features/A.feature.md#A.1-Opens
+            """, "x.video.md");
+
+        Assert.Empty(parse.Diagnostics);
+        Assert.Equal(["The old app", "The new app"], parse.Script!.Scenes[0].Compare);
+        Assert.Equal(new BddCrop(0, 24, 100, 76), parse.Script.Scenes[0].Crop);
+        Assert.Null(parse.Script.Scenes[1].Compare);
+        Assert.Null(parse.Script.Scenes[1].Crop);
+    }
+
+    [Fact]
+    public void Compare_without_two_labels_or_with_Beside_and_a_Crop_outside_the_picture_are_errors()
+    {
+        var parse = BddVideoScriptParser.Parse("""
+            # Video: V
+
+            ## Scene: One label
+            Scenario: Features/A.feature.md#A.1-Opens
+            Compare: The old app
+
+            ## Scene: Both
+            Scenario: Features/A.feature.md#A.1-Opens
+            Beside: proxy/routes.md
+            Compare: The old app, The new app
+
+            ## Scene: Too wide
+            Scenario: Features/A.feature.md#A.1-Opens
+            Crop: 20% 0% 90% 100%
+
+            ## Scene: A pane cut
+            Scenario: Features/A.feature.md#A.1-Opens
+            Beside: proxy/routes.md
+            Crop: 0% 0% 50% 50%
+            """, "x.video.md");
+
+        var errors = parse.Diagnostics.Where(diagnostic => diagnostic.Code == BddVideoScriptParser.BadValueCode).ToList();
+        Assert.Equal([5, 10, 14, 16], errors.Select(diagnostic => diagnostic.Location.LineNumber));
+        Assert.Contains("'Compare:' and 'Beside:'", errors[1].Message, StringComparison.Ordinal);
+        Assert.Contains("inside the picture", errors[2].Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("0% 24% 100% 76%", true)]
+    [InlineData("10 10 50.5 50", true)]
+    [InlineData("0% 0% 100%", false)]
+    [InlineData("0% 0% 3% 100%", false)]
+    [InlineData("-5% 0% 50% 50%", false)]
+    [InlineData("0% 60% 100% 50%", false)]
+    [InlineData("left top wide high", false)]
+    public void A_crop_is_four_percentages_inside_the_picture(string text, bool valid)
+        => Assert.Equal(valid, BddCrop.Parse(text) is not null);
+
+    [Fact]
+    public void Compare_and_Crop_leave_a_kept_scene_current()
+    {
+        var plain = Check("| When I tap Sync | First sync. |");
+        var compared = BddVideoScriptCheck.Check(
+            "# Video: V\n\n## Scene: S\nScenario: Features/A.feature.md#A.1-Opens\nCompare: Old, New\nCrop: 0% 20% 100% 80%\n\n| Step | Say |\n| --- | --- |\n| When I tap Sync | First sync. |\n",
+            Path.Combine(_suite, "Features", "v.video.md"));
+
+        Assert.True(compared.Success, string.Join("\n", compared.Diagnostics));
+        Assert.Equal(
+            BddKeptScenes.Hash(plain.Scenes[0], "Jenny", TimeSpan.FromMilliseconds(600)),
+            BddKeptScenes.Hash(compared.Scenes[0], "Jenny", TimeSpan.FromMilliseconds(600)));
+    }
+
     private BddVideoScriptCheck Check(string rows, string address = "Features/A.feature.md#A.1-Opens")
     {
         var text = $"# Video: V\n\n## Scene: S\nScenario: {address}\n\n| Step | Say |\n| --- | --- |\n{rows}\n";

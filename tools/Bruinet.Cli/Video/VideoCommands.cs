@@ -287,10 +287,11 @@ internal static class VideoCommands
     {
         var file = new Argument<string>("file") { Description = "A video script (*.video.md) whose scenes were recorded and kept, or its folder." };
         var recordings = new Option<string?>("--recordings") { Description = $"The Recordings folder the scenes were kept in. Default: {WhereMade}." };
+        var beside = BesideOption();
         var png = Png();
-        var command = new Command("stitch", "Make a script's video from its kept scenes: its slides drawn (kept ones reused) and every part stitched with the script's look. Nothing is run.") { file, recordings, png };
+        var command = new Command("stitch", "Make a script's video from its kept scenes: its slides drawn (kept ones reused) and every part stitched with the script's look. Nothing is run.") { file, recordings, beside, png };
         command.Action(io, (parsed, cancellationToken) => ScriptOf(io, parsed.GetValue(file)!) is { } path
-            ? StitchAsync(io, path, parsed.GetValue(recordings) is { } given ? Path.GetFullPath(given, io.CurrentDirectory) : null, Environment.GetEnvironmentVariable, parsed.GetValue(png), cancellationToken)
+            ? StitchAsync(io, path, parsed.GetValue(recordings) is { } given ? Path.GetFullPath(given, io.CurrentDirectory) : null, Beside(io, parsed.GetValue(beside), Environment.GetEnvironmentVariable), parsed.GetValue(png), cancellationToken)
             : Task.FromResult(1));
         return command;
     }
@@ -299,10 +300,11 @@ internal static class VideoCommands
     {
         var file = new Argument<string>("file") { Description = "A video script (*.video.md) whose scenes were recorded and kept, or its folder." };
         var recordings = new Option<string?>("--recordings") { Description = $"The Recordings folder the scenes were kept in. Default: {WhereMade}." };
+        var beside = BesideOption();
         var png = Png();
-        var command = new Command("revoice", "Say a script's kept scenes again in its voice, their pictures as recorded (a line longer than its place is said faster to fit), then stitch the video. Nothing is run.") { file, recordings, png };
+        var command = new Command("revoice", "Say a script's kept scenes again in its voice, their pictures as recorded (a line longer than its place is said faster to fit), then stitch the video. Nothing is run.") { file, recordings, beside, png };
         command.Action(io, (parsed, cancellationToken) => ScriptOf(io, parsed.GetValue(file)!) is { } path
-            ? RevoiceAsync(io, path, parsed.GetValue(recordings) is { } given ? Path.GetFullPath(given, io.CurrentDirectory) : null, Environment.GetEnvironmentVariable, parsed.GetValue(png), cancellationToken)
+            ? RevoiceAsync(io, path, parsed.GetValue(recordings) is { } given ? Path.GetFullPath(given, io.CurrentDirectory) : null, Beside(io, parsed.GetValue(beside), Environment.GetEnvironmentVariable), parsed.GetValue(png), cancellationToken)
             : Task.FromResult(1));
         return command;
     }
@@ -410,6 +412,12 @@ internal static class VideoCommands
             return 1;
         }
     }
+
+    private static Option<string?> BesideOption() => new("--beside") { Description = $"For a script with a scene shown on two apps (Compare:): the Recordings folder the same suite kept this script's scenes in on the other app ({BddRecordingSession.FolderVariable} of that run). Its recording stands on the right." };
+
+    // The environment as the session reads it, with the second Recordings folder the command was given.
+    private static Func<string, string?> Beside(CliIo io, string? beside, Func<string, string?> read)
+        => beside is null ? read : name => name == BddRecordingSession.BesideVariable ? Path.GetFullPath(beside, io.CurrentDirectory) : read(name);
 
     private static Option<bool> Png() => new("--png") { Description = $"Also a picture of every part as it stands at its end, in <name>{BddVideoFrames.FolderSuffix} beside the video: to look at, or to write a review from." };
 

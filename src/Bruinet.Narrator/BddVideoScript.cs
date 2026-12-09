@@ -86,6 +86,15 @@ public sealed record BddVideoScene(
 
     /// <summary>A file shown in a pane beside the scene's picture, as it is at each step (<c>Beside: proxy/routes.md</c>), relative to the script; null for none.</summary>
     public string? Beside { get; init; }
+
+    /// <summary>
+    /// The two labels of a scene shown on two apps (<c>Compare: The old app, The new app</c>): the script's own kept
+    /// recording on the left, the same scene from the folder the stitch is given on the right (AD-067); null for the scene alone.
+    /// </summary>
+    public IReadOnlyList<string>? Compare { get; init; }
+
+    /// <summary>The part of the recorded picture the scene shows (<c>Crop:</c>); null for all of it.</summary>
+    public BddCrop? Crop { get; init; }
 }
 
 /// <summary>What is said at one step.</summary>

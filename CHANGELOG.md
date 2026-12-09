@@ -8,6 +8,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **One scene on two apps in a script, a crop, and touch marks in a compared scene.** A scene of a `*.video.md` says
+  `Compare: <left label>, <right label>` and is then shown beside the same scene of the same script kept in a second
+  Recordings folder, which only the command names: `bruinet video stitch <script> --beside <folder>` (`revoice`
+  too; `BRUINET_RECORD_BESIDE`). The script names no app, host or folder (AD-067). Without `--beside`, or with the
+  scene not kept there, the stitch stops and names the scene and the folder; a recording run of such a script keeps
+  its scenes and leaves the video to the stitch; `Compare:` with `Beside:` is an error. `Crop: <left>% <top>%
+  <width>% <height>%` on any scene shows only that part of the recorded picture, fitted as the whole would be, read
+  when the video is made; touch marks and a zoom follow it, and a mark on what was cut away is not drawn. A compared
+  scene, in a script or a reel, now has the touch marks of both recordings, each in its own box at its own times,
+  and a recording that reaches a step before the left one waits there for it; neither is sped or cut, so the same
+  clicks may still be a moment apart. New public members: `BddCrop`; `BddVideoScene.Compare`, `Crop`;
+  `BddSceneTimeline.Crop`, `BesideInteractions`; `BddRecordingSession.BesideVariable`, `BesideFolder`
+  ([One Scene On Two Apps In A Script](docs/guides/narrated-recordings.md#one-scene-on-two-apps-in-a-script)).
 - **A folder is a video, what it makes goes to `VideoOutput`, and a page per shot.** Every `bruinet video` command
   that takes a script takes its folder too: a folder that holds one `*.video.md`. The brief is also found as
   `010-Brief.md` beside the script (`<name>.brief.md` wins); its claims are read by their columns' headings, what

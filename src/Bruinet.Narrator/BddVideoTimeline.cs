@@ -73,6 +73,15 @@ public sealed record BddSceneTimeline(
     /// <summary>The file shown beside the scene (<c>Beside:</c>), as it was at each step; null for none.</summary>
     public BddScenePane? Beside { get; init; }
 
+    /// <summary>The part of the video's picture that is shown (<c>Crop:</c>), set from the script when the video is made; null for all of it.</summary>
+    public BddCrop? Crop { get; init; }
+
+    /// <summary>
+    /// In a compared scene: the marks of each recording shown beside the first, one list a recording, at that
+    /// recording's own times and in the picture's pixels. Null for a scene of one recording.
+    /// </summary>
+    public IReadOnlyList<IReadOnlyList<BddTimedInteraction>>? BesideInteractions { get; init; }
+
     /// <summary>Sounds under the scene that are no spoken line: a slide's ticks (<c>Tick</c>); null for none.</summary>
     public IReadOnlyList<BddTimedSound>? Sounds { get; init; }
 

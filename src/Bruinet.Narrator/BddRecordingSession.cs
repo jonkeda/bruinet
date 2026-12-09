@@ -49,6 +49,12 @@ public sealed class BddRecordingSession
     /// </summary>
     public const string KeepVariable = "BRUINET_RECORD_KEEP";
 
+    /// <summary>
+    /// The second Recordings folder, for a script's compared scenes (<c>Compare:</c>): where the same suite kept the
+    /// same script's scenes on the other app. <c>bruinet video stitch --beside</c> sets it; a script never names it (AD-067).
+    /// </summary>
+    public const string BesideVariable = "BRUINET_RECORD_BESIDE";
+
     /// <summary>The beat when nothing says: long enough to see a step's result.</summary>
     public static readonly TimeSpan DefaultBeat = TimeSpan.FromMilliseconds(600);
 
@@ -99,6 +105,9 @@ public sealed class BddRecordingSession
 
     /// <summary>The suite's voice clips; null when the session has no script.</summary>
     public ClipLibrary? Library { get; init; }
+
+    /// <summary>The Recordings folder a compared scene's right recording is kept in (<see cref="BesideVariable"/>); null for none.</summary>
+    public string? BesideFolder { get; init; }
 
     /// <summary>The composed video's touch marks: the script's, with <see cref="BddTouchMarks.ColorVariable"/>'s accent when it names none.</summary>
     public BddTouchMarks Touches { get; init; } = BddTouchMarks.Default;
@@ -178,13 +187,14 @@ public sealed class BddRecordingSession
         var instructions = script?.Script?.Instructions ?? read(InstructionsVariable);
         var library = script is null ? null : ClipLibrary.Find(configDirectory, read);
         var synthesizer = Speech.Find(voice, instructions, configDirectory, read, library: library);
+        var beside = script is not null && read(BesideVariable) is { Length: > 0 } other ? Path.GetFullPath(other) : null;
         ISlideRenderer? slides = null;
-        if (script?.Script?.Scenes.Any(scene => scene.Slide is not null) == true)
+        if (script?.Script?.Scenes.Any(scene => scene.Slide is not null || (scene.Compare is not null && beside is not null)) == true)
         {
             slides = SlideRenderers.Discover() ?? throw new InvalidOperationException(SlideRenderers.HowToGet);
         }
 
-        return new BddRecordingSession(configDirectory, script, scenes, synthesizer, voice, beat, instructions) { KeepScenes = keep, Touches = BddTouchMarks.For(script?.Script, read), Pacing = pacing, Library = library, SlideRenderer = slides, Draft = small, RecordedFolders = Recorded() };
+        return new BddRecordingSession(configDirectory, script, scenes, synthesizer, voice, beat, instructions) { KeepScenes = keep, Touches = BddTouchMarks.For(script?.Script, read), Pacing = pacing, Library = library, SlideRenderer = slides, Draft = small, RecordedFolders = Recorded(), BesideFolder = beside };
 
         // Where a Still finds a scene's recording: this run's scenes, then the kept ones. A draft has cards where its
         // scenes will be, so it looks only where scenes are kept.
@@ -262,6 +272,13 @@ public sealed class BddRecordingSession
             }
 
             _composed = true;
+            if (KeepScenes && BesideFolder is null && Script.Script!.Scenes.FirstOrDefault(scene => scene.Compare is not null) is { } compared)
+            {
+                // This run recorded one app; the video needs the other app's recording too, so the stitch makes it.
+                Console.WriteLine($"The scenes are kept in {ScenesFolder}. No video is made yet: '{compared.Name}' is shown on two apps (Compare:). Record the script on the other app into a folder of its own, then run: bruinet video stitch <script> --beside <that folder>.");
+                return null;
+            }
+
             return await ComposeScriptAsync(cancellationToken).ConfigureAwait(false);
         }
         finally
@@ -379,9 +396,15 @@ public sealed class BddRecordingSession
     private async Task<BddComposedVideo> ComposeScriptAsync(CancellationToken cancellationToken)
     {
         var script = Script!.Script!;
+        var compared = FindCompared();
         await RenderSlidesAsync(cancellationToken).ConfigureAwait(false);
         ApplySpeeds();
         await DrawPanesAsync(cancellationToken).ConfigureAwait(false);
+        if (compared.Count > 0)
+        {
+            return Reported(await ComposeComparedAsync(compared, cancellationToken).ConfigureAwait(false));
+        }
+
         if (KeepScenes)
         {
             var video = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(ScenesFolder))!, $"{BddKeptScenes.NameOf(script.FilePath)}.mp4");
@@ -389,6 +412,77 @@ public sealed class BddRecordingSession
         }
 
         return Reported(await BddVideoComposer.ComposeAsync(script.Title, ScenesFolder, cancellationToken, Touches).ConfigureAwait(false));
+    }
+
+    // The scenes shown on two apps, each with its namesake in the second Recordings folder. Without that folder, or
+    // without the scene in it, no video is made: half a comparison would look like a whole one.
+    private List<(int Number, BddVideoScene Scene, string Folder, BddSceneTimeline Timeline)> FindCompared()
+    {
+        var script = Script!.Script!;
+        var found = new List<(int Number, BddVideoScene Scene, string Folder, BddSceneTimeline Timeline)>();
+        foreach (var (scene, number) in script.Scenes.Select((scene, index) => (scene, index + 1)).Where(pair => pair.scene.Compare is not null))
+        {
+            if (BesideFolder is null)
+            {
+                throw new InvalidOperationException(
+                    $"Scene {number} '{scene.Name}' is shown on two apps (Compare:), and no second Recordings folder is given: stitch with --beside <folder>, the folder the same suite recorded this script into on the other app ({FolderVariable}, with {KeepVariable}=1).");
+            }
+
+            var kept = BddKeptScenes.Folder(BesideFolder, script.FilePath);
+            var folder = BddKeptScenes.SceneFolder(kept, number);
+            if (BddKeptScenes.Recorded(kept, number) is not { Video: { } video } timeline
+                || !File.Exists(Path.Combine(folder, video))
+                || !string.Equals(timeline.Name, scene.Name, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException(
+                    $"Scene {number} '{scene.Name}' is shown on two apps (Compare:), and {BesideFolder} has no kept recording of it ({folder}): run the same suite against the other app with {FolderVariable} set to that folder and {KeepVariable}=1.");
+            }
+
+            found.Add((number, scene, folder, timeline));
+        }
+
+        return found;
+    }
+
+    // As the composer's own stitch of a scenes folder, with each compared scene made first from its two recordings:
+    // the script's own on the left, with the clock, and its namesake on the right (AD-067).
+    private async Task<BddComposedVideo> ComposeComparedAsync(List<(int Number, BddVideoScene Scene, string Folder, BddSceneTimeline Timeline)> compared, CancellationToken cancellationToken)
+    {
+        var script = Script!.Script!;
+        var folder = Path.GetFullPath(ScenesFolder).TrimEnd(Path.DirectorySeparatorChar);
+        var renderer = SlideRenderer ?? throw new InvalidOperationException(SlideRenderers.HowToGet);
+        var scenes = BddVideoComposer.ReadScenes(folder).Where(scene => scene.Scene.Number <= script.Scenes.Count).ToList();
+        for (var index = 0; index < scenes.Count; index++)
+        {
+            var (own, left) = scenes[index];
+            if (left.Video is null || compared.FirstOrDefault(other => other.Number == left.Number) is not { Scene: { } scene } right)
+            {
+                continue;
+            }
+
+            var item = new BddReelItem(left.Number, scene.Name)
+            {
+                Folder = own,
+                Timeline = left,
+                BesideFolder = right.Folder,
+                BesideTimeline = right.Timeline with { Crop = scene.Crop },
+                Labels = scene.Compare!,
+            };
+            var made = Path.Combine(folder, $"compare-{left.Number:00}");
+            scenes[index] = (made, await BddComparedScene.MakeAsync(item, made, Path.GetDirectoryName(Path.GetFullPath(script.FilePath))!, renderer, cancellationToken).ConfigureAwait(false));
+        }
+
+        var run = folder.EndsWith(BddVideoComposer.RunFolderExtension, StringComparison.OrdinalIgnoreCase);
+        var video = KeepScenes
+            ? Path.Combine(Path.GetDirectoryName(folder)!, $"{BddKeptScenes.NameOf(script.FilePath)}.mp4")
+            : (run ? folder[..^BddVideoComposer.RunFolderExtension.Length] : folder) + ".mp4";
+        var composed = await BddVideoComposer.StitchAsync(script.Title, scenes, video, folder, cancellationToken, Touches).ConfigureAwait(false);
+        if (!KeepScenes)
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+
+        return composed;
     }
 
     // What the lines cost, in the video's timeline, where a host that ran the test process reads it.
@@ -409,7 +503,7 @@ public sealed class BddRecordingSession
         return video;
     }
 
-    // Each recorded scene gets the speeds the script says now, so a Speed changed after recording needs only a new stitch.
+    // Each recorded scene gets the speeds and the crop the script says now, so a Speed or a Crop changed after recording needs only a new stitch.
     private void ApplySpeeds()
     {
         var scenes = Script!.Script!.Scenes;
@@ -419,7 +513,7 @@ public sealed class BddRecordingSession
             if (File.Exists(path))
             {
                 var speeds = plan.Says.Where(pair => pair.Value.Speed is not null).ToDictionary(pair => pair.Key, pair => pair.Value.Speed!.Value);
-                BddSceneSpeed.WithSpeeds(BddSceneTimeline.Load(path), speeds).Save(path);
+                (BddSceneSpeed.WithSpeeds(BddSceneTimeline.Load(path), speeds) with { Crop = plan.Scene.Crop }).Save(path);
             }
         }
     }

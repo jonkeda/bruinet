@@ -1625,3 +1625,26 @@ Bruinet.Narrator.BddShotsWritten.Warnings.get -> System.Collections.Generic.IRea
 Bruinet.Narrator.BddShotsWritten.Warnings.init -> void
 Bruinet.Narrator.BddShotsWritten.Written.get -> System.Collections.Generic.IReadOnlyList<Bruinet.Narrator.BddShotPage!>!
 Bruinet.Narrator.BddShotsWritten.Written.init -> void
+Bruinet.Narrator.BddCrop
+Bruinet.Narrator.BddCrop.BddCrop(double Left, double Top, double Width, double Height) -> void
+Bruinet.Narrator.BddCrop.Height.get -> double
+Bruinet.Narrator.BddCrop.Height.init -> void
+Bruinet.Narrator.BddCrop.Left.get -> double
+Bruinet.Narrator.BddCrop.Left.init -> void
+Bruinet.Narrator.BddCrop.Top.get -> double
+Bruinet.Narrator.BddCrop.Top.init -> void
+Bruinet.Narrator.BddCrop.Width.get -> double
+Bruinet.Narrator.BddCrop.Width.init -> void
+const Bruinet.Narrator.BddCrop.Smallest = 5 -> double
+static Bruinet.Narrator.BddCrop.Parse(string? text) -> Bruinet.Narrator.BddCrop?
+Bruinet.Narrator.BddVideoScene.Compare.get -> System.Collections.Generic.IReadOnlyList<string!>?
+Bruinet.Narrator.BddVideoScene.Compare.init -> void
+Bruinet.Narrator.BddVideoScene.Crop.get -> Bruinet.Narrator.BddCrop?
+Bruinet.Narrator.BddVideoScene.Crop.init -> void
+Bruinet.Narrator.BddSceneTimeline.Crop.get -> Bruinet.Narrator.BddCrop?
+Bruinet.Narrator.BddSceneTimeline.Crop.init -> void
+Bruinet.Narrator.BddSceneTimeline.BesideInteractions.get -> System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<Bruinet.Narrator.BddTimedInteraction!>!>?
+Bruinet.Narrator.BddSceneTimeline.BesideInteractions.init -> void
+Bruinet.Narrator.BddRecordingSession.BesideFolder.get -> string?
+Bruinet.Narrator.BddRecordingSession.BesideFolder.init -> void
+const Bruinet.Narrator.BddRecordingSession.BesideVariable = "BRUINET_RECORD_BESIDE" -> string!

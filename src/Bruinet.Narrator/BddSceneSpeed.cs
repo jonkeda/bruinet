@@ -190,10 +190,13 @@ public static class BddSceneSpeed
             // A line keeps its length: it is laid in at its new start and plays at its own speed.
             Clips = [.. scene.Clips.Select(clip => clip with { Start = At(clip.Start), End = At(clip.Start) + (clip.End - clip.Start) })],
             // A mark inside what is left out would flash at the jump: it goes, and the pointer moves on to the next.
-            Interactions = scene.Interactions?.Where(interaction => !spans.Any(span => span.Speed <= Cut && interaction.At > span.Start && interaction.At < span.End))
-                .Select(interaction => interaction with { At = At(interaction.At) }).ToList(),
+            Interactions = scene.Interactions is { } marks ? Marks(marks) : null,
+            BesideInteractions = scene.BesideInteractions?.Select(Marks).ToList(),
             Sped = [.. spans.Select(span => new BddSpedSpan(At(span.Start), At(span.End), span.Speed))],
         };
+
+        IReadOnlyList<BddTimedInteraction> Marks(IReadOnlyList<BddTimedInteraction> marks)
+            => [.. marks.Where(interaction => !spans.Any(span => span.Speed <= Cut && interaction.At > span.Start && interaction.At < span.End)).Select(interaction => interaction with { At = At(interaction.At) })];
     }
 
     /// <summary>

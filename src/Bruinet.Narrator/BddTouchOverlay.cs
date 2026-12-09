@@ -118,7 +118,6 @@ public static class BddTouchOverlay
         }
 
         var draw = new Drawing(width, height, AssColor(marks.Color), marks.Mode == BddTouchMode.OutlineOnly);
-        var pointer = marks.Mode == BddTouchMode.Pointer;
         var sceneStart = 0d;
         foreach (var scene in timeline.Scenes)
         {
@@ -126,42 +125,13 @@ public static class BddTouchOverlay
             Overlays(draw, scene, marks.Look, sceneStart, sceneEnd);
             Notes(draw, scene, marks.Look, Frame.Of(scene, width, height), sceneEnd);
 
-            if (marks.Mode != BddTouchMode.Off && scene.Interactions is { Count: > 0 } interactions && Frame.Of(scene, width, height) is { } frame)
+            // A compared scene has a list for each recording beside the first: each is marked on its own, with its own pointer.
+            if (marks.Mode != BddTouchMode.Off && Frame.Of(scene, width, height) is { } frame)
             {
-                var shown = new List<BddTimedInteraction>();
-                for (var index = 0; index < interactions.Count; index++)
+                Marks(draw, scene.Interactions, frame, marks, focus: marks.Look.Focus, sceneStart, sceneEnd);
+                foreach (var other in scene.BesideInteractions ?? [])
                 {
-                    // Setting a field's text clears it first: one mark, the typing.
-                    if (interactions[index] is { Kind: InteractionKind.Clear } clear
-                        && index + 1 < interactions.Count
-                        && interactions[index + 1] is { Kind: InteractionKind.Type } typed
-                        && typed.Bounds == clear.Bounds
-                        && typed.At - clear.At < TypeTime)
-                    {
-                        continue;
-                    }
-
-                    shown.Add(interactions[index]);
-                }
-
-                if (marks.Look.Focus)
-                {
-                    foreach (var interaction in shown)
-                    {
-                        draw.Dim(interaction, frame, sceneStart, sceneEnd);
-                    }
-                }
-
-                if (pointer)
-                {
-                    draw.Pointer(shown, frame, sceneStart, sceneEnd);
-                }
-                else
-                {
-                    foreach (var interaction in shown)
-                    {
-                        draw.Mark(interaction, frame, sceneStart, sceneEnd);
-                    }
+                    Marks(draw, other, frame, marks, focus: false, sceneStart, sceneEnd);
                 }
             }
 
@@ -175,6 +145,50 @@ public static class BddTouchOverlay
         }
 
         return draw.Lines == 0 ? null : draw.ToString();
+    }
+
+    // One recording's marks in a scene: its taps, swipes and typing, or its pointer.
+    private static void Marks(Drawing draw, IReadOnlyList<BddTimedInteraction>? interactions, Frame frame, BddTouchMarks marks, bool focus, double sceneStart, double sceneEnd)
+    {
+        if (interactions is not { Count: > 0 })
+        {
+            return;
+        }
+
+        var shown = new List<BddTimedInteraction>();
+        for (var index = 0; index < interactions.Count; index++)
+        {
+            // Setting a field's text clears it first: one mark, the typing.
+            if (interactions[index] is { Kind: InteractionKind.Clear } clear
+                && index + 1 < interactions.Count
+                && interactions[index + 1] is { Kind: InteractionKind.Type } typed
+                && typed.Bounds == clear.Bounds
+                && typed.At - clear.At < TypeTime)
+            {
+                continue;
+            }
+
+            shown.Add(interactions[index]);
+        }
+
+        if (focus)
+        {
+            foreach (var interaction in shown)
+            {
+                draw.Dim(interaction, frame, sceneStart, sceneEnd);
+            }
+        }
+
+        if (marks.Mode == BddTouchMode.Pointer)
+        {
+            draw.Pointer(shown, frame, sceneStart, sceneEnd);
+            return;
+        }
+
+        foreach (var interaction in shown)
+        {
+            draw.Mark(interaction, frame, sceneStart, sceneEnd);
+        }
     }
 
     // Over a recorded scene, not a slide (a slide has its own title and subtitle): its lower third and step counter.
@@ -257,6 +271,57 @@ public static class BddTouchOverlay
         return new BddBox((int)Math.Round(x), (int)Math.Round(y), (int)Math.Round(w), (int)Math.Round(h));
     }
 
+    // A recording's marks where its picture stands in a compared scene's: fitted into its box as the composer fits a
+    // scene into the frame, so the marks are in the made picture's own pixels. A mark on what a crop cut away goes.
+    internal static IReadOnlyList<BddTimedInteraction> InBox(BddSceneTimeline scene, BddBox box, Func<double, double> at, bool keys)
+    {
+        var placed = new List<BddTimedInteraction>();
+        if (Frame.Of(scene, box.Width, box.Height) is not { } frame)
+        {
+            return placed;
+        }
+
+        BddSpot Spot(BddSpot spot)
+        {
+            var (x, y) = frame.Point(spot.X, spot.Y);
+            return new BddSpot(box.X + (int)Math.Round(x), box.Y + (int)Math.Round(y));
+        }
+
+        foreach (var interaction in scene.Interactions ?? [])
+        {
+            if (interaction.Kind == InteractionKind.Key)
+            {
+                if (keys)
+                {
+                    placed.Add(interaction with { At = at(interaction.At) });
+                }
+
+                continue;
+            }
+
+            if (interaction.Bounds.IsEmpty)
+            {
+                continue;
+            }
+
+            var (x, y, width, height) = frame.Box(interaction.Bounds);
+            if (!frame.Shows(x + (width / 2), y + (height / 2)))
+            {
+                continue;
+            }
+
+            placed.Add(interaction with
+            {
+                At = at(interaction.At),
+                Bounds = new BddBox(box.X + (int)Math.Round(x), box.Y + (int)Math.Round(y), Math.Max(1, (int)Math.Round(width)), Math.Max(1, (int)Math.Round(height))),
+                From = interaction.From is { } from ? Spot(from) : null,
+                To = interaction.To is { } to ? Spot(to) : null,
+            });
+        }
+
+        return placed;
+    }
+
     // Where a scene's driver coordinates land in the composed frame: through the area its video
     // shows, then scaled and padded to the composed size as the composer does.
     private sealed record Frame(double OffsetX, double OffsetY, double ScaleX, double ScaleY, double SourceX, double SourceY, int Width, int Height)
@@ -274,17 +339,23 @@ public static class BddTouchOverlay
                 return null;
             }
 
-            var fit = Math.Min((double)width / scene.Width, (double)height / scene.Height);
-            return new Frame(
-                (width - (scene.Width * fit)) / 2,
-                (height - (scene.Height * fit)) / 2,
+            // A cropped scene shows a part of its picture, fitted as the whole would be: the mapping stays one scale and one shift.
+            var (left, top, shownWidth, shownHeight) = scene.Crop?.Pixels(scene.Width, scene.Height) ?? (0, 0, scene.Width, scene.Height);
+            var fit = Math.Min((double)width / shownWidth, (double)height / shownHeight);
+            var frame = new Frame(
+                (width - (shownWidth * fit)) / 2,
+                (height - (shownHeight * fit)) / 2,
                 (double)scene.Width / source.Width * fit,
                 (double)scene.Height / source.Height * fit,
-                source.X,
-                source.Y,
+                source.X + ((double)left * source.Width / scene.Width),
+                source.Y + ((double)top * source.Height / scene.Height),
                 width,
                 height);
+            return scene.Crop is null ? frame : frame with { Shown = (frame.OffsetX, frame.OffsetY, frame.OffsetX + (shownWidth * fit), frame.OffsetY + (shownHeight * fit)) };
         }
+
+        // What of the frame the picture fills when it is cropped: a mark on what was cut away is not drawn.
+        public (double Left, double Top, double Right, double Bottom)? Shown { get; init; }
 
         public (double X, double Y) Point(double x, double y)
             => (OffsetX + ((x - SourceX) * ScaleX), OffsetY + ((y - SourceY) * ScaleY));
@@ -295,7 +366,9 @@ public static class BddTouchOverlay
             return (left, top, box.Width * ScaleX, box.Height * ScaleY);
         }
 
-        public bool Shows(double x, double y) => x >= 0 && y >= 0 && x <= Width && y <= Height;
+        public bool Shows(double x, double y) => Shown is { } shown
+            ? x >= shown.Left && y >= shown.Top && x <= shown.Right && y <= shown.Bottom
+            : x >= 0 && y >= 0 && x <= Width && y <= Height;
     }
 
     private sealed class Drawing

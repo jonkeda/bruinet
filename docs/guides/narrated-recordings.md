@@ -70,6 +70,8 @@ That was the list.
 | `Avatar:` in a scene | where the avatar stands in that scene: `off`, or a corner ([Where it stands](#where-it-stands)) |
 | `Note:` in a scene | a callout next to the control a step acts on: `Note: When I tap Save \| the old app's answer` ([The Look](#the-look)) |
 | `Beside:` in a scene | a file shown in a pane beside the scene's picture, as it is at each step: `Beside: proxy/routes.md` ([A File Beside A Scene](#a-file-beside-a-scene)) |
+| `Compare:` in a scene | the scene on two apps in one picture, with the two labels: `Compare: The old app, The new app`. The second recording is given to the stitch, never named here ([One Scene On Two Apps In A Script](#one-scene-on-two-apps-in-a-script)) |
+| `Crop:` in a scene | the part of the recorded picture that is shown, as left, top, width and height in percent: `Crop: 0% 24% 100% 76%`. It is fitted as the whole picture would be, and the marks and a zoom follow it. Not with `Beside:` ([One Scene On Two Apps In A Script](#one-scene-on-two-apps-in-a-script)) |
 | `Speed:`, `Hide:` in a scene | the speed of every step without its own, and `Hide: Background` ([For Many Steps At Once](#for-many-steps-at-once)) |
 | `Label:` in a scene | a lower third: a line along the bottom of the scene while it plays, such as who is at work ([The Look](#the-look)) |
 | `Scenario:` | the scenario's address: its file relative to the suite's config, `#`, its name with every run of other characters as one `-` (the `BddScenario` trait) |
@@ -906,10 +908,12 @@ no music, while the voice and the words stay the script's own, so each part is a
 cards are drawn at 1280 by 720: the page is laid out as the full slide and drawn two thirds the size, so it looks the
 same, smaller.
 
-`bruinet video stitch <script> [--recordings <folder>]` makes the video of a script whose scenes were recorded and
+`bruinet video stitch <script> [--recordings <folder>] [--beside <folder>]` makes the video of a script whose scenes were recorded and
 kept (`BRUINET_RECORD_KEEP=1`), outside any test: its slides are drawn (kept ones reused), the speeds read, and
 every part stitched with the script's look. A test's time limit does not cut the drawing short, and a scene
-recorded again replaces only itself. A scene that was never recorded is named, and nothing is made.
+recorded again replaces only itself. A scene that was never recorded is named, and nothing is made. `--beside` is
+the second Recordings folder of a script with a scene on two apps
+([One Scene On Two Apps In A Script](#one-scene-on-two-apps-in-a-script)).
 
 `bruinet video revoice <script> [--recordings <folder>] [--png]` is for a script whose `Voice` changed after its
 scenes were kept: each recorded scene not in that voice is said again, its pictures as they were recorded, and the
@@ -1068,6 +1072,7 @@ dotnet test --filter "BddScenario~Features/TOD.01-see-my-todos.feature.md#TOD.01
 | `BRUINET_RECORD_DIR` | the Recordings folder; `TestResults\<run>` when not set (the IDEs and Presenter: `TestResults\recordings`) |
 | `BRUINET_RECORD_OUT` | the scenes folder, for a host that names the video |
 | `BRUINET_RECORD_KEEP` | with a script: its scenes are kept in `<Recordings>\<script>.scenes` when the video is made, so a scene can be recorded again on its own, here or in Presenter's Narrator mode, and the video stitched again |
+| `BRUINET_RECORD_BESIDE` | the second Recordings folder, for a script's `Compare:` scenes: what `bruinet video stitch --beside` sets. A script never names it |
 | `BRUINET_VOICE`, `BRUINET_BEAT`, `BRUINET_PAUSE`, `BRUINET_TYPING` | the voice, the beat (ms), the action pause (ms) and the time a typed character takes (ms), when the script does not say |
 | `BRUINET_VOICE_INSTRUCTIONS` | a cloud voice's tone, when the script does not say |
 | `BRUINET_VOICE_LIBRARY` | the folder of a suite's [voice clips](#voice-clips), when it is not `speech` beside its project |
@@ -1445,7 +1450,9 @@ Or in one picture, with `Beside`:
 
 The recording from `Recordings` is on the left and owns the clock: its lines, captions and chapters are the
 scene's. Both start together and neither is cut: the scene lasts as long as the longer one, and the shorter one's
-last picture is held. Touch marks are not drawn in a compared scene. A slide of the script is not compared. A
+last picture is held. Each recording's touch marks are drawn on its own picture, at its own times; the same clicks may
+be a moment apart ([the times](#one-scene-on-two-apps-in-a-script)). A scene's `Crop:` in the script is shown here too,
+on every picture alike. A slide of the script is not compared. A
 scene that is not kept in the `Beside` folder stops the reel (`VID055`). Drawing the picture needs the slide
 drawer, as a slide does.
 
@@ -1455,6 +1462,55 @@ drawer, as a slide does.
 the order named, the part's own top left. As with two, the part's own recording owns the clock and the shorter ones
 hold their last picture. Each folder must have the scene kept: a head that cannot be recorded here (iOS needs a Mac)
 is recorded where it can be and its folder copied beside the others.
+
+### One Scene On Two Apps In A Script
+
+A reel takes all of a script's scenes. A video is one script, and it may show a single scene on two apps among its
+other parts. The scene says so with `Compare:` and the two labels, and nothing else: no app, no host, no second
+script and no folder (AD-067).
+
+```markdown
+## Scene: On both apps
+
+Scenario: Features/catalog.feature.md#Delete-a-product
+Compare: The old app, The new app
+Crop: 0% 24% 100% 76%
+```
+
+Record the script twice, once for each app, each run with `BRUINET_RECORD_KEEP=1` and its own
+`BRUINET_RECORD_DIR`. A run that records a script with a `Compare:` scene keeps its scenes and makes no video: it has
+one app's recording only, and says so. Then stitch, and give the second folder there:
+
+```
+bruinet video stitch <script> --recordings recordings/old --beside recordings/new
+```
+
+- The recording of `--recordings` is on the left, under the first label, and owns the clock: its lines, captions and
+  chapter are the scene's. The recording on the right is the scene of the same script, the same number and the same
+  title in the `--beside` folder (`bruinet video revoice` takes `--beside` too).
+- Without `--beside` the stitch stops and names the scene. With it, a scene that is not kept in that folder stops the
+  stitch, naming the scene and the folder. Half a comparison is never made.
+- `Compare:` together with `Beside:` is an error: the other half of the picture is given once.
+- A draft (`bruinet video slides --draft` or `--skip-scenes`) shows a card for the scene, as for any scene.
+- Drawing the picture needs the slide drawer, as a slide does.
+
+`Crop:` is for any scene, compared or not: only that part of the recorded picture is shown (left, top, width and
+height, in percent of the picture), fitted into the frame, or into its box, as the whole picture would be. In a
+compared scene both recordings are cropped alike. A value that is not four percentages inside the picture, or keeps
+less than 5% of it either way, is an error of the check. A mark on what was cut away is not drawn. `Crop:` is read
+when the video is made, like `Speed`: changing it needs a new stitch, not a new recording. A scene with a file
+`Beside:` it shows its whole picture, so `Crop:` there is an error.
+
+**The marks.** Each recording's touch marks are drawn in its own box, from its own log: the same ring, pointer or
+outline as in any scene, at the times that recording did them. A key's chip is the left recording's. A compared
+scene is not zoomed, and `Focus` dims round the left recording's actions only.
+
+**The times.** The two recordings are two runs, so they have two clocks (AD-024). Neither is sped or cut. One thing
+is done to bring them together: when both ran the same steps and the right recording reaches a step before the
+left one does, its picture is held there until the left one starts that step. So the right one never runs ahead at
+a step's start. It is not pulled forward: when the right app is the slower one it stays behind, and within a step
+each click comes when its own run made it. The same clicks may therefore be a moment apart; say "the same clicks",
+not "at the same moment". A step's `Speed` is the left recording's and plays both pictures faster together.
 
 ## Recorders
 

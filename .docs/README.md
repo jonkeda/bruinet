@@ -85,6 +85,7 @@ How this differs from the other trees:
 - [AD-064: A friction row names its gap by a short name; a skill is held to its form by a command](decisions/ad-064-a-friction-row-names-its-gap-and-a-skill-is-held-to-its-form-by-a-command.md)
 - [AD-065: In the unit loop a page without input is accepted by its checks, the builder mends its own unit, the unit's scenarios run on the plain head; pages are built one at a time](decisions/ad-065-a-page-without-input-is-accepted-by-its-checks-the-builder-mends-and-pages-are-built-one-at-a-time.md)
 - [AD-066: A picture an image model makes is made once, by a command, kept beside the script, and is never evidence](decisions/ad-066-a-picture-an-image-model-makes-is-made-once-by-a-command-kept-beside-the-script-and-never-evidence.md)
+- [AD-067: A script may ask for a compared scene; the command gives the second recording](decisions/ad-067-a-script-may-ask-for-a-compared-scene-and-the-command-gives-the-second-recording.md)
 
 ## Contracts
 
