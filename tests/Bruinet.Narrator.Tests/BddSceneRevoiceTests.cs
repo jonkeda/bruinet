@@ -8,6 +8,15 @@ public sealed class BddSceneRevoiceTests : IDisposable
     public void Dispose() => Directory.Delete(_folder, recursive: true);
 
     [Fact]
+    public void A_kept_scene_that_says_a_line_the_script_no_longer_has_is_found()
+    {
+        var kept = new BddSceneTimeline(1, "S", "a", "video.mp4", 10, BddStepResultStatus.Passed, [], [new("A real shop.", "intro.wav", 0, 1), new("On the left, the old app.", "line-3.wav", 1, 3)], []);
+
+        Assert.Equal(["On the left, the old app."], BddKeptScenes.OtherWords(kept, ["A real shop.", "Above, the old app.", null]));
+        Assert.Empty(BddKeptScenes.OtherWords(kept, ["A  real <emphasis>shop.</emphasis>", "On the left,  the old app."]));
+    }
+
+    [Fact]
     public void A_line_that_fits_its_place_is_said_as_it_is_and_a_longer_one_faster_up_to_twice()
     {
         BddTimedClip[] clips = [new("One", "intro.wav", 0, 2), new("Two", "line-5.wav", 3, 4), new("Three", "line-6.wav", 5, 6)];

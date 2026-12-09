@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **A kept scene that says other words than the script.** A scene's speech is made when it is recorded, and a stitch
+  took it as it was: a line changed afterwards stayed as recorded, without a word. The stitch now warns, naming the
+  scene and the lines, and `video revoice` says such a scene again; it left every scene that was already in the
+  script's voice.
 - **A scene on two apps, one above the other.** `Stacked: yes` in a scene with `Compare:` puts the second
   recording below the first, each in a box the picture's whole width, the labels at the left. A wide, low part
   (`Crop:`) is shown larger that way than side by side, where the width binds. Side by side stays the rule and is

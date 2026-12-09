@@ -363,7 +363,7 @@ public sealed class BddRecordingSession
 
     /// <summary>
     /// Says the kept recorded scenes of the script again in its voice, their pictures as they were (<see cref="BddSceneRevoice"/>):
-    /// a scene already in that voice is left. The slides need nothing: a stitch draws a slide again when its voice changed.
+    /// a scene already in that voice that says the script's words is left. The slides need nothing: a stitch draws a slide again when its voice changed.
     /// </summary>
     /// <param name="cancellationToken">Cancels the speech.</param>
     /// <returns>Each scene said again, with what it warns of.</returns>
@@ -377,7 +377,7 @@ public sealed class BddRecordingSession
         {
             var folder = SceneFolder(IndexOf(scenes, plan.Scene) + 1);
             var path = Path.Combine(folder, BddSceneTimeline.FileName);
-            if (!File.Exists(path) || BddSceneTimeline.Load(path) is not { Scenario: not null } kept || string.Equals(kept.Voice, Voice, StringComparison.OrdinalIgnoreCase))
+            if (!File.Exists(path) || BddSceneTimeline.Load(path) is not { Scenario: not null } kept || (string.Equals(kept.Voice, Voice, StringComparison.OrdinalIgnoreCase) && BddKeptScenes.OtherWords(kept, plan).Count == 0))
             {
                 continue;
             }
@@ -520,7 +520,8 @@ public sealed class BddRecordingSession
             {
                 var speeds = plan.Says.Where(pair => pair.Value.Speed is not null).ToDictionary(pair => pair.Key, pair => pair.Value.Speed!.Value);
                 // A scene with a pane is cut when the pane is drawn: its made picture has the pane in it.
-                (BddSceneSpeed.WithSpeeds(BddSceneTimeline.Load(path), speeds) with { Crop = plan.Scene.Beside is null ? plan.Scene.Crop : null }).Save(path);
+                var kept = BddSceneSpeed.WithSpeeds(BddSceneTimeline.Load(path), speeds);
+                (kept with { Crop = plan.Scene.Beside is null ? plan.Scene.Crop : null, Warnings = BddKeptScenes.WithOtherWords(kept, plan) }).Save(path);
             }
         }
     }

@@ -132,6 +132,40 @@ public static class BddKeptScenes
         }
     }
 
+    /// <summary>How the warning of a kept scene that says other words starts: a stitch writes it anew each time.</summary>
+    internal const string OtherWordsWarning = "The kept recording says other words than the script:";
+
+    /// <summary>
+    /// The lines a kept scene says that the script no longer has for it: its speech was made when it was recorded, and a
+    /// stitch takes it as it is. Empty when the kept scene says what the script says.
+    /// </summary>
+    /// <param name="kept">The kept scene.</param>
+    /// <param name="plan">The scene as the script has it now.</param>
+    internal static IReadOnlyList<string> OtherWords(BddSceneTimeline kept, BddVideoScenePlan plan)
+        => OtherWords(kept, plan.Says.Values.Select(say => say.Say).Append(plan.Scene.Intro).Append(plan.Scene.Outro));
+
+    /// <summary>The lines a kept scene says that are not among <paramref name="said"/>, what the script says in it now.</summary>
+    internal static IReadOnlyList<string> OtherWords(BddSceneTimeline kept, IEnumerable<string?> said)
+    {
+        var now = said
+            .Where(text => !string.IsNullOrWhiteSpace(text)).Select(text => Plain(text!)).ToHashSet(StringComparer.Ordinal);
+        return [.. kept.Clips.Select(clip => clip.Text).Where(text => !string.IsNullOrWhiteSpace(text) && !now.Contains(Plain(text)))];
+    }
+
+    /// <summary>A kept scene's warnings with the one about other words as it is now.</summary>
+    internal static IReadOnlyList<string> WithOtherWords(BddSceneTimeline kept, BddVideoScenePlan plan)
+    {
+        var others = OtherWords(kept, plan);
+        var rest = kept.Warnings.Where(warning => !warning.StartsWith(OtherWordsWarning, StringComparison.Ordinal));
+        return others.Count == 0
+            ? [.. rest]
+            : [.. rest, $"{OtherWordsWarning} '{kept.Name}' still says \"{string.Join("\", \"", others)}\". Say it again (video revoice) or record it again."];
+    }
+
+    // A line without its markup and with single spaces: what is compared, not what is said.
+    private static string Plain(string text)
+        => string.Join(' ', System.Text.RegularExpressions.Regex.Replace(text, "<[^>]*>", " ", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(1)).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+
     /// <summary>What a scene's kept recording is worth against the scene as it is now.</summary>
     /// <param name="scenesFolder">The scenes folder.</param>
     /// <param name="number">The scene's number, from 1.</param>

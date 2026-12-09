@@ -62,6 +62,8 @@ public static partial class BddVideoBudget
             }
         }
 
+        // A kept scene that says a line the script no longer has: the picture and the file may say otherwise than the voice.
+        warnings.AddRange(timeline.Scenes.SelectMany(scene => scene.Warnings).Where(warning => warning.StartsWith(BddKeptScenes.OtherWordsWarning, StringComparison.Ordinal)));
         var clips = timeline.Scenes.SelectMany(scene => scene.Clips).Where(clip => clip.Text.Length > 0).OrderBy(clip => clip.Start).ToList();
         for (int from = 0, index = 1; index <= clips.Count; index++)
         {
