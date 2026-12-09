@@ -110,6 +110,9 @@ A todo moves through three statuses.
 | `Layout` | `Title`, `Text`, `Image`, `Table`, `Numbers`, `Split`, `File`, `Terminal`, `Diagram`, `Statement`, `Practice`, `Question` or `Html`; required (`VID040`) |
 | `Subtitle` | a line under the title |
 | `Image` | a picture (PNG, JPEG, SVG), relative to the script; it must be there (`VID042`) |
+| `Pictures` | for `Image`, in place of `Image`: pictures one after the other, each at its words ([Pictures One After The Other](#pictures-one-after-the-other)) |
+| `Still` | for `Image` and `Split`, in place of `Image`: the title of a scene of the script, whose last recorded picture the slide shows ([The Last Picture Of A Scene](#the-last-picture-of-a-scene)) |
+| `Spot` | for `Image` and `Split`: boxes on the picture, each at its words ([The Picture As A Part, And A Place On It](#the-picture-as-a-part-and-a-place-on-it)) |
 | `Caption` | a line under the picture or the table |
 | `Data` | a JSON file a test writes during the run; read when the video is made ([below](#data-slides)) |
 | `Hold` | the seconds the slide shows; never shorter than its line |
@@ -126,7 +129,7 @@ A todo moves through three statuses.
 | `Pair` | with `Right`: lines of the `Source` and the lines of the `Right` file they match, as `18 = 16; 3-5 = 7-9`: a line is drawn between each pair |
 | `Before` | for `Layout \| Change`: what the `Source` was, a git revision (`HEAD~1`, a commit) or another file |
 | `Kind` | for `Layout \| Chart`: `bar` (the default) or `line` |
-| `Build` | for `Diagram` and `Html`, and `Image` or `Split` with an SVG: the ids of the picture's parts in the order they come in, each when the line says it ([Slides That Move](#slides-that-move)) |
+| `Build` | for `Diagram` and `Html`, and `Image` or `Split` with an SVG: the ids of the picture's parts in the order they come in, each when the line says it ([Slides That Move](#slides-that-move)). On an `Image` or `Split` slide with any other picture: `picture`, the picture itself |
 | `After`, `Wipe` | for `Image` and `Split`: a second picture that wipes the first away, and the words of the line at which it does ([Before And After](#before-and-after)) |
 | `Tick` | `on`: a soft tick as each part comes in ([Ticks](#ticks)) |
 | `Answer` | for `Layout \| Question`: the answer, shown after time to think ([Practice And Questions](#practice-and-questions)) |
@@ -139,10 +142,10 @@ The body: `- ` lines are the slide's lines; the first table after the fields is 
 | --- | --- | --- |
 | `Title` | nothing more | |
 | `Text` | lines | 5 lines |
-| `Image` | `Image` or `Generate` | |
+| `Image` | `Image`, `Pictures`, `Still` or `Generate` | |
 | `Table` | a table or `Data` | 10 rows and 5 columns |
 | `Numbers` | a table or `Data` | 4 numbers |
-| `Split` | lines and `Image` or `Generate` | 5 lines |
+| `Split` | lines and `Image`, `Still` or `Generate` | 5 lines |
 | `File` | `Source` | 18 lines |
 | `Terminal` | `Output` or `Run` | 14 lines of output |
 | `Diagram` | an SVG `Image`, or a Mermaid source (`.mmd`) | |
@@ -264,6 +267,77 @@ is shown as it is.
 A drawing made for a slide is checked by looking at it: draw the slide alone (`bruinet video slides <script> --png`),
 look at the picture, mend the SVG and draw it again. The check only finds the ids; it does not see whether the
 drawing says what the line says.
+
+### Pictures One After The Other
+
+`Pictures` on an `Image` slide, in place of `Image`, names several pictures, relative to the script, each after the
+first with the words of the line that bring it:
+
+```markdown
+| Layout | Image |
+| Pictures | pictures/list.png "Every page", pictures/create.png "every button", pictures/error.png "odd case" |
+```
+
+The first picture is there from the start. Each next one takes the place of the one before when the line says its
+words, in a fifth of a second: close to a cut. The pictures lie in the first one's box, so make them the same size.
+Each must be there (`VID042`); `Pictures` beside an `Image` or a `Still`, or on another layout, is an error, and so
+is a picture after the first without words. Words the line does not say warn (`VID045`), as a `Build` part's do. A
+quick draft (`--draft`) shows the first picture.
+
+`bruinet video picture <address> --out <file.png>` takes such a picture: a page of a running app, drawn by the
+slides' own drawer at 1920 by 1080 (`--width`, `--height` for another size; `--wait <css selector>` for a page that
+fills itself after it loads). Keep the picture beside the script and commit it, as a drawing. It is a real picture
+of a real page at the moment it was taken: the command writes the address and that moment (UTC) into `<file>.json`
+beside it, so a review can ask how old it is.
+
+### The Last Picture Of A Scene
+
+`Still` on an `Image` or `Split` slide, in place of `Image`, is the title of a scene of the same script: the slide
+shows the last picture of that scene's recording, so a slide that follows the scene goes on where it stopped,
+without a jump.
+
+```markdown
+## Scene: The shop
+
+Scenario: Features/CAT.01-catalog.feature.md#CAT.01.1-The-list-shows-every-product
+
+## Slide: It stopped
+
+| Field | Value |
+| --- | --- |
+| Layout | Image |
+| Still | The shop |
+```
+
+The picture is taken from the scene's video when the slide is made, and taken again when the scene is recorded
+again. A `Still` that names no scene of the script is an error (`VID042`). While the scene is not recorded, the
+slide shows a card with the scene's title and the video's warnings say so; the video is made all the same, so a
+draft (`--skip-scenes`, `--draft`) works before anything is recorded, and shows the picture once the scene is kept.
+
+### The Picture As A Part, And A Place On It
+
+On an `Image` or `Split` slide whose picture is no drawing (a PNG or a JPEG, a `Still`, `Pictures`, a made picture),
+the picture is itself a part, with the id `picture`: `Build` names it with any word of
+[A Part Does More Than Come In](#a-part-does-more-than-come-in). `Spot` marks a place on it:
+
+```markdown
+| Layout | Image |
+| Image | pictures/shop.png |
+| Spot | 6% 22% 40% 9% "Web Forms" |
+| Build | picture grey "stopped moving" |
+```
+
+- `picture grey` takes the picture's colour away over two seconds from its words; `picture dim`, `picture out` and
+  the others work as for any part. Such a picture has no other part: another id is an error (`VID045`).
+- `Spot` is a box: its left, top, width and height in percent of the picture itself, not of the slide, so it stays
+  on its place however the picture is fitted. It is drawn as a border in the slide's accent and comes in when the
+  line says its words; without words it is there from the start. Several boxes have a `;` between them. A box keeps
+  its colour when the picture loses its own.
+- A box that does not lie on the picture is an error, and so is a `Spot` on an SVG: draw the box in the drawing and
+  bring it in with `Build`. Words the line does not say warn (`VID045`).
+
+The pictures, the boxes and the `Build` each follow the line by themselves, so their words need not be in one order.
+Look at the made slide (`bruinet video slides <script> --png`) to see that a box sits where it should.
 
 ### Icons
 
@@ -818,7 +892,7 @@ no desktop, and it works on a locked screen.
 scene will be stands a card with its name, for as long as the scene takes at least. The draft is
 `<script>.draft.mp4`, with its own kept folder; the script's kept scenes are not touched.
 
-`bruinet video slides <script> --draft` is a quicker draft of the same: no slide moves, no `Build`, no avatar and
+`bruinet video slides <script> --draft` is a quicker draft of the same: no slide moves, no `Build`, the first of a slide's `Pictures`, no avatar and
 no music, while the voice and the words stay the script's own, so each part is as long as it will be. Its slides and
 cards are drawn at 1280 by 720: the page is laid out as the full slide and drawn two thirds the size, so it looks the
 same, smaller.

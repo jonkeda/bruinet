@@ -85,6 +85,12 @@ public static class BddVideoComposer
                 continue;
             }
 
+            // What a slide shows in place of what was asked (a card for a picture or a scene not there yet) is said, not only kept.
+            if (scene.Scenario is null)
+            {
+                warnings.AddRange(scene.Warnings);
+            }
+
             recorded.Add((folder, scene));
         }
 

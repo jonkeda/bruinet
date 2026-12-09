@@ -19,7 +19,62 @@ internal static class VideoCommands
         Review(io),
         Images(io),
         Thumbnail(io),
+        Picture(io),
     };
+
+    private static Command Picture(CliIo io)
+    {
+        var address = new Argument<string>("address") { Description = "The address of a page of a running app, such as http://localhost:5000/catalog." };
+        var output = new Option<string>("--out", "-o") { Description = "The PNG to write; keep it beside the script and commit it, as a drawing.", Required = true };
+        var width = new Option<int>("--width") { Description = $"The picture's width in pixels. Default: {BddSlideScenes.Width}, a slide's.", DefaultValueFactory = _ => BddSlideScenes.Width };
+        var height = new Option<int>("--height") { Description = $"The picture's height in pixels. Default: {BddSlideScenes.Height}, a slide's.", DefaultValueFactory = _ => BddSlideScenes.Height };
+        var wait = new Option<string?>("--wait") { Description = "A CSS selector that must be seen on the page before the picture is taken, for a page that fills itself after it loads." };
+        var command = new Command("picture", "Take a picture of a page of a running app with the slides' own drawer, for an Image slide or its Pictures. Writes the address and the moment into <file>.json beside it, so a review can ask how old the picture is.") { address, output, width, height, wait };
+        command.Action(io, (parsed, cancellationToken) => PictureAsync(
+            io,
+            parsed.GetValue(address)!,
+            Path.GetFullPath(parsed.GetValue(output)!, io.CurrentDirectory),
+            (parsed.GetValue(width), parsed.GetValue(height)),
+            parsed.GetValue(wait),
+            SlideRenderers.Discover(),
+            DateTimeOffset.UtcNow,
+            cancellationToken));
+        return command;
+    }
+
+    /// <summary>Takes a picture of a page of a running app, and writes where and when beside it. Exit 0 taken, 1 no address, size or drawer, or the page did not answer.</summary>
+    internal static async Task<int> PictureAsync(CliIo io, string address, string png, (int Width, int Height) size, string? wait, ISlideRenderer? renderer, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var problem = !Uri.TryCreate(address, UriKind.Absolute, out var page) || page.Scheme is not ("http" or "https") ? $"the address of a page starts with http:// or https://: not '{address}'."
+            : size.Width is < 16 or > 7680 || size.Height is < 16 or > 4320 ? $"--width and --height are pixels, at most 7680 by 4320: not {size.Width} by {size.Height}."
+            : renderer is null ? SlideRenderers.HowToGet
+            : null;
+        if (problem is not null)
+        {
+            await io.Error.WriteLineAsync($"error: {problem}").ConfigureAwait(false);
+            return 1;
+        }
+
+        try
+        {
+            await renderer!.RenderAddressAsync(page!, png, size.Width, size.Height, wait, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or NotSupportedException)
+        {
+            // No answer at the address, the element waited for never seen, or a drawer that draws slides only.
+            await io.Error.WriteLineAsync($"error: no picture of {page}: {exception.Message}").ConfigureAwait(false);
+            return 1;
+        }
+
+        var record = Path.ChangeExtension(png, ".json");
+        var taken = new { address = page!.AbsoluteUri, taken = now.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ", System.Globalization.CultureInfo.InvariantCulture), width = size.Width, height = size.Height, wait };
+        await File.WriteAllTextAsync(record, System.Text.Json.JsonSerializer.Serialize(taken, PictureRecord) + Environment.NewLine, cancellationToken).ConfigureAwait(false);
+        await io.Out.WriteLineAsync(png).ConfigureAwait(false);
+        await io.Out.WriteLineAsync(record).ConfigureAwait(false);
+        return 0;
+    }
+
+    private static readonly System.Text.Json.JsonSerializerOptions PictureRecord = new() { WriteIndented = true, DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull };
 
     private static Command Images(CliIo io)
     {

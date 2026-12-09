@@ -336,6 +336,28 @@ public sealed class BddSlideCuesTests : IDisposable
         Assert.Equal(3, builds.Count);
     }
 
+    [Fact]
+    public void The_slides_own_picture_takes_any_verb_and_its_pictures_and_spots_keep_their_own_words()
+    {
+        File.WriteAllBytes(Path.Combine(_folder, "a.png"), [1]);
+        File.WriteAllBytes(Path.Combine(_folder, "b.png"), [2]);
+        const string Said = "The old app, then the new one: here it stopped moving.";
+        var slide = Slide("## Slide: S\n\n| Field | Value |\n| --- | --- |\n| Layout | Image |\n| Pictures | a.png, b.png \"the new one\" |\n| Spot | 6% 22% 40% 9% \"old app\" |\n| Build | picture grey \"stopped moving\" |\n\n" + Said + "\n");
+
+        var build = BddSlideCues.Times(slide.Cued, Said, TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(6));
+        var pictures = BddSlideCues.Times(slide.PictureCued, Said, TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(6));
+        var spots = BddSlideCues.Times(slide.SpotCued, Said, TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(6));
+        var style = BddSlideCues.Style([.. build, .. pictures, .. spots]);
+
+        // Each list is searched from the start of the line: the spot's words are said before the second picture's.
+        Assert.True(Assert.Single(spots).Found);
+        Assert.True(Assert.Single(pictures).Found);
+        Assert.True(spots[0].At < pictures[0].At && pictures[0].At < Assert.Single(build).At);
+        Assert.Contains("#picture { animation: bruinet-act-grey 2s", style, StringComparison.Ordinal);
+        Assert.Contains("#bruinet-picture-2 { animation: bruinet-build 0.2s", style, StringComparison.Ordinal);
+        Assert.Contains("#bruinet-spot-1 { animation: bruinet-build 0.5s", style, StringComparison.Ordinal);
+    }
+
     private static BddBuildItem[] Items() => [new("browser", null), new("proxy", null), new("old", "old app"), new("new", "new one")];
 
     private BddVideoSlide Slide(string section)

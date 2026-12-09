@@ -70,6 +70,9 @@ public static partial class BddSlideCues
     /// <summary>How long a part takes to come in.</summary>
     public const double FadeSeconds = 0.5;
 
+    /// <summary>How long a picture takes to take the place of the one before (<c>Pictures</c>).</summary>
+    public const double PictureSeconds = 0.2;
+
     /// <summary>How long the picture After takes to wipe the first away.</summary>
     public const double WipeSeconds = 0.8;
 
@@ -190,7 +193,9 @@ public static partial class BddSlideCues
             }
             else
             {
-                css.Append(CultureInfo.InvariantCulture, $"#{CssId(cue.Id)} {{ animation: bruinet-build {FadeSeconds}s ease-out {cue.At:0.###}s both; }}\n");
+                // A picture takes the place of the one before in a short crossfade, close to a cut.
+                var fade = cue.Id.StartsWith(BddVideoSlide.NextPicturePrefix, StringComparison.Ordinal) ? PictureSeconds : FadeSeconds;
+                css.Append(CultureInfo.InvariantCulture, $"#{CssId(cue.Id)} {{ animation: bruinet-build {fade}s ease-out {cue.At:0.###}s both; }}\n");
             }
         }
 

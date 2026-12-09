@@ -135,3 +135,4 @@ const Bruinet.Recording.FrameRenderers.HowToGet = "no frame renderer is loaded: 
 const Bruinet.Recording.FrameRequest.FilePattern = "frame-%05d.png" -> string!
 static Bruinet.Recording.FrameRenderers.Discover() -> Bruinet.Recording.IFrameRenderer?
 const Bruinet.Recording.RecordingPackages.BesideFolder = "recorders" -> string!
+Bruinet.Recording.ISlideRenderer.RenderAddressAsync(System.Uri! address, string! pngPath, int width, int height, string? waitFor = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!

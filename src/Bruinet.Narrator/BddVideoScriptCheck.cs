@@ -121,6 +121,8 @@ public sealed record BddVideoScriptCheck(
             BddSlideCheck.CheckCues(scene.Slide!, scene.Intro, Report);
         }
 
+        BddSlideCheck.CheckStills(script, Report);
+
         // A script in another language follows the script it translates, when that one is beside it.
         if (BddVideoTranslation.OriginalOf(filePath) is { } original && File.Exists(original)
             && BddVideoScriptParser.Parse(File.ReadAllText(original), original).Script is { } followed)

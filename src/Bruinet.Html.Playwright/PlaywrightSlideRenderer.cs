@@ -26,4 +26,33 @@ public sealed class PlaywrightSlideRenderer : ISlideRenderer
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(pngPath))!);
         await page.ScreenshotAsync(new PageScreenshotOptions { Path = pngPath, FullPage = false }).ConfigureAwait(false);
     }
+
+    /// <inheritdoc />
+    public async Task RenderAddressAsync(Uri address, string pngPath, int width, int height, string? waitFor = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(address);
+        ArgumentException.ThrowIfNullOrEmpty(pngPath);
+        using var playwright = await Microsoft.Playwright.Playwright.CreateAsync().ConfigureAwait(false);
+        await using var browser = await playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions { Headless = true }).ConfigureAwait(false);
+        var page = await browser.NewPageAsync(new BrowserNewPageOptions { ViewportSize = new ViewportSize { Width = width, Height = height } }).ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
+        try
+        {
+            await page.GotoAsync(address.AbsoluteUri, new PageGotoOptions { WaitUntil = WaitUntilState.Load }).ConfigureAwait(false);
+            await page.EvaluateAsync("() => document.fonts.ready").ConfigureAwait(false);
+            if (waitFor is not null)
+            {
+                await page.WaitForSelectorAsync(waitFor, new PageWaitForSelectorOptions { State = WaitForSelectorState.Visible }).ConfigureAwait(false);
+            }
+        }
+        catch (Exception exception) when (exception is PlaywrightException or TimeoutException)
+        {
+            var what = waitFor is null ? "did not load" : $"did not load, or never showed '{waitFor}'";
+            throw new InvalidOperationException($"The page {address} {what}: {exception.Message.Split('\n')[0].Trim()}", exception);
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(pngPath))!);
+        await page.ScreenshotAsync(new PageScreenshotOptions { Path = pngPath, FullPage = false }).ConfigureAwait(false);
+    }
 }

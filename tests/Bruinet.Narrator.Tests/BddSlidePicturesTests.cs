@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text;
 using Bruinet.Bdd;
+using Bruinet.Recording;
 
 namespace Bruinet.Narrator.Tests;
 
@@ -317,6 +318,223 @@ public sealed class BddSlidePicturesTests : IDisposable
         Assert.Empty(Check("| Layout | Text |", "- icon:server One").Diagnostics);
         Assert.Contains(Check("| Layout | Text |", "- icon:not-an-icon One").Diagnostics, diagnostic => diagnostic.Code == BddSlideCheck.IconCode && diagnostic.Message.Contains("'icon:not-an-icon'", StringComparison.Ordinal));
         Assert.Contains(Check("| Layout | Diagram |\n| Image | flow.mmd |", "Line.").Diagnostics, diagnostic => diagnostic.Code == BddSlideCheck.IconCode);
+    }
+
+    [Fact]
+    public void Pictures_follow_each_other_each_taking_the_place_of_the_one_before_at_its_words()
+    {
+        foreach (var name in new[] { "list.png", "create.png", "error.png" })
+        {
+            File.WriteAllBytes(Path.Combine(_folder, name), [1]);
+        }
+
+        const string Line = "Every page, then every button, and the odd case.";
+        var slide = Slide("| Layout | Image |\n| Pictures | list.png \"Every page\", create.png \"every button\", error.png \"odd case\" |", Line);
+
+        var page = BddSlideScenes.Page(slide, _folder);
+        var cues = BddSlideCues.Times(slide.PictureCued, Line, TimeSpan.FromSeconds(4), TimeSpan.FromSeconds(5));
+
+        Assert.Equal(["list.png", "create.png", "error.png"], slide.Pictures.Select(picture => picture.File));
+        Assert.Equal("odd case", slide.Pictures[2].Words);
+        Assert.True(slide.Moves);
+        Assert.Contains($"<figure class=\"shot\"><div class=\"shot-box\"><div class=\"picture\" id=\"{BddVideoSlide.PictureId}\"><img src=\"file:", page, StringComparison.Ordinal);
+        Assert.Contains("list.png\" alt=\"\"><img id=\"bruinet-picture-2\" class=\"next\" src=\"file:", page, StringComparison.Ordinal);
+        Assert.Contains("<img id=\"bruinet-picture-3\" class=\"next\"", page, StringComparison.Ordinal);
+        Assert.Equal(["bruinet-picture-2", "bruinet-picture-3"], cues.Select(cue => cue.Id));
+        Assert.All(cues, cue => Assert.True(cue.Found, cue.Id));
+        Assert.True(cues[0].At < cues[1].At);
+        Assert.Contains($"#bruinet-picture-2 {{ animation: bruinet-build {BddSlideCues.PictureSeconds}s", BddSlideCues.Style(cues), StringComparison.Ordinal);
+        Assert.Empty(Check("| Layout | Image |\n| Pictures | list.png \"Every page\", create.png \"every button\", error.png \"odd case\" |", Line).Diagnostics);
+    }
+
+    [Fact]
+    public void The_check_names_a_picture_that_is_not_there_pictures_beside_an_image_and_on_another_layout()
+    {
+        File.WriteAllBytes(Path.Combine(_folder, "list.png"), [1]);
+
+        var gone = Check("| Layout | Image |\n| Pictures | list.png, gone.png \"the page\" |", "The page.");
+        var both = Check("| Layout | Image |\n| Image | list.png |\n| Pictures | list.png, list.png \"the page\" |", "The page.");
+        var split = Check("| Layout | Split |\n| Pictures | list.png, list.png \"the page\" |", "- One\n\nThe page.");
+        var unsaid = Check("| Layout | Image |\n| Pictures | list.png, list.png \"another page\" |", "The page.");
+        var wordless = Check("| Layout | Image |\n| Pictures | list.png, list.png |", "The page.");
+
+        Assert.Contains(gone.Diagnostics, diagnostic => diagnostic.Code == BddSlideCheck.NoImageCode && diagnostic.Message.StartsWith("No picture 'gone.png' beside the file", StringComparison.Ordinal));
+        Assert.Contains(both.Diagnostics, diagnostic => diagnostic.Severity == BddDiagnosticSeverity.Error && diagnostic.Code == BddSlideCheck.MissingPartCode && diagnostic.Message.Contains("an Image and Pictures", StringComparison.Ordinal));
+        Assert.Contains(split.Diagnostics, diagnostic => diagnostic.Severity == BddDiagnosticSeverity.Error && diagnostic.Message.Contains("is a Split slide", StringComparison.Ordinal));
+        Assert.Contains(unsaid.Diagnostics, diagnostic => diagnostic.Severity == BddDiagnosticSeverity.Warning && diagnostic.Code == BddSlideCheck.BuildCode && diagnostic.Message.Contains("\"another page\"", StringComparison.Ordinal));
+        Assert.Contains(wordless.Diagnostics, diagnostic => diagnostic.Severity == BddDiagnosticSeverity.Error && diagnostic.Code == BddVideoScriptParser.BadValueCode);
+    }
+
+    [Fact]
+    public void A_still_shows_a_card_with_the_scenes_title_until_the_scene_is_kept()
+    {
+        const string Text = """
+            # Video: V
+
+            ## Scene: The shop
+
+            Scenario: Features/shop.feature.md#Browse
+
+            ## Slide: It stopped
+
+            | Field | Value |
+            | --- | --- |
+            | Layout | Image |
+            | Still | The shop |
+            | Build | picture grey "stopped" |
+
+            It stopped moving.
+            """;
+        var slide = Script(Text).Scenes[1].Slide!;
+
+        var page = BddSlideScenes.Page(slide, _folder);
+
+        Assert.Equal("The shop", slide.Still);
+        Assert.Contains("<figure class=\"to-make\"><p><strong>The last picture of a scene</strong>The shop</p></figure>", page, StringComparison.Ordinal);
+        Assert.DoesNotContain(BddVideoScriptCheck.Check(Text, Path.Combine(_folder, "v.video.md")).Diagnostics, diagnostic => diagnostic.Code is BddSlideCheck.NoImageCode or BddSlideCheck.MissingPartCode or BddSlideCheck.BuildCode);
+
+        // A draft has a card where the scene will be, and the Still still names it.
+        var draft = BddVideoDraft.WithoutScenes(Text, Path.Combine(_folder, "v.video.md"));
+        Assert.DoesNotContain(BddVideoScriptCheck.Check(draft, Path.Combine(_folder, "v.video.md")).Diagnostics, diagnostic => diagnostic.Severity == BddDiagnosticSeverity.Error);
+    }
+
+    [Fact]
+    public void The_check_names_a_still_of_no_scene_a_still_beside_an_image_and_on_another_layout()
+    {
+        File.WriteAllBytes(Path.Combine(_folder, "app.png"), [1]);
+
+        var none = Check("| Layout | Image |\n| Still | The shop |", "Line.");
+        var slide = Check("| Layout | Image |\n| Still | S |", "Line.");
+        var both = Check("| Layout | Image |\n| Image | app.png |\n| Still | The shop |", "Line.");
+        var text = Check("| Layout | Text |\n| Still | The shop |", "- One");
+
+        Assert.Contains(none.Diagnostics, diagnostic => diagnostic.Severity == BddDiagnosticSeverity.Error && diagnostic.Code == BddSlideCheck.NoImageCode && diagnostic.Message.Contains("'The shop'", StringComparison.Ordinal));
+        Assert.Contains(slide.Diagnostics, diagnostic => diagnostic.Severity == BddDiagnosticSeverity.Error && diagnostic.Code == BddSlideCheck.NoImageCode);
+        Assert.Contains(both.Diagnostics, diagnostic => diagnostic.Severity == BddDiagnosticSeverity.Error && diagnostic.Message.Contains("an Image and a Still", StringComparison.Ordinal));
+        Assert.Contains(text.Diagnostics, diagnostic => diagnostic.Severity == BddDiagnosticSeverity.Error && diagnostic.Message.Contains("is a Text slide", StringComparison.Ordinal));
+    }
+
+    [FfmpegFact]
+    public async Task A_still_is_the_last_picture_of_the_kept_scene_and_a_scene_not_kept_warns()
+    {
+        var recorded = Path.Combine(_folder, "scene-01", "video.mp4");
+        Directory.CreateDirectory(Path.GetDirectoryName(recorded)!);
+        await Ffmpeg.RunAsync(["-y", "-f", "lavfi", "-i", "color=c=red:s=320x180:d=1", "-pix_fmt", "yuv420p", recorded]);
+        var scene = Script("# Video: V\n\n## Slide: S\n\n| Field | Value |\n| --- | --- |\n| Layout | Image |\n| Still | The shop |\n").Scenes[0];
+        var renderer = new PageRenderer();
+
+        var kept = await BddSlideScenes.RenderAsync(new BddSlideRequest(scene, 2, Path.Combine(_folder, "scene-02"), _folder, renderer, TimeSpan.Zero) { SceneVideo = title => title == "The shop" ? recorded : null });
+        var withStill = renderer.Page;
+        var missing = await BddSlideScenes.RenderAsync(new BddSlideRequest(scene, 3, Path.Combine(_folder, "scene-03"), _folder, renderer, TimeSpan.Zero) { SceneVideo = _ => null });
+
+        var still = Path.Combine(_folder, "scene-02", BddSlideScenes.StillName);
+        Assert.True(new FileInfo(still).Length > 0);
+        Assert.Contains($"<div class=\"picture\" id=\"picture\"><img src=\"{new Uri(still).AbsoluteUri}\"", withStill, StringComparison.Ordinal);
+        Assert.DoesNotContain(kept.Warnings ?? [], warning => warning.Contains("Still", StringComparison.Ordinal));
+        Assert.Contains("The last picture of a scene", renderer.Page, StringComparison.Ordinal);
+        Assert.Contains(missing.Warnings ?? [], warning => warning.Contains("'The shop' is not recorded", StringComparison.Ordinal));
+        Assert.Equal(BddStepResultStatus.Passed, missing.Status);
+        Assert.Contains(BddVideoComposer.Plan("V", [(Path.Combine(_folder, "scene-03"), missing)], Path.Combine(_folder, "v.mp4")).Warnings, warning => warning.Contains("'The shop' is not recorded", StringComparison.Ordinal));
+        Assert.NotEqual(kept.Hash, missing.Hash);
+    }
+
+    [Fact]
+    public void The_slides_own_picture_is_a_part_a_build_names()
+    {
+        File.WriteAllBytes(Path.Combine(_folder, "app.png"), [1]);
+        File.WriteAllBytes(Path.Combine(_folder, "new.png"), [2]);
+        File.WriteAllText(Path.Combine(_folder, "gate.svg"), Svg);
+        var slide = Slide("| Layout | Split |\n| Image | app.png |\n| After | new.png |\n| Build | picture grey \"stopped\" |", "- One\n\nIt stopped moving.");
+
+        var page = BddSlideScenes.Page(slide, _folder);
+
+        Assert.Contains("<div class=\"wipe\"><figure class=\"shot\"><div class=\"shot-box\"><div class=\"picture\" id=\"picture\"><img src=\"file:", page, StringComparison.Ordinal);
+        Assert.Contains($"<figure class=\"after\"><img id=\"{BddVideoSlide.AfterId}\"", page, StringComparison.Ordinal);
+        Assert.Equal(1, page.Split("id=\"picture\"").Length - 1);
+        Assert.DoesNotContain("id=\"picture\"", BddSlideScenes.Page(Slide("| Layout | Image |\n| Image | app.png |", "The app."), _folder), StringComparison.Ordinal);
+        Assert.DoesNotContain("id=\"picture\"", BddSlideScenes.Page(Slide("| Layout | Image |\n| Image | gate.svg |\n| Build | gate |", "The gate."), _folder), StringComparison.Ordinal);
+        Assert.Empty(Check("| Layout | Image |\n| Image | app.png |\n| Build | picture grey \"stopped\", picture dim \"moving\" |", "It stopped moving.").Diagnostics);
+        Assert.Contains(Check("| Layout | Image |\n| Image | app.png |\n| Build | picture out \"stopped\", gate |", "It stopped at the gate.").Diagnostics,
+            diagnostic => diagnostic.Severity == BddDiagnosticSeverity.Error && diagnostic.Code == BddSlideCheck.BuildCode && diagnostic.Message.Contains("'gate'", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_spot_is_a_box_on_the_picture_itself_that_comes_in_at_its_words()
+    {
+        File.WriteAllBytes(Path.Combine(_folder, "app.png"), [1]);
+        const string Line = "This is Web Forms, and here is the menu.";
+        var slide = Slide("| Layout | Image |\n| Image | app.png |\n| Spot | 6% 22% 40% 9.5% \"Web Forms\"; 50% 0% 50% 10% \"the menu\"; 0% 90% 100% 10% |", Line);
+
+        var page = BddSlideScenes.Page(slide, _folder);
+        var cues = BddSlideCues.Times(slide.SpotCued, Line, TimeSpan.FromSeconds(4), TimeSpan.FromSeconds(5));
+
+        Assert.Equal(3, slide.Spots.Count);
+        Assert.Equal((6, 22, 40, 9.5, "Web Forms"), (slide.Spots[0].Left, slide.Spots[0].Top, slide.Spots[0].Width, slide.Spots[0].Height, slide.Spots[0].Words));
+        Assert.True(slide.Moves);
+        Assert.Contains("alt=\"\"></div><div class=\"spot\" id=\"bruinet-spot-1\" style=\"left:6%;top:22%;width:40%;height:9.5%\"></div><div class=\"spot\" id=\"bruinet-spot-2\"", page, StringComparison.Ordinal);
+        Assert.Contains("<div class=\"spot\" id=\"bruinet-spot-3\" style=\"left:0%;top:90%;width:100%;height:10%\"></div></div></figure>", page, StringComparison.Ordinal);
+        Assert.Equal(["bruinet-spot-1", "bruinet-spot-2"], cues.Select(cue => cue.Id));
+        Assert.All(cues, cue => Assert.True(cue.Found, cue.Id));
+        // The slides hide every empty element; a box is empty, so its rule must show it and win.
+        Assert.Contains(".shot-box .spot { display: block; position: absolute; box-sizing: border-box; border: 6px solid var(--slide-accent);", page, StringComparison.Ordinal);
+        Assert.Empty(Check("| Layout | Image |\n| Image | app.png |\n| Spot | 6% 22% 40% 9% \"Web Forms\" |", Line).Diagnostics);
+        Assert.False(Slide("| Layout | Image |\n| Image | app.png |\n| Spot | 6% 22% 40% 9% |", Line).Moves);
+    }
+
+    [Theory]
+    [InlineData("6% 22% 40%")]
+    [InlineData("6 22 40 9")]
+    [InlineData("70% 22% 40% 9%")]
+    [InlineData("6% 22% 0% 9%")]
+    [InlineData("6% 22% 40% 9% Web Forms")]
+    public void A_spot_that_is_no_box_on_the_picture_is_an_error(string spot)
+    {
+        File.WriteAllBytes(Path.Combine(_folder, "app.png"), [1]);
+
+        var check = Check($"| Layout | Image |\n| Image | app.png |\n| Spot | {spot} |", "Line.");
+
+        Assert.Contains(check.Diagnostics, diagnostic => diagnostic.Severity == BddDiagnosticSeverity.Error && diagnostic.Code == BddVideoScriptParser.BadValueCode && diagnostic.Message.StartsWith("Spot is", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void The_check_names_a_spot_whose_words_are_not_said_and_a_spot_with_no_picture_to_sit_on()
+    {
+        File.WriteAllBytes(Path.Combine(_folder, "app.png"), [1]);
+        File.WriteAllText(Path.Combine(_folder, "gate.svg"), Svg);
+
+        var unsaid = Check("| Layout | Image |\n| Image | app.png |\n| Spot | 6% 22% 40% 9% \"Web Forms\" |", "The app.");
+        var text = Check("| Layout | Text |\n| Spot | 6% 22% 40% 9% |", "- One");
+        var drawing = Check("| Layout | Image |\n| Image | gate.svg |\n| Spot | 6% 22% 40% 9% |", "The gate.");
+
+        Assert.Contains(unsaid.Diagnostics, diagnostic => diagnostic.Severity == BddDiagnosticSeverity.Warning && diagnostic.Code == BddSlideCheck.BuildCode && diagnostic.Message.Contains("\"Web Forms\"", StringComparison.Ordinal));
+        Assert.Contains(text.Diagnostics, diagnostic => diagnostic.Severity == BddDiagnosticSeverity.Error && diagnostic.Message.Contains("is a Text slide", StringComparison.Ordinal));
+        Assert.Contains(drawing.Diagnostics, diagnostic => diagnostic.Severity == BddDiagnosticSeverity.Error && diagnostic.Message.Contains("SVG", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_fast_draft_shows_the_first_picture_and_every_spot_without_moving()
+    {
+        File.WriteAllBytes(Path.Combine(_folder, "a.png"), [1]);
+        File.WriteAllBytes(Path.Combine(_folder, "b.png"), [2]);
+        var text = BddVideoDraft.Faster("# Video: V\n\n## Slide: S\n\n| Field | Value |\n| --- | --- |\n| Layout | Image |\n| Pictures | a.png \"one\", b.png \"two\" |\n| Spot | 6% 22% 40% 9% \"one\"; 1% 2% 3% 4% |\n\nOne, two.\n");
+
+        var slide = Script(text).Scenes[0].Slide!;
+
+        Assert.Equal("a.png", slide.Image);
+        Assert.Empty(slide.Pictures);
+        Assert.Equal(2, slide.Spots.Count);
+        Assert.False(slide.Moves);
+    }
+
+    private sealed class PageRenderer : ISlideRenderer
+    {
+        public string Page { get; private set; } = string.Empty;
+
+        public Task RenderAsync(string htmlPath, string pngPath, int width, int height, CancellationToken cancellationToken = default)
+        {
+            Page = File.ReadAllText(htmlPath);
+            return Ffmpeg.RunAsync(["-y", "-f", "lavfi", "-i", $"color=c=gray:s={width}x{height}", "-frames:v", "1", pngPath], cancellationToken);
+        }
     }
 
     private BddVideoSlide Slide(string fields, string line, string title = "S") => Script($"# Video: V\n\n## Slide: {title}\n\n| Field | Value |\n| --- | --- |\n{fields}\n\n{line}\n").Scenes[0].Slide!;

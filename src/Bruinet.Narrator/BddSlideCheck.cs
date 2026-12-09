@@ -64,6 +64,7 @@ public static class BddSlideCheck
         }
 
         CheckPictures(slide, baseFolder, report);
+        CheckShown(slide, baseFolder, report);
 
         if (slide.Lines.Count > BddVideoSlide.MaxLines)
         {
@@ -118,6 +119,62 @@ public static class BddSlideCheck
         }
     }
 
+    // Pictures one after the other, a scene's last picture, and boxes on the picture: each in its place, each picture there.
+    private static void CheckShown(BddVideoSlide slide, string baseFolder, Action<BddDiagnosticSeverity, string, string, int> report)
+    {
+        var holdsPicture = slide.Layout is BddSlideLayout.Image or BddSlideLayout.Split;
+        if (slide.Pictures.Count > 0)
+        {
+            if (slide.Layout != BddSlideLayout.Image)
+            {
+                report(BddDiagnosticSeverity.Error, MissingPartCode, $"Pictures follow each other on an Image slide: '{slide.Title}' is a {slide.Layout} slide.", slide.PicturesLine);
+            }
+            else if (slide.Image is not null || slide.Still is not null)
+            {
+                report(BddDiagnosticSeverity.Error, MissingPartCode, $"The slide '{slide.Title}' has {(slide.Image is not null ? "an Image" : "a Still")} and Pictures: Pictures stand in place of it, so write the first picture first in Pictures.", slide.PicturesLine);
+            }
+
+            foreach (var picture in slide.Pictures.Where(picture => !File.Exists(Path.GetFullPath(Path.Combine(baseFolder, picture.File)))))
+            {
+                report(BddDiagnosticSeverity.Error, NoImageCode, $"No picture '{picture.File}' beside the file ({baseFolder}).", slide.PicturesLine);
+            }
+        }
+
+        if (slide.Still is not null && !holdsPicture)
+        {
+            report(BddDiagnosticSeverity.Error, MissingPartCode, $"Still shows a scene's last picture on an Image or Split slide: '{slide.Title}' is a {slide.Layout} slide.", slide.StillLine);
+        }
+        else if (slide.Still is not null && slide.Image is not null)
+        {
+            report(BddDiagnosticSeverity.Error, MissingPartCode, $"The slide '{slide.Title}' has an Image and a Still: a Still stands in place of the Image.", slide.StillLine);
+        }
+
+        if (slide.Spots.Count > 0 && !holdsPicture)
+        {
+            report(BddDiagnosticSeverity.Error, MissingPartCode, $"Spot marks a place on the picture of an Image or Split slide: '{slide.Title}' is a {slide.Layout} slide.", slide.SpotLine);
+        }
+        else if (slide.Spots.Count > 0 && BddSlidePictures.IsDrawing(slide.Image))
+        {
+            report(BddDiagnosticSeverity.Error, MissingPartCode, $"Spot marks a place on a picture that is no drawing: the picture of '{slide.Title}' is an SVG, so draw the box in it and bring it in with Build.", slide.SpotLine);
+        }
+    }
+
+    /// <summary>Reports a <c>Still</c> that names no scene of the script: only a recorded scene has a last picture.</summary>
+    /// <param name="script">The script.</param>
+    /// <param name="report">Takes a problem.</param>
+    internal static void CheckStills(BddVideoScript script, Action<BddDiagnosticSeverity, string, string, int> report)
+    {
+        // In a draft a card stands where the scene will be.
+        var scenes = script.Scenes.Where(scene => scene.Slide is null or { SceneCard: true }).Select(scene => scene.Name).ToList();
+        foreach (var slide in script.Scenes.Select(scene => scene.Slide).Where(slide => slide?.Still is not null))
+        {
+            if (!scenes.Contains(slide!.Still!, StringComparer.OrdinalIgnoreCase))
+            {
+                report(BddDiagnosticSeverity.Error, NoImageCode, $"Still is the title of a scene of this script, whose last picture the slide shows: no scene is called '{slide.Still}'. {(scenes.Count == 0 ? "The script has no scene." : $"Its scenes: {string.Join(", ", scenes)}.")}", slide.StillLine);
+            }
+        }
+    }
+
     // Each icon the slide's own lines and table, or its Mermaid source, name is one Lucide has.
     private static void CheckIcons(BddVideoSlide slide, string baseFolder, Action<BddDiagnosticSeverity, string, string, int> report)
     {
@@ -144,13 +201,13 @@ public static class BddSlideCheck
         {
             BddSlideLayout.Text when slide.Lines.Count == 0 => "bullet lines (- …)",
             BddSlideLayout.Question when slide.Answer is null => "an Answer",
-            BddSlideLayout.Image when slide.Image is null && slide.Generate is null => "an Image, or a picture to Generate",
+            BddSlideLayout.Image when slide.Image is null && slide.Generate is null && slide.Pictures.Count == 0 && slide.Still is null => "an Image, Pictures, a Still, or a picture to Generate",
             BddSlideLayout.Table when !hasTable && slide.Data is null && slide.Source is null => "a table, a Data file or a Source",
             BddSlideLayout.Change when slide.Source is null || slide.Before is null => "a Source and what it was Before",
             BddSlideLayout.File when slide.Source is null => "a Source",
             BddSlideLayout.Terminal when slide.Output is null && slide.Run is null => "an Output or a command to Run",
             BddSlideLayout.Numbers or BddSlideLayout.Chart when !hasTable && slide.Data is null => "a Label | Value table or a Data file",
-            BddSlideLayout.Split when slide.Lines.Count == 0 || (slide.Image is null && slide.Generate is null) => "bullet lines and an Image, or a picture to Generate",
+            BddSlideLayout.Split when slide.Lines.Count == 0 || (slide.Image is null && slide.Generate is null && slide.Still is null) => "bullet lines and an Image, a Still, or a picture to Generate",
             BddSlideLayout.Html when slide.Page is null => "a Page",
             BddSlideLayout.Diagram when slide.Image is null || (!slide.Image.EndsWith(".svg", StringComparison.OrdinalIgnoreCase) && !BddSlideMermaid.IsSource(slide.Image)) => "an Image that is an SVG or a Mermaid source (.mmd)",
             _ => null,
@@ -163,39 +220,28 @@ public static class BddSlideCheck
             return;
         }
 
-        var file = slide.Layout switch
+        if (Parts(slide, baseFolder) is not var (shown, only, known, named))
         {
-            BddSlideLayout.Diagram => slide.Image,
-            BddSlideLayout.Image or BddSlideLayout.Split when slide.Image?.EndsWith(".svg", StringComparison.OrdinalIgnoreCase) == true => slide.Image,
-            BddSlideLayout.Html => slide.Page,
-            _ => null,
-        };
-        if (file is null)
-        {
-            report(BddDiagnosticSeverity.Error, BuildCode, $"Build brings in the parts of a Diagram's picture, an SVG on an Image or Split slide, or an Html slide's page: '{slide.Title}' is a {slide.Layout} slide{(slide.Layout is BddSlideLayout.Image or BddSlideLayout.Split ? " whose picture is no SVG" : string.Empty)}.", slide.BuildLine);
+            report(BddDiagnosticSeverity.Error, BuildCode, $"Build brings in the parts of a Diagram's picture, an SVG on an Image or Split slide, or an Html slide's page, and names the picture of an Image or Split slide as '{BddVideoSlide.PictureId}': '{slide.Title}' is a {slide.Layout} slide{(slide.Layout is BddSlideLayout.Image or BddSlideLayout.Split ? " with no picture" : string.Empty)}.", slide.BuildLine);
             return;
         }
 
-        var path = Path.GetFullPath(Path.Combine(baseFolder, file));
-        var text = File.Exists(path) ? File.ReadAllText(path) : null;
-        bool Named(string id) => BddSlideMermaid.IsSource(file)
-            ? BddSlideMermaid.Names(text ?? string.Empty, id)
-            : text?.Contains($"id=\"{id}\"", StringComparison.Ordinal) == true || text?.Contains($"id='{id}'", StringComparison.Ordinal) == true;
+        bool Named(string id) => !known || named(id);
 
         var moved = new HashSet<string>(StringComparer.Ordinal);
         foreach (var item in slide.Build)
         {
-            if (text is not null && !Named(item.Id))
+            if (!Named(item.Id))
             {
-                report(BddDiagnosticSeverity.Error, BuildCode, $"'{file}' has no part with the id '{item.Id}' to build.", slide.BuildLine);
+                report(BddDiagnosticSeverity.Error, BuildCode, $"{shown} has no part with the id '{item.Id}' to build{only}.", slide.BuildLine);
             }
 
             if (item is { Verb: BddBuildVerb.To, Target: { } target })
             {
                 moved.Add(item.Id);
-                if (text is not null && !Named(target))
+                if (!Named(target))
                 {
-                    report(BddDiagnosticSeverity.Error, BuildCode, $"'{file}' has no part with the id '{target}' for '{item.Id}' to move onto.", slide.BuildLine);
+                    report(BddDiagnosticSeverity.Error, BuildCode, $"{shown} has no part with the id '{target}' for '{item.Id}' to move onto{only}.", slide.BuildLine);
                 }
             }
             else if (item.Verb == BddBuildVerb.Back && !moved.Contains(item.Id))
@@ -203,6 +249,34 @@ public static class BddSlideCheck
                 report(BddDiagnosticSeverity.Error, BuildCode, $"'{item.Id}' moves back before it has moved: write '{item.Id} to <part>' before '{item.Id} back'.", slide.BuildLine);
             }
         }
+    }
+
+    // What a Build may name on the slide: how the picture or page is called in a message, what to add when it has one
+    // part only, whether its parts are known (a file that is not there names none), and whether an id is one of them.
+    // Null for a slide with nothing to build.
+    private static (string Shown, string Only, bool Known, Func<string, bool> Named)? Parts(BddVideoSlide slide, string baseFolder)
+    {
+        var holdsPicture = slide.Layout is BddSlideLayout.Image or BddSlideLayout.Split;
+        var file = slide.Layout switch
+        {
+            BddSlideLayout.Diagram => slide.Image,
+            BddSlideLayout.Image or BddSlideLayout.Split when BddSlidePictures.IsDrawing(slide.Image) => slide.Image,
+            BddSlideLayout.Html => slide.Page,
+            _ => null,
+        };
+        if (file is null)
+        {
+            // A picture that is no drawing has one part: itself.
+            return holdsPicture && (slide.Image is not null || slide.Generate is not null || slide.Still is not null || slide.Pictures.Count > 0)
+                ? ($"The picture of '{slide.Title}'", $": it is no drawing, so its one part is '{BddVideoSlide.PictureId}', the picture itself", true, id => id == BddVideoSlide.PictureId)
+                : null;
+        }
+
+        var path = Path.GetFullPath(Path.Combine(baseFolder, file));
+        var text = File.Exists(path) ? File.ReadAllText(path) : null;
+        return ($"'{file}'", string.Empty, text is not null, id => BddSlideMermaid.IsSource(file)
+            ? BddSlideMermaid.Names(text ?? string.Empty, id)
+            : text?.Contains($"id=\"{id}\"", StringComparison.Ordinal) == true || text?.Contains($"id='{id}'", StringComparison.Ordinal) == true);
     }
 
     /// <summary>Warns of each part to build whose words the slide's line does not say: it comes in between its neighbours.</summary>
@@ -213,16 +287,29 @@ public static class BddSlideCheck
     {
         ArgumentNullException.ThrowIfNull(slide);
         ArgumentNullException.ThrowIfNull(report);
-        if (slide.Build.Count == 0 || line is null)
+        if (line is null)
         {
             return;
         }
 
         // In the order of the Build: a part may be named more than once.
-        foreach (var (cue, item) in BddSlideCues.Times(slide.Build, line, TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(12)).Zip(slide.Build).Where(pair => !pair.First.Found))
+        foreach (var (cue, item) in Unsaid(slide.Build))
         {
             report(BddDiagnosticSeverity.Warning, BuildCode, $"The line of '{slide.Title}' does not say \"{item.Cue}\", so what '{item.Id}' does falls between the parts around it.", slide.BuildLine);
         }
+
+        foreach (var (cue, item) in Unsaid(slide.PictureCued))
+        {
+            report(BddDiagnosticSeverity.Warning, BuildCode, $"The line of '{slide.Title}' does not say \"{item.Cue}\", so the picture it brings comes between the pictures around it.", slide.PicturesLine);
+        }
+
+        foreach (var (cue, item) in Unsaid(slide.SpotCued))
+        {
+            report(BddDiagnosticSeverity.Warning, BuildCode, $"The line of '{slide.Title}' does not say \"{item.Cue}\", so the Spot it brings comes in between the ones around it.", slide.SpotLine);
+        }
+
+        IEnumerable<(BddCue Cue, BddBuildItem Item)> Unsaid(IReadOnlyList<BddBuildItem> items)
+            => items.Count == 0 ? [] : BddSlideCues.Times(items, line, TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(12)).Zip(items).Where(pair => !pair.First.Found);
     }
 
     // The files a slide shows; a File slide with a second file has the letters the pair shares.

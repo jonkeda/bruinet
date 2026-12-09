@@ -12,6 +12,17 @@ public interface ISlideRenderer
     /// <param name="height">The picture's height in pixels.</param>
     /// <param name="cancellationToken">Stops the drawing.</param>
     Task RenderAsync(string htmlPath, string pngPath, int width, int height, CancellationToken cancellationToken = default);
+
+    /// <summary>Draws the page a running app answers at <paramref name="address"/> into a PNG of the given size, as it stands once it has loaded.</summary>
+    /// <param name="address">The page's address.</param>
+    /// <param name="pngPath">Where the picture is written.</param>
+    /// <param name="width">The picture's width in pixels.</param>
+    /// <param name="height">The picture's height in pixels.</param>
+    /// <param name="waitFor">A CSS selector that must be seen on the page before the picture is taken; null for none.</param>
+    /// <param name="cancellationToken">Stops the drawing.</param>
+    /// <exception cref="NotSupportedException">The renderer draws slides only.</exception>
+    Task RenderAddressAsync(Uri address, string pngPath, int width, int height, string? waitFor = null, CancellationToken cancellationToken = default)
+        => throw new NotSupportedException($"{GetType().Name} draws slides only, not a page at an address.");
 }
 
 /// <summary>Finds the slide renderer a package declares with <see cref="SlideRendererAttribute"/>.</summary>

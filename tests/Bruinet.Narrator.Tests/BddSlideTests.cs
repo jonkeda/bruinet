@@ -189,6 +189,31 @@ public sealed class BddSlideTests : IDisposable
         Assert.NotEqual(first, BddSlideScenes.Hash(scene with { Intro = "Hi." }, _folder, "Jenny", TimeSpan.Zero));
     }
 
+    [Fact]
+    public void A_slides_hash_follows_every_picture_it_shows_and_the_words_that_bring_them()
+    {
+        File.WriteAllBytes(Path.Combine(_folder, "a.png"), [1]);
+        File.WriteAllBytes(Path.Combine(_folder, "b.png"), [2]);
+        string Hash(string fields)
+        {
+            var parse = BddVideoScriptParser.Parse($"# Video: V\n\n## Slide: S\n\n| Field | Value |\n| --- | --- |\n| Layout | Image |\n{fields}\n\nOne, two.\n", Path.Combine(_folder, "v.video.md"));
+            return BddSlideScenes.Hash(Assert.Single(parse.Script!.Scenes), _folder, "Jenny", TimeSpan.Zero);
+        }
+
+        const string Pictures = "| Pictures | a.png \"one\", b.png \"two\" |";
+        var first = Hash(Pictures);
+        var spotted = Hash("| Image | a.png |\n| Spot | 1% 2% 3% 4% \"one\" |");
+
+        Assert.Equal(first, Hash(Pictures));
+        Assert.NotEqual(first, Hash("| Pictures | a.png \"one\", b.png \"one\" |"));
+        Assert.NotEqual(spotted, Hash("| Image | a.png |\n| Spot | 1% 2% 3% 4% \"two\" |"));
+        Assert.NotEqual(spotted, Hash("| Image | a.png |\n| Spot | 1% 2% 3% 5% \"one\" |"));
+        Assert.NotEqual(Hash("| Still | X |"), Hash("| Still | Y |"));
+
+        File.WriteAllBytes(Path.Combine(_folder, "b.png"), [3]);
+        Assert.NotEqual(first, Hash(Pictures));
+    }
+
     private BddVideoScriptCheck Check(string text) => BddVideoScriptCheck.Check(text, Path.Combine(_folder, "v.video.md"));
 
     [FfmpegFact]

@@ -1545,3 +1545,39 @@ const Bruinet.Narrator.BddSlideCues.DimStrength = 0.33 -> double
 const Bruinet.Narrator.BddSlideCues.GreySeconds = 2 -> double
 const Bruinet.Narrator.BddSlideCues.MoveSeconds = 0.9 -> double
 static Bruinet.Narrator.BddSlideCues.Script(System.Collections.Generic.IReadOnlyList<Bruinet.Narrator.BddCue!>! cues) -> string!
+Bruinet.Narrator.BddSlidePicture
+Bruinet.Narrator.BddSlidePicture.BddSlidePicture(string! File, string? Words) -> void
+Bruinet.Narrator.BddSlidePicture.File.get -> string!
+Bruinet.Narrator.BddSlidePicture.File.init -> void
+Bruinet.Narrator.BddSlidePicture.Words.get -> string?
+Bruinet.Narrator.BddSlidePicture.Words.init -> void
+Bruinet.Narrator.BddSlideSpot
+Bruinet.Narrator.BddSlideSpot.BddSlideSpot(double Left, double Top, double Width, double Height, string? Words) -> void
+Bruinet.Narrator.BddSlideSpot.Height.get -> double
+Bruinet.Narrator.BddSlideSpot.Height.init -> void
+Bruinet.Narrator.BddSlideSpot.Left.get -> double
+Bruinet.Narrator.BddSlideSpot.Left.init -> void
+Bruinet.Narrator.BddSlideSpot.Top.get -> double
+Bruinet.Narrator.BddSlideSpot.Top.init -> void
+Bruinet.Narrator.BddSlideSpot.Width.get -> double
+Bruinet.Narrator.BddSlideSpot.Width.init -> void
+Bruinet.Narrator.BddSlideSpot.Words.get -> string?
+Bruinet.Narrator.BddSlideSpot.Words.init -> void
+Bruinet.Narrator.BddVideoSlide.Pictures.get -> System.Collections.Generic.IReadOnlyList<Bruinet.Narrator.BddSlidePicture!>!
+Bruinet.Narrator.BddVideoSlide.Pictures.init -> void
+Bruinet.Narrator.BddVideoSlide.PicturesLine.get -> int
+Bruinet.Narrator.BddVideoSlide.PicturesLine.init -> void
+Bruinet.Narrator.BddVideoSlide.Spots.get -> System.Collections.Generic.IReadOnlyList<Bruinet.Narrator.BddSlideSpot!>!
+Bruinet.Narrator.BddVideoSlide.Spots.init -> void
+Bruinet.Narrator.BddVideoSlide.SpotLine.get -> int
+Bruinet.Narrator.BddVideoSlide.SpotLine.init -> void
+Bruinet.Narrator.BddVideoSlide.Still.get -> string?
+Bruinet.Narrator.BddVideoSlide.Still.init -> void
+Bruinet.Narrator.BddVideoSlide.StillLine.get -> int
+Bruinet.Narrator.BddVideoSlide.StillLine.init -> void
+const Bruinet.Narrator.BddVideoSlide.PictureId = "picture" -> string!
+const Bruinet.Narrator.BddSlideCues.PictureSeconds = 0.2 -> double
+const Bruinet.Narrator.BddSlideScenes.StillName = "still.png" -> string!
+static Bruinet.Narrator.BddSlideScenes.LastFrameArguments(string! video, string! picture) -> System.Collections.Generic.IReadOnlyList<string!>!
+Bruinet.Narrator.BddSlideRequest.SceneVideo.get -> System.Func<string!, string?>?
+Bruinet.Narrator.BddSlideRequest.SceneVideo.init -> void

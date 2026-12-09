@@ -107,6 +107,52 @@ public sealed record BddVideoSlide(string Title, BddSlideLayout Layout)
     /// <summary>A picture the generated one is made from, relative to the script (<c>From</c>): the model edits it; null to make one anew.</summary>
     public string? From { get; init; }
 
+    /// <summary>
+    /// The pictures an Image slide shows one after the other, in place of an <see cref="Image"/> (<c>Pictures</c>): each
+    /// takes the place of the one before at its words; empty for none.
+    /// </summary>
+    public IReadOnlyList<BddSlidePicture> Pictures { get; init; } = [];
+
+    /// <summary>The <c>Pictures</c> row's line; the heading's when there is none.</summary>
+    public int PicturesLine { get; init; }
+
+    /// <summary>
+    /// The title of a scene of the same script whose last recorded picture an Image or Split slide shows, in place of
+    /// an <see cref="Image"/> (<c>Still</c>); null for none.
+    /// </summary>
+    public string? Still { get; init; }
+
+    /// <summary>The <c>Still</c> row's line; the heading's when there is none.</summary>
+    public int StillLine { get; init; }
+
+    /// <summary>The boxes on the picture of an Image or Split slide (<c>Spot</c>), each coming in at its words; empty for none.</summary>
+    public IReadOnlyList<BddSlideSpot> Spots { get; init; } = [];
+
+    /// <summary>The <c>Spot</c> row's line; the heading's when there is none.</summary>
+    public int SpotLine { get; init; }
+
+    /// <summary>The id of the slide's own picture in its page, for a <c>Build</c> to name: a picture that is no drawing, a <c>Still</c>, or <c>Pictures</c>.</summary>
+    public const string PictureId = "picture";
+
+    // Whether the slide stands where a recorded scene will be in a draft, so a Still may name it.
+    internal bool SceneCard { get; init; }
+
+    // Whether the picture is held by an element of its own, with the id 'picture': only a slide that names it, marks
+    // it or changes it, so every other slide's page stays as it was.
+    internal bool PictureIsPart => Pictures.Count > 0 || Still is not null || Spots.Count > 0 || Build.Any(item => item.Id == PictureId);
+
+    // Each picture after the first, as a part that comes in at its words.
+    internal IReadOnlyList<BddBuildItem> PictureCued => [.. Pictures.Skip(1).Select((picture, index) => new BddBuildItem(NextPictureId(index + 2), picture.Words))];
+
+    // Each box that has words, as a part that comes in at them.
+    internal IReadOnlyList<BddBuildItem> SpotCued => [.. Spots.Select((spot, index) => (spot, index)).Where(pair => pair.spot.Words is not null).Select(pair => new BddBuildItem(SpotId(pair.index + 1), pair.spot.Words))];
+
+    internal const string NextPicturePrefix = "bruinet-picture-";
+
+    internal static string NextPictureId(int number) => string.Create(CultureInfo.InvariantCulture, $"{NextPicturePrefix}{number}");
+
+    internal static string SpotId(int number) => string.Create(CultureInfo.InvariantCulture, $"bruinet-spot-{number}");
+
     /// <summary>The picture that wipes the first one away on an Image or Split slide (<c>After</c>), relative to the script; null for none.</summary>
     public string? After { get; init; }
 
@@ -242,7 +288,7 @@ public sealed record BddVideoSlide(string Title, BddSlideLayout Layout)
     public int BuildLine { get; init; }
 
     /// <summary>Whether the slide is drawn as frames, not as one picture: it moves, builds up, or is a page of the suite's own.</summary>
-    public bool Moves => Motion || Build.Count > 0 || After is not null || Layout is BddSlideLayout.Html or BddSlideLayout.Diagram or BddSlideLayout.Statement or BddSlideLayout.Practice or BddSlideLayout.Question;
+    public bool Moves => Motion || Build.Count > 0 || After is not null || Pictures.Count > 1 || Spots.Any(spot => spot.Words is not null) || Layout is BddSlideLayout.Html or BddSlideLayout.Diagram or BddSlideLayout.Statement or BddSlideLayout.Practice or BddSlideLayout.Question;
 
     /// <summary>The id of the picture that wipes in (<see cref="After"/>) in the slide's page.</summary>
     public const string AfterId = "bruinet-after";
@@ -321,6 +367,13 @@ internal sealed class BddSlideSection(string title, int line)
     private int _generateLine;
     private string? _from;
     private string? _after;
+    private IReadOnlyList<BddSlidePicture> _pictures = [];
+    private int _picturesLine;
+    private string? _still;
+    private int _stillLine;
+    private IReadOnlyList<BddSlideSpot> _spots = [];
+    private int _spotLine;
+    private bool _sceneCard;
     private int _afterLine;
     private string? _wipe;
     private string? _answer;
@@ -428,6 +481,13 @@ internal sealed class BddSlideSection(string title, int line)
             GenerateLine = _generateLine == 0 ? Line : _generateLine,
             From = _from,
             After = _after,
+            Pictures = _pictures,
+            PicturesLine = _picturesLine == 0 ? Line : _picturesLine,
+            Still = _still,
+            StillLine = _stillLine == 0 ? Line : _stillLine,
+            Spots = _spots,
+            SpotLine = _spotLine == 0 ? Line : _spotLine,
+            SceneCard = _sceneCard,
             AfterLine = _afterLine == 0 ? Line : _afterLine,
             Wipe = _wipe,
             Answer = _answer,
@@ -499,7 +559,39 @@ internal sealed class BddSlideSection(string title, int line)
             return true;
         }
 
-        return Pictures(cells, number, report);
+        return Shown(cells, number, report) || Pictures(cells, number, report);
+    }
+
+    // The fields of a slide's own picture: pictures one after the other, a scene's last picture, and boxes on it.
+    private bool Shown(IReadOnlyList<string> cells, int number, Action<BddDiagnosticSeverity, string, string, int> report)
+    {
+        switch (cells[0].ToLowerInvariant())
+        {
+            case "pictures" when BddSlidePictures.Parse(cells[1]) is { } pictures:
+                _pictures = pictures;
+                _picturesLine = number;
+                return true;
+            case "pictures":
+                report(BddDiagnosticSeverity.Error, BddVideoScriptParser.BadValueCode, $"Pictures is the pictures an Image slide shows one after the other, each after the first with the words that bring it quoted after it: list.png, create.png \"every button\". Not '{cells[1]}'.", number);
+                return true;
+            case "still":
+                _still = cells[1].Length > 0 ? cells[1] : null;
+                _stillLine = number;
+                return true;
+            case "spot" when BddSlidePictures.ParseSpots(cells[1]) is { } spots:
+                _spots = spots;
+                _spotLine = number;
+                return true;
+            case "spot":
+                report(BddDiagnosticSeverity.Error, BddVideoScriptParser.BadValueCode, $"Spot is a box on the picture, its left, top, width and height in percent of the picture, with the words that bring it quoted after it, and ';' between boxes: 6% 22% 40% 9% \"the menu\". Not '{cells[1]}'.", number);
+                return true;
+            case "card" when cells[1].Equals("scene", StringComparison.OrdinalIgnoreCase):
+                // Written by a draft where a recorded scene will be (BddVideoDraft.WithoutScenes), not by a person.
+                _sceneCard = true;
+                return true;
+            default:
+                return false;
+        }
     }
 
     // The fields of a picture that is made, wiped in or ticks.
@@ -621,7 +713,7 @@ internal sealed class BddSlideSection(string title, int line)
                     break;
                 }
 
-                report(BddDiagnosticSeverity.Warning, BddVideoScriptParser.UnknownFieldCode, $"'{cells[0]}' is not a slide field: Layout, Subtitle, Image, Caption, Data, Hold, Motion, Avatar, Page, Source, Section, Lines, Mark, Right, RightLines, RightMark, Pair, Before, Output, Run, In, Kind, Build, Generate, From, After, Wipe and Tick are.", number);
+                report(BddDiagnosticSeverity.Warning, BddVideoScriptParser.UnknownFieldCode, $"'{cells[0]}' is not a slide field: Layout, Subtitle, Image, Caption, Data, Hold, Motion, Avatar, Page, Source, Section, Lines, Mark, Right, RightLines, RightMark, Pair, Before, Output, Run, In, Kind, Build, Pictures, Still, Spot, Generate, From, After, Wipe, Tick and Answer are.", number);
                 break;
         }
     }

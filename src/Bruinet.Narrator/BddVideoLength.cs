@@ -79,7 +79,7 @@ public static partial class BddVideoLength
 /// A script with every recorded scene left out, for a look at its slides before anything is recorded: where a
 /// scene will be stands a card with the scene's name, for as long as the scene takes at least.
 /// </summary>
-public static class BddVideoDraft
+public static partial class BddVideoDraft
 {
     /// <summary>
     /// Set by a host that makes a script's slides alone (<c>bruinet video slides --skip-scenes</c>): the scenes
@@ -103,7 +103,11 @@ public static class BddVideoDraft
     {
         ArgumentNullException.ThrowIfNull(text);
         var kept = text.ReplaceLineEndings("\n").Split('\n').Where(line => !Row(line, "motion") && !Row(line, "build") && !Row(line, "music"));
-        return string.Join('\n', kept.Select(line => Row(line, "avatar") ? "| Avatar | off |" : line));
+        return string.Join('\n', kept.Select(line => Row(line, "avatar") ? "| Avatar | off |" : Row(line, "pictures") ? First(line) : Row(line, "spot") ? Words().Replace(line, string.Empty) : line));
+
+        // Pictures that follow each other move: a draft shows the first. A box with no words is there from the start.
+        static string First(string line)
+            => BddSlidePictures.Parse(line.Trim().Trim('|').Split('|', 2)[^1].Trim()) is { Count: > 0 } pictures ? $"| Image | {pictures[0].File} |" : line;
 
         static bool Row(string line, string field)
             => line.TrimStart().StartsWith('|') && line.Trim().Trim('|').Split('|')[0].Trim().Equals(field, StringComparison.OrdinalIgnoreCase);
@@ -140,6 +144,7 @@ public static class BddVideoDraft
                 "| Field | Value |",
                 "| --- | --- |",
                 "| Layout | Title |",
+                "| Card | scene |",
                 string.Create(CultureInfo.InvariantCulture, $"| Subtitle | A recorded scene comes here: {scene.Lines.Count} lines, {BddVideoLength.Show(lengths[index].Length)} at least |"),
                 string.Create(CultureInfo.InvariantCulture, $"| Hold | {seconds} |"),
                 string.Empty,
@@ -148,4 +153,7 @@ public static class BddVideoDraft
 
         return string.Join('\n', lines);
     }
+
+    [GeneratedRegex(@"\s*""[^""]*""")]
+    private static partial Regex Words();
 }

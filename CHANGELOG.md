@@ -8,6 +8,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Pictures one after the other, a scene's last picture, the picture as a part, and a place on it.** On an
+  `Image` slide `Pictures` shows several pictures, each taking the place of the one before at its words; `Still`
+  on an `Image` or `Split` slide shows the last picture of a recorded scene of the same script, and a card until
+  the scene is kept; the picture of such a slide is the part `picture` for `Build` (`picture grey`), and `Spot`
+  draws boxes on it in percent of the picture itself. `bruinet video picture <address> --out <png>` takes a
+  picture of a page of a running app and writes the address and the moment beside it. A made slide's warnings
+  are now said when the video is made, not only kept in its timeline. New public members: `BddSlidePicture`,
+  `BddSlideSpot`, `BddVideoSlide.Pictures`, `Still`, `Spots`, their lines, `PictureId`;
+  `BddSlideCues.PictureSeconds`; `BddSlideScenes.StillName`, `LastFrameArguments`; `BddSlideRequest.SceneVideo`;
+  `ISlideRenderer.RenderAddressAsync` (with a default body).
 - **Writing A Video** (`docs/guides/writing-a-video.md`): the kind of video, the brief, the story in one line,
   the words budget, short and long videos, training, pictures, with where each rule comes from. The **video-scenario**
   skill writes a scenario with a person from it; **app-video** asks for the kind and the brief first, and

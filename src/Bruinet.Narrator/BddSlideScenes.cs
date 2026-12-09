@@ -34,6 +34,12 @@ public sealed record BddSlideRequest(BddVideoScene Scene, int Number, string Fol
     /// <summary>Whether the slide is drawn at <see cref="BddSlideScenes.DraftWidth"/> by <see cref="BddSlideScenes.DraftHeight"/>, for a draft: the same page, smaller.</summary>
     public bool Small { get; init; }
 
+    /// <summary>
+    /// Finds the recording of a scene of the same script by its title, for a slide that shows its last picture
+    /// (<c>Still</c>): the video's full path, or null when the scene is not recorded. Null when there are no scenes to look in.
+    /// </summary>
+    public Func<string, string?>? SceneVideo { get; init; }
+
     internal int PictureWidth => Small ? BddSlideScenes.DraftWidth : BddSlideScenes.Width;
 
     internal int PictureHeight => Small ? BddSlideScenes.DraftHeight : BddSlideScenes.Height;
@@ -195,7 +201,7 @@ public static partial class BddSlideScenes
     // picture as an image; a picture still to be made says what it will show. With After, the second picture over the first.
     private static string Figure(BddVideoSlide slide, string baseFolder)
     {
-        var first = Picture(BddSlideImages.PathOf(slide, baseFolder), slide.Generate, null);
+        var first = Shot(slide, baseFolder) ?? Picture(BddSlideImages.PathOf(slide, baseFolder), slide.Generate, null);
         return slide.After is not { } after ? first
             : $"<div class=\"wipe\">{first}{Picture(Path.GetFullPath(Path.Combine(baseFolder, after)), null, "after")}</div>";
 
@@ -213,7 +219,7 @@ public static partial class BddSlideScenes
                 return prompt is null ? $"{Open(null)}</figure>" : $"{Open("to-make")}<p><strong>A picture to make</strong>{Encode(prompt)}</p></figure>";
             }
 
-            if (path.EndsWith(".svg", StringComparison.OrdinalIgnoreCase))
+            if (BddSlidePictures.IsDrawing(path))
             {
                 var svg = File.ReadAllText(path);
                 var at = svg.IndexOf("<svg", StringComparison.OrdinalIgnoreCase);
@@ -224,6 +230,37 @@ public static partial class BddSlideScenes
             var image = after is null ? "<figure>" : $"<figure class=\"{after}\">";
             return $"{image}<img{id} src=\"{Encode(new Uri(path).AbsoluteUri)}\" alt=\"\"></figure>";
         }
+    }
+
+    // The picture as a part of its own (the id 'picture'), in a box that is exactly as large as the picture is drawn, so
+    // a Spot's percents are the picture's: the pictures that follow the first lie over it, and the boxes over them all,
+    // outside the part, so a picture that loses its colour leaves them theirs. Null for a slide that asks none of it,
+    // and for a drawing, which is in the page with ids of its own.
+    private static string? Shot(BddVideoSlide slide, string baseFolder)
+    {
+        if (!slide.PictureIsPart)
+        {
+            return null;
+        }
+
+        var path = slide.Pictures.Count > 0 ? Path.GetFullPath(Path.Combine(baseFolder, slide.Pictures[0].File)) : BddSlideImages.PathOf(slide, baseFolder);
+        if (path is null || !File.Exists(path))
+        {
+            // A scene not recorded yet says which scene's picture comes here, as a picture not made yet says its prompt.
+            return slide.Still is { } scene && path is null ? $"<figure class=\"to-make\"><p><strong>The last picture of a scene</strong>{Encode(scene)}</p></figure>" : null;
+        }
+
+        if (BddSlidePictures.IsDrawing(path))
+        {
+            return null;
+        }
+
+        static string Source(string file) => Encode(new Uri(file).AbsoluteUri);
+        var next = string.Concat(slide.Pictures.Skip(1).Select((picture, index) =>
+            $"<img id=\"{BddVideoSlide.NextPictureId(index + 2)}\" class=\"next\" src=\"{Source(Path.GetFullPath(Path.Combine(baseFolder, picture.File)))}\" alt=\"\">"));
+        var spots = string.Concat(slide.Spots.Select((spot, index) => string.Create(CultureInfo.InvariantCulture,
+            $"<div class=\"spot\" id=\"{BddVideoSlide.SpotId(index + 1)}\" style=\"left:{spot.Left:0.###}%;top:{spot.Top:0.###}%;width:{spot.Width:0.###}%;height:{spot.Height:0.###}%\"></div>")));
+        return $"<figure class=\"shot\"><div class=\"shot-box\"><div class=\"picture\" id=\"{BddVideoSlide.PictureId}\"><img src=\"{Source(path)}\" alt=\"\">{next}</div>{spots}</div></figure>";
     }
 
     // A line with its icons; on a Practice or Question slide, `code` as code, so a command is seen as one to type.
@@ -307,6 +344,10 @@ public static partial class BddSlideScenes
     /// <param name="beat">The beat.</param>
     /// <param name="instructions">How a cloud voice says the line.</param>
     public static string Hash(BddVideoScene scene, string baseFolder, string? voice, TimeSpan beat, string? instructions = null)
+        => Hash(scene, baseFolder, voice, beat, instructions, null);
+
+    // With the recording a Still is taken from: a scene recorded again is another last picture.
+    private static string Hash(BddVideoScene scene, string baseFolder, string? voice, TimeSpan beat, string? instructions, string? still)
     {
         ArgumentNullException.ThrowIfNull(scene);
         var slide = scene.Slide ?? throw new ArgumentException("The scene is not a slide.", nameof(scene));
@@ -325,10 +366,24 @@ public static partial class BddSlideScenes
             text.AppendLine(string.Join(',', slide.Build.Select(item => $"{item.Id} {item.Verb} {item.Target} {item.Words}")));
         }
 
+        if (slide.Pictures.Count > 0 || slide.Spots.Count > 0)
+        {
+            // The words that bring a picture or a box are not in the page until their cues are known.
+            text.AppendLine(string.Join(',', slide.Pictures.Select(picture => picture.Words).Concat(slide.Spots.Select(spot => spot.Words))));
+        }
+
+        if (slide.Still is not null)
+        {
+            var recorded = still is not null && File.Exists(still) ? new FileInfo(still) : null;
+            text.AppendLine(recorded is null ? "still: not recorded" : string.Create(CultureInfo.InvariantCulture, $"still: {recorded.Length} {recorded.LastWriteTimeUtc.Ticks}"));
+        }
+
         using var hash = SHA256.Create();
         var bytes = Encoding.UTF8.GetBytes(text.ToString());
         hash.TransformBlock(bytes, 0, bytes.Length, null, 0);
-        foreach (var picture in new[] { BddSlideImages.PathOf(slide, baseFolder), slide.After is { } after ? Path.GetFullPath(Path.Combine(baseFolder, after)) : null })
+        var pictures = new[] { BddSlideImages.PathOf(slide, baseFolder), slide.After is { } after ? Path.GetFullPath(Path.Combine(baseFolder, after)) : null }
+            .Concat(slide.Pictures.Select(shown => Path.GetFullPath(Path.Combine(baseFolder, shown.File))));
+        foreach (var picture in pictures)
         {
             var content = picture is not null && File.Exists(picture) ? File.ReadAllBytes(picture) : [];
             hash.TransformBlock(content, 0, content.Length, null, 0);
@@ -390,7 +445,8 @@ public static partial class BddSlideScenes
 
         // An Output's lines are in the page, and the page is in the hash: a slide whose output is the same is kept.
         var kept = data is null && !BddSlideContent.ReadsNumbers(slide);
-        var hash = kept ? Hash(scene, request.BaseFolder, request.Voice, request.Beat, request.Instructions) : null;
+        var recording = Recording(request, slide);
+        var hash = kept ? Hash(scene, request.BaseFolder, request.Voice, request.Beat, request.Instructions, recording) : null;
         if (request.Reuse && hash is not null && File.Exists(timelinePath))
         {
             var earlier = BddSceneTimeline.Load(timelinePath);
@@ -422,6 +478,7 @@ public static partial class BddSlideScenes
         var picture = Path.Combine(request.Folder, "slide.png");
         var video = Path.Combine(request.Folder, "video.mp4");
         var (cues, sounds) = await CuesAsync(request, slide, scene.Intro, speech, duration, words, cancellationToken).ConfigureAwait(false);
+        (slide, var unrecorded) = await StillAsync(request, slide, recording, cancellationToken).ConfigureAwait(false);
 
         await File.WriteAllTextAsync(page, Sized(Page(slide, request.BaseFolder, data, cues), request.Small), cancellationToken).ConfigureAwait(false);
         var warnings = ran;
@@ -431,7 +488,7 @@ public static partial class BddSlideScenes
         }
 
         Warn(slide, shown, data, warnings);
-        Unmade(slide, request.BaseFolder, warnings);
+        Unmade(slide, request.BaseFolder, unrecorded, warnings);
         if (right is not null)
         {
             Warn(slide.RightSide!, right, null, warnings);
@@ -453,19 +510,52 @@ public static partial class BddSlideScenes
         }
     }
 
+    // The recording a Still's picture is taken from; null when the slide has no Still, or its scene is not recorded.
+    private static string? Recording(BddSlideRequest request, BddVideoSlide slide)
+        => slide is { Still: { } scene, Image: null } ? request.SceneVideo?.Invoke(scene) : null;
+
+    // A Still's slide with the scene's last picture, taken now, as its own; a scene not recorded leaves the card, and says so.
+    private static async Task<(BddVideoSlide Slide, string? Warning)> StillAsync(BddSlideRequest request, BddVideoSlide slide, string? recording, CancellationToken cancellationToken)
+    {
+        if (slide is not { Still: { } still, Image: null })
+        {
+            return (slide, null);
+        }
+
+        if (recording is null)
+        {
+            return (slide, $"The slide '{slide.Title}' shows a card in place of its Still: the scene '{still}' is not recorded yet, so it has no last picture.");
+        }
+
+        var last = Path.Combine(request.Folder, StillName);
+        await Ffmpeg.RunAsync(LastFrameArguments(recording, last), cancellationToken).ConfigureAwait(false);
+        return (slide with { Image = last }, null);
+    }
+
+    /// <summary>The file a slide's <c>Still</c> is kept in, in the slide's scene folder: the last picture of the scene it names.</summary>
+    public const string StillName = "still.png";
+
+    /// <summary>ffmpeg's arguments that write the last picture of a video: every picture of its last second in turn, the last one staying.</summary>
+    /// <param name="video">The video.</param>
+    /// <param name="picture">The PNG to write.</param>
+    public static IReadOnlyList<string> LastFrameArguments(string video, string picture)
+        => ["-y", "-v", "error", "-sseof", "-1", "-i", video, "-update", "1", picture];
+
     // When each part comes in (a Build, a Statement's words, a wipe), and with Tick a soft tick at each, mixed under the voice
     // when the video is made.
     private static async Task<(IReadOnlyList<BddCue>? Cues, IReadOnlyList<BddTimedSound>? Sounds)> CuesAsync(
         BddSlideRequest request, BddVideoSlide slide, string? line, TimeSpan? speech, TimeSpan duration, IReadOnlyList<BddSpokenWord>? words, CancellationToken cancellationToken)
     {
-        var cued = slide.Cued;
+        // The parts of a Build are named in the order of the words; the pictures and the boxes each have an order of
+        // their own, so each list is looked for from the start of the line.
+        var lists = new[] { slide.Cued, slide.PictureCued, slide.SpotCued }.Where(list => list.Count > 0).ToList();
         var viewer = BddSlideCues.Viewer(slide, speech, duration);
-        if (cued.Count == 0 && viewer.Count == 0)
+        if (lists.Count == 0 && viewer.Count == 0)
         {
             return (null, null);
         }
 
-        var cues = (IReadOnlyList<BddCue>)[.. cued.Count == 0 ? [] : BddSlideCues.Times(cued, line, speech, duration, words), .. viewer];
+        var cues = (IReadOnlyList<BddCue>)[.. lists.SelectMany(list => BddSlideCues.Times(list, line, speech, duration, words)), .. viewer];
         if (!slide.Tick)
         {
             return (cues, null);
@@ -475,8 +565,13 @@ public static partial class BddSlideScenes
         return (cues, [.. cues.Where(cue => cue.Length is null).Select(cue => new BddTimedSound(BddSlideTicks.FileName, cue.At))]);
     }
 
-    private static void Unmade(BddVideoSlide slide, string baseFolder, List<string> warnings)
+    private static void Unmade(BddVideoSlide slide, string baseFolder, string? unrecorded, List<string> warnings)
     {
+        if (unrecorded is not null)
+        {
+            warnings.Add(unrecorded);
+        }
+
         if (slide.Generate is not null && BddSlideImages.PathOf(slide, baseFolder) is { } toMake && !File.Exists(toMake))
         {
             warnings.Add($"The slide '{slide.Title}' shows the prompt of a picture not made yet: {BddSlideImages.HowToMake}");

@@ -182,7 +182,20 @@ public sealed class BddRecordingSession
             slides = SlideRenderers.Discover() ?? throw new InvalidOperationException(SlideRenderers.HowToGet);
         }
 
-        return new BddRecordingSession(configDirectory, script, scenes, synthesizer, voice, beat, instructions) { KeepScenes = keep, Touches = BddTouchMarks.For(script?.Script, read), Pacing = pacing, Library = library, SlideRenderer = slides, Draft = small };
+        return new BddRecordingSession(configDirectory, script, scenes, synthesizer, voice, beat, instructions) { KeepScenes = keep, Touches = BddTouchMarks.For(script?.Script, read), Pacing = pacing, Library = library, SlideRenderer = slides, Draft = small, RecordedFolders = Recorded() };
+
+        // Where a Still finds a scene's recording: this run's scenes, then the kept ones. A draft has cards where its
+        // scenes will be, so it looks only where scenes are kept.
+        IReadOnlyList<string> Recorded()
+        {
+            if (script?.Script is not { } written)
+            {
+                return [];
+            }
+
+            var keptFolders = new[] { BddKeptScenes.Folder(folder, written.FilePath), BddKeptScenes.Folder(Path.Combine(configDirectory, "TestResults", "recordings"), written.FilePath) };
+            return [.. (name.EndsWith(BddVideoDraft.Suffix, StringComparison.Ordinal) ? keptFolders : keptFolders.Prepend(scenes)).Select(Path.GetFullPath).Distinct(StringComparer.OrdinalIgnoreCase)];
+        }
     }
 
     /// <summary>
@@ -445,6 +458,8 @@ public sealed class BddRecordingSession
     /// <summary>Whether this is a fast draft (<c>--draft</c>): its slides and cards are drawn at 1280 by 720.</summary>
     public bool Draft { get; init; }
 
+    internal IReadOnlyList<string> RecordedFolders { get; init; } = [];
+
     private string SceneFolder(int number) => Path.Combine(ScenesFolder, $"scene-{number:00}");
 
     // Every scenario's scene has finished; the slides are made after, when the video is.
@@ -480,9 +495,27 @@ public sealed class BddRecordingSession
                     Pronunciations = pronunciations,
                     Reuse = KeepScenes,
                     Small = Draft,
+                    SceneVideo = SceneVideo,
                 },
                 cancellationToken).ConfigureAwait(false);
         }
+    }
+
+    // The recording of the scene a Still names: the first folder that holds one.
+    private string? SceneVideo(string title)
+    {
+        var scenes = Script!.Script!.Scenes;
+        for (var index = 0; index < scenes.Count; index++)
+        {
+            if (scenes[index].Slide is null or { SceneCard: true } && string.Equals(scenes[index].Name, title, StringComparison.OrdinalIgnoreCase))
+            {
+                return RecordedFolders
+                    .Select(folder => BddKeptScenes.Recorded(folder, index + 1) is { Video: { } video } ? Path.Combine(BddKeptScenes.SceneFolder(folder, index + 1), video) : null)
+                    .FirstOrDefault(video => video is not null && File.Exists(video));
+            }
+        }
+
+        return null;
     }
 
     private static int IndexOf(IReadOnlyList<BddVideoScene> scenes, BddVideoScene scene)
