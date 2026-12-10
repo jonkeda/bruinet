@@ -159,6 +159,17 @@ internal sealed partial class MigrationFolder
         return File.Exists(file) ? Capabilities.Read(file, units, ReadDecisions().Decisions, [.. ModulesOf(units).Modules.Select(module => module.Name)]) : null;
     }
 
+    // The record by level: its capabilities with the ticks of the capabilities' ledger, each in its module and area,
+    // and the shared and the mechanical units beside them. Null when the record has no capabilities table: such a
+    // record is said in units only.
+    public Levels? ReadLevels()
+    {
+        IReadOnlyList<LedgerUnit> units = [.. ReadNamespaces().SelectMany(module => module.Units)];
+        return ReadCapabilities(units) is { } read
+            ? LevelReport.Of(units, read.Rows, CapabilityLedgerFile.Read(Path.Combine(Root, CapabilityLedgerFile.Place)), ReadLoops().Map, Comparisons.Of(ReadDecisions().Decisions))
+            : null;
+    }
+
     // The check of the capabilities table: what its reader found, then what the table must hold. Null when the record
     // has no table: nothing is asked of such a record. `filed`: by unit, the requests filed under it; `rows`: the
     // units table by unit.

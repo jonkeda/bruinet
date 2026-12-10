@@ -309,7 +309,7 @@ internal static class MigrateCommands
         var oneModule = new Option<string?>("--module") { Description = $"One module: its units, what it uses, the shared units it needs, and whether it is Built and Proven. Exit 0 only when it is. The modules are those of {Modules.Place}, or the namespaces when that file is not there." };
         var json = new Option<bool>("--json") { Description = $"The same facts as JSON: migration, units (total, inScope, done, doing, todo, out), ticks (the units in scope that have each tick and to which it applies), kinds, modules, outOfScope, outRoutes, decisions, friction (the rows of {StatusFacts.FrictionFile}, by status and type) and metrics (the 'By unit' table of {StatusFacts.MetricsFile}: tokens per unit); friction and metrics are null without their file. With a module: the module and its units; with a unit: the unit and why it is not done. Not with --module or --check." };
         var migration = MigrationOption();
-        var command = new Command("status", $"What is done, from the ledger: every namespace, the units of one namespace, or why a unit is not done. The units that a decision puts out of scope are counted apart and never as done. After the namespaces: which namespaces each uses, worked out from its units' uses, a use of code apart from a named address; and with {Modules.Place} a line per module with whether it is Built and Proven, the shared units and the units in no module. Writes the generated status files again. A tick is set by a check and never here. Exit 1 when the modules' document has a finding.")
+        var command = new Command("status", $"What is done, from the ledger: every namespace, the units of one namespace, or why a unit is not done. The units that a decision puts out of scope are counted apart and never as done. After the namespaces: which namespaces each uses, worked out from its units' uses, a use of code apart from a named address; and with {Modules.Place} a line per module with whether it is Built and Proven, the shared units and the units in no module. With a capabilities table ({Capabilities.Place}) the same record follows in capabilities: an area where {Modules.Place} names one in its column 'Area', under it its modules, under each its capabilities, done or with the tick each waits for; the last line counts the capabilities, the shared units and the mechanical units that are done, and names what is out of scope. What is said in units stays as it is. Writes the generated status files again. A tick is set by a check and never here. Exit 1 when the modules' document has a finding.")
         {
             what, why, check, oneModule, json, migration,
         };
@@ -368,6 +368,12 @@ internal static class MigrateCommands
             if (map.FromDocument)
             {
                 more.AddRange(Modules.Lines(map, units, loops.Context));
+            }
+
+            // The same record in capabilities, where it has a capabilities table: what is said in units stays.
+            if (parsed.GetValue(what) is null && folder.ReadLevels() is { } levels)
+            {
+                more.AddRange(LevelReport.Lines(levels));
             }
 
             foreach (var line in StatusReport.Lines(modules, parsed.GetValue(what), parsed.GetValue(why), folder.OutRoutes().Line, more))
