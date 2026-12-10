@@ -6,6 +6,7 @@ namespace Bruinet.Samples.Todo.IntegrationTests;
 /// HTTP replay on the app's real wiring (AI11): its sync recorded against the backend once, then replayed with the
 /// backend gone, the replay hermetic, so nothing leaves the process. The app's API key is never written.
 /// </summary>
+[Trait("Pyramid", "Integration")]
 public sealed class HttpReplaySyncTests : IDisposable
 {
     private readonly string _folder = Path.Combine(Path.GetTempPath(), "Bruinet.Samples.Todo.IntegrationTests", Guid.NewGuid().ToString("N"));

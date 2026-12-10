@@ -32,6 +32,9 @@
     <PackageVersion Include="Selenium.Support" Version="4.29.0" />
     <!-- bUnit for the Html driver without a browser (AD-030) -->
     <PackageVersion Include="bunit" Version="2.12.5" />
+    <!-- bunit brings Microsoft.Extensions.Validation 10.0.13 through Microsoft.AspNetCore.Components.Forms
+         (GHSA-rqwp-67g9-2w53, fixed in 10.0.16); pinned where bunit is referenced until bunit's own dependency moves past it. -->
+    <PackageVersion Include="Microsoft.Extensions.Validation" Version="10.0.16" />
     <!-- The plain HTML head parses with the AngleSharp that bUnit brings: one version for both. -->
     <PackageVersion Include="AngleSharp" Version="1.8.5" />
     <!-- Playwright for HTML/Web (alternative to Selenium) -->

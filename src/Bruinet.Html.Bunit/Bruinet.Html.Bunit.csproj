@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <PackageReference Include="bunit" />
+    <PackageReference Include="Microsoft.Extensions.Validation" />
   </ItemGroup>
 
   <!-- The locator translation shared with the other DOM head, compiled into each (src/Shared/Html.Dom). -->
