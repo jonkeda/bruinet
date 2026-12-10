@@ -54,7 +54,8 @@ public sealed class PackTests
             Assert.True(exit == 0, output);
             var read = InventoryFile.Read(inventory);
             Assert.Empty(InventoryFile.Check(read, app));
-            Assert.Equal(["app", "db", "orders"], read.Units.Select(unit => unit.Module).Distinct().Order(StringComparer.Ordinal));
+            Assert.Equal(["app", "db", "orders"], read.Units.Select(unit => unit.Namespace).Distinct().Order(StringComparer.Ordinal));
+            Assert.Equal(InventoryFile.Format, read.Format);
             Assert.Equal(3, read.Units.Count(unit => unit.Kind == "route"));
         }
         finally

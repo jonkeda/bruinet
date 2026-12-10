@@ -8,6 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- **The inventory has a format 2: a unit's `namespace` for its `module`.** The field of a unit that says where the
+  reader found it is `namespace`; nothing else differs from format 1. `bruinet migrate` reads formats 1 and 2 as one
+  inventory, so a record's inventory of format 1 gives the ledger lines and the lines of every command that it gave,
+  and any other number is refused: `… is an inventory of format 3; this bruinet reads formats 1 and 2.` The packs'
+  readers write format 2 under new versions, `flask-reader 0.9` and `webforms-reader 0.2`: an inventory in a record
+  changes when its reader is run again, in the field's name, the number and the reader's version only, and
+  `bruinet migrate open` then says `0 new`. `parent` in a ledger line and the key `modules` of `status --json` keep
+  their names; each is the namespace ([the format](docs/migrate/inventory-format.md)).
 - **An Azure Speech voice tells when it says each word.** The websocket asked for the visemes only; it now asks for
   the word boundaries too, and they are kept beside the clip (`<clip>.wav.words.json`) as a Windows voice's are. So
   a drawing's part comes in at its word and a cut caption's piece starts at its word, for a neural and an HD voice.

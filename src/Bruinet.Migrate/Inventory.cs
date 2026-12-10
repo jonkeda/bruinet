@@ -10,7 +10,8 @@ namespace Bruinet.Migrate;
 internal sealed record InventorySource(string Root, string? Commit, string Language, string Framework);
 
 // One thing in the old code that can be migrated or not: a route, a table, a template, a form, a function.
-internal sealed record InventoryUnit(string Id, string Kind, string Module, string Name, string File, int Line, IReadOnlyList<string> Uses, JsonObject? Facts, IReadOnlyList<string>? Addresses = null, IReadOnlyList<string>? At = null);
+// `Namespace`: where the reader found it; the field `namespace` of a file of format 2, `module` of one of format 1.
+internal sealed record InventoryUnit(string Id, string Kind, string Namespace, string Name, string File, int Line, IReadOnlyList<string> Uses, JsonObject? Facts, IReadOnlyList<string>? Addresses = null, IReadOnlyList<string>? At = null);
 
 // A reader's whole answer.
 internal sealed record Inventory(int Format, string Reader, InventorySource Source, IReadOnlyList<InventoryUnit> Units);
@@ -18,8 +19,11 @@ internal sealed record Inventory(int Format, string Reader, InventorySource Sour
 // Reads an inventory file and says what is wrong with it.
 internal static class InventoryFile
 {
-    // The version of the format this code reads.
-    public const int Format = 1;
+    // The format a reader writes: a unit's namespace is the field `namespace`.
+    public const int Format = 2;
+
+    // The format before it, which is still read: the same, with the field `module` for a unit's namespace.
+    public const int FormatOfModule = 1;
 
     internal static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true };
 
@@ -29,7 +33,8 @@ internal static class InventoryFile
         Inventory? inventory;
         try
         {
-            inventory = JsonSerializer.Deserialize<Inventory>(File.ReadAllText(path), Json);
+            var file = JsonNode.Parse(File.ReadAllText(path));
+            inventory = (file is JsonObject of ? InOneForm(of) : file).Deserialize<Inventory>(Json);
         }
         catch (JsonException error)
         {
@@ -41,9 +46,28 @@ internal static class InventoryFile
             throw new FormatException($"{path} is not an inventory: it needs a source and units.");
         }
 
-        return inventory.Format == Format
+        return inventory.Format is Format or FormatOfModule
             ? inventory
-            : throw new FormatException($"{path} is an inventory of format {inventory.Format}; this bruinet reads format {Format}.");
+            : throw new FormatException($"{path} is an inventory of format {inventory.Format}; this bruinet reads formats {FormatOfModule} and {Format}.");
+    }
+
+    // A file of format 1 with its units' `module` as `namespace`: both formats are one inventory from here on. The
+    // other format's field in a file is not read.
+    private static JsonObject InOneForm(JsonObject file)
+    {
+        if (file["format"] is not JsonValue number || !number.TryGetValue<int>(out var format) || format != FormatOfModule || file["units"] is not JsonArray units)
+        {
+            return file;
+        }
+
+        foreach (var unit in units.OfType<JsonObject>())
+        {
+            var module = unit["module"];
+            unit.Remove("module");
+            unit["namespace"] = module;
+        }
+
+        return file;
     }
 
     // What is wrong with inventory: nothing when it can fill a ledger.
@@ -68,13 +92,13 @@ internal static class InventoryFile
                 findings.Add($"{name}: it has no kind.");
             }
 
-            if (string.IsNullOrWhiteSpace(unit.Module))
+            if (string.IsNullOrWhiteSpace(unit.Namespace))
             {
-                findings.Add($"{name}: it has no namespace (the field `module`).");
+                findings.Add($"{name}: it has no namespace (the field `{(inventory.Format == FormatOfModule ? "module" : "namespace")}`).");
             }
-            else if (unit.Module.Any(character => !char.IsAsciiLetterOrDigit(character) && character is not ('-' or '_')))
+            else if (unit.Namespace.Any(character => !char.IsAsciiLetterOrDigit(character) && character is not ('-' or '_')))
             {
-                findings.Add($"{name}: the namespace '{unit.Module}' is not a folder name (letters, digits, - and _).");
+                findings.Add($"{name}: the namespace '{unit.Namespace}' is not a folder name (letters, digits, - and _).");
             }
 
             if (string.IsNullOrWhiteSpace(unit.File) || unit.Line < 1)

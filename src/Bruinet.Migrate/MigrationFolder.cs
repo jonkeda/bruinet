@@ -224,7 +224,7 @@ internal sealed partial class MigrationFolder
         var existing = ReadNamespaces().ToDictionary(module => module.Name, StringComparer.Ordinal);
         var next = existing.Values.Select(module => int.Parse(Path.GetFileName(module.Folder).AsSpan(1, 2), CultureInfo.InvariantCulture)).DefaultIfEmpty(0).Max() + 1;
         var report = new List<string>();
-        foreach (var group in inventory.Units.GroupBy(unit => unit.Module, StringComparer.Ordinal).OrderBy(group => group.Key, StringComparer.Ordinal))
+        foreach (var group in inventory.Units.GroupBy(unit => unit.Namespace, StringComparer.Ordinal).OrderBy(group => group.Key, StringComparer.Ordinal))
         {
             if (only.Count > 0 && !only.Contains(group.Key))
             {
@@ -240,7 +240,7 @@ internal sealed partial class MigrationFolder
                 + (notFound.Count > 0 ? $"; no longer found by the reader: {string.Join(", ", notFound)}" : string.Empty));
         }
 
-        foreach (var missing in only.Where(name => !inventory.Units.Any(unit => unit.Module == name)))
+        foreach (var missing in only.Where(name => !inventory.Units.Any(unit => unit.Namespace == name)))
         {
             report.Add($"{missing}: the inventory has no namespace of that name.");
         }

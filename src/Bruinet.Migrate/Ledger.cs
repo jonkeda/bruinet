@@ -147,11 +147,11 @@ internal static class LedgerFile
             var source = new LedgerSource(unit.File, unit.Line, commit);
             if (before.Remove(unit.Id, out var row))
             {
-                units.Add(row with { Kind = unit.Kind, Parent = unit.Module, Uses = [.. unit.Uses ?? []], Source = source, Addresses = unit.Addresses, At = unit.At });
+                units.Add(row with { Kind = unit.Kind, Parent = unit.Namespace, Uses = [.. unit.Uses ?? []], Source = source, Addresses = unit.Addresses, At = unit.At });
             }
             else
             {
-                units.Add(new LedgerUnit(unit.Id, unit.Kind, unit.Module, [.. unit.Uses ?? []], source, new Dictionary<string, TickProof>(StringComparer.Ordinal), [], Addresses: unit.Addresses, At: unit.At));
+                units.Add(new LedgerUnit(unit.Id, unit.Kind, unit.Namespace, [.. unit.Uses ?? []], source, new Dictionary<string, TickProof>(StringComparer.Ordinal), [], Addresses: unit.Addresses, At: unit.At));
                 added.Add(unit.Id);
             }
         }

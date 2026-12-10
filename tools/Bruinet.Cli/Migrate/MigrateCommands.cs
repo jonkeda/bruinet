@@ -252,7 +252,7 @@ internal static class MigrateCommands
     {
         var file = new Argument<string>("inventory") { Description = "The inventory a reader wrote (inventory.json)." };
         var source = new Option<string?>("--source") { Description = "The old code's folder, to check that every unit's file is there." };
-        var check = new Command("check", "Checks an inventory: every unit has an id of its own, a kind, a namespace (the field `module`), a file and a line, and uses only units that are in it. Exit 1 when it has a finding.")
+        var check = new Command("check", "Checks an inventory: every unit has an id of its own, a kind, a namespace (the field `namespace`; `module` in format 1), a file and a line, and uses only units that are in it. Exit 1 when it has a finding.")
         {
             file, source,
         };
@@ -266,7 +266,7 @@ internal static class MigrateCommands
             }
 
             var kinds = string.Join(", ", inventory.Units.GroupBy(unit => unit.Kind, StringComparer.Ordinal).OrderBy(group => group.Key, StringComparer.Ordinal).Select(group => $"{group.Count()} {group.Key}"));
-            io.Error.WriteLine($"{inventory.Units.Count} units ({kinds}) in {inventory.Units.Select(unit => unit.Module).Distinct(StringComparer.Ordinal).Count()} namespaces, read by {inventory.Reader}; {findings.Count} findings");
+            io.Error.WriteLine($"{inventory.Units.Count} units ({kinds}) in {inventory.Units.Select(unit => unit.Namespace).Distinct(StringComparer.Ordinal).Count()} namespaces, read by {inventory.Reader}; {findings.Count} findings");
             return findings.Count == 0 ? 0 : 1;
         });
         return new Command("inventory", "The inventory a pack's reader wrote of the old code.") { check, CheckCommands.InventoryRead(io) };

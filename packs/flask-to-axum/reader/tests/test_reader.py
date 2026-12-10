@@ -22,7 +22,8 @@ class ReaderTests(unittest.TestCase):
         cls.units = {unit["id"]: unit for unit in cls.inventory["units"]}
 
     def test_the_inventory_says_what_was_read(self):
-        self.assertEqual(1, self.inventory["format"])
+        self.assertEqual(2, self.inventory["format"])
+        self.assertFalse([unit["id"] for unit in self.inventory["units"] if "module" in unit])
         self.assertEqual({"root": APP.as_posix(), "commit": "abc123", "language": "python", "framework": "flask"}, self.inventory["source"])
 
     def test_the_root_is_kept_as_it_was_given_not_as_this_machines_path(self):
@@ -30,7 +31,7 @@ class ReaderTests(unittest.TestCase):
 
     def test_every_unit_has_an_id_a_kind_a_module_a_file_and_a_line(self):
         for unit in self.units.values():
-            self.assertTrue(unit["kind"] and unit["module"] and unit["name"], unit["id"])
+            self.assertTrue(unit["kind"] and unit["namespace"] and unit["name"], unit["id"])
             self.assertTrue((APP / unit["file"]).is_file(), unit["id"])
             self.assertGreaterEqual(unit["line"], 1, unit["id"])
             for used in unit["uses"]:
@@ -85,7 +86,7 @@ class ReaderTests(unittest.TestCase):
         self.assertEqual("DECIMAL(10,", purchase["facts"]["columns"][2]["type"][:11])
         self.assertEqual([{"column": "customer_id", "table": "customer"}], purchase["facts"]["references"])
         self.assertEqual(["table.customer"], purchase["uses"])
-        self.assertEqual("db", purchase["module"])
+        self.assertEqual("db", purchase["namespace"])
 
     def test_a_sql_column_has_the_shape_of_every_column_and_keeps_its_words(self):
         customer, purchase = (self.units[f"table.{name}"]["facts"]["columns"] for name in ("customer", "purchase"))
@@ -189,7 +190,7 @@ class ReaderTests(unittest.TestCase):
         self.assertEqual([], units["views.route.Items"]["at"])
 
     def test_the_reader_says_its_version(self):
-        self.assertEqual("flask-reader 0.8", self.inventory["reader"])
+        self.assertEqual("flask-reader 0.9", self.inventory["reader"])
 
     def test_the_same_source_gives_the_same_inventory(self):
         self.assertEqual(self.inventory, flask_reader.inventory(APP, "abc123"))

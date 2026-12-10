@@ -26,8 +26,8 @@ class PackageShapeTests(unittest.TestCase):
 
     def test_every_unit_has_a_file_and_uses_only_units_that_are_there(self):
         for unit in self.units.values():
-            self.assertTrue(unit["kind"] and unit["module"] and unit["name"], unit["id"])
-            self.assertRegex(unit["module"], r"^[A-Za-z0-9_-]+$", unit["id"])
+            self.assertTrue(unit["kind"] and unit["namespace"] and unit["name"], unit["id"])
+            self.assertRegex(unit["namespace"], r"^[A-Za-z0-9_-]+$", unit["id"])
             self.assertTrue((APP / unit["file"]).is_file(), unit["id"])
             self.assertGreaterEqual(unit["line"], 1, unit["id"])
             for used in unit["uses"]:
@@ -45,7 +45,7 @@ class PackageShapeTests(unittest.TestCase):
         self.assertEqual(["mail.function.send"], self.units["members.function.send_welcome"]["uses"])
 
     def test_no_module_is_named_after_a_file_of_a_blueprints_package(self):
-        self.assertFalse({"routes", "forms", "handlers"} & {unit["module"] for unit in self.units.values()})
+        self.assertFalse({"routes", "forms", "handlers"} & {unit["namespace"] for unit in self.units.values()})
 
     # ---- routes
 
@@ -74,7 +74,7 @@ class PackageShapeTests(unittest.TestCase):
     def test_a_model_class_is_a_table(self):
         self.assertEqual(["table.basket", "table.crate", "table.member", "table.member_note", "table.team_members", "table.teams", "table.visit"], self.kinds("table"))
         member = self.units["table.member"]
-        self.assertEqual(("db", "member", "club/models.py", 17), (member["module"], member["name"], member["file"], member["line"]))
+        self.assertEqual(("db", "member", "club/models.py", 17), (member["namespace"], member["name"], member["file"], member["line"]))
         self.assertEqual("Member", member["facts"]["class"])
 
     def test_a_table_is_named_as_the_class_says_or_as_the_library_derives_it(self):
@@ -103,7 +103,7 @@ class PackageShapeTests(unittest.TestCase):
 
     def test_an_association_table_is_a_table(self):
         link = self.units["table.team_members"]
-        self.assertEqual(("db", "club/models.py", 9), (link["module"], link["file"], link["line"]))
+        self.assertEqual(("db", "club/models.py", 9), (link["namespace"], link["file"], link["line"]))
         self.assertEqual([
             {"name": "member_id", "type": "Integer", "nullable": False, "key": True, "refers": "member.id"},
             {"name": "team_id", "type": "Integer", "nullable": False, "key": True, "refers": "teams.id"},
@@ -126,11 +126,11 @@ class PackageShapeTests(unittest.TestCase):
 
     def test_a_model_in_a_blueprints_package_is_in_db(self):
         visit = self.units["table.visit"]
-        self.assertEqual(("db", "club/members/models.py"), (visit["module"], visit["file"]))
+        self.assertEqual(("db", "club/members/models.py"), (visit["namespace"], visit["file"]))
 
     def test_an_abstract_model_is_a_class_with_its_columns_and_a_mixin_reads_the_same(self):
         stamped, noted = self.units["stock.class.Stamped"], self.units["stock.class.Noted"]
-        self.assertEqual(("class", "stock", "Stamped", 4), (stamped["kind"], stamped["module"], stamped["name"], stamped["line"]))
+        self.assertEqual(("class", "stock", "Stamped", 4), (stamped["kind"], stamped["namespace"], stamped["name"], stamped["line"]))
         self.assertEqual({"abstract": True, "columns": [{"name": "id", "type": "Integer", "nullable": False, "key": True}]}, stamped["facts"])
         self.assertEqual({"columns": [{"name": "note", "type": "String(30)", "nullable": True}]}, noted["facts"])
         self.assertNotIn("table.stamped", self.units)
@@ -159,10 +159,10 @@ class PackageShapeTests(unittest.TestCase):
     def test_a_method_is_a_function_of_its_files_module_named_with_its_class(self):
         join = self.units["models.function.Member.join"]
         self.assertEqual(("function", "models", "Member.join", "club/models.py", 29),
-                         (join["kind"], join["module"], join["name"], join["file"], join["line"]))
+                         (join["kind"], join["namespace"], join["name"], join["file"], join["line"]))
         self.assertEqual({"of": "table.member", "class": "Member"}, join["facts"])
         self.assertEqual(["table.member", "table.team_members", "table.teams"], join["uses"])
-        self.assertEqual("members", self.units["members.function.Visit.rename"]["module"])
+        self.assertEqual("members", self.units["members.function.Visit.rename"]["namespace"])
 
     def test_a_static_method_says_so(self):
         self.assertEqual({"of": "table.member", "class": "Member", "static": True}, self.units["models.function.Member.find"]["facts"])
@@ -230,7 +230,7 @@ class PackageShapeTests(unittest.TestCase):
                           "members.form.either", "members.form.index", "members.form.join", "members.form.lib", "members.form.quit"],
                          self.kinds("form"))
         join = self.units["members.form.JoinForm"]
-        self.assertEqual(("members", "JoinForm", "club/members/forms.py", 10), (join["module"], join["name"], join["file"], join["line"]))
+        self.assertEqual(("members", "JoinForm", "club/members/forms.py", 10), (join["namespace"], join["name"], join["file"], join["line"]))
 
     def test_a_form_class_has_its_fields_their_labels_and_their_validators(self):
         self.assertEqual([
@@ -282,7 +282,7 @@ class PackageShapeTests(unittest.TestCase):
         join = self.units["members.form.join"]
         self.assertEqual({"macro": "quick_form", "method": "POST", "action": "", "script": [], "draws": ["form.hidden_tag", "form.*"],
                           "of": "members.form.JoinForm", "posts_to": ["members.route.join"]}, join["facts"])
-        self.assertEqual(("members", "club/templates/members/join.html", 3), (join["module"], join["file"], join["line"]))
+        self.assertEqual(("members", "club/templates/members/join.html", 3), (join["namespace"], join["file"], join["line"]))
         self.assertEqual(["app.template.forms", "members.form.JoinForm", "members.route.join", "members.template.join"], join["uses"])
 
     def test_an_argument_of_the_call_wins_over_the_macros_default(self):

@@ -50,6 +50,46 @@ public sealed class ReaderTests
 
             Assert.Empty(InventoryFile.Check(inventory, App));
             Assert.Equal("webforms", inventory.Source.Framework);
+            Assert.Equal((InventoryFile.Format, "webforms-reader 0.2"), (inventory.Format, inventory.Reader));
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void The_inventory_is_of_format_2_and_every_unit_has_its_namespace_and_no_module()
+    {
+        var units = Inventory["units"]!.AsArray().Select(unit => unit!.AsObject()).ToList();
+
+        Assert.Equal(2, Inventory["format"]!.GetValue<int>());
+        Assert.All(units, unit => Assert.False(string.IsNullOrEmpty(unit["namespace"]?.GetValue<string>()), unit["id"]!.GetValue<string>()));
+        Assert.DoesNotContain(units, unit => unit.ContainsKey("module"));
+    }
+
+    [Fact]
+    public void An_inventory_of_format_1_is_still_read_by_Bruinet()
+    {
+        var folder = Directory.CreateTempSubdirectory("webforms-reader").FullName;
+        try
+        {
+            var old = Inventory.DeepClone().AsObject();
+            old["format"] = 1;
+            foreach (var unit in old["units"]!.AsArray().Select(unit => unit!.AsObject()))
+            {
+                var space = unit["namespace"]!.DeepClone();
+                unit.Remove("namespace");
+                unit["module"] = space;
+            }
+
+            var path = Path.Combine(folder, "inventory.json");
+            File.WriteAllText(path, old.ToJsonString());
+
+            var inventory = InventoryFile.Read(path);
+
+            Assert.Empty(InventoryFile.Check(inventory, App));
+            Assert.Equal(Inventory["units"]!.AsArray().Select(unit => unit!["namespace"]!.GetValue<string>()), inventory.Units.Select(unit => unit.Namespace));
         }
         finally
         {
@@ -131,7 +171,7 @@ public sealed class ReaderTests
         var columns = order["facts"]!["columns"]!.AsArray().ToDictionary(column => column!["name"]!.GetValue<string>(), column => column!);
 
         Assert.Equal(["table.Status"], Strings(order["uses"]));
-        Assert.Equal("db", order["module"]!.GetValue<string>());
+        Assert.Equal("db", order["namespace"]!.GetValue<string>());
         Assert.True(columns["Id"]["key"]!.GetValue<bool>());
         Assert.Equal("None", columns["Id"]["generated"]!.GetValue<string>());
         Assert.False(columns["Customer"]["nullable"]!.GetValue<bool>());
