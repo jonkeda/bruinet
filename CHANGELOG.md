@@ -35,6 +35,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A unit of a capability needs only `Built in`.** Where its row in the units table names nothing in `Described by`
   or `Proven by`, the tick is its capability's ("its capability `AUT.02` is Described"). A cell that names something
   is read as before; a shared unit and a record without a capabilities table still need both cells.
+- **A capability's id in a shared unit's `Proven by` means that capability's Proven**, with or without a spec, in a
+  record with a capabilities table. A capability that has no spec can so prove a shared unit, where the id used to
+  read "there is no spec".
 - **`bruinet migrate capabilities propose`: the capabilities table as it is first made.** A capability is one thing a
   user or another system can do with the app, made of units. The command reads the ledger and proposes one for each
   unit that answers requests: a unit in scope that is no mechanical unit and that the inventory gives an address

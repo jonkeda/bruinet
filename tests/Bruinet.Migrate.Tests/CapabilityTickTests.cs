@@ -341,3 +341,64 @@ public sealed class UnitOfCapabilityTickTests
         Assert.Equal("its row names nothing that describes it", CapabilityTickTests.Why(without, "auth.form.login", Tick.Described));
     }
 }
+
+/// <summary>
+/// A capability's id in the `Proven by` of a unit that is not of that capability means that capability's Proven, with
+/// or without a spec. In the row of one of its own units, and in a record without a table, it is a spec's id as before.
+/// </summary>
+public sealed class ProvenByACapabilityTests
+{
+    // The table of posts is proven by the list, the start by the page that is not there, which has no spec.
+    private static readonly UnitRow[] Rows = [.. CapabilityTickTests.Rows.Select(row => row.Unit switch
+    {
+        "table.post" => row with { ProvenBy = ["BLG.01"] },
+        "app.function.start" => row with { ProvenBy = ["ERR.01", "BLG.01"] },
+        "app.static.style.css" => row with { ProvenBy = ["exchanges", "ERR.01"] },
+        _ => row,
+    })];
+
+    private static IReadOnlyList<TickVerdict> Units(TickEvidence evidence, bool table = true)
+        => TickCheck.EvaluateAll(CapabilityTickTests.Units, Rows, evidence, table ? CapabilityTickTests.Context() : null).Units;
+
+    private static TickEvidence Evidence(Func<string, bool>? targetHas = null, ExchangeReport? report = null)
+        => CapabilityTickTests.Evidence(targetHas: targetHas, report: report, filed: new Dictionary<string, IReadOnlyList<string>>
+        {
+            ["auth.route.login"] = ["login.right", "login.wrong"], ["errors.hook.not_found"] = ["nothing.visitor"], ["app.static.style.css"] = ["login.right"],
+        });
+
+    [Fact]
+    public void It_is_proven_when_the_capability_is_with_or_without_a_spec()
+    {
+        var verdicts = Units(Evidence());
+
+        Assert.All(verdicts, verdict => Assert.True(verdict.Holds, $"{verdict.Unit} {verdict.Tick}: {verdict.Why}"));
+        // With a spec the proof reads as it did.
+        Assert.Equal("parity of BLG.01", CapabilityTickTests.Why(verdicts, "table.post", Tick.Proven));
+        Assert.Equal("parity of BLG.01; the capability ERR.01 is Proven", CapabilityTickTests.Why(verdicts, "app.function.start", Tick.Proven));
+        Assert.Equal("1 exchange holds in the compare report; the capability ERR.01 is Proven", CapabilityTickTests.Why(verdicts, "app.static.style.css", Tick.Proven));
+    }
+
+    [Fact]
+    public void It_waits_for_the_capability_which_needs_more_than_its_specs_parity()
+    {
+        // The list's own file is not there: the capability is not Built, so not Proven, whatever the parity run says.
+        var notBuilt = Units(Evidence(targetHas: file => file != "web/pages.rs"));
+        Assert.Equal("waits for the capability BLG.01 to be Proven", CapabilityTickTests.Why(notBuilt, "table.post", Tick.Proven));
+
+        var differs = Units(Evidence(report: CapabilityTickTests.Report(("nothing.visitor", "differs"))));
+        Assert.Equal("waits for the capability ERR.01 to be Proven", CapabilityTickTests.Why(differs, "app.function.start", Tick.Proven));
+        Assert.True(CapabilityTickTests.Verdict(differs, "table.post", Tick.Proven).Holds);
+    }
+
+    [Fact]
+    public void In_the_row_of_its_own_unit_and_without_a_table_the_id_is_a_specs_id_as_before()
+    {
+        // The form's file is not there, so AUT.02 is not Built; the route that names AUT.02 is proven by its parity.
+        var verdicts = Units(Evidence(targetHas: file => file != "web/login.html"));
+        Assert.Equal("parity of AUT.02", CapabilityTickTests.Why(verdicts, "auth.route.login", Tick.Proven));
+
+        var without = Units(Evidence(), table: false);
+        Assert.Equal("there is no spec ERR.01", CapabilityTickTests.Why(without, "app.function.start", Tick.Proven));
+        Assert.Equal("parity of BLG.01", CapabilityTickTests.Why(without, "table.post", Tick.Proven));
+    }
+}

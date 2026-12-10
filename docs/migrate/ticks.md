@@ -112,6 +112,12 @@ cell that names something is read as it always was, so a units table written bef
 change. A shared unit, a mechanical unit and every unit of a record without a capabilities table still need the two
 cells. A unit's line in its ledger keeps its five ticks.
 
+**A capability's id in another unit's `Proven by`.** In the row of a unit that is not of that capability, a shared
+unit's for one, the id means that capability's Proven, with or without a spec: "waits for the capability `BLG.01` to
+be Proven" where it is not. That asks more than the spec's parity: the capability is Built too. Where the capability
+has a spec the proof reads as before, "parity of BLG.01"; without one, "the capability ERR.01 is Proven". In the row of
+one of the capability's own units, and in a record without a capabilities table, the id is a spec's id as before.
+
 A capability's tick that is new is a line `set` and one that no longer holds a line `dropped`, with the capability's
 id where a unit's line has the unit's; both are counted in the last line. With `--why`, a tick that does not hold is a
 line `not`. A line of the ledger whose id is no longer in the table is taken out and said in a line `gone`; where it

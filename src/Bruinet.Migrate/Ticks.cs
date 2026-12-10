@@ -145,7 +145,7 @@ internal static partial class TickCheck
             foreach (var unit in units.Where(unit => Holds(unit.Id, Tick.Built) && !Holds(unit.Id, Tick.Proven)))
             {
                 var (proven, why) = byUnit[unit.Id].ProvenBy.Count == 0 && OfCapability(unit.Id, Tick.Proven, of, verdicts) is { } own ? own
-                    : Proven(byUnit[unit.Id], evidence, id => Holds(id, Tick.Proven), all);
+                    : Proven(byUnit[unit.Id], evidence, id => Holds(id, Tick.Proven), all, of);
                 changed |= proven;
                 Say(unit.Id, Tick.Proven, proven, why);
             }
@@ -322,13 +322,16 @@ internal static partial class TickCheck
         };
     }
 
-    private static (bool, string) Proven(UnitRow row, TickEvidence evidence, Func<string, bool> isProven, IReadOnlyList<LedgerUnit> units)
+    private static (bool, string) Proven(UnitRow row, TickEvidence evidence, Func<string, bool> isProven, IReadOnlyList<LedgerUnit> units, CapabilityContext? of = null)
     {
         if (row.ProvenBy.Count == 0)
         {
             return NamesNothing(row, evidence, units);
         }
 
+        // The id of a capability that this unit is not of means that capability's Proven, with or without a spec. In
+        // the row of one of its own units, and in a record without a capabilities table, it is a spec's id.
+        bool Another(string token) => of is not null && of.Places.GetValueOrDefault(row.Unit)?.Capability != token && of.Rows.Any(capability => capability.Id == token);
         string? byExchanges = null;
         foreach (var token in row.ProvenBy)
         {
@@ -351,7 +354,14 @@ internal static partial class TickCheck
                 continue;
             }
 
-            if (SpecId().IsMatch(token))
+            if (Another(token))
+            {
+                if (!isProven(token))
+                {
+                    return (false, $"waits for the capability {token} to be Proven");
+                }
+            }
+            else if (SpecId().IsMatch(token))
             {
                 if (SpecDoesNotProve(token, evidence) is { } why)
                 {
@@ -376,8 +386,10 @@ internal static partial class TickCheck
             }
         }
 
-        var others = row.ProvenBy.Where(token => token != ExchangesWord).ToList();
-        return (true, string.Join("; ", new[] { byExchanges, others.Count > 0 ? $"parity of {string.Join(", ", others)}" : null }.Where(part => part is not null)));
+        // A capability without a spec has no parity to name: the proof says that it is Proven.
+        var withoutSpec = row.ProvenBy.Where(token => Another(token) && !evidence.Specs.ContainsKey(token)).ToList();
+        var others = row.ProvenBy.Where(token => token != ExchangesWord && !withoutSpec.Contains(token)).ToList();
+        return (true, string.Join("; ", new[] { byExchanges, others.Count > 0 ? $"parity of {string.Join(", ", others)}" : null }.Concat(withoutSpec.Select(id => $"the capability {id} is Proven")).Where(part => part is not null)));
     }
 
     // Why these exchanges do not prove what they are filed under; null when the new app answered each as the old one
