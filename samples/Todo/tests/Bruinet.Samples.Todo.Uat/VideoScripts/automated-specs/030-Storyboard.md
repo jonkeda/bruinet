@@ -83,3 +83,13 @@ All five answered: the proposals taken (Comments, row 1).
 - The seconds per shot are not set: they follow from the words once the maker's file exists.
 - Whether `bruinet` runs from a `Run` field in this folder (the slide runs in the script's folder, with `cmd /c`) is
   not tried.
+- Step 3, 10 December 2026: the maker's file (`automated-specs.video.md`), the three drawings (`pictures/ladder.svg`,
+  `but.svg`, `answers.svg`) and the three run scripts (`runs/`) are written. `bruinet video check` reads every part;
+  it fails only on `pictures/edit-form.png`, not taken yet. The three scripts were run: the trace's two lines, the
+  contract tests' one, the Overdue run's fourteen. No drawing has been looked at on a slide, and no page is written.
+- The edit form's picture could not be taken. The Reviews gate (`--filter Gate=Review`) passed, 5 of 5, but its
+  screenshots show the window before it is redrawn: the edit form without its fields, and the detail page's title
+  over the list's rows, while the same tests read the right text through UI Automation. A fault in how Bruinet takes
+  a picture of a MAUI window; the Windows half of the compared scene may have it too.
+- The check warns that claim 6 has no shot (VID074), though the scene says `Claim: 6`. eShop's compared scene, of the
+  same form, gives no such warning. Not looked into.

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 660" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif">
+<!-- The ladder: seven levels of an automated spec, read at the bottom, drawn from the app at the top.
+     Always there: the rails, every rung in grey and its name. Parts: lit-<level> (the rung lit and its name bright),
+     for read, checked, traced, run, generated, enforced, derived; planned-limits, planned-rights, planned-drafted
+     (what is only planned, in grey). -->
+<line x1="300" y1="40" x2="300" y2="640" stroke="var(--slide-muted, #a9b8cc)" stroke-width="8" stroke-linecap="round"/>
+<line x1="560" y1="40" x2="560" y2="640" stroke="var(--slide-muted, #a9b8cc)" stroke-width="8" stroke-linecap="round"/>
+<line x1="300" y1="590" x2="560" y2="590" stroke="var(--slide-muted, #a9b8cc)" stroke-width="6" opacity="0.5"/>
+<text x="610" y="604" font-size="40" fill="var(--slide-muted, #a9b8cc)" opacity="0.6">Read</text>
+<g id="lit-read"><line x1="300" y1="590" x2="560" y2="590" stroke="var(--slide-accent, #e4002b)" stroke-width="12" stroke-linecap="round"/><text x="610" y="604" font-size="40" font-weight="600" fill="var(--slide-foreground, #ffffff)">Read</text></g>
+<line x1="300" y1="506" x2="560" y2="506" stroke="var(--slide-muted, #a9b8cc)" stroke-width="6" opacity="0.5"/>
+<text x="610" y="520" font-size="40" fill="var(--slide-muted, #a9b8cc)" opacity="0.6">Checked</text>
+<g id="lit-checked"><line x1="300" y1="506" x2="560" y2="506" stroke="var(--slide-accent, #e4002b)" stroke-width="12" stroke-linecap="round"/><text x="610" y="520" font-size="40" font-weight="600" fill="var(--slide-foreground, #ffffff)">Checked</text></g>
+<line x1="300" y1="422" x2="560" y2="422" stroke="var(--slide-muted, #a9b8cc)" stroke-width="6" opacity="0.5"/>
+<text x="610" y="436" font-size="40" fill="var(--slide-muted, #a9b8cc)" opacity="0.6">Traced</text>
+<g id="lit-traced"><line x1="300" y1="422" x2="560" y2="422" stroke="var(--slide-accent, #e4002b)" stroke-width="12" stroke-linecap="round"/><text x="610" y="436" font-size="40" font-weight="600" fill="var(--slide-foreground, #ffffff)">Traced</text></g>
+<line x1="300" y1="338" x2="560" y2="338" stroke="var(--slide-muted, #a9b8cc)" stroke-width="6" opacity="0.5"/>
+<text x="610" y="352" font-size="40" fill="var(--slide-muted, #a9b8cc)" opacity="0.6">Run</text>
+<g id="lit-run"><line x1="300" y1="338" x2="560" y2="338" stroke="var(--slide-accent, #e4002b)" stroke-width="12" stroke-linecap="round"/><text x="610" y="352" font-size="40" font-weight="600" fill="var(--slide-foreground, #ffffff)">Run</text></g>
+<line x1="300" y1="254" x2="560" y2="254" stroke="var(--slide-muted, #a9b8cc)" stroke-width="6" opacity="0.5"/>
+<text x="610" y="268" font-size="40" fill="var(--slide-muted, #a9b8cc)" opacity="0.6">Generated</text>
+<g id="lit-generated"><line x1="300" y1="254" x2="560" y2="254" stroke="var(--slide-accent, #e4002b)" stroke-width="12" stroke-linecap="round"/><text x="610" y="268" font-size="40" font-weight="600" fill="var(--slide-foreground, #ffffff)">Generated</text></g>
+<line x1="300" y1="170" x2="560" y2="170" stroke="var(--slide-muted, #a9b8cc)" stroke-width="6" opacity="0.5"/>
+<text x="610" y="184" font-size="40" fill="var(--slide-muted, #a9b8cc)" opacity="0.6">Enforced</text>
+<g id="lit-enforced"><line x1="300" y1="170" x2="560" y2="170" stroke="var(--slide-accent, #e4002b)" stroke-width="12" stroke-linecap="round"/><text x="610" y="184" font-size="40" font-weight="600" fill="var(--slide-foreground, #ffffff)">Enforced</text></g>
+<line x1="300" y1="86" x2="560" y2="86" stroke="var(--slide-muted, #a9b8cc)" stroke-width="6" opacity="0.5"/>
+<text x="610" y="100" font-size="40" fill="var(--slide-muted, #a9b8cc)" opacity="0.6">Drawn from the app</text>
+<g id="lit-derived"><line x1="300" y1="86" x2="560" y2="86" stroke="var(--slide-accent, #e4002b)" stroke-width="12" stroke-linecap="round"/><text x="610" y="100" font-size="40" font-weight="600" fill="var(--slide-foreground, #ffffff)">Drawn from the app</text></g>
+<g id="planned-limits"><text x="1060" y="268" font-size="36" fill="var(--slide-muted, #a9b8cc)" font-style="italic">limits: planned</text></g>
+<g id="planned-rights"><text x="1060" y="328" font-size="36" fill="var(--slide-muted, #a9b8cc)" font-style="italic">rights: planned</text></g>
+<g id="planned-drafted"><text x="1060" y="88" font-size="36" fill="var(--slide-muted, #a9b8cc)" font-style="italic">from an app like this one:</text><text x="1060" y="132" font-size="36" fill="var(--slide-muted, #a9b8cc)" font-style="italic">planned</text></g>
+</svg>

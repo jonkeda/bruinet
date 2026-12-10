@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 660" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif">
+<!-- Who gives the answer: a test's expected answer in the middle, and three things that can give it.
+     Always there: the answer's box. Parts: app (another app), model (a model), rule (a rule), each with its line. -->
+<g><rect x="600" y="250" width="400" height="160" rx="20" fill="var(--slide-panel, #182840)" stroke="var(--slide-foreground, #ffffff)" stroke-width="3"/>
+<text x="800" y="320" font-size="40" font-weight="600" fill="var(--slide-foreground, #ffffff)" text-anchor="middle">The answer</text>
+<text x="800" y="370" font-size="30" fill="var(--slide-muted, #a9b8cc)" text-anchor="middle">nobody writes it</text></g>
+<g id="app"><rect x="80" y="80" width="360" height="130" rx="18" fill="none" stroke="var(--slide-accent, #e4002b)" stroke-width="4"/><text x="260" y="160" font-size="40" fill="var(--slide-foreground, #ffffff)" text-anchor="middle">Another app</text><line x1="440" y1="180" x2="600" y2="280" stroke="var(--slide-accent, #e4002b)" stroke-width="5"/></g>
+<g id="model"><rect x="1160" y="80" width="360" height="130" rx="18" fill="none" stroke="var(--slide-accent, #e4002b)" stroke-width="4"/><text x="1340" y="160" font-size="40" fill="var(--slide-foreground, #ffffff)" text-anchor="middle">A model</text><line x1="1160" y1="180" x2="1000" y2="280" stroke="var(--slide-accent, #e4002b)" stroke-width="5"/></g>
+<g id="rule"><rect x="620" y="500" width="360" height="130" rx="18" fill="none" stroke="var(--slide-accent, #e4002b)" stroke-width="4"/><text x="800" y="580" font-size="40" fill="var(--slide-foreground, #ffffff)" text-anchor="middle">A rule</text><line x1="800" y1="500" x2="800" y2="410" stroke="var(--slide-accent, #e4002b)" stroke-width="5"/></g>
+</svg>

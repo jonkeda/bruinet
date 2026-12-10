@@ -51,3 +51,5 @@ dotnet test tests/Bruinet.Samples.Todo.IntegrationTests --filter "Pyramid=Contra
 | 2 | The .NET SDK 10.0.401 was gone from the machine; nothing ran until 10.0.405 and the MAUI workloads were installed | Install, then run |
 | 3 | Without the SDK, rules with a test were counted by grep: 7 of 11. `spec trace` then said 10 of 11, after the owner had answered on 7 | A count is the tool's, never a grep's stand-in |
 | 4 | `dotnet run` of the web head hung at "Building..." for 20 minutes; `dotnet build` took 2 s | Build, then start the dll |
+| 5 | Playwright's Chromium and ffmpeg were gone from the machine too; installed on 10 December 2026 (`playwright.ps1 install chromium`, `winget install Gyan.FFmpeg.Essentials`). ffmpeg is not on the PATH of a shell opened before it: `BRUINET_FFMPEG` names it | Before a step that makes pictures, see that its tools are there |
+| 6 | The Reviews gate's screenshots of the Windows app show the window before it is redrawn, while its tests pass | A picture is looked at before it is used: a passing test says nothing of its screenshot |
