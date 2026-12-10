@@ -8,6 +8,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- **A recorded action waits when its control had to be scrolled to.** The page scrolled to a control as it was
+  clicked and the next page came at once: the video never showed the control. While a video records, an action now
+  brings its control into view before its call starts and, when that moved the control, waits the time the pointer
+  takes to travel (0.55 s): the picture shows the control, the pointer goes to it, then the action runs. A control
+  in view is acted on as before, and a run that does not record does nothing of this. On the browser head, the one
+  head that tells a control's place for it (`IControlHost.Place`); the others are as they were.
+- **`Tail:` in a scene.** The seconds a scene's last picture stands after its end (`Tail: 1.5`, up to 10), so a last
+  line lands before the next part. It is made at the stitch, in the scene's own length: nothing is recorded again,
+  and every part after it moves with it.
 - **`migrate prove --switch` takes back only the rows it changed.** A step after the switch that failed set every
   row of the unit to `old`, also a row that was `new` before the run. It now sets back the rows that run set to
   `new` and no other, for a unit and for a capability.

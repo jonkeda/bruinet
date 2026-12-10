@@ -21,12 +21,20 @@ public static class ActionPacing
     private static readonly List<Scope> Active = [];
     private static long _pauseTicks;
     private static long _typingTicks;
+    private static long _leadTicks;
 
     [ThreadStatic]
     private static int _depth;
 
     /// <summary>The least time an action takes while a video records; null when none does.</summary>
     public static TimeSpan? Pause => Volatile.Read(ref _pauseTicks) is > 0 and var ticks ? TimeSpan.FromTicks(ticks) : null;
+
+    /// <summary>
+    /// The time an action waits before it runs when its control had to be scrolled to, while a video
+    /// records: the picture shows the control before it is acted on. Null when no recording asks for it,
+    /// and inside an action that another action runs.
+    /// </summary>
+    public static TimeSpan? Lead => _depth <= 1 && Volatile.Read(ref _leadTicks) is > 0 and var ticks ? TimeSpan.FromTicks(ticks) : null;
 
     /// <summary>The longest a text takes to be typed, however long it is: a long text is typed faster.</summary>
     public static readonly TimeSpan LongestTyping = TimeSpan.FromSeconds(4);
@@ -89,9 +97,15 @@ public static class ActionPacing
     /// <summary>Starts a scene's pacing: the least time an action takes, and the time a typed character takes.</summary>
     /// <param name="pause">The least time an action takes.</param>
     /// <param name="typing">The time a typed character takes; zero to set text at once.</param>
-    public static IDisposable Begin(TimeSpan pause, TimeSpan typing)
+    public static IDisposable Begin(TimeSpan pause, TimeSpan typing) => Begin(pause, typing, TimeSpan.Zero);
+
+    /// <summary>Starts pacing with a pause, a typing rate and a lead; dispose to end it.</summary>
+    /// <param name="pause">The least time an action takes.</param>
+    /// <param name="typing">The time a typed character takes; zero to set a text at once.</param>
+    /// <param name="lead">The time an action waits before it runs when its control had to be scrolled to; zero for none.</param>
+    public static IDisposable Begin(TimeSpan pause, TimeSpan typing, TimeSpan lead)
     {
-        var scope = new Scope(Math.Max(0, pause.Ticks), Math.Max(0, typing.Ticks));
+        var scope = new Scope(Math.Max(0, pause.Ticks), Math.Max(0, typing.Ticks), Math.Max(0, lead.Ticks));
         lock (Gate)
         {
             Active.Add(scope);
@@ -131,10 +145,13 @@ public static class ActionPacing
     {
         Volatile.Write(ref _pauseTicks, Active.Count == 0 ? 0 : Active.Max(scope => scope.Ticks));
         Volatile.Write(ref _typingTicks, Active.Count == 0 ? 0 : Active.Max(scope => scope.TypingTicks));
+        Volatile.Write(ref _leadTicks, Active.Count == 0 ? 0 : Active.Max(scope => scope.LeadTicks));
     }
 
-    private sealed class Scope(long ticks, long typingTicks) : IDisposable
+    private sealed class Scope(long ticks, long typingTicks, long leadTicks) : IDisposable
     {
+        public long LeadTicks { get; } = leadTicks;
+
         public long Ticks { get; } = ticks;
 
         public long TypingTicks { get; } = typingTicks;

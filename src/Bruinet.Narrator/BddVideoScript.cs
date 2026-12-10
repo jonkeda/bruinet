@@ -96,6 +96,9 @@ public sealed record BddVideoScene(
     /// <summary>A scene on two apps with the second recording below the first one, each the picture's whole width (<c>Stacked: yes</c>); side by side otherwise.</summary>
     public bool Stacked { get; init; }
 
+    /// <summary>The seconds the scene's last picture stands after its end (<c>Tail:</c>); 0 for none.</summary>
+    public double Tail { get; init; }
+
     /// <summary>The part of the recorded picture the scene shows (<c>Crop:</c>); null for all of it.</summary>
     public BddCrop? Crop { get; init; }
 

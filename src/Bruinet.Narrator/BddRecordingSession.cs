@@ -521,7 +521,7 @@ public sealed class BddRecordingSession
                 var speeds = plan.Says.Where(pair => pair.Value.Speed is not null).ToDictionary(pair => pair.Key, pair => pair.Value.Speed!.Value);
                 // A scene with a pane is cut when the pane is drawn: its made picture has the pane in it.
                 var kept = BddSceneSpeed.WithSpeeds(BddSceneTimeline.Load(path), speeds);
-                (kept with { Crop = plan.Scene.Beside is null ? plan.Scene.Crop : null, Warnings = BddKeptScenes.WithOtherWords(kept, plan) }).Save(path);
+                (kept with { Crop = plan.Scene.Beside is null ? plan.Scene.Crop : null, Tail = BddReelComposer.TailOf(plan.Scene), Warnings = BddKeptScenes.WithOtherWords(kept, plan) }).Save(path);
             }
         }
     }

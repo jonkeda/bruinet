@@ -73,6 +73,7 @@ That was the list.
 | `Compare:` in a scene | the scene on two apps in one picture, with the two labels: `Compare: The old app, The new app`. The second recording is given to the stitch, never named here ([One Scene On Two Apps In A Script](#one-scene-on-two-apps-in-a-script)) |
 | `Stacked:` in a scene | `yes`: the second app of a `Compare:` below the first, each the picture's whole width; for a wide, low `Crop:` |
 | `Crop:` in a scene | the part of the recorded picture that is shown, as left, top, width and height in percent: `Crop: 0% 24% 100% 76%`. It is fitted as the whole picture would be, and the marks and a zoom follow it. With `Beside:` the part is cut before the pane is laid beside it ([One Scene On Two Apps In A Script](#one-scene-on-two-apps-in-a-script)) |
+| `Tail:` in a scene | the seconds its last picture stands after its end (`Tail: 1.5`, up to 10): made at the stitch, and every later part moves with it |
 | `Seen:`, `Claim:` in a scene | what the viewer sees, in a sentence, and the numbers of the brief's claims the scene shows: `Claim: 7`. For the scene's page ([A Page Per Shot](#a-page-per-shot)) and the brief's check; they change nothing in the video. Before the scene's table, as every field: after it the voice would say them, which is an error |
 | `Without:` in a scene | the ids of the parts of the drawing beside the scene that are not in this scene: `Without: new1, tick1` ([Parts That Are Not In This Shot](#parts-that-are-not-in-this-shot)) |
 | `Speed:`, `Hide:` in a scene | the speed of every step without its own, and `Hide: Background` ([For Many Steps At Once](#for-many-steps-at-once)) |
@@ -640,12 +641,13 @@ each time the video is made, and left out with a warning when a file or a key is
 
 ## Pacing
 
-Three waits keep a recording watchable; none of them is in a test run that does not record.
+Four waits keep a recording watchable; none of them is in a test run that does not record.
 
 | Wait | When | How long |
 | --- | --- | --- |
 | The line | a step's line starts as the step starts; the next line, or the outro, waits for it | the line's length |
 | The pause | after each control action: a click, a choice, text set or cleared, a key | until the action has taken `Pause` (700 ms by default); a slower action waits nothing more |
+| The lead | before an action whose control had to be scrolled to (on the browser head) | 0.55 s, the pointer's travel: the control is in the picture before it is acted on |
 | The beat | after a step and its line | `Beat` (600 ms by default) |
 | Typing | while a field's text is set, when the script says `Typing` | a character every `Typing` milliseconds, 4 seconds at most for one text: a long text is typed faster |
 

@@ -208,7 +208,8 @@ public sealed class BddSceneRecording : IBddStepPacer, IAsyncDisposable
         _logging = Interactions.Begin(target, _interactions);
 
         // Each action held long enough to be seen on the video.
-        _pacing = ActionPacing.Begin(_request.Pacing.Pause, _request.Pacing.Typing);
+        // And a control that has to be scrolled to stands in the picture for as long as the pointer travels to it.
+        _pacing = ActionPacing.Begin(_request.Pacing.Pause, _request.Pacing.Typing, TimeSpan.FromSeconds(BddTouchOverlay.PointerTravel));
     }
 
     // The file beside the scene, kept each time it is not as it was: the pane shows it from then on.

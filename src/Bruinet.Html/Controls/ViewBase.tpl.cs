@@ -94,6 +94,8 @@ public abstract partial class ViewBase<TScope> : ObjectBase, IControlObject<TSco
 
     void IControlHost<IHtmlElement>.ScrollIntoView(IHtmlElement element, int timeoutMs) => element.ScrollIntoView(timeoutMs);
 
+    System.Drawing.Rectangle? IControlHost<IHtmlElement>.Place(IHtmlElement element) => element.Rect;
+
     string IControlHost<IHtmlElement>.ScrollKey(IHtmlElement element) => Locator.ToString();
 
     string? IControlHost<IHtmlElement>.InstanceKey(IHtmlElement element) => element.InstanceKey;

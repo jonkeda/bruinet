@@ -462,6 +462,6 @@ public static partial class BddShotPages
     [GeneratedRegex(@"\]\((?:\./)?(?<page>040[a-z]+-[a-z0-9-]+\.html)\)")]
     private static partial Regex PageLink();
 
-    [GeneratedRegex(@"^(?<name>Scenario|Avatar|Label|Speed|Hide|Note|Beside|Compare|Stacked|Crop|Without):\s*(?<value>.*)$", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^(?<name>Scenario|Avatar|Label|Speed|Hide|Note|Beside|Compare|Stacked|Crop|Tail|Without):\s*(?<value>.*)$", RegexOptions.IgnoreCase)]
     private static partial Regex SceneField();
 }

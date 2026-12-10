@@ -29,7 +29,7 @@ public static partial class BddVideoLength
             : new BddPartLength(
                 index + 1,
                 scene.Name,
-                Line(scene.Intro, wait) + Line(scene.Outro, wait) + scene.Lines.Aggregate(TimeSpan.Zero, (sum, line) => sum + Line(line.Say, wait)),
+                Line(scene.Intro, wait) + Line(scene.Outro, wait) + scene.Lines.Aggregate(TimeSpan.Zero, (sum, line) => sum + Line(line.Say, wait)) + TimeSpan.FromSeconds(scene.Tail),
                 AtLeast: true))];
     }
 

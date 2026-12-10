@@ -41,6 +41,10 @@ public static class BddVideoScriptParser
     private const string BesidePrefix = "Beside:";
     private const string ComparePrefix = "Compare:";
     private const string CropPrefix = "Crop:";
+    private const string TailPrefix = "Tail:";
+
+    /// <summary>The longest a scene's <c>Tail:</c> is, in seconds.</summary>
+    public const double MaxTailSeconds = 10;
     private const string StackedPrefix = "Stacked:";
     private const string WithoutPrefix = "Without:";
     private const string SeenPrefix = "Seen:";
@@ -522,6 +526,8 @@ public static class BddVideoScriptParser
 
         public BddCrop? Crop { get; set; }
 
+        public double Tail { get; set; }
+
         public IReadOnlyList<string> Without { get; private set; } = [];
 
         public int WithoutLine { get; private set; }
@@ -603,8 +609,31 @@ public static class BddVideoScriptParser
             }
         }
 
-        // A line of the scene before its table that is one of its fields: Speed:, Hide:, Note:, Beside:, Compare:, Stacked:, Crop:, Without: or Label:.
+        // A scene's 'Tail:' line: the seconds its last picture stands after its end.
+        private bool TailField(string line, int number, Action<BddDiagnosticSeverity, string, string, int> report)
+        {
+            if (Value(line, TailPrefix) is not { } text)
+            {
+                return false;
+            }
+
+            if (double.TryParse(text, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var tail) && tail is >= 0 and <= MaxTailSeconds)
+            {
+                Tail = tail;
+            }
+            else
+            {
+                report(BddDiagnosticSeverity.Error, BadValueCode, string.Create(CultureInfo.InvariantCulture, $"A scene's 'Tail:' is the seconds its last picture stands after its end, 0 to {MaxTailSeconds} ('Tail: 1.5'): not '{text}'."), number);
+            }
+
+            return true;
+        }
+
+        // A line of the scene before its table that is one of its fields: Speed:, Hide:, Note:, Beside:, Compare:, Stacked:, Crop:, Tail:, Without: or Label:.
         public bool Field(string line, int number, int sceneNumber, List<BddSceneLabel> labels, List<BddSceneNote> notes, Action<BddDiagnosticSeverity, string, string, int> report)
+            => TailField(line, number, report) || OtherField(line, number, sceneNumber, labels, notes, report);
+
+        private bool OtherField(string line, int number, int sceneNumber, List<BddSceneLabel> labels, List<BddSceneNote> notes, Action<BddDiagnosticSeverity, string, string, int> report)
         {
             if (Value(line, SpeedPrefix) is { } speedText)
             {
@@ -705,9 +734,9 @@ public static class BddVideoScriptParser
             }
 
             return true;
-
-            static string? Value(string line, string prefix) => line.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ? line[prefix.Length..].Trim() : null;
         }
+
+        private static string? Value(string line, string prefix) => line.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ? line[prefix.Length..].Trim() : null;
 
         public void Text(string text) => (_tableSeen ? _outro : _intro).Add(text);
 
@@ -724,7 +753,7 @@ public static class BddVideoScriptParser
             }
         }
 
-        public BddVideoScene Build() => new(Name, Scenario, Join(_intro), Join(_outro), _lines, Line, Scenario is null ? Line : ScenarioLine) { Speed = Speed, HideBackground = HideBackground, Beside = Beside, Compare = Compare, Stacked = Stacked, Crop = Crop, ShowLine = ShowLine, Without = Without, WithoutLine = WithoutLine == 0 ? Line : WithoutLine, Seen = Seen, Claims = Claims };
+        public BddVideoScene Build() => new(Name, Scenario, Join(_intro), Join(_outro), _lines, Line, Scenario is null ? Line : ScenarioLine) { Speed = Speed, HideBackground = HideBackground, Beside = Beside, Compare = Compare, Stacked = Stacked, Tail = Tail, Crop = Crop, ShowLine = ShowLine, Without = Without, WithoutLine = WithoutLine == 0 ? Line : WithoutLine, Seen = Seen, Claims = Claims };
 
         private static string? Join(List<string> parts) => parts.Count == 0 ? null : string.Join(' ', parts);
     }

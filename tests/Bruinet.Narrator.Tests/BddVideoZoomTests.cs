@@ -153,6 +153,26 @@ public sealed class BddVideoZoomTests : IDisposable
 
     private static BddTimedInteraction Tap(double at, int x, int y, int width, int height) => new(InteractionKind.Tap, at, new BddBox(x, y, width, height));
 
+    [Fact]
+    public void A_scenes_tail_holds_its_last_picture_and_moves_every_part_after_it()
+    {
+        var scenes = Scenes();
+        scenes[0] = (scenes[0].Folder, scenes[0].Scene with { Tail = 1.5 });
+
+        var plan = BddVideoComposer.Plan("T", scenes, "out.mp4", BddTouchMarks.Default);
+        var arguments = plan.Arguments.ToList();
+
+        // The first part is 5 s and 1.5 more; the second starts after it, and its step with it.
+        Assert.Contains("[0:v]tpad=stop_mode=clone:stop_duration=1.5,", arguments[arguments.IndexOf("-filter_complex") + 1], StringComparison.Ordinal);
+        Assert.Equal(6.5, plan.Timeline.Scenes[0].Duration);
+        Assert.Equal(7, plan.Timeline.Scenes[1].Steps[0].Start);
+        Assert.Null(plan.Timeline.Scenes[0].Tail);
+        // The script's line, and what is not a number of seconds.
+        var parsed = BddVideoScriptParser.Parse("# Video: V\n\n## Scene: S\n\nScenario: a.feature.md#A.1\nTail: 1.5\n", Path.Combine(_folder, "t.video.md"));
+        Assert.Equal(1.5, parsed.Script!.Scenes[0].Tail);
+        Assert.Contains(BddVideoScriptParser.Parse("# Video: V\n\n## Scene: S\n\nScenario: a.feature.md#A.1\nTail: long\n", Path.Combine(_folder, "t.video.md")).Diagnostics, diagnostic => diagnostic.Message.Contains("Tail:", StringComparison.Ordinal));
+    }
+
     private static string Graph(List<(string Folder, BddSceneTimeline Scene)> scenes, BddVideoLook look)
     {
         var arguments = BddVideoComposer.Plan("T", scenes, "out.mp4", BddTouchMarks.Default with { Look = look }).Arguments.ToList();

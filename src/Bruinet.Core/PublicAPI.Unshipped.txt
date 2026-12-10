@@ -1401,3 +1401,6 @@ static Bruinet.Core.Composition.ProgramCopy.Hold(string? folder = null) -> Syste
 static Bruinet.Core.Composition.ProgramCopy.IsHeld(string! copy) -> bool
 static Bruinet.Core.Composition.ProgramCopy.Of(string! build, string? copies = null) -> string!
 static Bruinet.Core.Composition.ProgramCopy.Stamp(string! build) -> string!
+Bruinet.Core.Calls.IControlHost<TElement>.Place(TElement! element) -> System.Drawing.Rectangle?
+static Bruinet.Core.Recording.ActionPacing.Begin(System.TimeSpan pause, System.TimeSpan typing, System.TimeSpan lead) -> System.IDisposable!
+static Bruinet.Core.Recording.ActionPacing.Lead.get -> System.TimeSpan?

@@ -104,6 +104,11 @@ public static class BddVideoComposer
         var spans = recorded.Select(scene => BddSceneSpeed.Spans(scene.Scene)).ToList();
         recorded = [.. recorded.Select((scene, index) => (scene.Folder, BddSceneSpeed.Apply(scene.Scene, spans[index])))];
 
+        // A scene's Tail: its last picture stands that long after its end. It is in the scene's length from here on,
+        // so every part after it, and every line, mark and chapter in them, moves with it.
+        var tails = recorded.Select(scene => Math.Max(0, scene.Scene.Tail ?? 0)).ToList();
+        recorded = [.. recorded.Select((scene, index) => (scene.Folder, scene.Scene with { Duration = scene.Scene.Duration + tails[index], Tail = null }))];
+
         var timeline = new List<BddSceneTimeline>();
         // When the voice said each word of each line: read before the lines lose their sound files below.
         var said = recorded.Select(IReadOnlyList<IReadOnlyList<BddSpokenWord>?> (scene) => [.. scene.Scene.Clips.Select(clip => BddSpokenWords.Read(clip.Wav is null ? null : Path.Combine(scene.Folder, clip.Wav)))]).ToList();
@@ -133,7 +138,7 @@ public static class BddVideoComposer
         // With a zoom, what marks a control comes closer with it and what labels the scene does not.
         var marks = BddTouchOverlay.Ass(combined, width, height, look.Zoom ? given with { Look = look with { Labels = [], Counter = false } } : given);
         var overlays = look.Zoom ? BddTouchOverlay.Ass(combined, width, height, given with { Mode = BddTouchMode.Off, Look = look with { Notes = [] } }) : null;
-        return new BddVideoComposition(combined, CaptionsOf(combined, said), Chapters(combined, offsets: Offsets(recorded)), Arguments(recorded, outputVideo, (marks is not null, overlays is not null), spans, look), warnings) { Touches = marks, Overlays = overlays, Avatar = look.Avatar, Actions = Zooms(recorded, width, height), Zoomed = look.Zoom };
+        return new BddVideoComposition(combined, CaptionsOf(combined, said), Chapters(combined, offsets: Offsets(recorded)), Arguments(recorded, outputVideo, (marks is not null, overlays is not null), spans, look, tails), warnings) { Touches = marks, Overlays = overlays, Avatar = look.Avatar, Actions = Zooms(recorded, width, height), Zoomed = look.Zoom };
     }
 
     /// <summary>The extension of a run's scenes folder, removed once its video is made.</summary>
@@ -358,6 +363,10 @@ public static class BddVideoComposer
         return srt.ToString();
     }
 
+    // A scene's Tail in its picture: the last frame held that long.
+    private static string Held(IReadOnlyList<double>? tails, int index)
+        => tails is not null && tails[index] > 0 ? $"tpad=stop_mode=clone:stop_duration={Seconds(tails[index])}," : string.Empty;
+
     // A part's fade from and to black. Parts that fade into each other do not go through black between them: only
     // the video's start and end fade.
     private static string Fades(double fade, double length, bool fadeIn, bool fadeOut)
@@ -482,7 +491,7 @@ public static class BddVideoComposer
     // The scenes' videos, scaled and padded to the first one's size, joined; then what the script's
     // look asks for, one over the other: blurred areas, the avatar, the marks on top (a pointer is never under the avatar). Each
     // line's WAV delayed to its time and mixed, over music when there is any; the chapters file last.
-    private static List<string> Arguments(List<(string Folder, BddSceneTimeline Scene)> scenes, string outputVideo, (bool Touches, bool Overlays) drawn, List<IReadOnlyList<BddSpedSpan>> spans, BddVideoLook look)
+    private static List<string> Arguments(List<(string Folder, BddSceneTimeline Scene)> scenes, string outputVideo, (bool Touches, bool Overlays) drawn, List<IReadOnlyList<BddSpedSpan>> spans, BddVideoLook look, IReadOnlyList<double>? tails = null)
     {
         var arguments = new List<string> { "-y" };
         foreach (var (folder, scene) in scenes)
@@ -524,7 +533,7 @@ public static class BddVideoComposer
             arguments.AddRange(["-stream_loop", "-1", "-i", music]);
         }
 
-        var graph = new StringBuilder(Picture(scenes, spans, drawn, look, avatarInput));
+        var graph = new StringBuilder(Picture(scenes, spans, drawn, look, avatarInput, tails));
         var sound = Sound(scenes.Count, clips, musicInput, look, total);
         if (sound.Length > 0)
         {
@@ -584,7 +593,7 @@ public static class BddVideoComposer
 
     // The picture: every scene at the first one's size (a window that was resized is scaled and padded,
     // not stretched), shortened and faded where asked, joined, then drawn on.
-    private static string Picture(List<(string Folder, BddSceneTimeline Scene)> scenes, List<IReadOnlyList<BddSpedSpan>> spans, (bool Touches, bool Overlays) marks, BddVideoLook look, int avatarInput)
+    private static string Picture(List<(string Folder, BddSceneTimeline Scene)> scenes, List<IReadOnlyList<BddSpedSpan>> spans, (bool Touches, bool Overlays) marks, BddVideoLook look, int avatarInput, IReadOnlyList<double>? tails = null)
     {
         var (width, height) = (scenes[0].Scene.Width, scenes[0].Scene.Height);
         var sized = width > 0 && height > 0;
@@ -600,7 +609,8 @@ public static class BddVideoComposer
             var fades = Fades(fade, length, !crossFade || index == 0, !crossFade || index == scenes.Count - 1);
             // A cropped scene: only that part of its picture, fitted as the whole would be.
             var fit = sized ? $"{BddCrop.Filter(scenes[index].Scene)}scale={width}:{height}:force_original_aspect_ratio=decrease,pad={width}:{height}:(ow-iw)/2:(oh-ih)/2," : string.Empty;
-            graph.Append(shortened).Append(CultureInfo.InvariantCulture, $"{source}{fit}setsar=1,fps=30{fades}[v{index}];");
+            var held = Held(tails, index);
+            graph.Append(shortened).Append(CultureInfo.InvariantCulture, $"{source}{held}{fit}setsar=1,fps=30{fades}[v{index}];");
         }
 
         if (!crossFade)

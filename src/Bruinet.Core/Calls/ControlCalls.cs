@@ -47,6 +47,12 @@ public interface IControlHost<TElement>
     /// <summary>Whether the element is on screen; null when unknown.</summary>
     bool? IsVisible(TElement element);
 
+    /// <summary>
+    /// Where the element is in what the app shows now, so a scroll is seen as another place; null on a head that
+    /// cannot tell. Read only while a video records.
+    /// </summary>
+    System.Drawing.Rectangle? Place(TElement element) => null;
+
     /// <summary>Scrolls the element into view, within <paramref name="timeoutMs"/>.</summary>
     void ScrollIntoView(TElement element, int timeoutMs);
 
@@ -380,6 +386,7 @@ public sealed class ControlCalls<TElement>(IControlHost<TElement> host)
         var succeeded = false;
         try
         {
+            Lead();
             host.NewCall().Run(caller, value, budget, host.AnimationMs, attempt =>
             {
                 ActOnce(attempt, ensureVisible, caller, budget, act);
@@ -392,6 +399,39 @@ public sealed class ControlCalls<TElement>(IControlHost<TElement> host)
             ActionPacing.End(paced, succeeded);
         }
     }
+
+    // While a video records, a control that has to be scrolled to is scrolled to before the call starts, and the
+    // picture stands a moment: the video shows the control before it is acted on. Outside the call's own time, as the
+    // pause after it is. A control that is not there yet, or a head that cannot tell its place, waits nothing: the
+    // call itself finds and scrolls as in a test run, and a recording never fails a step.
+    private void Lead()
+    {
+        if (ActionPacing.Lead is not { } lead)
+        {
+            return;
+        }
+
+        try
+        {
+            if (host.TryFind() is not { } element || host.IsVisible(element) != true || host.Place(element) is not { } before)
+            {
+                return;
+            }
+
+            host.ScrollIntoView(element, LeadScrollMs);
+            if (host.Place(element) is { } after && after != before)
+            {
+                Thread.Sleep(lead);
+            }
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            System.Diagnostics.Debug.WriteLine($"ControlCalls: no lead before the action ({exception.Message}).");
+        }
+    }
+
+    // The most the scroll before a recorded action may take.
+    private const int LeadScrollMs = 1000;
 
     private void ActOnce(AttemptContext attempt, bool ensureVisible, string caller, int budgetMs, Action<TElement> act)
     {

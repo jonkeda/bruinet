@@ -60,6 +60,33 @@ public sealed class ActionPacingTests
     }
 
     [Fact]
+    public void While_recording_a_control_that_has_to_be_scrolled_to_stands_before_it_is_clicked()
+    {
+        const int LeadMs = 300;
+        var page = new Page(_context.Object);
+        var order = new List<string>();
+        var place = new System.Drawing.Rectangle(10, 900, 80, 30);
+        _button.Setup(e => e.Rect).Returns(() => place);
+        _button.Setup(e => e.ScrollIntoView(It.IsAny<int>())).Callback(() => { order.Add("scroll"); place = new System.Drawing.Rectangle(10, 300, 80, 30); });
+        _button.Setup(e => e.Click()).Callback(() => order.Add("click"));
+
+        using (ActionPacing.Begin(TimeSpan.FromMilliseconds(1), TimeSpan.Zero, TimeSpan.FromMilliseconds(LeadMs)))
+        {
+            // Scrolled to, then the wait, then the click.
+            Assert.InRange(Timed(() => page.Go.Click()), LeadMs - 20, LeadMs + 1500);
+            Assert.Equal(["scroll", "click"], order.Take(2));
+
+            // In view already: the scroll moves nothing, and nothing waits.
+            Assert.InRange(Timed(() => page.Go.Click()), 0, LeadMs - 50);
+        }
+
+        // Without a recording nothing is scrolled to before the call.
+        order.Clear();
+        page.Go.Click();
+        Assert.Equal(["click"], order);
+    }
+
+    [Fact]
     public void Without_a_recording_an_action_never_waits()
     {
         var page = new Page(_context.Object);

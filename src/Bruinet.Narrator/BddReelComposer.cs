@@ -266,7 +266,7 @@ public static class BddReelComposer
                 Folder = BddKeptScenes.SceneFolder(kept, index + 1),
                 // The scene's Crop is read from the script now, as a stitch of the script reads it. A kept scene with a
                 // pane was cut when the pane was drawn: cutting its made picture again would cut the pane.
-                Timeline = timeline with { Crop = CropOf(scene, timeline) },
+                Timeline = timeline with { Crop = CropOf(scene, timeline), Tail = TailOf(scene) },
                 BesideFolder = others.Count > 0 ? others[0].Folder : null,
                 BesideTimeline = others.Count > 0 ? others[0].Timeline : null,
                 Others = others,
@@ -296,6 +296,9 @@ public static class BddReelComposer
 
     // Beside the reel first, then from the repository's root.
     // A kept scene with a pane was cut when the pane was drawn; any other takes the script's crop.
+    // A scene's Tail for its timeline: null when the script gives none.
+    internal static double? TailOf(BddVideoScene scene) => scene.Tail > 0 ? scene.Tail : null;
+
     internal static BddCrop? CropOf(BddVideoScene scene, BddSceneTimeline timeline) => timeline.Beside?.Recorded is null ? scene.Crop : null;
 
     private static string? FindSuite(string suite, string reelFolder)

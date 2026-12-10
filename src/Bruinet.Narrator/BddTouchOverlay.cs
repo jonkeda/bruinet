@@ -99,7 +99,7 @@ public static class BddTouchOverlay
     private const double ChipTime = 0.6;
     private const double ShortcutTime = 1.6;
     private const double TypeTime = 0.4;
-    private const double PointerTravel = 0.55;
+    internal const double PointerTravel = 0.55;
     private const double PointerDwell = 0.2;
 
     /// <summary>The ASS file for a composed video; null when there is nothing to draw.</summary>

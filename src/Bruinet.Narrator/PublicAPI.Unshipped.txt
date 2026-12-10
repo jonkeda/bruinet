@@ -1679,3 +1679,8 @@ Bruinet.Narrator.BddVideoScene.Stacked.get -> bool
 Bruinet.Narrator.BddVideoScene.Stacked.init -> void
 Bruinet.Narrator.BddReelItem.Stacked.get -> bool
 Bruinet.Narrator.BddReelItem.Stacked.init -> void
+Bruinet.Narrator.BddVideoScene.Tail.get -> double
+Bruinet.Narrator.BddVideoScene.Tail.init -> void
+Bruinet.Narrator.BddSceneTimeline.Tail.get -> double?
+Bruinet.Narrator.BddSceneTimeline.Tail.init -> void
+const Bruinet.Narrator.BddVideoScriptParser.MaxTailSeconds = 10 -> double

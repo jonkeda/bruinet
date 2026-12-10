@@ -76,6 +76,9 @@ public sealed record BddSceneTimeline(
     /// <summary>The part of the video's picture that is shown (<c>Crop:</c>), set from the script when the video is made; null for all of it.</summary>
     public BddCrop? Crop { get; init; }
 
+    /// <summary>The seconds the scene's last picture stands after its end when the video is made (the script's <c>Tail:</c>); null for none.</summary>
+    public double? Tail { get; init; }
+
     /// <summary>
     /// In a compared scene: the marks of each recording shown beside the first, one list a recording, at that
     /// recording's own times and in the picture's pixels. Null for a scene of one recording.
