@@ -118,6 +118,11 @@ the shared table does not name, may be that capability's own:
 note     `blog.function.get_post` is reached by BLG.03 alone and is not in it.
 ```
 
+**A capability has five ticks of its own.** `bruinet migrate check` works them out and writes them to the
+capabilities' ledger, `030-modules/900-Capabilities.jsonl` ([the ticks](ticks.md), "The ticks of a capability").
+A unit of a capability whose row names nothing in `Described by` or `Proven by` takes that tick from its
+capability.
+
 Only `capabilities check` prints notes. A unit that is taken into or out of a capability loses nothing: the ticks are
 worked out from evidence each time.
 
