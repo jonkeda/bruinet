@@ -24,6 +24,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   writes, is read by it; a row without one is placed as before.
 
 ### Added
+- **`bruinet migrate gate` takes a capability.** Where a migration's record has a capabilities table, the name is a
+  capability's id first, then a unit. The gate of a capability is what its Switched asks before the route table: it
+  is Proven, no known difference due with a unit of it is open, with or without an address, and without a spec the
+  exchanges of each of its units are asked of the new app. A name that is neither is refused with exit 2. A unit is
+  taken as before (`docs/migrate/exchanges.md`, "The gate of a switch").
 - **`migrate status` and `migrate next` say capabilities.** Where a migration's record has a capabilities table,
   `bruinet migrate status` prints after the modules' lines a line per module and per capability and a last line
   that counts the capabilities, the shared units and the mechanical units apart; `status <capability>` prints one

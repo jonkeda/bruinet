@@ -84,15 +84,15 @@ internal static partial class TickCommand
         return command;
     }
 
-    // bruinet migrate gate: whether a unit's address may be switched now, by what its row says proves it.
+    // bruinet migrate gate: whether a capability, or a unit, may be switched now, by what proves it.
     public static Command Gate(CliIo io)
     {
-        var unit = new Argument<string>("unit") { Description = "The unit whose address is to be switched." };
-        var app = new Option<string?>("--app") { Description = $"The new app's own address, with its bridge: asked when the unit's 'Proven by' names '{TickCheck.ExchangesWord}'." };
+        var unit = new Argument<string>("name") { Description = $"What is to be switched: a capability, by its id in the capabilities table ({Capabilities.Place}), or a unit." };
+        var app = new Option<string?>("--app") { Description = $"The new app's own address, with its bridge: asked when a capability has no spec, or a unit's 'Proven by' names '{TickCheck.ExchangesWord}'." };
         var key = new Option<string?>("--key") { Description = "The bridge's key, when the app was started with one." };
         var mailPort = new Option<int?>("--mail-port") { Description = "The port the app sends its mail to, as for 'bruinet migrate exchanges compare'." };
         var migration = MigrateCommands.MigrationOption();
-        var command = new Command("gate", $"The gate of a switch (AD-061), read from the evidence as 'bruinet migrate check' reads it, writing nothing: the unit is Proven and no known difference due with it is open; and when its row in {TickCheck.UnitsFile} names '{TickCheck.ExchangesWord}' in 'Proven by', its exchanges are asked of the new app now ('bruinet migrate exchanges compare --unit', which needs --app) and each holds. A unit proven by its spec and parity, or by other units, is not held to its exchanges: no app is asked. Exit 0 when the gate is open, 1 when it is shut.")
+        var command = new Command("gate", $"The gate of a switch (AD-061), read from the evidence as 'bruinet migrate check' reads it, writing nothing. A name is a capability first, then a unit. Of a capability: it is Proven and no known difference due with a unit of it, with or without an address, is open; and when it has no spec, the exchanges of each of its units are asked of the new app now ('bruinet migrate exchanges compare --unit', which needs --app) and each holds. A capability with a spec is not held to its exchanges: no app is asked. Of a unit: it is Proven and no known difference due with it is open; and when its row in {TickCheck.UnitsFile} names '{TickCheck.ExchangesWord}' in 'Proven by', its exchanges are asked in the same way. Exit 0 when the gate is open, 1 when it is shut.")
         {
             unit, app, key, mailPort, migration,
         };
@@ -101,7 +101,7 @@ internal static partial class TickCommand
             var folder = MigrateCommands.Find(io, parsed.GetValue(migration));
             var work = Work(folder);
             var name = parsed.GetValue(unit)!;
-            var gate = SwitchGate.Of(name, work.Rows, work.Verdicts, work.Evidence.DueNotHeld);
+            var (gate, asks) = GateOf(work, name);
             await io.Out.WriteLineAsync(gate.Why).ConfigureAwait(false);
             if (!gate.Holds || !gate.AsksExchanges)
             {
@@ -114,13 +114,38 @@ internal static partial class TickCommand
                 throw new ArgumentException($"{name} is proven by its exchanges: give --app, the new app's own address, to ask them.");
             }
 
-            string[] args = ["migrate", "exchanges", "compare", "--unit", name, "--app", address, "--migration", Path.GetDirectoryName(folder.Root)!];
-            args = [.. args, .. parsed.GetValue(key) is { } given ? new[] { "--key", given } : [], .. parsed.GetValue(mailPort) is { } port ? new[] { "--mail-port", port.ToString(System.Globalization.CultureInfo.InvariantCulture) } : []];
-            var exit = await BruinetCommand.RunAsync(args, io, cancel).ConfigureAwait(false);
+            var exit = 0;
+            foreach (var asked in asks)
+            {
+                string[] args = ["migrate", "exchanges", "compare", "--unit", asked, "--app", address, "--migration", Path.GetDirectoryName(folder.Root)!];
+                args = [.. args, .. parsed.GetValue(key) is { } given ? new[] { "--key", given } : [], .. parsed.GetValue(mailPort) is { } port ? new[] { "--mail-port", port.ToString(System.Globalization.CultureInfo.InvariantCulture) } : []];
+                exit = Math.Max(exit, await BruinetCommand.RunAsync(args, io, cancel).ConfigureAwait(false));
+            }
+
             await io.Error.WriteLineAsync(exit == 0 ? $"The gate of {name} is open: each of its exchanges holds." : $"The gate of {name} is shut: not every one of its exchanges holds.").ConfigureAwait(false);
             return exit == 0 ? 0 : 1;
         });
         return command;
+    }
+
+    // The capability of this id; null in a record without a capabilities table, and for a name that is none.
+    internal static Capability? CapabilityOf(Worked work, string name) => work.Capabilities?.FirstOrDefault(capability => capability.Id == name);
+
+    // The gate of a name, a capability first and then a unit, and the units whose exchanges it asks of the new app.
+    // In a record with a capabilities table a name that is neither is refused.
+    internal static (SwitchGate Gate, IReadOnlyList<string> Asks) GateOf(Worked work, string name)
+    {
+        if (CapabilityOf(work, name) is { } capability)
+        {
+            return SwitchGate.Of(capability, work.CapabilityVerdicts, work.Evidence);
+        }
+
+        if (work.Capabilities is not null && !work.Scoped.Any(found => found.Id == name))
+        {
+            throw new ArgumentException($"There is no capability and no unit '{name}'.");
+        }
+
+        return (SwitchGate.Of(name, work.Rows, work.Verdicts, work.Evidence.DueNotHeld), [name]);
     }
 
     // The ticks of every unit worked out from the evidence, and what was read on the way; nothing is written.

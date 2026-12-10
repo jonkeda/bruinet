@@ -603,6 +603,14 @@ an earlier one. A unit proven by its spec and parity, or by other units, is not 
 it, and an answer of it that may not be the old app's byte for byte is held by a known difference and its test. No
 app is asked for it (AD-061).
 
+**The gate of a capability.** Where the record has [a capabilities table](capabilities.md), the name is a
+capability's id first: `bruinet migrate gate CAT.05`. The gate is then what the capability's Switched asks before the
+route table. The capability is Proven, and no known difference that is due with a unit of it is open: also one due
+with a form or a template, which has no address. A capability with a spec is proven by its parity and no app is
+asked. A capability without a spec is proven by its exchanges: `exchanges compare --unit` is run for each of its
+units that has an exchange filed, and the gate is open when each run exits 0. A name that is no capability and no
+unit is refused, with exit 2.
+
 ### The Proof And Switch Of A Unit, As One Command
 
 The steps from a unit's other cases to its switch are commands that exist, in a fixed order. One command runs them:
