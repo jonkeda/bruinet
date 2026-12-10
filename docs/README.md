@@ -49,6 +49,8 @@ invariants behind it - what must stay true when *changing* Bruinet - are in
   (`[BddControl]`) and extension verbs (`[BddVerbs]`) that make its steps bind
 - [The Spec Format](spec/spec-format.md) - how a spec (`*.spec.md`) is written: header, sections, rules with
   ids, examples; what `bruinet spec check` and `bruinet spec trace` read
+- [Automated Specs](spec/automated-specs.md) - the ways a machine can check a spec, kind by kind: the levels from
+  read to derived, the eighteen ways, and what Bruinet has of each
 - [Typed Tables](spec/table-formats.md) - proposed: a screen, an app's messages, its rights and a rule as tables a
   check reads cell by cell (`*.screen.md`, `*.messages.md`, `*.rights.md`, `*.tables.md`); `bruinet spec draft` and
   `bruinet spec ask`, and `[SpecTable]` for a unit test that takes its cases from a table
