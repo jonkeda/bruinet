@@ -102,7 +102,10 @@ public sealed class CapabilitiesCommandTests : IDisposable
         Write(".migration/020-architecture/096-Capabilities.md", Table);
         var with = await Run("migrate", "check", "--why", "--dry-run");
 
-        Assert.Equal((without.Exit, without.Output, without.Errors), (with.Exit, with.Output, with.Errors));
+        // The units' ticks are what they were; the table adds the lines of its capabilities' own ticks.
+        var ofCapabilities = with.Output.Split('\n').Where(line => line.StartsWith("not      ACC.01:", StringComparison.Ordinal) || line.StartsWith("not      SHP.01:", StringComparison.Ordinal)).ToList();
+        Assert.Equal(10, ofCapabilities.Count);
+        Assert.Equal((without.Exit, without.Output, without.Errors), (with.Exit, string.Concat(with.Output.Split('\n').Where(line => line.Length > 0 && !ofCapabilities.Contains(line)).Select(line => line + "\n")), with.Errors));
         Assert.DoesNotContain("finding", with.Output, StringComparison.Ordinal);
 
         // A row that names the id is not described by it while no spec has it: the reason is the one it always was.
@@ -111,6 +114,53 @@ public sealed class CapabilitiesCommandTests : IDisposable
         Assert.Contains("not      account.route.login: Described: there is no spec ACC.01\n", named.Output, StringComparison.Ordinal);
         // And the agreement holds it: the list's route names the sign-in's id and is not in it.
         Assert.Contains("finding  096-Capabilities.md: shop.route.list names ACC.01 in 'Described by' of 090-Units.md, and is not in that capability.\n", named.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Migrate_check_writes_a_line_per_capability_and_a_record_without_a_table_gets_no_file()
+    {
+        Units("exchanges");
+        var ledger = Path.Combine(_root, ".migration/030-modules/900-Capabilities.jsonl");
+
+        await Run("migrate", "check");
+        Assert.False(File.Exists(ledger));
+
+        Write(".migration/020-architecture/096-Capabilities.md", Table);
+        var dry = await Run("migrate", "check", "--dry-run", "--why");
+        Assert.False(File.Exists(ledger));
+        Assert.Contains("not      ACC.01: Described: it has no spec, and no exchange is filed under its units\n", dry.Output, StringComparison.Ordinal);
+        Assert.Contains("not      SHP.01: Retired: waits for Switched\n", dry.Output, StringComparison.Ordinal);
+
+        var check = await Run("migrate", "check");
+        Assert.Equal(["{\"id\":\"ACC.01\",\"ticks\":{}}", "{\"id\":\"SHP.01\",\"ticks\":{}}"], File.ReadAllLines(ledger));
+        // Nothing of a capability is said where nothing changed.
+        Assert.DoesNotContain("ACC.01", check.Output, StringComparison.Ordinal);
+        Assert.Equal(0, (await Run("migrate", "status", "--check")).Exit);
+    }
+
+    [Fact]
+    public async Task A_line_whose_id_left_the_table_is_taken_out_and_said_and_the_file_goes_with_the_table()
+    {
+        Units("exchanges");
+        Write(".migration/020-architecture/096-Capabilities.md", Table);
+        var ledger = Path.Combine(_root, ".migration/030-modules/900-Capabilities.jsonl");
+        Write(".migration/030-modules/900-Capabilities.jsonl", "{\"id\":\"ACC.01\",\"ticks\":{}}\n{\"id\":\"ACC.09\",\"ticks\":{\"described\":{\"by\":\"ACC.09\",\"run\":\"2026-12-01\",\"inputs\":null}}}\n{\"id\":\"SHP.01\",\"ticks\":{}}\n");
+
+        var dry = await Run("migrate", "check", "--dry-run");
+        Assert.Equal(1, dry.Exit);
+        Assert.Contains("gone     ACC.09: it is no longer in the capabilities table; it had Described\n", dry.Output, StringComparison.Ordinal);
+        Assert.Equal(3, File.ReadAllLines(ledger).Length);
+
+        // The run that writes fails once, as for a unit that went out with ticks; the next has nothing to say.
+        Assert.Equal(1, (await Run("migrate", "check")).Exit);
+        Assert.Equal(["{\"id\":\"ACC.01\",\"ticks\":{}}", "{\"id\":\"SHP.01\",\"ticks\":{}}"], File.ReadAllLines(ledger));
+        var again = await Run("migrate", "check");
+        Assert.DoesNotContain("gone", again.Output, StringComparison.Ordinal);
+
+        File.Delete(Path.Combine(_root, ".migration/020-architecture/096-Capabilities.md"));
+        var without = await Run("migrate", "check");
+        Assert.Contains("gone     ACC.01: it is no longer in the capabilities table\n", without.Output, StringComparison.Ordinal);
+        Assert.False(File.Exists(ledger));
     }
 
     // A units table in which every unit that answers is described by `described`, and the others by a decision.

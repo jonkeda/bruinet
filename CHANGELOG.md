@@ -23,6 +23,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   writes, is read by it; a row without one is placed as before.
 
 ### Added
+- **A capability has five ticks of its own.** Where a migration's record has a capabilities table, `bruinet migrate
+  check` works out Described, Built, Proven, Switched and Retired for every capability and writes them to a second
+  ledger, `030-modules/900-Capabilities.jsonl`: a line per capability with its id and its ticks. Described is from the
+  spec with the capability's id and the exchanges filed under its units, each where it has one; Built from its units
+  and the shared units they reach through uses of code; Proven from its spec, and without a spec from its exchanges;
+  Switched from the addresses of its own units and the known differences due with them; Retired as a unit. A tick
+  that is first written takes the latest day of its units' ticks. A line whose id left the table is taken out and
+  said (`gone`). No line of a unit's ledger changes, and a record without a table is asked nothing
+  (`docs/migrate/ticks.md`, "The ticks of a capability").
 - **`bruinet migrate capabilities propose`: the capabilities table as it is first made.** A capability is one thing a
   user or another system can do with the app, made of units. The command reads the ledger and proposes one for each
   unit that answers requests: a unit in scope that is no mechanical unit and that the inventory gives an address

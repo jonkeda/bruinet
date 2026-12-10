@@ -101,6 +101,11 @@ internal static partial class TickCheck
     }
 
     public static IReadOnlyList<TickVerdict> Evaluate(IReadOnlyList<LedgerUnit> units, IReadOnlyList<UnitRow> rows, TickEvidence evidence)
+        => EvaluateAll(units, rows, evidence, null).Units;
+
+    // The ticks of every unit, and of every capability where the record has a capabilities table (`of`). In a
+    // capability's verdict `Unit` is the capability's id.
+    public static (IReadOnlyList<TickVerdict> Units, IReadOnlyList<TickVerdict> Capabilities) EvaluateAll(IReadOnlyList<LedgerUnit> units, IReadOnlyList<UnitRow> rows, TickEvidence evidence, CapabilityContext? of)
     {
         // A unit that is out of scope gets no tick, and its switch is nobody's: it would hold a tick for ever.
         var all = units;
@@ -120,6 +125,11 @@ internal static partial class TickCheck
             Say(unit.Id, Tick.Built, built, whyBuilt);
         }
 
+        // A capability's Described is from evidence alone, and its Built from its units' and the shared units'.
+        var capabilities = of?.Rows ?? [];
+        var inScope = units.ToDictionary(unit => unit.Id, StringComparer.Ordinal);
+        DescribedAndBuilt(of, inScope, evidence, verdicts);
+
         // Proven may lean on another unit's Proven ("by its users"), so it is worked out until nothing changes.
         foreach (var unit in units)
         {
@@ -135,13 +145,15 @@ internal static partial class TickCheck
                 changed |= proven;
                 Say(unit.Id, Tick.Proven, proven, why);
             }
+
+            changed |= Proven(capabilities, evidence, verdicts);
         }
 
         foreach (var unit in units)
         {
             // A difference that was decided for a unit is held before its address goes to the new app.
             var (switched, why) = !Holds(unit.Id, Tick.Proven) ? (false, "waits for Proven")
-                : evidence.RouteFindings > 0 ? (false, evidence.RouteFindings == 1 ? "the route table has a finding" : string.Create(System.Globalization.CultureInfo.InvariantCulture, $"the route table has {evidence.RouteFindings} findings"))
+                : evidence.RouteFindings > 0 ? (false, RouteTableHasFindings(evidence))
                 : evidence.DueNotHeld?.GetValueOrDefault(unit.Id) is { Count: > 0 } due ? (false, $"{string.Join(", ", due)} {(due.Count == 1 ? "is" : "are")} due with it and {(due.Count == 1 ? "is" : "are")} not held")
                 : Switched(unit, all, byUnit[unit.Id], evidence);
             Say(unit.Id, Tick.Switched, switched, why);
@@ -155,8 +167,13 @@ internal static partial class TickCheck
             Say(unit.Id, Tick.Retired, retired, why);
         }
 
-        return [.. units.SelectMany(unit => Enum.GetValues<Tick>().Select(tick => verdicts[(unit.Id, tick)]))];
+        SwitchedAndRetired(capabilities, all, inScope, byUnit, evidence, verdicts);
+        return ([.. units.SelectMany(unit => Enum.GetValues<Tick>().Select(tick => verdicts[(unit.Id, tick)]))],
+            [.. capabilities.SelectMany(capability => Enum.GetValues<Tick>().Select(tick => verdicts[(capability.Id, tick)]))]);
     }
+
+    private static string RouteTableHasFindings(TickEvidence evidence)
+        => evidence.RouteFindings == 1 ? "the route table has a finding" : string.Create(System.Globalization.CultureInfo.InvariantCulture, $"the route table has {evidence.RouteFindings} findings");
 
     // The ledger rows with the ticks the verdicts give, and what changed: a tick that is new, and one that no longer
     // holds. A tick that still holds keeps its first proof.
@@ -215,9 +232,9 @@ internal static partial class TickCheck
                     return (false, "no exchange is filed under it");
                 }
 
-                if (filed.FirstOrDefault(name => !evidence.Exchanges!.Recorded.Contains(name)) is { } unrecorded)
+                if (NotRecorded(filed, evidence) is { } unrecorded)
                 {
-                    return (false, $"the exchange `{unrecorded}` has no recorded answer");
+                    return (false, unrecorded);
                 }
 
                 said.Add(Count(filed.Count));
@@ -227,24 +244,9 @@ internal static partial class TickCheck
             said.Add(token);
             if (SpecId().IsMatch(token))
             {
-                if (!evidence.Specs.TryGetValue(token, out var spec))
+                if (SpecDoesNotDescribe(token, evidence) is { } why)
                 {
-                    return (false, $"there is no spec {token}");
-                }
-
-                if (spec.FormatFindings > 0)
-                {
-                    return (false, $"the spec {token} has {spec.FormatFindings} findings of the format check");
-                }
-
-                if (!spec.Accepted)
-                {
-                    return (false, $"the spec {token} is not accepted");
-                }
-
-                if (spec.RuleScenarios.FirstOrDefault(rule => rule.Value.Count == 0) is { Key: not null } untested)
-                {
-                    return (false, $"{untested.Key} is named by no scenario");
+                    return (false, why);
                 }
             }
             else if (token.StartsWith("T-", StringComparison.Ordinal))
@@ -275,6 +277,19 @@ internal static partial class TickCheck
 
         return (true, string.Join(", ", said));
     }
+
+    // Why a spec does not describe what names it; null when it does: it is there, accepted, passes the format check
+    // and has a scenario for every rule.
+    private static string? SpecDoesNotDescribe(string id, TickEvidence evidence)
+        => !evidence.Specs.TryGetValue(id, out var spec) ? $"there is no spec {id}"
+            : spec.FormatFindings > 0 ? $"the spec {id} has {spec.FormatFindings} findings of the format check"
+            : !spec.Accepted ? $"the spec {id} is not accepted"
+            : spec.RuleScenarios.FirstOrDefault(rule => rule.Value.Count == 0) is { Key: not null } untested ? $"{untested.Key} is named by no scenario"
+            : null;
+
+    // The first of these exchanges that has no recorded answer, as a reason; null when each has one.
+    private static string? NotRecorded(IReadOnlyList<string> filed, TickEvidence evidence)
+        => filed.FirstOrDefault(name => !evidence.Exchanges!.Recorded.Contains(name)) is { } unrecorded ? $"the exchange `{unrecorded}` has no recorded answer" : null;
 
     private static string Count(int exchanges) => exchanges == 1 ? "1 exchange" : string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{exchanges} exchanges");
 
@@ -323,27 +338,9 @@ internal static partial class TickCheck
                     return (false, "no exchange is filed under it");
                 }
 
-                if (evidence.Exchanges!.Report is not { } report)
+                if (DoNotCompare(filed, evidence) is { } differs)
                 {
-                    return (false, "there is no compare report");
-                }
-
-                if (evidence.Exchanges.NoEvidence is { } other)
-                {
-                    return (false, $"the compare report is no evidence: {other}");
-                }
-
-                foreach (var name in filed)
-                {
-                    if (report.Rows.FirstOrDefault(found => found.Exchange == name) is not { } compared)
-                    {
-                        return (false, $"the report has no verdict for `{name}`");
-                    }
-
-                    if (compared.Verdict is not ("same" or "as decided"))
-                    {
-                        return (false, $"the exchange `{name}` is `{compared.Verdict}` in the compare report");
-                    }
+                    return (false, differs);
                 }
 
                 byExchanges = $"{Count(filed.Count)} {(filed.Count == 1 ? "holds" : "hold")} in the compare report";
@@ -352,23 +349,9 @@ internal static partial class TickCheck
 
             if (SpecId().IsMatch(token))
             {
-                if (!evidence.Specs.TryGetValue(token, out var spec))
+                if (SpecDoesNotProve(token, evidence) is { } why)
                 {
-                    return (false, $"there is no spec {token}");
-                }
-
-                foreach (var (rule, scenarios) in spec.RuleScenarios)
-                {
-                    var rows = scenarios.SelectMany(scenario => evidence.Parity.Where(parity => SameScenario(parity.Scenario, scenario))).ToList();
-                    if (rows.FirstOrDefault(parity => parity.Verdict is not ("same" or "not run")) is { } bad)
-                    {
-                        return (false, $"{rule}: the scenario '{bad.Scenario}' is '{bad.Verdict}' in the parity run");
-                    }
-
-                    if (!rows.Any(parity => parity.Verdict == "same"))
-                    {
-                        return (false, $"{rule}: no scenario that names it is the same on both apps in a parity run");
-                    }
+                    return (false, why);
                 }
             }
             else if (units.FirstOrDefault(unit => unit.Id == token) is { } named)
@@ -391,6 +374,62 @@ internal static partial class TickCheck
 
         var others = row.ProvenBy.Where(token => token != ExchangesWord).ToList();
         return (true, string.Join("; ", new[] { byExchanges, others.Count > 0 ? $"parity of {string.Join(", ", others)}" : null }.Where(part => part is not null)));
+    }
+
+    // Why these exchanges do not prove what they are filed under; null when the new app answered each as the old one
+    // did, or as was decided, in a compare report that counts.
+    private static string? DoNotCompare(IReadOnlyList<string> filed, TickEvidence evidence)
+    {
+        if (evidence.Exchanges!.Report is not { } report)
+        {
+            return "there is no compare report";
+        }
+
+        if (evidence.Exchanges.NoEvidence is { } other)
+        {
+            return $"the compare report is no evidence: {other}";
+        }
+
+        foreach (var name in filed)
+        {
+            if (report.Rows.FirstOrDefault(found => found.Exchange == name) is not { } compared)
+            {
+                return $"the report has no verdict for `{name}`";
+            }
+
+            if (compared.Verdict is not ("same" or "as decided"))
+            {
+                return $"the exchange `{name}` is `{compared.Verdict}` in the compare report";
+            }
+        }
+
+        return null;
+    }
+
+    // Why a spec does not prove what names it; null when each of its rules has a scenario that is the same on both
+    // apps in a parity run, and none that differs.
+    private static string? SpecDoesNotProve(string id, TickEvidence evidence)
+    {
+        if (!evidence.Specs.TryGetValue(id, out var spec))
+        {
+            return $"there is no spec {id}";
+        }
+
+        foreach (var (rule, scenarios) in spec.RuleScenarios)
+        {
+            var rows = scenarios.SelectMany(scenario => evidence.Parity.Where(parity => SameScenario(parity.Scenario, scenario))).ToList();
+            if (rows.FirstOrDefault(parity => parity.Verdict is not ("same" or "not run")) is { } bad)
+            {
+                return $"{rule}: the scenario '{bad.Scenario}' is '{bad.Verdict}' in the parity run";
+            }
+
+            if (!rows.Any(parity => parity.Verdict == "same"))
+            {
+                return $"{rule}: no scenario that names it is the same on both apps in a parity run";
+            }
+        }
+
+        return null;
     }
 
     // The row wins where it names something. A unit whose row names nothing is proven by the comparison that a

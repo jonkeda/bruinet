@@ -90,6 +90,27 @@ keeps a fingerprint of all it rests on ([Not built](#not-built)): the old app's 
 and the settings' `compareStatic.extra`. The mark is of bytes, as the comparison is: a checkout that writes other line
 ends has other bytes, and the unit is not Proven there until the comparison runs on it.
 
+## The ticks of a capability
+
+Where the record has a [capabilities table](capabilities.md), `bruinet migrate check` works out five ticks for every
+capability too, and writes them to [the capabilities' ledger](inventory-format.md#the-capabilities-ledger). What
+describes and proves a capability is worked out, not written: the table has no cell for it, and the cells
+`Described by` and `Proven by` of its units are not read for it. A tick holds only when the one before it holds.
+
+| Tick | Holds when |
+| --- | --- |
+| **Described** | Everything that describes it holds, and there is at least one thing. Its spec, where a spec has its id: accepted, no finding of the format check, a scenario for every rule. Its exchanges, where the table of requests files any under its units: each has a recorded answer. With neither: "it has no spec, and no exchange is filed under its units" |
+| **Built** | Every unit it is made of is Built, and every shared unit that its units reach through uses of code. A mechanical unit holds nothing back. A shared unit that nothing of it reaches by code, such as a service that is injected, is not asked |
+| **Proven** | With a spec: every rule of it is the same on both apps in a parity run; its exchanges are not asked, they describe it. Without a spec: every exchange filed under its units is `same` or `as decided` in a compare report that counts |
+| **Switched** | The route table has no finding; no known difference that is due with a unit of it is not held; every unit of it with an address has a row in the route table, and every row says `new`. A unit has an address when the inventory gives it one (`at`) or the route table names it. Another capability's routes are not asked: a capability is switched by its own addresses. Where no unit of it has an address, each unit is asked as a unit is, by the routes in scope that run it |
+| **Retired** | As a unit: it does not apply where the units table says the old code is kept by a decision; else the old file of every unit of it is gone. A table or a sequence among them stays and is not asked |
+
+A capability's tick that is new is a line `set` and one that no longer holds a line `dropped`, with the capability's
+id where a unit's line has the unit's; both are counted in the last line. With `--why`, a tick that does not hold is a
+line `not`. A line of the ledger whose id is no longer in the table is taken out and said in a line `gone`; where it
+had a tick, the run exits 1 once. When nothing changes, the check prints nothing of a capability. A record without a
+table is asked nothing and gets no file.
+
 ## Out of scope
 
 Every migration leaves something out. A unit is out of scope when both of these hold
