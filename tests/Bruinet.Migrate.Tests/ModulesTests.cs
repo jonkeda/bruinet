@@ -455,6 +455,42 @@ public sealed class ModulesTests : IDisposable
         Assert.Empty(unsaid.CapabilityModule);
     }
 
+    [Fact]
+    public void The_modules_table_may_name_an_area_for_each_module_and_a_module_without_one_is_a_finding_once_any_has_one()
+    {
+        var units = Shop();
+        const string Page = """
+            | Module | Area | Takes |
+            |---|---|---|
+            | shop | `selling` | shop |
+            | account | people | account |
+            | mail | selling | mail |
+            """;
+
+        var (modules, shared, findings) = Modules.Read(Write(Page), units);
+
+        Assert.Empty(findings);
+        Assert.Equal(["selling", "people", "selling"], modules.Select(module => module.Area));
+        var map = Modules.Map(units, modules, shared);
+        Assert.Equal(new Dictionary<string, string> { ["shop"] = "selling", ["account"] = "people", ["mail"] = "selling" }, map.Areas);
+        // The areas in the order in which the page first names them.
+        Assert.Equal(["selling", "people"], map.AreaNames);
+
+        // One cell emptied: that module has no area, and the page has a finding.
+        var (emptied, _, wrong) = Modules.Read(Write(Page.Replace("| account | people |", "| account | — |", StringComparison.Ordinal)), units);
+        Assert.Equal(["095-Modules.md: the module account names no area: once one module has an area, each has one."], wrong);
+        Assert.Null(emptied[1].Area);
+
+        // No column, or no cell filled: no area, and nothing is asked.
+        var (none, noneShared, nothing) = Modules.Read(Write(Document), units);
+        Assert.Empty(nothing);
+        Assert.All(none, module => Assert.Null(module.Area));
+        Assert.Empty(Modules.Map(units, none, noneShared).Areas);
+        Assert.Empty(Modules.Map(units, none, noneShared).AreaNames);
+        Assert.Empty(Modules.Map(units).Areas);
+        Assert.Empty(Modules.Read(Write(Page.Replace("`selling`", " ", StringComparison.Ordinal).Replace("people", "-", StringComparison.Ordinal).Replace("selling", string.Empty, StringComparison.Ordinal)), units).Findings);
+    }
+
     private static List<LedgerUnit> Shop() =>
     [
         Unit("shop.route.list", "route", "shop", ["page.template.base", "page.template.cart", "shop.function.price", "account.route.login"], ["account.route.login"]),

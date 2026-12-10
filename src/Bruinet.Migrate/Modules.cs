@@ -11,6 +11,9 @@ internal sealed record Module(string Name, IReadOnlyList<string> Takes)
 {
     // The units the row names as proven later, with a later module (the column "Proven later").
     public IReadOnlyList<string> ProvenLater { get; init; } = [];
+
+    // The area the row names (the column "Area"): a part of the system that users name. Null when it names none.
+    public string? Area { get; init; }
 }
 
 // A row of the document's shared units: the unit, and the module it goes with when the row says one.
@@ -53,6 +56,12 @@ internal sealed record ModuleMap(
 
     // By capability: the one module it is in; a capability whose module is not said is not here.
     public IReadOnlyDictionary<string, string> CapabilityModule { get; init; } = new Dictionary<string, string>();
+
+    // By module: the area its row names; a module whose row names none is not here.
+    public IReadOnlyDictionary<string, string> Areas { get; init; } = new Dictionary<string, string>();
+
+    // The areas, in the order in which the modules' page first names them.
+    public IReadOnlyList<string> AreaNames => [.. Names.Where(Areas.ContainsKey).Select(name => Areas[name]).Distinct(StringComparer.Ordinal)];
 
     // The first module, in the order of the table, that reaches a shared unit; null when none does.
     public string? First(SharedUnit unit) => Names.FirstOrDefault(name => unit.ReachedBy.Contains(name, StringComparer.Ordinal));
@@ -209,7 +218,16 @@ internal static class Modules
                 }
             }
 
-            modules.Add(new Module(name, takes) { ProvenLater = later });
+            modules.Add(new Module(name, takes) { ProvenLater = later, Area = Cell(row, "Area") is { Length: > 0 } area and not ("—" or "-") ? area : null });
+        }
+
+        // An area is named for every module or for none: a module's capabilities are in one area.
+        if (modules.Exists(module => module.Area is not null))
+        {
+            foreach (var module in modules.Where(module => module.Area is null))
+            {
+                Finding($"the module {module.Name} names no area: once one module has an area, each has one.");
+            }
         }
 
         return (modules, ReadShared(tables, byId, modules, Finding), findings);
@@ -334,6 +352,7 @@ internal static class Modules
             Notes = [.. notes, .. moved.Order(StringComparer.Ordinal)],
             Capability = capabilityOf,
             CapabilityModule = capabilityModule,
+            Areas = modules.Where(module => module.Area is not null).ToDictionary(module => module.Name, module => module.Area!, StringComparer.Ordinal),
             ProvenLater = modules.Where(module => module.ProvenLater.Count > 0).ToDictionary(module => module.Name, module => module.ProvenLater, StringComparer.Ordinal),
         };
     }
