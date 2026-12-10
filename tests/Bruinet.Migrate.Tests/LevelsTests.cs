@@ -221,6 +221,30 @@ public sealed class LevelsTests
         Assert.Equal("done", json["state"]!.GetValue<string>());
     }
 
+    [Fact]
+    public void The_index_has_a_row_per_capability_with_its_ticks_and_the_totals_under_the_table()
+    {
+        var kept = All.ToDictionary(LedgerUnit.Name, tick => new TickProof(tick == Tick.Retired ? "does not apply: the old code is kept by D-017" : "a check", "2026-12-10"));
+        var levels = Levels(Units(), Page, [new LedgerCapability("ACC.01", kept), Line("SHP.01", Tick.Described, Tick.Built, Tick.Proven)]);
+
+        Assert.Equal(
+            "\n## The capabilities\n\nFrom [096-Capabilities.md](../020-architecture/096-Capabilities.md).\n\n"
+            + "| Capability | Name | Module | Described | Built | Proven | Switched | Retired | State | Units |\n|---|---|---|:-:|:-:|:-:|:-:|:-:|---|---:|\n"
+            + "| ACC.01 | Sign in | account | ✔ | ✔ | ✔ | ✔ | — | done | 1 |\n"
+            + "| SHP.01 | See the list | shop | ✔ | ✔ | ✔ | · | · | doing | 2 |\n"
+            + "\n`—` Retired does not apply: the old code is kept by D-017, for 1 capabilities.\n"
+            + "\n1 of 2 capabilities done; 1 of 2 shared units done; 0 of 1 mechanical units done; 1 out of scope (D-001).\n",
+            LevelReport.Table(levels));
+
+        // With areas the table has their column; a capability in no module has a dash in both.
+        Module[] page = [Page[0] with { Area = "selling" }, Page[1] with { Area = "people" }, Page[2] with { Area = "selling" }];
+        Capability[] table = [Table[1], new("SHP.01", "See the list", ["shop.route.list", "mail.function.send"], null, null)];
+        var withAreas = LevelReport.Table(Levels(Units(), page, [], table));
+        Assert.Contains("| Capability | Name | Module | Area | Described |", withAreas, StringComparison.Ordinal);
+        Assert.Contains("| ACC.01 | Sign in | account | people | · | · | · | · | · | todo | 1 |\n", withAreas, StringComparison.Ordinal);
+        Assert.Contains("| SHP.01 | See the list | — | — | · |", withAreas, StringComparison.Ordinal);
+    }
+
     internal static Levels Levels(IReadOnlyList<LedgerUnit> units, IReadOnlyList<Module>? page, IReadOnlyList<LedgerCapability> lines, IReadOnlyList<Capability>? table = null)
         => LevelReport.Of(units, table ?? Table, lines, Modules.Map(units, page, [], table ?? Table), new Dictionary<string, (string, string)>());
 

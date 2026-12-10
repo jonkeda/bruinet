@@ -244,7 +244,8 @@ internal sealed partial class MigrationFolder
         IReadOnlyList<LedgerUnit> all = [.. modules.SelectMany(module => module.Units)];
         var views = new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            [$"{Namespaces}/000-INDEX.md"] = Index(modules, OutRoutesState(all).NotFinished) + LoopTable(all) + OutRoutesOf(all, all),
+            // The index also has the capabilities, where the record has a capabilities table. The other pages are in units.
+            [$"{Namespaces}/000-INDEX.md"] = Index(modules, OutRoutesState(all).NotFinished) + LoopTable(all) + (ReadLevels() is { } levels ? LevelReport.Table(levels) : string.Empty) + OutRoutesOf(all, all),
             ["050-remaining/000-RemainingWork.md"] = Remaining(modules, "# Remaining work", "Every unit of every namespace that is not done.") + OutRoutesOf(all, all),
         };
         foreach (var module in modules)

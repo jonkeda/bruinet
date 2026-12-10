@@ -198,6 +198,43 @@ public sealed class LevelsCommandTests : IDisposable
         Assert.Contains("'NOP.01' is no namespace, no capability and no unit of this migration. Namespaces: account, page, shop.", nothing.Errors, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task The_index_page_gains_the_capabilities_where_the_record_has_a_table_and_no_other_page_changes()
+    {
+        await Run("migrate", "status");
+        Dictionary<string, string> Pages() => Directory.GetFiles(Path.Combine(_root, ".migration"), "*.md", SearchOption.AllDirectories).Where(file => File.ReadAllText(file).StartsWith("<!-- Generated", StringComparison.Ordinal))
+            .ToDictionary(file => Path.GetRelativePath(_root, file).Replace('\\', '/'), File.ReadAllText, StringComparer.Ordinal);
+        var without = Pages();
+        const string Index = ".migration/030-modules/000-INDEX.md";
+        Assert.Equal(8, without.Count);
+        Assert.EndsWith("1 of 3 namespaces done; 2 of 5 units done.\n", without[Index], StringComparison.Ordinal);
+
+        Write(".migration/020-architecture/096-Capabilities.md", Table);
+        Write(".migration/030-modules/900-Capabilities.jsonl", Ledger);
+        // The page is behind what the record says until status writes it again.
+        var behind = await Run("migrate", "status", "--check");
+        Assert.Equal((1, "030-modules/000-INDEX.md: not what the ledger says. Run 'bruinet migrate status'.\n"), (behind.Exit, behind.Output));
+        await Run("migrate", "status");
+        var with = Pages();
+
+        Assert.Equal(without.Keys.Order(StringComparer.Ordinal), with.Keys.Order(StringComparer.Ordinal));
+        Assert.All(without.Where(page => page.Key != Index), page => Assert.Equal(page.Value, with[page.Key]));
+        Assert.Equal(
+            without[Index]
+            + "\n## The capabilities\n\nFrom [096-Capabilities.md](../020-architecture/096-Capabilities.md).\n\n"
+            + "| Capability | Name | Module | Described | Built | Proven | Switched | Retired | State | Units |\n|---|---|---|:-:|:-:|:-:|:-:|:-:|---|---:|\n"
+            + "| ACC.01 | Sign in | account | ✔ | ✔ | ✔ | ✔ | ✔ | done | 2 |\n"
+            + "| SHP.01 | See the list | shop | ✔ | · | · | · | · | doing | 1 |\n"
+            + "\n1 of 2 capabilities done; 0 of 1 shared units done; 0 of 1 mechanical units done.\n",
+            with[Index]);
+        Assert.Equal(0, (await Run("migrate", "status", "--check")).Exit);
+
+        // Without the table the index is what it was.
+        File.Delete(Path.Combine(_root, ".migration/020-architecture/096-Capabilities.md"));
+        await Run("migrate", "status");
+        Assert.Equal(without[Index], Pages()[Index]);
+    }
+
     private static string Row(string id, string kind, string parent, string uses, string at, string ticks)
         => $"{{\"id\":\"{id}\",\"kind\":\"{kind}\",\"parent\":\"{parent}\",\"uses\":[{uses}],\"source\":{{\"file\":\"a.py\",\"line\":1,\"commit\":\"abc\"}},\"ticks\":{{{ticks}}},\"open\":[],\"addresses\":[],\"at\":[{at}]}}";
 

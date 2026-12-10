@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using System.Text.Json.Nodes;
 
 namespace Bruinet.Migrate;
@@ -230,6 +231,34 @@ internal static class LevelReport
 
     private static List<LedgerUnit> Units(LevelCapability capability, IReadOnlyList<LedgerUnit> units)
         => [.. units.Where(unit => capability.Row.Units.Contains(unit.Id, StringComparer.Ordinal)).OrderBy(unit => unit.Id, StringComparer.Ordinal)];
+
+    // For the index of the generated pages: a row per capability with its ticks, and under the table the totals. The
+    // column Area is there only where the modules' page names areas.
+    public static string Table(Levels levels)
+    {
+        var areas = levels.AreaNames.Count > 0;
+        var text = new StringBuilder()
+            .Append(CultureInfo.InvariantCulture, $"\n## The capabilities\n\nFrom [{Bruinet.Migrate.Capabilities.FileName}](../{Bruinet.Migrate.Capabilities.Place}).\n\n")
+            .Append(CultureInfo.InvariantCulture, $"| Capability | Name | Module | {(areas ? "Area | " : string.Empty)}Described | Built | Proven | Switched | Retired | State | Units |\n|---|---|---|{(areas ? "---|" : string.Empty)}:-:|:-:|:-:|:-:|:-:|---|---:|\n");
+        foreach (var capability in levels.Capabilities)
+        {
+            text.Append(CultureInfo.InvariantCulture, $"| {capability.Id} | {capability.Row.Name} | {capability.Module ?? TickCheck.DoesNotApply} | {(areas ? $"{capability.Area ?? TickCheck.DoesNotApply} | " : string.Empty)}{string.Join(" | ", Enum.GetValues<Tick>().Select(tick => Mark(capability, tick)))} | {MigrationFolder.Word(capability.State)} | {capability.Row.Units.Count} |\n");
+        }
+
+        // Why a tick does not apply, a line for each reason, as under a namespace's table.
+        foreach (var group in levels.Capabilities.SelectMany(capability => Enum.GetValues<Tick>().Select(tick => (tick, proof: capability.Ticks.GetValueOrDefault(LedgerUnit.Name(tick)))))
+            .Where(pair => pair.proof is not null && TickCheck.NotApplying(pair.proof.By))
+            .GroupBy(pair => $"{pair.tick} {pair.proof!.By}", StringComparer.Ordinal).OrderBy(group => group.Key, StringComparer.Ordinal))
+        {
+            text.Append(CultureInfo.InvariantCulture, $"\n`{TickCheck.DoesNotApply}` {group.Key}, for {group.Count()} capabilities.\n");
+        }
+
+        return text.Append(CultureInfo.InvariantCulture, $"\n{Totals(levels)}.\n").ToString();
+    }
+
+    // A tick that holds, one that does not, and one that does not apply: the marks of a unit.
+    private static string Mark(LevelCapability capability, Tick tick)
+        => capability.Ticks.TryGetValue(LedgerUnit.Name(tick), out var proof) ? TickCheck.NotApplying(proof.By) ? TickCheck.DoesNotApply : "✔" : "·";
 
     // "CAT.05 Edit a product: done, 1 unit", or what it waits for.
     internal static string Line(LevelCapability capability)
