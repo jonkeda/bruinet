@@ -48,6 +48,9 @@ loud, as a line. A video that is all "and" is a list: "the reader reads the app,
 proxy switches it" becomes "a rewrite is easy, **but** nobody can prove it does the same, **therefore** each page is
 proven before a user sees it".
 
+The one line finds the "but". The story is then written out as parts, each a small step from the one before: one
+sentence hides the steps, and a viewer who is not led over each one is lost at the jump.
+
 ## 4. The Budget
 
 Bruinet's videos, measured from their captions, ran at about **2.3 words a second** over their whole length, with a
@@ -116,6 +119,7 @@ an empty page. Without the word, a viewer thinks the video broke.
 
 Readable on a phone: a file or a terminal with one long line shrinks every line to fit it, so show the short lines,
 or put the numbers on a `Numbers` slide.
+A drawing is fitted to the slide's height: draw it wide, about 1600 by 660, with letters of 26 or more.
 
 ## 9. Before Recording
 

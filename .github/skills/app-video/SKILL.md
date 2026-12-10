@@ -23,7 +23,8 @@ The guides hold the detail; this is the order of work.
    action and the length, and write them as `<name>.brief.md` beside the script, with the kind
    ([Writing A Video](../../../docs/guides/writing-a-video.md)). The kind decides the structure: a tutorial
    starts with its goal, a demo with the viewer's problem. Never fill in the audience, the idea or the action
-   yourself.
+   yourself. A video with a storyboard and shots of its own follows the
+   [video-production](../video-production/SKILL.md) skill; this skill is then its recording step.
 1. **Look before writing.** Start the app by hand in a profile of its own and read its UI Automation
    tree for the screens the video touches: names, automation ids, control types. A name on screen is not
    always the name in the tree, and it changes between versions (`Project/Solution...`, not `Project...`).
