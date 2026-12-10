@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- **`migrate prove --switch` takes back only the rows it changed.** A step after the switch that failed set every
+  row of the unit to `old`, also a row that was `new` before the run. It now sets back the rows that run set to
+  `new` and no other, for a unit and for a capability.
 - **A long spoken line is captioned in pieces.** A caption was one spoken line, however long: a slide's whole text
   stood for twelve seconds. A line of more than 84 letters (two lines of 42) is now cut into pieces of about the same
   length, each at most 84: at the end of a sentence, else at a comma, else at a space. A piece starts when its first
@@ -29,6 +32,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   is Proven, no known difference due with a unit of it is open, with or without an address, and without a spec the
   exchanges of each of its units are asked of the new app. A name that is neither is refused with exit 2. A unit is
   taken as before (`docs/migrate/exchanges.md`, "The gate of a switch").
+- **`bruinet migrate prove` takes a capability.** The name is a capability's id first, then a unit. The steps are
+  the same: the check asks the capability's own ticks, the gate is the capability's, and `--switch` sets every row
+  of its units to `new` (`docs/migrate/exchanges.md`, "The proof and switch of a unit, as one command").
 - **`migrate status` and `migrate next` say capabilities.** Where a migration's record has a capabilities table,
   `bruinet migrate status` prints after the modules' lines a line per module and per capability and a last line
   that counts the capabilities, the shared units and the mechanical units apart; `status <capability>` prints one
@@ -36,7 +42,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `bruinet migrate next` names the capabilities that are left before the units, and its JSON has `capabilities`;
   the index page `030-modules/000-INDEX.md` ends with the table of the capabilities. What the commands said in
   units stays, line for line, and a record without the table prints as before. `modules` in the JSON is still the
-  namespaces. `gate` and `prove` take a unit (`docs/migrate/ticks.md`, "Status and next, in capabilities").
+  namespaces (`docs/migrate/ticks.md`, "Status and next, in capabilities").
 - **The modules' table may name areas.** A fourth column, `Area`, in `020-architecture/095-Modules.md` puts a
   module in an area; `status` then prints a line per area above its modules. Once one module has an area, a module
   without one is a finding of `bruinet migrate check`.

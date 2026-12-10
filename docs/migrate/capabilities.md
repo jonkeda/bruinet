@@ -75,7 +75,8 @@ Exit 1 with a finding when the ledger gives no unit the field `at`: the reader d
 `bruinet migrate status` and `bruinet migrate next` have a part in capabilities, `status <capability>` prints one,
 and the index page has their table ([status and next, in capabilities](ticks.md#status-and-next-in-capabilities)).
 A capability is in the module that takes its units, and in that module's area when the modules' table has a column
-`Area` ([the modules](ticks.md#the-modules)). `gate` and `prove` take a unit.
+`Area` ([the modules](ticks.md#the-modules)). `gate` and `prove` take a capability's id, or a unit
+([the gate of a switch](exchanges.md#the-gate-of-a-switch)).
 
 ## The check
 

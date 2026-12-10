@@ -23,7 +23,8 @@ way back below was only tried once, by hand, before the first switch.
 
 ## One command
 
-`bruinet migrate prove <unit> --switch --migration <folder>` runs the unit's proof and its switch, the steps of this
+`bruinet migrate prove <capability> --switch --migration <folder>` runs the proof and the switch of a capability, by
+its id in the capabilities table, or of a unit where the record has no table: the steps of this
 page in their order: the old app's answers for new rows recorded and all proven again, the decided answers that are
 due and the compare on the new app, the known differences, parity on both heads, the check, the gate (step 6 below),
 the word in the route table, `routes check`, the suite through the proxy on both heads, and the check that sets
@@ -35,7 +36,8 @@ called, and each call gets a row in the migration's friction log, when it is mad
 or the data's, never the old app, and runs the command again (`--from <step>` when nothing before the step changed; a
 change of the new app runs it again from the start, since a parity report carries no mark of the code). A difference
 that no decision covers is not mended by recording a decided answer: the agent stops and it is decided first
-(`migration-decide`). A step after the switch that fails takes the switch back by itself.
+(`migration-decide`). A step after the switch that fails takes back the rows that run set to `new`, by itself; a row that
+was `new` before the run stays.
 
 The sections below are what the command checks, and why; read them when it stops.
 
@@ -44,7 +46,7 @@ The sections below are what the command checks, and why; read them when it stops
 1. `bruinet migrate status <unit> --why`: the address's unit is **Proven**. The check withholds Switched otherwise,
    and it is right. Where the record has a capabilities table, a person switches a capability:
    `bruinet migrate status <capability> --why` says whether it is Proven and which of its units are not done.
-   `gate` and `prove` take a unit, so the capability is switched address by address, each with its own word.
+   `gate` and `prove` take the capability's id: its switch is every row of its units, in one run.
 2. **Nothing about the address is open.** The target state has no open question that names it, and every known
    difference that is `Due with` its unit is held (`bruinet migrate differences`): by a test that passed in stamped
    results, or by an exchange the compare report has `as decided`. An address was switched once with its
@@ -54,7 +56,9 @@ The sections below are what the command checks, and why; read them when it stops
 4. **Order:** reading before writing, an address before the ones that need it (accounts before what needs a login).
 5. **The address is in scope.** A route that a decision puts out of scope is never switched: its row stays `old`,
    or leaves the table by the record's word. The check has a finding for an out route on `new`.
-6. **The gate.** `bruinet migrate gate <unit> --app <the new app's address>`: 0, or no switch. It reads what the
+6. **The gate.** `bruinet migrate gate <capability> --app <the new app's address>`: 0, or no switch. Of a capability
+   it asks that it is Proven and that no difference due with a unit of it is open, also a unit without an address;
+   with a spec it asks no app, without one it asks the exchanges of each of its units. Of a unit it reads what the
    unit's row names in `Proven by` (AD-061). With `exchanges`, it asks that unit's exchanges of the app that will
    answer, now (`exchanges compare --unit`, which asks nothing of an app whose bridge does not say `new` and writes
    no report); do not read the report of an earlier compare in its place: a report says what was true when it was

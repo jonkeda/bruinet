@@ -645,6 +645,17 @@ called: it mends what is the unit's or the data's, writes a row in the migration
 again, from the step that failed with `--from <step>` when nothing before it changed. A parity report carries no mark
 of the code, so after a change of the new app the run starts again before parity.
 
+**A capability.** Where the record has [a capabilities table](capabilities.md), the name is a capability's id first:
+`bruinet migrate prove CAT.05 --switch`. The steps and their order are the same. `decided` records for the units of
+the capability; the compare also holds to its exchanges every unit of a capability that has no spec; after `check`
+the capability must be Built and Proven, by its own ticks; `gate` is [the gate of the capability](#the-gate-of-a-switch);
+`switch` sets to `new` every row of the route table that names a unit of it; after `switched` the capability must be
+Switched.
+
+**What is taken back.** A step after the switch that fails sets to `old` the rows that this run set to `new`, and
+says them. A row that was `new` before the run stays `new`: a capability that was switched half way is run again and
+loses nothing. A run that changed no row takes nothing back.
+
 ### A Change Of Comments
 
 A file of code is marked without its comments: `.cs` and `.rs` (`//` and `/* */`; a doc comment is code), `.sql`

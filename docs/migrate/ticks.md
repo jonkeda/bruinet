@@ -226,8 +226,9 @@ module blog: 3 of 3 capabilities done
   with its module, its five ticks, its state and its count of units, and the same last line.
 
 `--module` on `status` and on `next` is as it was: it says units. **`bruinet migrate gate` and `bruinet migrate
-prove` take a unit**; a capability is switched by the units of it that answer requests, each with its own word in
-the route table.
+prove` take a capability**, by its id, or a unit: the gate of a capability is what its Switched asks before the route
+table, and `prove <capability> --switch` sets every row of its units to `new`
+([the gate of a switch](exchanges.md#the-gate-of-a-switch)).
 
 ## What is left, by loop
 

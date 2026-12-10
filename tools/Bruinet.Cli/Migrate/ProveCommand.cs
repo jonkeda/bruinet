@@ -15,7 +15,7 @@ internal enum ProveKind
 }
 
 /// <summary>
-/// One step of a unit's proof and switch: its name, the command line it runs (for a reader), what to do when it fails,
+/// One step of the proof and switch of a capability or a unit: its name, the command line it runs (for a reader), what to do when it fails,
 /// what it runs, whether the new app must answer while it runs (its address is <c>{app}</c> in the arguments), the head
 /// of a suite's run, and the ticks the unit must have after it.
 /// </summary>
@@ -31,7 +31,7 @@ internal sealed record ProveStep(string Name, string Line, string IfFails, Prove
 /// <summary>What a step did: its exit and the line that says it (the command's last line on its error stream).</summary>
 internal sealed record StepOutcome(int Exit, string Said);
 
-// bruinet migrate prove: the proof and switch of a unit as one command (Python2Rust 12.35, 03c 2.1). Its steps are the
+// bruinet migrate prove: the proof and switch of a capability, or of a unit, as one command (Python2Rust 12.35, 03c 2.1). Its steps are the
 // commands that exist, in the order a switch needs them; it stops at the first that fails and names it.
 internal static class ProveCommand
 {
@@ -39,13 +39,13 @@ internal static class ProveCommand
 
     public static Command Build(CliIo io)
     {
-        var unit = new Argument<string>("unit") { Description = "The unit to prove, and with --switch to switch: a page, by its id in the ledger." };
-        var doSwitch = new Option<bool>("--switch") { Description = "After the gate: the unit's rows of the route table set to `new`, the route table checked, the suite run through the proxy on each head, and the check that sets Switched. A step after the switch that fails takes the switch back." };
+        var unit = new Argument<string>("name") { Description = $"What to prove, and with --switch to switch: a capability, by its id in the capabilities table ({Capabilities.Place}), or a unit, by its id in the ledger." };
+        var doSwitch = new Option<bool>("--switch") { Description = "After the gate: the rows of the route table of the capability's units, or of the unit, set to `new`, the route table checked, the suite run through the proxy on each head, and the check that sets Switched. A step after the switch that fails takes back the rows this run changed, and no row that was `new` before it." };
         var heads = new Option<string[]>("--head") { Description = "The heads parity and the suite through the proxy run on, in order: http (no browser) and browser (the suite's own default). Default: http, then browser.", AllowMultipleArgumentsPerToken = true };
         var from = new Option<string?>("--from") { Description = "Start at this step, by its name; the steps before it are not run. For a run again after a failure was mended, when what the steps before it proved has not changed: the check still reads every report by its marks, but a parity report carries none." };
         var plan = new Option<bool>("--plan") { Description = "Print the steps, in order, with what each runs, and run nothing." };
         var migration = MigrateCommands.MigrationOption();
-        var command = new Command("prove", $"The proof and switch of a unit as one command. Its steps are the migration's own commands, in this order, each where the settings ({MigrationSettings.Place}) and the record have what it needs: the old app's answers recorded for the rows of the table of requests that have none ('exchanges run --record') and all of them proven again ('exchanges run --prove'); the new app started with its bridge, the decided answers that are due recorded for the unit and every unit that is Built ('exchanges record --decided --unit') and every exchange compared ('exchanges compare'); the known differences ('differences'); parity on each head ('parity'); the ticks ('check --why'), after which the unit must be Built and Proven; and the gate ('gate'). With --switch: the unit's word in the route table, 'routes check', the suite through the proxy on each head, and the check again, after which the unit must be Switched. It stops at the first step that fails, names it and says what to do: that failure is where an agent is called, and the call gets a row in the migration's friction log. A step after the switch that fails takes the switch back. Exit 0 when every step passed, 1 at a failure, 2 when it cannot run.")
+        var command = new Command("prove", $"The proof and switch of a capability, or of a unit, as one command. A name is a capability first, where the record has a capabilities table ({Capabilities.Place}), then a unit; what is said of the unit below holds for the capability, by its own ticks, and its switch is of every row of its units. Its steps are the migration's own commands, in this order, each where the settings ({MigrationSettings.Place}) and the record have what it needs: the old app's answers recorded for the rows of the table of requests that have none ('exchanges run --record') and all of them proven again ('exchanges run --prove'); the new app started with its bridge, the decided answers that are due recorded for the unit and every unit that is Built ('exchanges record --decided --unit') and every exchange compared ('exchanges compare'); the known differences ('differences'); parity on each head ('parity'); the ticks ('check --why'), after which the unit must be Built and Proven; and the gate ('gate'). With --switch: the unit's word in the route table, 'routes check', the suite through the proxy on each head, and the check again, after which the unit must be Switched. It stops at the first step that fails, names it and says what to do: that failure is where an agent is called, and the call gets a row in the migration's friction log. A step after the switch that fails takes the switch back: the rows this run changed, and no other. Exit 0 when every step passed, 1 at a failure, 2 when it cannot run.")
         {
             unit, doSwitch, heads, from, plan, migration,
         };
@@ -92,9 +92,10 @@ internal static class ProveCommand
     internal static (IReadOnlyList<ProveStep> Steps, IReadOnlyList<string> Left) Plan(MigrationFolder folder, MigrationSettings? settings, string unit, bool doSwitch, IReadOnlyList<string> heads)
     {
         var work = TickCommand.Work(folder);
-        if (!work.Scoped.Any(found => found.Id == unit))
+        var capability = TickCommand.CapabilityOf(work, unit);
+        if (capability is null && !work.Scoped.Any(found => found.Id == unit))
         {
-            throw new ArgumentException($"There is no unit '{unit}' in the ledger.");
+            throw new ArgumentException(work.Capabilities is null ? $"There is no unit '{unit}' in the ledger." : $"There is no capability and no unit '{unit}'.");
         }
 
         var root = Path.GetDirectoryName(folder.Root)!;
@@ -125,7 +126,7 @@ internal static class ProveCommand
             left.Add(exchanges ? "record, prove-old: the settings have no old app." : $"record, prove-old: the record has no {ExchangeSettings.FileName}.");
         }
 
-        NewSteps(folder, settings, unit, work, exchanges, at, steps, left);
+        NewSteps(folder, settings, capability?.Units ?? [unit], work, exchanges, at, steps, left);
 
         // Parity, one run of the suite on each app per head.
         if (settings?.Suite is not null)
@@ -138,7 +139,9 @@ internal static class ProveCommand
         }
 
         steps.Add(new("check", "bruinet migrate check --why", $"A tick was taken away, the check has a finding, or {unit} is not Built and Proven: read its 'not' lines. Built waits for the new app's tests stamped for the code as it is (bruinet migrate test-new).", ProveKind.Bruinet, ["migrate", "check", "--why", .. at], Ticks: ["Built", "Proven"]));
-        var asksExchanges = work.Rows.FirstOrDefault(row => row.Unit == unit)?.ProvenBy.Contains(TickCheck.ExchangesWord, StringComparer.Ordinal) == true;
+        // What proves a capability is worked out; what proves a unit is in its row.
+        var asksExchanges = capability is not null ? TickCheck.ProvenBy(capability, work.Evidence) == TickCheck.ExchangesWord
+            : work.Rows.FirstOrDefault(row => row.Unit == unit)?.ProvenBy.Contains(TickCheck.ExchangesWord, StringComparer.Ordinal) == true;
         steps.Add(new("gate", $"bruinet migrate gate {unit}", "The gate is shut: read why. Nothing is switched.", ProveKind.Bruinet, ["migrate", "gate", unit, .. asksExchanges && newApp ? new[] { "--app", AppPlace } : [], .. at], NewApp: asksExchanges && newApp));
         if (!doSwitch)
         {
@@ -152,7 +155,7 @@ internal static class ProveCommand
 
     // The new app: the decided answers that are due, then every exchange compared, on one start; then the known
     // differences, which ask no app.
-    private static void NewSteps(MigrationFolder folder, MigrationSettings? settings, string unit, TickCommand.Worked work, bool exchanges, string[] at, List<ProveStep> steps, List<string> left)
+    private static void NewSteps(MigrationFolder folder, MigrationSettings? settings, IReadOnlyList<string> named, TickCommand.Worked work, bool exchanges, string[] at, List<ProveStep> steps, List<string> left)
     {
         if (!exchanges)
         {
@@ -170,7 +173,7 @@ internal static class ProveCommand
         else
         {
             var unitOf = ExchangeFacts.UnitOf(folder);
-            var built = work.Verdicts.Where(verdict => verdict.Tick == Tick.Built && verdict.Holds).Select(verdict => verdict.Unit).Append(unit);
+            var built = work.Verdicts.Where(verdict => verdict.Tick == Tick.Built && verdict.Holds).Select(verdict => verdict.Unit).Concat(named);
             var units = built.Where(unitOf.Values.Contains).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
             if (units.Count > 0)
             {
@@ -187,7 +190,7 @@ internal static class ProveCommand
     private static void SwitchSteps(MigrationFolder folder, MigrationSettings? settings, string unit, IReadOnlyList<string> heads, string[] at, List<ProveStep> steps, List<string> left)
     {
         var table = RouteTable(folder, settings) ?? throw new ArgumentException("There is no route table to switch in: neither the settings' proxy.routes nor the units table's 'Routes' names one.");
-        steps.Add(new("switch", $"{unit}: `new` in {Path.GetFileName(table)}", "The route table has no row of the unit, or a row that cannot be read.", ProveKind.Switch, [table, unit]));
+        steps.Add(new("switch", $"{unit}: `new` in {Path.GetFileName(table)}", "The route table has no row of it, or a row that cannot be read.", ProveKind.Switch, [table, unit]));
         steps.Add(new("routes", "bruinet migrate routes check", "The route table has a finding: the switch is taken back.", ProveKind.Bruinet, ["migrate", "routes", "check", .. settings?.Proxy is null ? new[] { "--routes", table } : [], .. at]) { AfterSwitch = true });
         if (settings?.Suite is { } suite && settings.Proxy is not null)
         {
@@ -284,9 +287,8 @@ internal static class ProveRun
 internal sealed class ProveExecutor(CliIo io, MigrationFolder folder, MigrationSettings? settings, string unit) : IDisposable
 {
     private readonly MigrationApps? _apps = settings is null ? null : new MigrationApps(io, settings);
+    private readonly RouteSwitch _switch = new();
     private RunningApp? _new;
-    private IReadOnlyList<string> _switched = [];
-    private string? _table;
 
     public async Task<StepOutcome> RunAsync(ProveStep step, CancellationToken cancel)
     {
@@ -298,22 +300,13 @@ internal sealed class ProveExecutor(CliIo io, MigrationFolder folder, MigrationS
 
         return step.Kind switch
         {
-            ProveKind.Switch => Switch(step.Args[0], step.Args[1]),
+            ProveKind.Switch => _switch.Do(step.Args[0], step.Args[1], TickCommand.CapabilityOf(TickCommand.Work(folder), step.Args[1])?.Units ?? [step.Args[1]]),
             ProveKind.Suite => await SuiteAsync(step.Args[0], step.Head!, cancel).ConfigureAwait(false),
             _ => await BruinetAsync(step, cancel).ConfigureAwait(false),
         };
     }
 
-    public Task<string?> UndoSwitch(CancellationToken cancel)
-    {
-        if (_table is null || _switched.Count == 0)
-        {
-            return Task.FromResult<string?>(null);
-        }
-
-        RouteWords.Set(_table, unit, "old");
-        return Task.FromResult<string?>($"The switch is taken back: {string.Join(", ", _switched)} `old` again in {Path.GetFileName(_table)}. Run 'bruinet migrate check' after the mend, or the next run of this command does.");
-    }
+    public Task<string?> UndoSwitch(CancellationToken cancel) => Task.FromResult(_switch.Undo());
 
     public void Dispose() => _apps?.Dispose();
 
@@ -352,8 +345,9 @@ internal sealed class ProveExecutor(CliIo io, MigrationFolder folder, MigrationS
             return new(exit, said);
         }
 
-        // After a check: the unit must have the ticks the step names.
-        var verdicts = TickCommand.Work(folder).Verdicts.Where(verdict => verdict.Unit == unit).ToList();
+        // After a check: the capability, by its own verdicts, or the unit must have the ticks the step names.
+        var work = TickCommand.Work(folder);
+        var verdicts = (TickCommand.CapabilityOf(work, unit) is null ? work.Verdicts : work.CapabilityVerdicts).Where(verdict => verdict.Unit == unit).ToList();
         var missing = ticks.Select(tick => verdicts.FirstOrDefault(verdict => verdict.Tick.ToString() == tick)).Where(verdict => verdict is null || !verdict.Holds).ToList();
         return missing.Count == 0
             ? new(0, $"{said}; {unit} is {string.Join(" and ", ticks)}")
@@ -370,7 +364,9 @@ internal sealed class ProveExecutor(CliIo io, MigrationFolder folder, MigrationS
         }
 
         var work = TickCommand.Work(folder);
-        var byExchanges = work.Rows.Where(row => row.ProvenBy.Contains(TickCheck.ExchangesWord, StringComparer.Ordinal)).Select(row => row.Unit).ToHashSet(StringComparer.Ordinal);
+        // Held to its exchanges: a unit whose row says so, and every unit of a capability that has no spec.
+        var byExchanges = work.Rows.Where(row => row.ProvenBy.Contains(TickCheck.ExchangesWord, StringComparer.Ordinal)).Select(row => row.Unit)
+            .Concat((work.Capabilities ?? []).Where(capability => TickCheck.ProvenBy(capability, work.Evidence) == TickCheck.ExchangesWord).SelectMany(capability => capability.Units)).ToHashSet(StringComparer.Ordinal);
         var known = ExchangeSettings.Read(Path.Combine(folder.Root, ExchangeSettings.FileName), known: false).Settings?.KnownDifferencesFile is { } file && File.Exists(file) ? await File.ReadAllTextAsync(file).ConfigureAwait(false) : string.Empty;
         var failing = CompareVerdicts.Failing([.. report.Rows.Select(row => (row.Exchange, row.Unit, row.Verdict))], byExchanges, known);
         foreach (var line in failing)
@@ -382,21 +378,6 @@ internal sealed class ProveExecutor(CliIo io, MigrationFolder folder, MigrationS
         return failing.Count == 0
             ? new(0, differs == 0 ? said : $"{said}; each of the {differs} that differ is of a unit proven by its spec and named by a known difference")
             : new(1, $"{said}; {failing.Count} fail the proof: {string.Join(", ", failing.Take(5).Select(line => line.Split(':')[0]))}{(failing.Count > 5 ? ", ..." : string.Empty)}");
-    }
-
-    private StepOutcome Switch(string table, string named)
-    {
-        var changed = RouteWords.Set(table, named, "new");
-        _table = table;
-        _switched = changed.Changed;
-        if (changed.Rows == 0)
-        {
-            return new(1, $"{Path.GetFileName(table)} has no row of {named}");
-        }
-
-        return new(0, changed.Changed.Count == 0
-            ? $"{Path.GetFileName(table)}: the {changed.Rows} rows of {named} were `new` already"
-            : $"{Path.GetFileName(table)}: {string.Join(", ", changed.Changed)} `new`");
     }
 
     // The suite through the proxy on one head: its own start reads BRUINET_APP and starts both apps behind the proxy.
@@ -502,17 +483,65 @@ internal static class CompareVerdicts
                 : null).OfType<string>()];
 }
 
-// The switch's one word: the App column of a unit's rows in a route table, and nothing else of the file.
+// The switch of one run: the rows of the route table that it set to `new`, which are the rows a failure takes back. A
+// row that was `new` before the run is not this run's: taking it back would send a proven address to the old app.
+internal sealed class RouteSwitch
+{
+    private IReadOnlyList<(string Unit, string Address)> _changed = [];
+    private string? _table;
+
+    // Every row of these units set to `new`; `named` is the capability or the unit that was asked for.
+    public StepOutcome Do(string table, string named, IReadOnlyList<string> units)
+    {
+        var (rows, changed) = RouteWords.SetRows(table, units, "new", null);
+        (_table, _changed) = (table, changed);
+        if (rows == 0)
+        {
+            return new(1, $"{Path.GetFileName(table)} has no row of {named}");
+        }
+
+        return new(0, changed.Count == 0
+            ? $"{Path.GetFileName(table)}: the {rows} rows of {named} were `new` already"
+            : $"{Path.GetFileName(table)}: {string.Join(", ", changed.Select(RouteWords.Said))} `new`");
+    }
+
+    // The rows this run changed set to `old` again, and what to say; null when it changed none.
+    public string? Undo()
+    {
+        if (_table is null || _changed.Count == 0)
+        {
+            return null;
+        }
+
+        var back = RouteWords.SetRows(_table, [.. _changed.Select(row => row.Unit).Distinct(StringComparer.Ordinal)], "old", _changed.ToHashSet()).Changed;
+        _changed = [];
+        return $"The switch is taken back: {string.Join(", ", back.Select(RouteWords.Said))} `old` again in {Path.GetFileName(_table)}. Run 'bruinet migrate check' after the mend, or the next run of this command does.";
+    }
+}
+
+// The switch's one word: the App column of the rows of a unit, or of some units, in a route table, and nothing else
+// of the file.
 internal static class RouteWords
 {
     public static (int Rows, IReadOnlyList<string> Changed) Set(string table, string unit, string app)
+    {
+        var (rows, changed) = SetRows(table, [unit], app, null);
+        return (rows, [.. changed.Select(Said)]);
+    }
+
+    // A changed row as it is said: its address, or its unit in a table without addresses.
+    public static string Said((string Unit, string Address) row) => row.Address.Length > 0 ? $"`{row.Address}`" : row.Unit;
+
+    // The rows of these units set to this app; with `only`, of those the rows at these addresses alone. How many rows
+    // the units have, and the rows that changed.
+    public static (int Rows, IReadOnlyList<(string Unit, string Address)> Changed) SetRows(string table, IReadOnlyCollection<string> units, string app, IReadOnlySet<(string Unit, string Address)>? only)
     {
         var lines = File.ReadAllText(table).Split('\n');
         int? appColumn = null;
         int? unitColumn = null;
         int? addressColumn = null;
         var rows = 0;
-        var changed = new List<string>();
+        var changed = new List<(string Unit, string Address)>();
         for (var index = 0; index < lines.Length; index++)
         {
             var line = lines[index];
@@ -535,7 +564,13 @@ internal static class RouteWords
                 continue;
             }
 
-            if (cells.Length <= Math.Max(appColumn.Value, unitColumn!.Value) || trimmed[unitColumn.Value] != unit || trimmed[appColumn.Value] is not ("old" or "new"))
+            if (cells.Length <= Math.Max(appColumn.Value, unitColumn!.Value) || !units.Contains(trimmed[unitColumn.Value]) || trimmed[appColumn.Value] is not ("old" or "new"))
+            {
+                continue;
+            }
+
+            var row = (trimmed[unitColumn.Value], addressColumn is > 0 ? trimmed[addressColumn.Value] : string.Empty);
+            if (only?.Contains(row) == false)
             {
                 continue;
             }
@@ -548,7 +583,7 @@ internal static class RouteWords
 
             cells[appColumn.Value] = cells[appColumn.Value].Replace(trimmed[appColumn.Value], app, StringComparison.Ordinal);
             lines[index] = string.Join('|', cells);
-            changed.Add(addressColumn is > 0 ? $"`{trimmed[addressColumn.Value]}`" : unit);
+            changed.Add(row);
         }
 
         if (changed.Count > 0)

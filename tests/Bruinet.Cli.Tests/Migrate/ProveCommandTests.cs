@@ -191,6 +191,62 @@ public sealed class ProveCommandTests : IDisposable
     }
 
     [Fact]
+    public async Task A_capability_is_planned_as_a_unit_is_with_its_own_name_in_the_gate_and_the_switch()
+    {
+        var unit = await Run("migrate", "prove", "app.page.Edit", "--switch", "--plan");
+        Record("020-architecture/096-Capabilities.md", CapabilitiesTable);
+
+        var capability = await Run("migrate", "prove", "APP.02", "--switch", "--plan");
+
+        Assert.Equal(0, capability.Exit);
+        Assert.Equal(unit.Output.Replace("app.page.Edit", "APP.02", StringComparison.Ordinal), capability.Output);
+        Assert.Contains(" 2. gate             bruinet migrate gate APP.02", Lines(capability.Output));
+        Assert.Contains(" 3. switch           APP.02: `new` in routes.md", Lines(capability.Output));
+        // A unit is still taken, and a name that is neither is refused with both words.
+        Assert.Equal(unit.Output, (await Run("migrate", "prove", "app.page.Edit", "--switch", "--plan")).Output);
+        var neither = await Run("migrate", "prove", "APP.09", "--plan");
+        Assert.Equal(2, neither.Exit);
+        Assert.Contains("There is no capability and no unit 'APP.09'.", neither.Errors, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_switch_of_a_capability_sets_every_row_of_its_units_and_a_failure_takes_back_only_the_rows_it_changed()
+    {
+        var table = Path.Combine(_root, "routes.md");
+        var before = File.ReadAllText(table);
+        string[] units = ["app.page.Home", "app.page.Edit"];
+
+        // Home's row was `new` before the run: two rows change, and only those are said.
+        var run = new RouteSwitch();
+        Assert.Equal(new StepOutcome(0, "routes.md: `/Edit/{id}`, `/Edit.aspx` `new`"), run.Do(table, "APP.01", units));
+        Assert.DoesNotContain("| old |", File.ReadAllText(table), StringComparison.Ordinal);
+
+        // A step after it fails: the two rows are `old` again, and the row that was `new` before the run still is.
+        Assert.Equal("The switch is taken back: `/Edit/{id}`, `/Edit.aspx` `old` again in routes.md. Run 'bruinet migrate check' after the mend, or the next run of this command does.", run.Undo());
+        Assert.Equal(before, File.ReadAllText(table));
+        Assert.Contains("| `/` | new | app.page.Home |", File.ReadAllText(table), StringComparison.Ordinal);
+        Assert.Null(run.Undo());
+
+        // A second run on a capability that is switched changes nothing and takes nothing back.
+        new RouteSwitch().Do(table, "APP.01", units);
+        var switched = File.ReadAllText(table);
+        var again = new RouteSwitch();
+        Assert.Equal(new StepOutcome(0, "routes.md: the 3 rows of APP.01 were `new` already"), again.Do(table, "APP.01", units));
+        Assert.Null(again.Undo());
+        Assert.Equal(switched, File.ReadAllText(table));
+
+        // Half way: one row of Edit is `new` already; the run changes the other, and takes back that one alone.
+        File.WriteAllText(table, before.Replace("| `/Edit.aspx` | old |", "| `/Edit.aspx` | new |", StringComparison.Ordinal));
+        var half = new RouteSwitch();
+        Assert.Equal(new StepOutcome(0, "routes.md: `/Edit/{id}` `new`"), half.Do(table, "app.page.Edit", ["app.page.Edit"]));
+        Assert.StartsWith("The switch is taken back: `/Edit/{id}` `old` again", half.Undo(), StringComparison.Ordinal);
+        Assert.Contains("| `/Edit.aspx` | new | app.page.Edit |", File.ReadAllText(table), StringComparison.Ordinal);
+        Assert.Contains("| `/Edit/{id}` | old | app.page.Edit |", File.ReadAllText(table), StringComparison.Ordinal);
+
+        Assert.Equal(new StepOutcome(1, "routes.md has no row of APP.07"), new RouteSwitch().Do(table, "APP.07", ["app.page.Gone"]));
+    }
+
+    [Fact]
     public void A_compare_fails_the_proof_by_its_verdicts_not_by_its_exit()
     {
         var failing = CompareVerdicts.Failing(
