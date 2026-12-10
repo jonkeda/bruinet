@@ -6,7 +6,7 @@ The words, and only the words. Read it aloud. What is seen comes in the storyboa
 | --- | --- |
 | Brief | [010-Brief.md](./010-Brief.md) |
 | Length | 2:00; 219 words, about 96 s of voice at 2.3 words a second, a fifth of the time without words |
-| State | draft 2, 10 December 2026: the owner's "Take all six" written in; not accepted |
+| State | accepted, 10 December 2026: the owner, on draft 2, "Accept, page open" (claim 13, the docs page, still to be made) |
 
 The beats are the brief's story, part for part. A beat's budget is its seconds × 0.8 × 2.3 words, rounded. The
 counts are mine (`awk` over each beat), not a tool's: nothing counts the words until the maker's file exists.

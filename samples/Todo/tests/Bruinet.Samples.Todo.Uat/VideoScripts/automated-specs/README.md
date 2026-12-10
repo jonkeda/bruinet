@@ -2,7 +2,7 @@
 
 10 December 2026. A video explaining the automated specs, made by Bruinet's skills
 (`.github/skills/video-production/SKILL.md`), with Opus 5.5 as the maker, to test whether the skills are enough for
-it. It is at the first stop: the brief is accepted (draft 4); the words are at draft 2. Nothing else is made.
+it. Stop 1 is passed: the brief (draft 4) and the words (draft 2) are accepted. The storyboard is at draft 1. Nothing is drawn or recorded.
 
 The folder was under eShop's suite in Python2Rust (`examples/eshop/suite/Eshop.UITests/VideoScripts`) for drafts 1
 and 2; it moved here with draft 3, since the video shows the Todo sample.
@@ -26,7 +26,7 @@ and 2; it moved here with draft 3, since the video shows the Todo sample.
 
 ## Next
 
-Stop 1 of `video-production`: the owner accepts the words (`020-Script.md`, draft 2); then the storyboard.
+Step 2 of `video-production`: the owner answers the storyboard's five questions (`030-Storyboard.md`); then step 3, the maker's file and a page per shot.
 
 ## Checks run
 
