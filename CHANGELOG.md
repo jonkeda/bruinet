@@ -10,8 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - **A long spoken line is captioned in pieces.** A caption was one spoken line, however long: a slide's whole text
   stood for twelve seconds. A line of more than 84 letters (two lines of 42) is now cut into pieces of about the same
-  length, each at most 84: at the end of a sentence where one is near, else at a comma, else at a space. Each piece
-  gets its share of the line's time by its letters. A shorter line is one caption, as it was.
+  length, each at most 84: at the end of a sentence, else at a comma, else at a space. A piece starts when its first
+  word is said, when the voice told when it said each word; else each piece gets its share of the line's time by
+  its letters. A shorter line is one caption, as it was.
 - **`Join | fade` with `Fade`: no black between the parts.** Each part faded to black before the next faded in over
   it, so the join went through black all the same. With both set, only the video's start and its end fade from and
   to black.

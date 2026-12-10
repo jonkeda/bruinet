@@ -41,6 +41,13 @@ public sealed class BddVideoComposerTests : IDisposable
         Assert.Equal(Long, string.Join(' ', pieces.Select(piece => piece.Text)));
         Assert.Equal((10d, 22d), (pieces[0].Start, pieces[^1].End));
         Assert.Equal(pieces[0].End, pieces[1].Start);
+        // When the voice told when it said each word, the second piece starts at its first word, not at a share by letters.
+        var words = Long.Split(' ').Select((word, index) => new BddSpokenWord(word, index * 0.3)).ToList();
+        var timed = BddVideoComposer.CaptionPieces(10, 22, Long, words);
+        Assert.Equal(10 + (pieces[0].Text.Split(' ').Length * 0.3), timed[1].Start, 3);
+        Assert.Equal(timed[0].End, timed[1].Start);
+        // Words that are not the line's, one for one, are not used.
+        Assert.Equal(pieces[1].Start, BddVideoComposer.CaptionPieces(10, 22, Long, words.Take(5).ToList())[1].Start);
         // A short line is one caption, and a line without a space is cut where it must be.
         Assert.Single(BddVideoComposer.CaptionPieces(0, 2, "Tap Sync."));
         Assert.Equal(2, BddVideoComposer.CaptionPieces(0, 2, new string('a', 100)).Count);

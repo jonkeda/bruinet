@@ -83,3 +83,58 @@ public sealed class SwitchGateTests
                 null));
     }
 }
+
+/// <summary>
+/// The gate of a capability's switch is what its Switched asks before the route table: it is Proven, no known
+/// difference due with a unit of it is open, and without a spec its exchanges are asked of the new app.
+/// </summary>
+public sealed class CapabilityGateTests
+{
+    private static (SwitchGate Gate, IReadOnlyList<string> Asks) Gate(string id, TickEvidence evidence)
+        => SwitchGate.Of(CapabilityTickTests.Table.Single(capability => capability.Id == id), CapabilityTickTests.Verdicts(evidence), evidence);
+
+    [Fact]
+    public void A_capability_with_a_spec_is_open_by_its_parity_and_asks_no_exchange()
+    {
+        var (gate, asks) = Gate("AUT.02", CapabilityTickTests.Evidence());
+
+        Assert.Equal(new SwitchGate(true, false, "AUT.02 is proven by AUT.02 (parity of AUT.02): no exchange compare is its gate"), gate);
+        Assert.Empty(asks);
+    }
+
+    [Fact]
+    public void It_is_shut_while_the_capability_is_not_proven()
+    {
+        var (gate, _) = Gate("AUT.02", CapabilityTickTests.Evidence(parity: []));
+
+        Assert.False(gate.Holds);
+        Assert.StartsWith("AUT.02 is not Proven: AUT.02.R1:", gate.Why, StringComparison.Ordinal);
+        // Another capability's gate is its own.
+        Assert.False(Gate("AUT.02", CapabilityTickTests.Evidence(targetHas: file => file != "web/login.html")).Gate.Holds);
+        Assert.True(Gate("BLG.01", CapabilityTickTests.Evidence(targetHas: file => file != "web/login.html")).Gate.Holds);
+    }
+
+    [Fact]
+    public void A_known_difference_due_with_a_unit_of_it_without_an_address_shuts_it()
+    {
+        // The form has no address: a gate per unit with an address would be open, and the switch could not hold.
+        var due = new Dictionary<string, IReadOnlyList<string>> { ["auth.form.login"] = ["KD-004", "KD-005"] };
+        var evidence = CapabilityTickTests.Evidence() with { DueNotHeld = due };
+
+        Assert.Equal(new SwitchGate(false, false, "KD-004, KD-005 are due with auth.form.login and are not held"), Gate("AUT.02", evidence).Gate);
+        Assert.True(Gate("BLG.01", evidence).Gate.Holds);
+    }
+
+    [Fact]
+    public void A_capability_without_a_spec_asks_the_exchanges_of_each_unit_that_has_one_filed()
+    {
+        var (gate, asks) = Gate("ERR.01", CapabilityTickTests.Evidence());
+
+        Assert.Equal(new SwitchGate(true, true, "ERR.01 is proven by its exchanges: each is asked of the new app now, and holds or the gate is shut"), gate);
+        Assert.Equal(["errors.hook.not_found"], asks);
+
+        // An exchange of it that differs in the report: not Proven, and shut before any app is asked.
+        var differs = Gate("ERR.01", CapabilityTickTests.Evidence(report: CapabilityTickTests.Report(("nothing.visitor", "differs"))));
+        Assert.Equal(new SwitchGate(false, false, "ERR.01 is not Proven: the exchange `nothing.visitor` is `differs` in the compare report"), differs.Gate);
+    }
+}

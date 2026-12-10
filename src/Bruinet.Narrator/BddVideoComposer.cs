@@ -105,6 +105,8 @@ public static class BddVideoComposer
         recorded = [.. recorded.Select((scene, index) => (scene.Folder, BddSceneSpeed.Apply(scene.Scene, spans[index])))];
 
         var timeline = new List<BddSceneTimeline>();
+        // When the voice said each word of each line: read before the lines lose their sound files below.
+        var said = recorded.Select(IReadOnlyList<IReadOnlyList<BddSpokenWord>?> (scene) => [.. scene.Scene.Clips.Select(clip => BddSpokenWords.Read(clip.Wav is null ? null : Path.Combine(scene.Folder, clip.Wav)))]).ToList();
         var offset = 0d;
         foreach (var (_, scene) in recorded)
         {
@@ -131,7 +133,7 @@ public static class BddVideoComposer
         // With a zoom, what marks a control comes closer with it and what labels the scene does not.
         var marks = BddTouchOverlay.Ass(combined, width, height, look.Zoom ? given with { Look = look with { Labels = [], Counter = false } } : given);
         var overlays = look.Zoom ? BddTouchOverlay.Ass(combined, width, height, given with { Mode = BddTouchMode.Off, Look = look with { Notes = [] } }) : null;
-        return new BddVideoComposition(combined, Captions(combined), Chapters(combined, offsets: Offsets(recorded)), Arguments(recorded, outputVideo, (marks is not null, overlays is not null), spans, look), warnings) { Touches = marks, Overlays = overlays, Avatar = look.Avatar, Actions = Zooms(recorded, width, height), Zoomed = look.Zoom };
+        return new BddVideoComposition(combined, CaptionsOf(combined, said), Chapters(combined, offsets: Offsets(recorded)), Arguments(recorded, outputVideo, (marks is not null, overlays is not null), spans, look), warnings) { Touches = marks, Overlays = overlays, Avatar = look.Avatar, Actions = Zooms(recorded, width, height), Zoomed = look.Zoom };
     }
 
     /// <summary>The extension of a run's scenes folder, removed once its video is made.</summary>
@@ -334,11 +336,14 @@ public static class BddVideoComposer
 
     /// <summary>The captions: a cue per spoken line, and a failure's message after the step that failed.</summary>
     /// <param name="timeline">The video's timeline.</param>
-    public static string Captions(BddVideoTimeline timeline)
+    public static string Captions(BddVideoTimeline timeline) => CaptionsOf(timeline, null);
+
+    // The captions, with each line's words as the voice said them (a list per scene, a list per line) when they are known.
+    private static string CaptionsOf(BddVideoTimeline timeline, IReadOnlyList<IReadOnlyList<IReadOnlyList<BddSpokenWord>?>>? words)
     {
         ArgumentNullException.ThrowIfNull(timeline);
         var cues = timeline.Scenes
-            .SelectMany(scene => scene.Clips.Where(clip => clip.Text.Length > 0).SelectMany(clip => CaptionPieces(clip.Start, clip.End, clip.Text))
+            .SelectMany((scene, at) => scene.Clips.Select((clip, line) => (Clip: clip, Words: words?[at][line])).Where(said => said.Clip.Text.Length > 0).SelectMany(said => CaptionPieces(said.Clip.Start, said.Clip.End, said.Clip.Text, said.Words))
                 .Concat(scene.Steps
                     .Where(step => step.Status == BddStepResultStatus.Failed)
                     .Select(step => (Start: step.End, End: step.End + FailureCaption.TotalSeconds, Text: $"Failed: {step.Text}{(step.Message is { } message ? $" ({message})" : string.Empty)}"))))
@@ -363,18 +368,20 @@ public static class BddVideoComposer
     /// <summary>The most letters a caption has: two lines of 42.</summary>
     internal const int CaptionLetters = 84;
 
-    // How far from an even cut the end of a sentence, or else a comma, is still taken.
-    private const int CaptionReach = 24;
+    // The fewest letters a piece cut at the end of a sentence or at a comma has: a shorter one would flash by.
+    private const int CaptionLeast = 20;
 
     /// <summary>
-    /// A spoken line as captions: one when it has at most <see cref="CaptionLetters"/> letters, else pieces of about
-    /// the same length, each at most that long, cut at the end of a sentence where one is near, else at a comma, else
-    /// at a space. Each piece gets its share of the line's time by its letters.
+    /// A spoken line as captions: one when it has at most <see cref="CaptionLetters"/> letters, else as few pieces as
+    /// hold it, each at most that long, cut at the end of a sentence where there is one, else at a comma, else at a
+    /// space. A piece starts when its first word is said, when the voice told (<paramref name="words"/>); else each
+    /// piece gets its share of the line's time by its letters.
     /// </summary>
     /// <param name="start">When the line starts.</param>
     /// <param name="end">When it ends.</param>
     /// <param name="text">What is said.</param>
-    internal static IReadOnlyList<(double Start, double End, string Text)> CaptionPieces(double start, double end, string text)
+    /// <param name="words">When the voice said each word, from the line's start; null when it did not tell.</param>
+    internal static IReadOnlyList<(double Start, double End, string Text)> CaptionPieces(double start, double end, string text, IReadOnlyList<BddSpokenWord>? words = null)
     {
         ArgumentNullException.ThrowIfNull(text);
         if (text.Length <= CaptionLetters)
@@ -392,36 +399,44 @@ public static class BddVideoComposer
             var least = Math.Max(from + 1, text.Length - (CaptionLetters * (count - piece)));
             // One more than the most letters: the space a piece ends on is not shown.
             var most = Math.Min(text.Length - 1, from + CaptionLetters + 1);
-            cuts.Add(CaptionCut(text, least, most, target));
+            cuts.Add(CaptionCut(text, from, least, most, target));
         }
 
         cuts.Add(text.Length);
+        // The words' own times count only when the voice's words are the line's words, one for one.
+        var said = words is not null && words.Count == text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length ? words : null;
+        double At(int cut)
+            => cut == 0 ? start
+                : cut == text.Length ? end
+                : said is not null ? Math.Clamp(start + said[text[..cut].Split(' ', StringSplitOptions.RemoveEmptyEntries).Length].At, start, end)
+                : start + ((end - start) * cut / text.Length);
+
         var pieces = new List<(double Start, double End, string Text)>();
         for (var index = 0; index + 1 < cuts.Count; index++)
         {
-            var words = text[cuts[index]..cuts[index + 1]].Trim();
-            if (words.Length > 0)
+            var shown = text[cuts[index]..cuts[index + 1]].Trim();
+            if (shown.Length > 0)
             {
-                pieces.Add((start + ((end - start) * cuts[index] / text.Length), start + ((end - start) * cuts[index + 1] / text.Length), words));
+                pieces.Add((At(cuts[index]), At(cuts[index + 1]), shown));
             }
         }
 
         return pieces;
     }
 
-    // Where a line is cut between least and most: after the sentence end nearest the target when one is in reach,
-    // else after the nearest comma in reach, else after the nearest space, else at the target.
-    private static int CaptionCut(string text, int least, int most, int target)
+    // Where a line is cut between least and most: after the end of a sentence nearest the target, else after the
+    // nearest comma, both leaving a piece of some length on each side; else after the nearest space, else at the target.
+    private static int CaptionCut(string text, int from, int least, int most, int target)
     {
-        int? Nearest(Func<int, bool> ends, int reach)
+        int? Nearest(Func<int, bool> ends, int margin)
             => Enumerable.Range(least, Math.Max(0, most - least + 1))
-                .Where(at => text[at - 1] == ' ' && Math.Abs(at - target) <= reach && ends(at))
+                .Where(at => text[at - 1] == ' ' && at - from >= margin && text.Length - at >= margin && ends(at))
                 .Cast<int?>()
                 .MinBy(at => Math.Abs(at!.Value - target));
 
-        return Nearest(at => at >= 2 && text[at - 2] is '.' or '?' or '!' or ':', CaptionReach)
-            ?? Nearest(at => at >= 2 && text[at - 2] is ',' or ';', CaptionReach)
-            ?? Nearest(_ => true, text.Length)
+        return Nearest(at => at >= 2 && text[at - 2] is '.' or '?' or '!' or ':', CaptionLeast)
+            ?? Nearest(at => at >= 2 && text[at - 2] is ',' or ';', CaptionLeast)
+            ?? Nearest(_ => true, 1)
             ?? Math.Clamp(target, least, most - 1);
     }
 

@@ -1374,7 +1374,7 @@ In the Recordings folder (for a script under `VideoScripts`, its folder in `Vide
 | File | Holds |
 | --- | --- |
 | `how-todo-works.mp4` | the scenes joined, the voice laid in, a chapter per scene; a new recording replaces it |
-| `.srt` | the captions: a cue per spoken line, and one after a failed step. A line of more than 84 letters is cut into pieces of at most 84, at the end of a sentence where one is near, each with its share of the line's time |
+| `.srt` | the captions: a cue per spoken line, and one after a failed step. A line of more than 84 letters is cut into pieces of at most 84, at the end of a sentence where there is one; a piece starts when its first word is said, or else gets its share of the line's time by its letters |
 | `.timeline.json` | each scene's steps (start, end, result, message), lines and interactions, on the video's clock |
 
 The video is made when the last scene of the script has run; a failed scene is recorded as it

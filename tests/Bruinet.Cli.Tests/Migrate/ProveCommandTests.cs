@@ -101,6 +101,34 @@ public sealed class ProveCommandTests : IDisposable
         Assert.Contains("There is no unit 'app.page.Gone' in the ledger.", errors, StringComparison.Ordinal);
     }
 
+    // Two capabilities, each one page; neither has a spec.
+    private const string CapabilitiesTable = """
+        # The capabilities
+
+        | Capability | Name | Made of | Module |
+        |---|---|---|---|
+        | APP.01 | See the start | `app.page.Home` | |
+        | APP.02 | Change a thing | `app.page.Edit` | |
+        """;
+
+    [Fact]
+    public async Task The_gate_takes_a_capability_first_then_a_unit_and_refuses_a_name_that_is_neither()
+    {
+        var before = await Run("migrate", "gate", "APP.02");
+        Assert.Equal((1, "APP.02 has no row in 090-Units.md"), (before.Exit, Lines(before.Output)[^1]));
+
+        Record("020-architecture/096-Capabilities.md", CapabilitiesTable);
+        var capability = await Run("migrate", "gate", "APP.02");
+        Assert.Equal((1, "APP.02 is not Proven: waits for Built", "The gate of APP.02 is shut."), (capability.Exit, Lines(capability.Output)[^1], Lines(capability.Errors)[^1]));
+
+        var unit = await Run("migrate", "gate", "app.page.Edit");
+        Assert.Equal((1, "app.page.Edit is not Proven: waits for Built", "The gate of app.page.Edit is shut."), (unit.Exit, Lines(unit.Output)[^1], Lines(unit.Errors)[^1]));
+
+        var neither = await Run("migrate", "gate", "APP.09");
+        Assert.Equal(2, neither.Exit);
+        Assert.Contains("There is no capability and no unit 'APP.09'.", neither.Errors, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task The_run_stops_at_the_first_step_that_fails_names_it_and_runs_nothing_after_it()
     {
