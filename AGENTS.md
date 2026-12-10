@@ -127,6 +127,9 @@ for Html (`IHtmlElement`, `IHtmlDriver`, Playwright types):
 
 ## Core Rules
 
+- Mend a fault where it arose. When a review, a check or a later step finds something, make the part
+  that let it through better, with a test; do not put the repair at the end, and do not work round a
+  fault of Bruinet in a suite or a script. A builder that is unsure stops and asks.
 - Keep `Bruinet.Core` platform-neutral: shared contracts, locators, waits, artifacts and base
   abstractions live there; driver-specific element handling lives in the matching platform project.
 - Build tests through Bruinet page objects and ControlObjects. Page objects own a page's or
