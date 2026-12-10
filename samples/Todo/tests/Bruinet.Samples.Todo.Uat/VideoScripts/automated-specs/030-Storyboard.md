@@ -7,7 +7,7 @@ What the viewer sees with each line of the words, as rows in words. The pictures
 | --- | --- |
 | Script | [020-Script.md](./020-Script.md), draft 2, accepted 10 December 2026 ("Accept, page open") |
 | Shots | 17, in 120 seconds |
-| State | draft 2, 10 December 2026: the owner's "Take all five" written in; its questions answered |
+| State | accepted at stop 2, 10 December 2026: the owner, on the 17 shot pages, "Accept, go record". Not checked, carried on: slides 3 and 13 speak 2.7 and 2.8 words a second; slide 1's edit form is small on a phone |
 | Voice | Azure Speech, `en-US-Harper:MAI-Voice-2.1` (question 5), from `bruinet/voice.secrets.json` |
 
 ## What comes back
@@ -36,7 +36,7 @@ Each shot's seconds are its words at 2.3 a second, plus time to look.
 | 4 The ladder, low | Each kind climbs a ladder | `Diagram` | drawn | The ladder; "checked", "traced" and "run" light one after the other, as the next three shots name them | — | can |
 |  | The form is checked | `Terminal`, `Run` | real | `bruinet spec check` on TOD.02 and the tables, run when the video is made: two lines, "follows the format" | 4 | can |
 |  | Ten of eleven | `Terminal`, `Run` | real | `bruinet spec trace` on TOD.02: only its last lines, "10 of 11 rules reached by a test" and the one rule with none | 5 | can with a way round: the trace prints about 45 lines and a slide holds 14, so the command keeps its last two |
-|  | On Windows and in the browser | scene, `Compare:` | real | TOD.02.3 with only spaces as the title, recorded on the Windows app (left) and on the web app (right): Save is tapped, "Title is required" shows under the title, on both. The whole edit form is in view; nothing scrolls | 6 | to be tried: a compared scene is two recordings of one script, and here the second is made by another suite (`Web.Uat`, which links the same feature files). Not done before |
+|  | On Windows and in the browser | scene, `Compare:` | real | TOD.02.3 with the title left empty (the outline's first row, which the recorder keeps), recorded on the Windows app (left) and on the web app (right): Save is tapped, "Title is required" shows under the title, on both. The whole edit form is in view; nothing scrolls | 6 | can: recorded 10 December 2026, `Bruinet.Samples.Todo.Uat` (Windows) and `Bruinet.Samples.Todo.Web.Uat` (browser), stitched with `--beside` |
 | 5 The ladder, high | Higher up | `Diagram` | drawn | The ladder; "generated" and "enforced" light | — | can |
 |  | A check fails | `File` | real | The coverage report's test that fails a task with no test in its tier, its failure message marked | 8 | can (question 1: the owner took the `File` slide) |
 | 6 The answers | Nobody writes the answer | `Diagram` | drawn | A question mark in the middle; three things answer it, one after the other: another app, a model, a rule | 9 | can |

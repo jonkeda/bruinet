@@ -25,7 +25,7 @@ and 2; it moved here with draft 3, since the video shows the Todo sample.
 
 ## Next
 
-Stop 2 of `video-production`: the owner walks the shot pages (`040-shots.html`) and comments. Then the compared scene is recorded on Windows and in the browser, the video is made and stitched, and someone who did not make it reviews the frames.
+Stop 2 is passed (10 December 2026, "Accept, go record"). Step 4: the compared scene is recorded on Windows and in the browser, the video is made and stitched, and someone who did not make it reviews the frames.
 
 ## Checks run
 

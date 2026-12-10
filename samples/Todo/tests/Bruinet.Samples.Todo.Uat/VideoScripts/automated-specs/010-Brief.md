@@ -79,7 +79,7 @@ One row per sentence of the parts. Run or read on 10 December 2026. No shot exis
 | 3 | Of nineteen kinds, eighteen have a way a machine can check; only intent stays with a person | `.my/Ideas/010-plan/081-AutomatedSpecs.md` §4 and §3.19 (Python2Rust). An analysis of 3 December 2026, not a run: "have a way" | |
 | 4 | The spec's form is checked | `bruinet spec check samples/Todo/specs/TOD.02.spec.md samples/Todo/specs/app/todo.tables.md`: both "follows the format" (run) | |
 | 5 | Ten of these eleven rules name the tests that hold them | `bruinet spec trace samples/Todo/specs/TOD.02.spec.md samples/Todo/tests`: "10 of 11 rules reached by a test"; R11 by none (run) | |
-| 6 | The same scenario runs on Windows and in the browser | `TOD.02-create-a-todo.feature.md`: four scenarios tagged `@maui @web`; the README: `Web.Uat` runs the same files. **Not run**: see Not checked | |
+| 6 | The same scenario runs on Windows and in the browser | `TOD.02-create-a-todo.feature.md`: four scenarios tagged `@maui @web`; the README: `Web.Uat` runs the same files. **Run** 10 December 2026: TOD.02.3 passed on both, 2 rows each, and was recorded on both (part 8) | |
 | 7 | One table makes many cases | `specs/app/todo.tables.md` "Overdue", seven rows, read by `[SpecTable]` in `TodoRulesTests` | |
 | 8 | A check fails when a journey has lost its test | `dotnet test samples/Todo/tests/Bruinet.Samples.Todo.JourneyCoverage` (from `bruinet/`), run 10 Dec: its first run failed on a real gap, a test with no tier (`HttpReplaySyncTests`); mended, then 13 passed | |
 | 9 | For many kinds nobody writes the answer: another app, a model or a rule gives it | 081 §2, ways W3 to W8 and W12; 12 of 19 kinds | |
@@ -118,7 +118,7 @@ One row per sentence of the parts. Run or read on 10 December 2026. No shot exis
 
 ## Not checked
 
-- Claim 6 is not run: the MAUI scenarios drive the desktop, and the web scenarios were not started.
+- Claim 6 is run for TOD.02.3 only (10 December 2026); the other three `@maui @web` scenarios were not run on both.
 - The table of ways is not in Bruinet's docs yet; the action points to it.
 - 081's status line says "nothing here is decided or built" (3 December 2026); claims 3 and 9 rest on its analysis.
 - The words' budget: my count, about 205 of 220.
