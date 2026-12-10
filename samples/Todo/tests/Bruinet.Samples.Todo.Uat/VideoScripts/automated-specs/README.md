@@ -18,11 +18,10 @@ and 2; it moved here with draft 3, since the video shows the Todo sample.
 | Scope | What is built, with the planned kinds named once |
 | The product's name | Bruinet |
 | The app | "Use the bruinet todo sample app" |
-| Where the action points | Into Bruinet's docs: the table of ways is put there. Not made yet |
+| Where the action points | `docs/spec/automated-specs.md`, written 10 December 2026 |
 
 ## Open
 
-- The table of ways in Bruinet's docs.
 
 ## Next
 

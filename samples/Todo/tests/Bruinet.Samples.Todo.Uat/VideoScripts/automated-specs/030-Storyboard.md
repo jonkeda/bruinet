@@ -7,7 +7,8 @@ What the viewer sees with each line of the words, as rows in words. The pictures
 | --- | --- |
 | Script | [020-Script.md](./020-Script.md), draft 2, accepted 10 December 2026 ("Accept, page open") |
 | Shots | 17, in 120 seconds |
-| State | draft 1, 10 December 2026 |
+| State | draft 2, 10 December 2026: the owner's "Take all five" written in; its questions answered |
+| Voice | Azure Speech, `en-US-Harper:MAI-Voice-2.1` (question 5), from `bruinet/voice.secrets.json` |
 
 ## What comes back
 
@@ -31,49 +32,51 @@ Each shot's seconds are its words at 2.3 a second, plus time to look.
 | 1 The spec | A small app's spec | `Split` | real | The Todo app's edit form on the left; on the right three lines, "An intent", "Eleven rules", "An example for each", coming in with the words. Subtitle: `specs/TOD.02.spec.md` | 1 | can: the picture is taken from a run of the suite (the Reviews gate takes one of every screen) |
 |  | Bruinet takes it further | `Diagram` | drawn | The ladder, empty but for its bottom rung, "read", lit | — | can |
 | 2 The but | Kept as a document | `Diagram` | drawn | A page of the spec beside the app; a person reads the page; a line from a rule to the app is broken and turns red, and nobody looks | 2 | can |
-| 3 The count | Eighteen of nineteen | `Numbers` | real | Three numbers: 19 kinds of spec; 18 with a way a machine can check; 1 that stays with a person, intent. Subtitle: an analysis, not a run | 3 | can. Its source is an analysis in Python2Rust (`081-AutomatedSpecs.md`), which a viewer cannot open; the docs page of claim 13 should hold it |
+| 3 The count | Eighteen of nineteen | `Numbers` | real | Three numbers: 19 kinds of spec; 18 with a way a machine can check; 1 that stays with a person, intent. Subtitle: an analysis, not a run, and where to read it: `docs/spec/automated-specs.md` | 3 | can |
 | 4 The ladder, low | Each kind climbs a ladder | `Diagram` | drawn | The ladder; "checked", "traced" and "run" light one after the other, as the next three shots name them | — | can |
 |  | The form is checked | `Terminal`, `Run` | real | `bruinet spec check` on TOD.02 and the tables, run when the video is made: two lines, "follows the format" | 4 | can |
 |  | Ten of eleven | `Terminal`, `Run` | real | `bruinet spec trace` on TOD.02: only its last lines, "10 of 11 rules reached by a test" and the one rule with none | 5 | can with a way round: the trace prints about 45 lines and a slide holds 14, so the command keeps its last two |
 |  | On Windows and in the browser | scene, `Compare:` | real | TOD.02.3 with only spaces as the title, recorded on the Windows app (left) and on the web app (right): Save is tapped, "Title is required" shows under the title, on both. The whole edit form is in view; nothing scrolls | 6 | to be tried: a compared scene is two recordings of one script, and here the second is made by another suite (`Web.Uat`, which links the same feature files). Not done before |
 | 5 The ladder, high | Higher up | `Diagram` | drawn | The ladder; "generated" and "enforced" light | — | can |
-|  | A check fails | `File` | real | The coverage report's test that fails a task with no test in its tier, its message marked | 8 | can. See question 1 |
+|  | A check fails | `File` | real | The coverage report's test that fails a task with no test in its tier, its failure message marked | 8 | can (question 1: the owner took the `File` slide) |
 | 6 The answers | Nobody writes the answer | `Diagram` | drawn | A question mark in the middle; three things answer it, one after the other: another app, a model, a rule | 9 | can |
 |  | The fake must answer the same | `Terminal`, `Run` | real | The contract tests, run when the video is made: one request to the real backend and to the fake one, and the line "Passed: 14" | 10 | can with a way round: `dotnet test` prints its build, so the command keeps the summary line |
 | 7 Not yet | Only planned | `Diagram` | drawn | The ladder once more: beside it, in grey, "limits", "rights", and at its top rung "a spec drafted from an app like this one" | 11 | can |
 | 8 The proof, and the action | The Overdue rule | `Table` | real | `specs/app/todo.tables.md`, section Overdue, as it is: seven rows, status kept, due date, shows | 7, 12 | can |
 |  | Twelve cases, twelve pass | `Terminal`, `Run` | real | The test run of `Display_FollowsTheOverdueTable`, one short line per case with its status, due date and what it shows, then "Passed: 12" | 12 | can with a way round: the run's test names are about 170 characters and a line over 124 is cut, so the command shortens each line. See question 3 |
-|  | Bruinet's docs | `Image` | real | The docs page that lists every way, kind by kind, as the browser shows it | 13 | cannot yet: the page does not exist (claim 13, accepted open) |
+|  | Bruinet's docs | `File` | real | `docs/spec/automated-specs.md`, its table "Each kind at a glance", lines 60 to 77, with "Rule tables", the Overdue rule's kind, marked | 13 | can: 18 lines, none over 101 characters |
 |  | One step up | `Title` | drawn | "Pick the kind your app needs most, and take it one step up", with the docs page's address under it | — | can |
 
-The count: 12 can, 3 can with a way round, 1 to be tried, 1 cannot until the docs page is made.
+The count: 13 can, 3 can with a way round, 1 to be tried.
 
 ## What the maker lacks
 
 | Lack | Way round, or task |
 | --- | --- |
-| A `Terminal` slide shows a command's output whole; long output is cut to 14 lines and long lines at 124 characters | The command itself keeps the lines that matter. This is the same lack three times (shots Ten of eleven, The fake must answer the same, Twelve cases): a field of the slide that keeps lines by a pattern would serve all three. The owner's call |
-| A compared scene with its second recording made by another suite | Not known to be a lack: to be tried first. If it fails, the owner chooses: build it, or draw it down to two pictures side by side |
-| The docs page of claim 13 | A page in `docs/` to be written (README, Open) |
+| A `Terminal` slide shows a command's output whole; long output is cut to 14 lines and long lines at 124 characters | The command itself keeps the lines that matter, in the three shots Ten of eleven, The fake must answer the same and Twelve cases (question 3: the owner took this way round, so it lives with the lack) |
+| A compared scene with its second recording made by another suite | Not known to be a lack: to be tried first. If it fails, it is built in Bruinet (question 2), with a challenger reading the code first |
 
 ## Questions
 
-| # | Short name | Question | Proposed, first | Other |
-| --- | --- | --- | --- | --- |
-| 1 | The check fails | Beat 5 says "a check fails when a task the user does has lost its test". What shows it? | The test that holds the rule, as a `File` slide, its failure message marked | A run on a copy with one test's trait taken out, which really fails; or the ladder only |
-| 2 | Two heads | If the compared scene cannot take its second recording from the web suite | Build it in Bruinet: one script, recorded by two suites | Two pictures side by side, from each suite's run, as an `Image` slide |
-| 3 | Long lines | Three shots need a command's output cut down | The commands cut their own output, now | Build a `Keep` field for `Terminal` slides first, and use it in all three |
-| 4 | Docs page | The docs page (claim 13) is needed for one shot | Write it before the shot pages, so beat 8 shows the real page | The shot pages first; that shot waits |
-| 5 | Voice | The voice of the video | Azure Speech, `en-US-Harper:MAI-Voice-2.1`, as eShop's last video | A Windows voice, as a trial only |
+All five answered: the proposals taken (Comments, row 1).
+
+| # | Short name | Question | Answer |
+| --- | --- | --- | --- |
+| 1 | The check fails | What shows "a check fails when a task the user does has lost its test"? | The test that holds the rule, as a `File` slide, its failure message marked |
+| 2 | Two heads | If the compared scene cannot take its second recording from the web suite | Build it in Bruinet: one script, recorded by two suites |
+| 3 | Long lines | Three shots need a command's output cut down | The commands cut their own output, now |
+| 4 | Docs page | The docs page (claim 13) is needed for one shot | Written before the shot pages: `docs/spec/automated-specs.md` |
+| 5 | Voice | The voice of the video | Azure Speech, `en-US-Harper:MAI-Voice-2.1`; its key is in `bruinet/voice.secrets.json`, which git ignores |
 
 ## Comments
 
 | # | Comment | Changed |
 | --- | --- | --- |
+| 1 | "Take all five" (the owner, 10 December 2026) | The answers above. The docs page was written, so the shot Bruinet's docs became a `File` slide of its kinds table, which the maker can make, and the count is 13 can, 3 with a way round, 1 to be tried. The shot Eighteen of nineteen names the page as its source |
 
 ## Not checked
 
-- Carried from the words: nobody has heard them; the counts are mine; the docs page of claim 13 does not exist.
+- Carried from the words: nobody has heard them; the counts are mine.
 - Claim 6, the same scenario on Windows and in the browser, has not been run, and the compared scene has not been
   tried.
 - No picture is made. The app's edit form, as the Reviews gate takes it, was not looked at.
