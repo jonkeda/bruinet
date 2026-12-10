@@ -877,7 +877,8 @@ The avatar draws nine mouth shapes. Which one it shows comes from the best sourc
 
 A neural voice's visemes come with its sound, in the same call, and are kept beside the clip as
 `<clip>.mouth.json` in the cache, in the suite's `speech` folder (committed, like the clip) and beside a scene's
-WAV. A clip made before this has none: delete it from `speech` and the next recording asks the voice again.
+WAV. A clip made before this has none, and no times of its words either: delete it from `speech` and from the cache
+(`%LOCALAPPDATA%\Bruinet\speech-cache`), and the next recording asks the voice again.
 `bruinet video settings <script>` says which of the two a script gets.
 
 Nothing guesses the shapes from the sound: a voice that reports none keeps the loudness mouth.
@@ -1009,12 +1010,41 @@ recorded again replaces only itself. A scene that was never recorded is named, a
 the second Recordings folder of a script with a scene on two apps
 ([One Scene On Two Apps In A Script](#one-scene-on-two-apps-in-a-script)).
 
-`bruinet video revoice <script> [--recordings <folder>] [--png]` is for a script whose `Voice` changed after its
-scenes were kept: each recorded scene not in that voice is said again, its pictures as they were recorded, and the
+`bruinet video revoice <script> [--recordings <folder>] [--png]` is for a script whose `Voice` or words changed
+after its scenes were kept: each recorded scene not in that voice, or that says other words, is said again, its pictures as they were recorded, and the
 video is stitched. Each new line starts where the old one did; a line longer than its place, up to the next line or the
 scene's end, is said faster to fit, with a warning past a quarter faster, and at most twice as fast. The slides need
 nothing: a slide is drawn and said again when its voice changed. A scene recorded again later, in the same voice, is
 kept as it is.
+
+#### After A Change
+
+| What changed | Run |
+| --- | --- |
+| A slide: its words, its picture, its fields | `video stitch` (or `video slides` for a script without scenes) |
+| A scene's words, or the `Voice` | `video revoice`; a plain stitch keeps the old sound and warns |
+| A scene's look: `Crop`, `Focus`, `Blur`, `Speed`, `Tail`, `Fade`, `Join`, `Stacked` | `video stitch` |
+| A step, the scenario's example, the app, or a moment the recording does not hold | record that scene again, then `video stitch` |
+
+Close the made video in its player first: a file that is open cannot be written, and the stitch fails with
+ffmpeg's "Permission denied".
+
+#### Measures For A Review
+
+For whoever reviews a made video and cannot hear it ([the frame-review skill](../../.github/skills/frame-review/SKILL.md)).
+From the folder of the video:
+
+```powershell
+# Frames round a moment, four a second, as one picture: for a join or an action
+ffmpeg -ss 62.5 -t 3 -i <name>.mp4 -vf "fps=4,scale=480:-1,tile=6x2" -frames:v 1 look.png
+# Silences of half a second or more, and stretches of black
+ffmpeg -i <name>.mp4 -af silencedetect=noise=-40dB:d=0.5 -f null - 2>&1 | Select-String silence_
+ffmpeg -i <name>.mp4 -vf blackdetect=d=0.1 -an -f null - 2>&1 | Select-String black_start
+# How loud (LUFS) and the peak
+ffmpeg -i <name>.mp4 -af ebur128=peak=true -f null - 2>&1 | Select-Object -Last 12
+```
+
+The detectors write to ffmpeg's log: with `-v error` they say nothing, which reads as "no silence".
 
 `--png` on `slides` and `stitch` also writes a picture of every part as it stands half a second before its end, in
 `<name>.frames` beside the video: to look at the slides without playing the video, or to write a review from.
@@ -1024,8 +1054,8 @@ it beside each part's name. A slide's length is close. A scene's is the least it
 steps take their own time on top of its lines.
 
 A `<script>.review.md` beside the script holds notes on the made video, for whoever changes the script next: a
-table of `At | Note | Done`, with the time as `1:12`. The check names the part each note falls in (`VID080`), by
-the parts' lengths; a row with something under `Done` is left alone.
+table of `At | Note | Done`, with the time as `1:12`. The check names the part each note falls in (`VID080`): the row's own `Part` when it has one, since the times move
+when the video is made again, else by the parts' lengths; a row with something under `Done` is left alone.
 
 ### The Timeline
 

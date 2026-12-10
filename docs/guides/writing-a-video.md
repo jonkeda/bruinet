@@ -111,6 +111,9 @@ a `Text`, `Table`, `Numbers` or `Diagram` slide, and write that slide for the vi
 few words, changed from the file so it reads on its own. Name the file in the subtitle when the viewer should find
 it. A slide that holds more than its line says confuses the story.
 
+A picture that can be taken for a fault is named by the voice at the moment it shows: an error page, a failed step,
+an empty page. Without the word, a viewer thinks the video broke.
+
 Readable on a phone: a file or a terminal with one long line shrinks every line to fit it, so show the short lines,
 or put the numbers on a `Numbers` slide.
 
@@ -118,8 +121,8 @@ or put the numbers on a `Numbers` slide.
 
 1. `bruinet video check <script>`: the form, the slides, the brief, the claims, the budget.
 2. `bruinet video slides <script> --draft`: listen to it whole, in its voice.
-3. Record, then look at a frame of every part ([the frame-review skill](../../.github/skills/frame-review/SKILL.md)),
-   mid-part as well as at its end for a slide that moves.
+3. Record, then look at a frame of every part, mid-part as well as at its end for a slide that moves.
+4. Have it reviewed by someone who did not make it ([the frame-review skill](../../.github/skills/frame-review/SKILL.md)).
 
 ## Sources
 

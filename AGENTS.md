@@ -175,6 +175,8 @@ for Html (`IHtmlElement`, `IHtmlDriver`, Playwright types):
 - Do not use destructive git commands unless explicitly asked.
 - If the tree is already dirty, work with the existing changes and mention them in the final
   summary when relevant.
+- Commit by name when the tree is shared. Read `git status` first and add only the files this
+  work changed: `git add -A` on a folder takes another session's unfinished work with it.
 
 ## Docs Rules
 
@@ -203,6 +205,10 @@ keep short `<summary>`/`<param>`/`<returns>` on public and protected members and
 and all XML doc on private/internal members. Durable rationale goes to `.docs/`, not code prose.
 
 ## Verification
+
+Report what the made thing holds, not what its source says. A change is done when it is seen or
+measured in the output: the built program, the run's report, the made file. A changed source
+whose output was not looked at is reported as not checked.
 
 Commands are from the Bruinet root:
 

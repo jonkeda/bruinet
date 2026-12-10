@@ -47,6 +47,9 @@ The guides hold the detail; this is the order of work.
    keys are refused unless the app is in front. A locked screen records nothing.
 7. **Look at it.** Read the made `.timeline.json` (lengths, warnings, the marks), and frames from the
    video at each action's time. Say what was checked by frames and what was not watched.
+   Before a video is called done, someone who did not make it reviews it (the
+   [frame-review](../frame-review/SKILL.md) skill). After a change,
+   [the guide says what to run](../../../docs/guides/narrated-recordings.md#after-a-change).
 8. **The look last**, since it needs no new recording: `Focus`, `Blur` over anything personal, `Fade`,
    `Music`, `Avatar`, `Outputs`. What every script of the suite shares (the voice, the avatar next to it,
    the marks, the fades) goes in `video.settings.md` beside `bdd.config.md` or above it, not in each

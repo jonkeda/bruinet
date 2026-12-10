@@ -11,6 +11,10 @@ left is looked at, one picture a part, and each finding goes into the script's `
 person who changes the script reads it. The review measures; it does not repair. A finding is fixed in the script, or
 in Bruinet when the script cannot fix it, and the video is made again.
 
+The maker looks at its own video while making it; that look stays. The review is another's: an agent or a person who
+did not make the video, given the video, its brief and its script, and not the maker's conclusions. A maker sees
+what it meant to make.
+
 ## Steps
 
 1. **Make the video with its pictures.** From the folder of the script's suite:
@@ -28,17 +32,37 @@ in Bruinet when the script cannot fix it, and the video is made again.
    - Does the picture show what the line says at that moment? A slide that shows an error, a scene that shows a
      failure banner, a page still loading.
    - Does a slide that quotes the script or a file by line numbers still show the lines meant?
-4. **Write each finding** with `bruinet video review <script> --serve`: open the page, play to the moment, write the
+   - Can a picture be taken for a fault: an error page, a failed step, an empty page shown on purpose? Then the
+     line must name it at that moment.
+   - Is something private in the picture: a folder of the machine, a person's name, a key? `Blur` reaches a
+     scene, not a slide's picture; that one is cut or taken again.
+4. **Look at what moves.** A part's picture is its end. At each join of two parts, and at each action of a
+   recorded scene, take the frames round the moment
+   ([the commands](../../../docs/guides/narrated-recordings.md#measures-for-a-review)) and ask: is what the line
+   speaks of on screen long enough to be seen, does a cut pass through black or another page, is the thing the step
+   acts on inside the picture?
+5. **Measure what you cannot hear.** An agent does not hear the video: say so, and measure instead, with the same
+   commands: the silences and where they fall, how loud it is and its peak, and whether a line ends before its
+   part does. Bruinet sets no level to hold a video to, so report the numbers and what stands out, not a verdict.
+   Read the captions too (`<name>.srt`): the longest, the one shown shortest, and whether a piece comes when its
+   words do.
+6. **Write each finding** with `bruinet video review <script> --serve`: open the page, play to the moment, write the
    note. It becomes a row of `<script>.review.md` with the time, the part and a picture. Without the page, add the
    row by hand in the same form.
-5. **Fix at the source.** A layout rule or an overlap that any script could hit is a Bruinet change: say so in the
-   row, and do not hide it in the script with a workaround. Make the video again and look at the parts that changed.
+7. **Fix at the source.** A layout rule or an overlap that any script could hit is a Bruinet change: say so in the
+   row, and do not hide it in the script with a workaround. When a moment is missing, look at the scene's own
+   recording first: what it does not hold, no field of the script can show, and the scene is recorded again. Make
+   the video again and look at the parts that changed.
+8. **A later review checks the earlier one.** For every row with something under `Done`: does it hold in the made
+   video? Say for each that it does or does not. Then look anew: a fix makes new faults.
 
 ## Rules
 
 - Every part gets a look; no sampling.
 - A finding names the part and the time, and says what is wrong, not how it looks to fix.
-- A part that was not looked at is said to be not looked at, in the report and in the review file.
+- A part that was not looked at is said to be not looked at, in the report and in the review file. So is a video
+  nobody heard.
+- The reviewer is not the maker.
 
 ## Reference
 

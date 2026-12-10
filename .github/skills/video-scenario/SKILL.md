@@ -33,20 +33,28 @@ their own. A guess there makes a video for nobody.
 5. **The beats and their pictures.** For each part, what is said and what is shown, and where the picture comes
    from: a recorded scenario of the suite, a `Run` of a real command, a `File` or `Table` with `Source`, a
    `Diagram`, a `Data` file, `Practice` or `Question` in a training, or a `?`. Ask the person about every `?`;
-   never fill one with a generated picture of something that must be true. Every claim the voice makes goes in the
+   never fill one with a generated picture of something that must be true. A recorded scene says what must be in
+   the picture (`Seen:`): what changes is in view without scrolling, inside the scene's cut. Choose the scenario's
+   example for that. Every claim the voice makes goes in the
    brief's claims table with where it is shown.
 6. **The script.** Write the `*.video.md` from the beats: shared fields in a `video.settings.md` when there are
    several parts, a subtitle that says where the viewer is, the `Next` card with the action. Then
-   `bruinet video check <script>`: every warning is fixed or said.
+   `bruinet video check <script>`: every warning is fixed or said. A drawing whose parts come in at their words
+   needs a voice that tells when it says each word
+   ([Parts On The Words](../../../docs/guides/narrated-recordings.md#parts-on-the-words)): know it before choosing.
 7. **Hear and see it.** `bruinet video slides <script> --draft --png` in the video's own voice: look at every part's
    picture, a slide that moves also mid-part, and fix what does not read at a phone's width (one long line in a
    file shrinks the rest). Tune `Hold` in that voice: voices differ by half again in speed.
-8. **Make it,** recording the scenes as the app-video skill says, then the frame review. Say what was not checked:
-   listened to whole or not, watched at full speed or not.
+8. **Make it,** recording the scenes as the app-video skill says, then the frame review, by someone who did not make
+   it. After a change, [the guide says what to run](../../../docs/guides/narrated-recordings.md#after-a-change).
+   Say what was not checked: listened to whole or not, watched at full speed or not.
 
 ## Rules
 
 - A claim the voice makes is shown, not only said.
+- A picture that can be taken for a fault is named by the voice when it shows: an error page, a failed step, an
+  empty page.
+- A scenario changed for the picture is a change to the suite: its spec and its checks first, then the recording.
 - The same name for a thing throughout the video, and the words of the screen when they read well.
 - A slide holds one thought, and no more than its line says: five lines at most, a table of a few rows.
 - A Markdown file of the record is never shown as a file: its content is rewritten for the video and shown on a
