@@ -93,3 +93,11 @@ All five answered: the proposals taken (Comments, row 1).
   a picture of a MAUI window; the Windows half of the compared scene may have it too.
 - The check warns that claim 6 has no shot (VID074), though the scene says `Claim: 6`. eShop's compared scene, of the
   same form, gives no such warning. Not looked into.
+- Mended, 10 December 2026: the screenshots caught the page's entrance animation (about half a second of change after
+  each navigation). Bruinet's MAUI Windows head now waits until two captures in a row agree, at most a second
+  (AD-068). The Reviews gate's five pictures were looked at and are whole; `pictures/edit-form.png` is its edit page.
+- Every drawing was looked at on a slide (`bruinet video slides --draft --png`). Mended there: the person ran into
+  the spec page (slide 3), the check's command was not found (slide 6, now `.\bruinet.cmd`), the Overdue run ran off
+  the slide (slide 15, now two cases to a line). Left for the owner: slides 3 and 13 speak 2.7 and 2.8 words a
+  second, over the 2.6 the check asks; the edit form on slide 1 is small, its field text hard to read on a phone.
+- The VID074 warning is gone now that the check reads the whole script. The 17 pages are written (`040-shots.html`).

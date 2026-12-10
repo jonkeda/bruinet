@@ -2,7 +2,7 @@
 
 10 December 2026. A video explaining the automated specs, made by Bruinet's skills
 (`.github/skills/video-production/SKILL.md`), with Opus 5.5 as the maker, to test whether the skills are enough for
-it. Stop 1 is passed: the brief (draft 4) and the words (draft 2) are accepted. The storyboard is at draft 1. Nothing is drawn or recorded.
+it. Stop 1 is passed: the brief (draft 4) and the words (draft 2) are accepted. The storyboard (draft 2) has the owner's five answers. Step 3 is done up to stop 2: the maker's file, the pictures and 17 shot pages. Nothing is recorded.
 
 The folder was under eShop's suite in Python2Rust (`examples/eshop/suite/Eshop.UITests/VideoScripts`) for drafts 1
 and 2; it moved here with draft 3, since the video shows the Todo sample.
@@ -25,7 +25,7 @@ and 2; it moved here with draft 3, since the video shows the Todo sample.
 
 ## Next
 
-Step 2 of `video-production`: the owner answers the storyboard's five questions (`030-Storyboard.md`); then step 3, the maker's file and a page per shot.
+Stop 2 of `video-production`: the owner walks the shot pages (`040-shots.html`) and comments. Then the compared scene is recorded on Windows and in the browser, the video is made and stitched, and someone who did not make it reviews the frames.
 
 ## Checks run
 
@@ -52,4 +52,5 @@ dotnet test tests/Bruinet.Samples.Todo.IntegrationTests --filter "Pyramid=Contra
 | 3 | Without the SDK, rules with a test were counted by grep: 7 of 11. `spec trace` then said 10 of 11, after the owner had answered on 7 | A count is the tool's, never a grep's stand-in |
 | 4 | `dotnet run` of the web head hung at "Building..." for 20 minutes; `dotnet build` took 2 s | Build, then start the dll |
 | 5 | Playwright's Chromium and ffmpeg were gone from the machine too; installed on 10 December 2026 (`playwright.ps1 install chromium`, `winget install Gyan.FFmpeg.Essentials`). ffmpeg is not on the PATH of a shell opened before it: `BRUINET_FFMPEG` names it | Before a step that makes pictures, see that its tools are there |
-| 6 | The Reviews gate's screenshots of the Windows app show the window before it is redrawn, while its tests pass | A picture is looked at before it is used: a passing test says nothing of its screenshot |
+| 6 | The Reviews gate's screenshots of the Windows app caught the page's entrance animation, while its tests passed | Mended in Bruinet: a still of a MAUI window waits for its pixels to settle (AD-068); a picture is looked at before it is used |
+| 7 | A `Run` of `bruinet` or `bruinet.cmd` found no program: the maker's shell sets `NoDefaultCurrentDirectoryInExePath`, so `cmd` does not run a program from the current folder by its bare name | `.\bruinet.cmd`, a path that works in any shell |

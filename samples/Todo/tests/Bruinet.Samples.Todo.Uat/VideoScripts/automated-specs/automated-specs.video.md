@@ -84,7 +84,7 @@ Each kind climbs a ladder.
 | Field | Value |
 | --- | --- |
 | Layout | Terminal |
-| Run | bruinet spec check samples/Todo/specs/TOD.02.spec.md samples/Todo/specs/app/todo.tables.md |
+| Run | .\bruinet.cmd spec check samples/Todo/specs/TOD.02.spec.md samples/Todo/specs/app/todo.tables.md |
 | In | ../../../../../.. |
 | Motion | on |
 | Seen | `bruinet spec check` on TOD.02 and the tables, run when the video is made: two lines, each "follows the format" |
@@ -194,7 +194,7 @@ Here is the Overdue rule: one table of seven rows,
 | Layout | Terminal |
 | Run | pwsh -NoProfile -File runs/overdue.ps1 |
 | Motion | on |
-| Seen | The test run of the Overdue table, one short line per case (status kept, due date, what it shows), then "Total tests: 12" and "Passed: 12" |
+| Seen | The test run of the Overdue table: its twelve cases two to a line (status kept, due date, what it shows), each "passed", then "12 cases, 12 passed" |
 | Claim | 12 |
 
 run as twelve cases, and all twelve pass.
