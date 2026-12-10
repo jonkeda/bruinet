@@ -86,6 +86,7 @@ How this differs from the other trees:
 - [AD-065: In the unit loop a page without input is accepted by its checks, the builder mends its own unit, the unit's scenarios run on the plain head; pages are built one at a time](decisions/ad-065-a-page-without-input-is-accepted-by-its-checks-the-builder-mends-and-pages-are-built-one-at-a-time.md)
 - [AD-066: A picture an image model makes is made once, by a command, kept beside the script, and is never evidence](decisions/ad-066-a-picture-an-image-model-makes-is-made-once-by-a-command-kept-beside-the-script-and-never-evidence.md)
 - [AD-067: A script may ask for a compared scene; the command gives the second recording](decisions/ad-067-a-script-may-ask-for-a-compared-scene-and-the-command-gives-the-second-recording.md)
+- [AD-068: A still of a MAUI window waits for its pixels to settle](decisions/ad-068-a-still-of-a-maui-window-waits-for-its-pixels-to-settle.md)
 
 ## Contracts
 

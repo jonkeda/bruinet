@@ -422,6 +422,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `start-new` and `start-both` are gone.
 
 ### Fixed
+- **A screenshot of a MAUI app on Windows caught the page half drawn.** A page animates in for about half a second
+  after its controls are in the tree, and the first capture was the animation's start: the Todo sample's edit page
+  without its fields, while its test had read them. The MAUI Windows head now takes a still once two captures in a
+  row agree, at most a second (`DesktopApp.SettledScreenshot`, AD-068). WPF and WinForms are unchanged.
 - **A renamed Lucide icon drew nothing** (`triangle-alert`, `trash-2`): the sprite keeps it as an alias, a `<use>`
   of the new name, which points at nothing in a slide; it now gets the shapes of the icon it names.
 - **A Statement's last word came in only when its line ended.** A cue's words that end in punctuation ("switch.")

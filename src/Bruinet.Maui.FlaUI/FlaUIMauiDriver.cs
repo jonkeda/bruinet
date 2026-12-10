@@ -219,7 +219,8 @@ internal sealed class FlaUIMauiDriver : IMauiDriver, IDisposable
     #region Screenshots
 
     /// <inheritdoc />
-    public byte[] GetScreenshot() => _app.Screenshot();
+    // A MAUI page animates in after its controls are in the tree: the still waits for its pixels to settle (AD-068).
+    public byte[] GetScreenshot() => _app.SettledScreenshot();
 
     #endregion
 

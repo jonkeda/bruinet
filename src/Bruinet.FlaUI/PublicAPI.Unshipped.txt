@@ -13,6 +13,7 @@ Bruinet.FlaUI.DesktopApp.ProcessId.get -> int?
 Bruinet.FlaUI.DesktopApp.RootElement.get -> FlaUI.Core.AutomationElements.AutomationElement!
 Bruinet.FlaUI.DesktopApp.RootReattachments.get -> int
 Bruinet.FlaUI.DesktopApp.Screenshot() -> byte[]!
+Bruinet.FlaUI.DesktopApp.SettledScreenshot() -> byte[]!
 Bruinet.FlaUI.DesktopApp.TopLevelWindows() -> System.Collections.Generic.IReadOnlyList<FlaUI.Core.AutomationElements.AutomationElement!>!
 Bruinet.FlaUI.DesktopApp.WindowHandle.get -> nint
 Bruinet.FlaUI.DesktopApp.WindowHandles() -> System.Collections.Generic.IReadOnlyCollection<string!>!

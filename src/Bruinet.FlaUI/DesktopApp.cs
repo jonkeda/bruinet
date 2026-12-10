@@ -39,6 +39,10 @@ public sealed class DesktopApp : IDisposable
     // The least the main-window search is given when becoming ready used most of the launch's time.
     private static readonly TimeSpan MinimumWindowWait = TimeSpan.FromSeconds(2);
 
+    // A page's entrance animation changes the picture on every capture for about half a second (AD-068).
+    private static readonly TimeSpan SettlePause = TimeSpan.FromMilliseconds(50);
+    private static readonly TimeSpan SettleBound = TimeSpan.FromSeconds(1);
+
     /// <summary>
     /// Launches the app and attaches to its main window.
     /// </summary>
@@ -283,6 +287,16 @@ public sealed class DesktopApp : IDisposable
 
         using var capture = Capture.Element(RootElement);
         return ToPng(capture.Bitmap);
+    }
+
+    /// <summary>
+    /// A PNG of the app's window once two captures in a row agree, so a page still animating in is not caught half
+    /// drawn; after about a second, the latest picture.
+    /// </summary>
+    public byte[] SettledScreenshot()
+    {
+        var bound = Stopwatch.StartNew();
+        return SettledFrame.Take(Screenshot, () => Thread.Sleep(SettlePause), () => bound.Elapsed >= SettleBound);
     }
 
     /// <summary>The control tree under the root window as XML-like text, for diagnostics.</summary>
