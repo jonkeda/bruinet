@@ -86,6 +86,7 @@ One row per sentence of the parts. Run or read on 10 December 2026. No shot exis
 | 10 | Here, the real backend answers, and its stand-in must answer the same | `dotnet test tests/Bruinet.Samples.Todo.IntegrationTests --filter Pyramid=Contract`: 14 passed (run) | |
 | 11 | Limits, rights, data rules, a model of states, and a spec drafted from an app like this, are only planned | `.my/Ideas/010-plan/310-BuildTasks.md` 7.10 and 9.3 open; the drafting: Comments, row 4 | |
 | 12 | The Overdue rule: one table of seven rows, run as twelve cases | `dotnet test tests/Bruinet.Samples.Todo.UnitTests --filter FullyQualifiedName~Display_FollowsTheOverdueTable`: 12 passed (run) | |
+| 13 | Bruinet's docs list every way, kind by kind (the words, beat 8) | **to be checked**: no such page in `docs/` on 10 December 2026; it is to be made (README, Open) | |
 
 ## Must not be said
 
