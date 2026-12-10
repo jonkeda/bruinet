@@ -28,6 +28,8 @@ show the disagreement and ask; do not change the field to fit.
 2. **The kind and the four questions.** Ask, four at most at a time, each with options and the recommended one
    first: who it is for, the one sentence they should remember, what they do afterwards, how long. Propose the
    kind with the length; the person picks it ([the kinds](../../../docs/guides/writing-a-video.md#1-choose-the-kind)).
+   When more than one app could be shown, ask which before the story: the story's facts come from it, and a story
+   written on another app is written again.
 3. **The story, first and alone.** The person's attention goes to the story before anything else: show it first
    and settle it before asking about the rest.
    - Find the "but" with three And, But, Therefore lines; the person picks one or mends it.
