@@ -136,7 +136,7 @@ internal static class StatusFacts
         ["uses"] = new JsonArray([.. edges.Where(edge => edge.From == module.Name).Select(edge => edge.To).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).Select(to => (JsonNode?)to)]),
     };
 
-    private static JsonObject Unit(LedgerUnit unit) => new()
+    internal static JsonObject Unit(LedgerUnit unit) => new()
     {
         ["unit"] = unit.Id,
         ["kind"] = unit.Kind,

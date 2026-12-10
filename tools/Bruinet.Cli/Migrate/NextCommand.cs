@@ -12,10 +12,10 @@ internal static class NextCommand
     public static Command Next(CliIo io)
     {
         var loop = new Option<string?>("--loop") { Description = $"Only this loop's work: {string.Join(", ", LoopQueue.Loops)}, or {LoopQueue.Person} for what no loop can take. A loop is the work that sets one tick." };
-        var json = new Option<bool>("--json") { Description = "As JSON: work (loop, unit, tick, ready, waitsOn for each; with --module also shared and goesWith) and outOfScope (unit, decision for each)." };
+        var json = new Option<bool>("--json") { Description = "As JSON: work (loop, unit, tick, ready, waitsOn for each; with --module also shared and goesWith) and outOfScope (unit, decision for each). Where the record has a capabilities table, and not with --module, also capabilities: loop, capability, tick, ready, waitsOn and units, the ids of its units that are not done." };
         var oneModule = new Option<string?>("--module") { Description = $"Only what is left for this module: the shared units it needs first, then its own units. The modules are those of {Modules.Place}, or the namespaces when that file is not there." };
         var migration = MigrateCommands.MigrationOption();
-        var command = new Command("next", $"What is left and whose it is, from the ledger as the last 'bruinet migrate check' left it: every unit that lacks a tick, with the loop of the first one, not blocked or waiting on a unit that must be proven first, a route that is not switched, or a row of the exception queue ({ExceptionQueue.FileName}) that is not closed, because a loop does not try again what it gave up on; and for a person what no loop can take. A unit that is out of scope by a decision is no work: the last line names how many there are, and by which decisions. It sets no tick and starts nothing. Exit 1 when the queue has a finding.")
+        var command = new Command("next", $"What is left and whose it is, from the ledger as the last 'bruinet migrate check' left it: every unit that lacks a tick, with the loop of the first one, not blocked or waiting on a unit that must be proven first, a route that is not switched, or a row of the exception queue ({ExceptionQueue.FileName}) that is not closed, because a loop does not try again what it gave up on; and for a person what no loop can take. A unit that is out of scope by a decision is no work: the last line names how many there are, and by which decisions. Where the record has a capabilities table ({Capabilities.Place}), the capabilities that are not done come first, under 'Capabilities:', each with the loop of the first tick its line in the capabilities' ledger lacks, not blocked or waiting on a shared unit it reaches that is not Built or on a row of the exception queue for a unit of it; then, under 'Units:', the units as without a table: 'gate' and 'prove' take a unit. It sets no tick and starts nothing. Exit 1 when the queue has a finding.")
         {
             loop, json, oneModule, migration,
         };
@@ -67,7 +67,13 @@ internal static class NextCommand
                 return findings.Count == 0 && wrong.Count == 0 ? 0 : 1;
             }
 
-            if (parsed.GetValue(json))
+            // The same in capabilities first, where the record has a capabilities table. The units' part stays as it is:
+            // the loops' commands take a unit until they take a capability.
+            if (folder.ReadLevels() is { } levels)
+            {
+                ByLevel(io, levels, LevelReport.Next(levels, units, exceptions), units, work, named, parsed.GetValue(json), folder.OutRoutes().Line);
+            }
+            else if (parsed.GetValue(json))
             {
                 io.Out.WriteLine(JsonSerializer.Serialize(new
                 {
@@ -87,6 +93,28 @@ internal static class NextCommand
             return findings.Count == 0 ? 0 : 1;
         });
         return command;
+    }
+
+    // A record with a capabilities table: the capabilities that are left, then the units as without a table.
+    private static void ByLevel(CliIo io, Levels levels, IReadOnlyList<CapabilityWork> left, IReadOnlyList<LedgerUnit> units, IReadOnlyList<LoopWork> work, string? named, bool json, string? outRoutes)
+    {
+        if (json)
+        {
+            io.Out.WriteLine(JsonSerializer.Serialize(new
+            {
+                work = work.Where(item => named is null || item.Loop == named).OrderBy(item => LoopQueue.Loops.Append(LoopQueue.Person).ToList().IndexOf(item.Loop)).ThenBy(item => item.Unit, StringComparer.Ordinal)
+                    .Select(item => new { loop = item.Loop, unit = item.Unit, tick = item.Tick?.ToString(), ready = item.Ready, waitsOn = item.WaitsOn }),
+                outOfScope = units.Where(unit => unit.Out is not null).OrderBy(unit => unit.Id, StringComparer.Ordinal).Select(unit => new { unit = unit.Id, decision = unit.Out }),
+                capabilities = left.Where(item => named is null || item.Loop == named)
+                    .Select(item => new { loop = item.Loop, capability = item.Capability, tick = item.Tick.ToString(), ready = item.Ready, waitsOn = item.WaitsOn, units = item.Units }),
+            }));
+            return;
+        }
+
+        foreach (var line in LevelReport.NextLines(levels, left, named).Concat(LoopQueue.Lines(work, named, Scope.Said(units), outRoutes)))
+        {
+            io.Out.WriteLine(line);
+        }
     }
 
     public static Command Exceptions(CliIo io)

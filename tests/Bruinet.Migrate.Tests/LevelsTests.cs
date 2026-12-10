@@ -131,6 +131,96 @@ public sealed class LevelsTests
         Assert.Equal("SHP.01", areas[2]!["modules"]![1]!["capabilities"]![0]!["capability"]!.GetValue<string>());
     }
 
+    [Fact]
+    public void Next_gives_each_capability_that_is_not_done_to_the_loop_of_the_first_tick_it_lacks()
+    {
+        var units = Units();
+        // SHP.01 is described and reaches the function, which is not Built; ACC.01 has no line in the ledger.
+        var levels = Levels(units, Page, [Line("SHP.01", Tick.Described)]);
+
+        var work = LevelReport.Next(levels, units, []);
+
+        Assert.Equal([("spec", "ACC.01", Tick.Described, null), ("migration", "SHP.01", Tick.Built, "the shared unit mail.function.send to be Built")], work.Select(item => (item.Loop, item.Capability, item.Tick, item.WaitsOn)));
+        Assert.True(work[0].Ready);
+        // The units of it that are not done: what the loops' commands take.
+        Assert.Equal(["shop.route.list", "shop.template.list"], work[1].Units);
+        Assert.Equal(
+            [
+                "Capabilities:",
+                "spec         ACC.01  Described not blocked",
+                "migration    SHP.01  Built     waits on the shared unit mail.function.send to be Built",
+                "2 capabilities left: 1 not blocked, 1 waiting",
+                "Units:",
+            ],
+            LevelReport.NextLines(levels, work, null));
+        Assert.Equal(["Capabilities:", "migration    SHP.01  Built     waits on the shared unit mail.function.send to be Built", "1 capability left: 0 not blocked, 1 waiting", "Units:"], LevelReport.NextLines(levels, work, "migration"));
+        Assert.Equal(["Capabilities:", "No capability is left for the release loop.", "Units:"], LevelReport.NextLines(levels, work, "release"));
+
+        // With the function Built the capability is not blocked: the mechanical unit and the table hold nothing back.
+        var built = units.Select(unit => unit.Id == "mail.function.send" ? unit.With(Tick.Built, new TickProof("a check")) : unit).ToList();
+        Assert.Null(LevelReport.Next(Levels(built, Page, [Line("SHP.01", Tick.Described)]), built, []).Single(item => item.Capability == "SHP.01").WaitsOn);
+    }
+
+    [Fact]
+    public void A_capability_waits_on_an_open_row_of_the_exception_queue_for_a_unit_of_it_and_its_loop()
+    {
+        var units = Units();
+        var levels = Levels(units, Page, [Line("SHP.01", Tick.Described), Line("ACC.01", Tick.Described)]);
+        LoopException[] queue =
+        [
+            new("E-001", null, "migration", "shop.template.list", "gave-up", "three rounds", "a rule for the pager", "open"),
+            new("E-002", null, "spec", "account.route.login", "gave-up", "one round", "the reset mail", "open"),
+            new("E-003", null, "migration", "account.route.login", "gave-up", "one round", "the reset mail", "closed"),
+        ];
+
+        var work = LevelReport.Next(levels, units, queue);
+
+        // The row of its own loop that is open holds SHP.01, before the shared unit does; a row of another loop or a
+        // closed one holds nothing, so ACC.01 waits on the shared unit.
+        Assert.Equal("E-001: gave-up, open", work.Single(item => item.Capability == "SHP.01").WaitsOn);
+        Assert.Equal("the shared unit mail.function.send to be Built", work.Single(item => item.Capability == "ACC.01").WaitsOn);
+    }
+
+    [Fact]
+    public void When_every_capability_is_done_next_says_so_with_the_count()
+    {
+        var units = Units();
+        var levels = Levels(units, Page, [Line("SHP.01", All), Line("ACC.01", All)]);
+
+        Assert.Empty(LevelReport.Next(levels, units, []));
+        Assert.Equal(["Capabilities:", "No capability is left: 2 of 2 capabilities done.", "Units:"], LevelReport.NextLines(levels, [], null));
+    }
+
+    [Fact]
+    public void One_capability_is_said_with_its_place_its_units_and_with_why_the_proof_of_its_ticks()
+    {
+        Module[] page = [Page[0] with { Area = "selling" }, Page[1] with { Area = "people" }, Page[2] with { Area = "selling" }];
+        var units = Units();
+        var levels = Levels(units, page, [Line("SHP.01", Tick.Described)]);
+        var shop = levels.Capabilities.Single(capability => capability.Id == "SHP.01");
+
+        Assert.Equal(
+            [
+                "SHP.01 See the list: waits for Built (then Proven, Switched, Retired); in the module shop, in the area selling",
+                "Unit                Kind       Desc Built Proven Switch Retire Open  State",
+                "shop.route.list     route       .     .     .      .      .      0  todo",
+                "shop.template.list  template    .     .     .      .      .      0  todo",
+            ],
+            LevelReport.One(shop, units, why: false));
+        var why = LevelReport.One(shop, units, why: true);
+        Assert.Equal("  Described: by the proof of Described, 2026-12-10", why[1]);
+        Assert.Equal("shop.route.list is not done: waits for Described (then Built, Proven, Switched, Retired); in the old code at app.py:1", why[^2]);
+
+        // In no module, and as JSON with its units as objects.
+        Capability[] table = [new("SHP.01", "See the list", ["shop.route.list", "account.route.login"], null, null)];
+        var apart = Levels(units, Page, [Line("SHP.01", All)], table).Capabilities[0];
+        Assert.Equal("SHP.01 See the list: done; in no module", LevelReport.One(apart, units, why: false)[0]);
+        var json = LevelReport.JsonOne(apart, units);
+        Assert.Equal(["account.route.login", "shop.route.list"], json["units"]!.AsArray().Select(unit => unit!["unit"]!.GetValue<string>()));
+        Assert.Equal("todo", json["units"]![0]!["state"]!.GetValue<string>());
+        Assert.Equal("done", json["state"]!.GetValue<string>());
+    }
+
     internal static Levels Levels(IReadOnlyList<LedgerUnit> units, IReadOnlyList<Module>? page, IReadOnlyList<LedgerCapability> lines, IReadOnlyList<Capability>? table = null)
         => LevelReport.Of(units, table ?? Table, lines, Modules.Map(units, page, [], table ?? Table), new Dictionary<string, (string, string)>());
 

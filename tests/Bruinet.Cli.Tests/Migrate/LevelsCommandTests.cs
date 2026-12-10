@@ -116,6 +116,88 @@ public sealed class LevelsCommandTests : IDisposable
         Assert.Equal("waits for Built (then Proven, Switched, Retired)", shop["why"]!.GetValue<string>());
     }
 
+    private const string UnitsLeft =
+        "spec         page.static.site.css  Described not blocked\nmigration    page.template.base    Built     not blocked\nmigration    shop.route.list       Built     not blocked\n3 not blocked, 0 waiting, 0 for a person\n";
+
+    [Fact]
+    public async Task Next_names_the_capabilities_that_are_left_before_the_units_which_are_as_they_were()
+    {
+        var without = await Run("migrate", "next");
+        Assert.Equal((0, UnitsLeft), (without.Exit, without.Output));
+        var jsonWithout = (await Run("migrate", "next", "--json")).Output;
+        Assert.DoesNotContain("capabilities", jsonWithout, StringComparison.Ordinal);
+
+        Write(".migration/020-architecture/096-Capabilities.md", Table);
+        Write(".migration/030-modules/900-Capabilities.jsonl", Ledger);
+        var with = await Run("migrate", "next");
+
+        // ACC.01 is done and has no line. SHP.01 waits on the layout, a shared unit it reaches that is not Built.
+        Assert.Equal(0, with.Exit);
+        Assert.Equal(
+            "Capabilities:\nmigration    SHP.01  Built     waits on the shared unit page.template.base to be Built\n1 capability left: 0 not blocked, 1 waiting\nUnits:\n" + UnitsLeft,
+            with.Output);
+        Assert.Equal("Capabilities:\nNo capability is left for the spec loop.\nUnits:\nspec         page.static.site.css  Described not blocked\n1 not blocked, 0 waiting, 0 for a person\n", (await Run("migrate", "next", "--loop", "spec")).Output);
+
+        var before = System.Text.Json.Nodes.JsonNode.Parse(jsonWithout)!.AsObject();
+        var json = System.Text.Json.Nodes.JsonNode.Parse((await Run("migrate", "next", "--json")).Output)!.AsObject();
+        Assert.Equal(["work", "outOfScope", "capabilities"], json.Select(pair => pair.Key));
+        Assert.All(before, pair => Assert.Equal(pair.Value?.ToJsonString(), json[pair.Key]?.ToJsonString()));
+        Assert.Equal(
+            """[{"loop":"migration","capability":"SHP.01","tick":"Built","ready":false,"waitsOn":"the shared unit page.template.base to be Built","units":["shop.route.list"]}]""",
+            json["capabilities"]!.ToJsonString());
+
+        // One module's work is said as before.
+        Assert.DoesNotContain("Capabilities:", (await Run("migrate", "next", "--module", "shop")).Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_capability_that_is_done_has_no_line_while_a_unit_of_it_that_lacks_a_tick_keeps_its_own()
+    {
+        // The form of ACC.01 lost Switched in its own line; the capability's line has five ticks.
+        Write(".migration/030-modules/M01-account/900-Ledger.jsonl",
+            Row("account.route.login", "route", "account", "\"page.template.base\"", "\"/login\"", All) + "\n"
+            + Row("account.form.login", "form", "account", "\"account.route.login\"", string.Empty, "\"described\":{\"by\":\"a\"},\"built\":{\"by\":\"a\"},\"proven\":{\"by\":\"a\"}"));
+        Write(".migration/020-architecture/096-Capabilities.md", Table);
+        Write(".migration/030-modules/900-Capabilities.jsonl", Ledger);
+
+        var next = await Run("migrate", "next");
+
+        Assert.DoesNotContain("ACC.01", next.Output, StringComparison.Ordinal);
+        Assert.Contains("\nrelease      account.form.login    Switched  ", next.Output, StringComparison.Ordinal);
+        Assert.StartsWith("ACC.01 Sign in: done; in the module account\n", (await Run("migrate", "status", "ACC.01")).Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Status_answers_for_a_capability_where_the_record_has_a_table_and_refuses_a_name_that_is_nothing()
+    {
+        var refused = await Run("migrate", "status", "SHP.01");
+        Assert.Equal(2, refused.Exit);
+        Assert.Contains("'SHP.01' is no namespace and no unit of this migration. Namespaces: account, page, shop.", refused.Errors, StringComparison.Ordinal);
+
+        Write(".migration/020-architecture/096-Capabilities.md", Table);
+        Write(".migration/030-modules/900-Capabilities.jsonl", Ledger);
+
+        var one = await Run("migrate", "status", "SHP.01", "--why");
+        Assert.Equal(0, one.Exit);
+        Assert.Equal(
+            "SHP.01 See the list: waits for Built (then Proven, Switched, Retired); in the module shop\n"
+            + "  Described: by SHP.01, 2026-12-10\n"
+            + "Unit             Kind       Desc Built Proven Switch Retire Open  State\n"
+            + "shop.route.list  route       x     .     .      .      .      0  doing\n"
+            + "shop.route.list is not done: waits for Built (then Proven, Switched, Retired); in the old code at a.py:1\n",
+            one.Output);
+        var json = System.Text.Json.Nodes.JsonNode.Parse((await Run("migrate", "status", "ACC.01", "--json")).Output)!;
+        Assert.Equal("done", json["state"]!.GetValue<string>());
+        Assert.Equal(["account.form.login", "account.route.login"], json["units"]!.AsArray().Select(unit => unit!["unit"]!.GetValue<string>()));
+
+        // A namespace and a unit are answered as before; a name that is nothing names the three it could be.
+        Assert.StartsWith("shop: 0 of 1 done\n", (await Run("migrate", "status", "shop")).Output, StringComparison.Ordinal);
+        Assert.StartsWith("shop.route.list is not done:", (await Run("migrate", "status", "shop.route.list")).Output, StringComparison.Ordinal);
+        var nothing = await Run("migrate", "status", "NOP.01");
+        Assert.Equal(2, nothing.Exit);
+        Assert.Contains("'NOP.01' is no namespace, no capability and no unit of this migration. Namespaces: account, page, shop.", nothing.Errors, StringComparison.Ordinal);
+    }
+
     private static string Row(string id, string kind, string parent, string uses, string at, string ticks)
         => $"{{\"id\":\"{id}\",\"kind\":\"{kind}\",\"parent\":\"{parent}\",\"uses\":[{uses}],\"source\":{{\"file\":\"a.py\",\"line\":1,\"commit\":\"abc\"}},\"ticks\":{{{ticks}}},\"open\":[],\"addresses\":[],\"at\":[{at}]}}";
 

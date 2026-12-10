@@ -111,7 +111,7 @@ internal static class LoopQueue
     internal static string Summary(IReadOnlyList<LoopWork> shown)
         => string.Create(CultureInfo.InvariantCulture, $"{shown.Count(item => item.Ready)} not blocked, {shown.Count(item => !item.Ready && item.Loop != Person)} waiting, {shown.Count(item => item.Loop == Person)} for a person");
 
-    private static string Said(LoopException exception) => $"{exception.Id}: {exception.Kind}, {(exception.Status.Length > 0 ? exception.Status : "no status")}";
+    internal static string Said(LoopException exception) => $"{exception.Id}: {exception.Kind}, {(exception.Status.Length > 0 ? exception.Status : "no status")}";
 
     private static string? Unswitched(LedgerUnit unit, IReadOnlyList<LedgerUnit> all, IReadOnlyList<UnitRow> rows, IReadOnlyList<Decision> decisions, IReadOnlySet<string>? routed)
     {

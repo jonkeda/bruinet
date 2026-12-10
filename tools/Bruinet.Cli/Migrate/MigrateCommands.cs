@@ -301,13 +301,36 @@ internal static class MigrateCommands
         return command;
     }
 
+    // Prints a capability when the name is one and no namespace has it; false when the name is a namespace or a unit.
+    private static bool OneCapability(CliIo io, Levels levels, string name, IReadOnlyList<MigrationNamespace> modules, IReadOnlyList<LedgerUnit> units, bool json, bool why)
+    {
+        if (modules.Any(module => module.Name == name || Path.GetFileName(module.Folder) == name))
+        {
+            return false;
+        }
+
+        if (levels.Capabilities.FirstOrDefault(capability => capability.Id == name) is not { } capability)
+        {
+            return units.Any(unit => unit.Id == name)
+                ? false
+                : throw new ArgumentException($"'{name}' is no namespace, no capability and no unit of this migration. Namespaces: {string.Join(", ", modules.Select(module => module.Name))}.");
+        }
+
+        foreach (var line in json ? [LevelReport.JsonOne(capability, units).ToJsonString()] : LevelReport.One(capability, units, why))
+        {
+            io.Out.WriteLine(line);
+        }
+
+        return true;
+    }
+
     private static Command Status(CliIo io)
     {
-        var what = new Argument<string?>("namespace-or-unit") { Description = "A namespace, to list its units; or a unit, with --why. Default: every namespace, a line each.", Arity = ArgumentArity.ZeroOrOne };
+        var what = new Argument<string?>("namespace-or-unit") { Description = "A namespace, to list its units; a capability's id, where the record has a capabilities table, to say it with its units; or a unit, with --why. Default: every namespace, a line each.", Arity = ArgumentArity.ZeroOrOne };
         var why = new Option<bool>("--why") { Description = "Say for each unit that is not done which tick it waits for and what is open; for one unit, also each tick it has and what it holds by." };
         var check = new Option<bool>("--check") { Description = "For the build: change nothing, and exit 1 when a generated status file is missing, edited by hand or behind the ledger." };
         var oneModule = new Option<string?>("--module") { Description = $"One module: its units, what it uses, the shared units it needs, and whether it is Built and Proven. Exit 0 only when it is. The modules are those of {Modules.Place}, or the namespaces when that file is not there." };
-        var json = new Option<bool>("--json") { Description = $"The same facts as JSON: migration, units (total, inScope, done, doing, todo, out), ticks (the units in scope that have each tick and to which it applies), kinds, modules, outOfScope, outRoutes, decisions, friction (the rows of {StatusFacts.FrictionFile}, by status and type) and metrics (the 'By unit' table of {StatusFacts.MetricsFile}: tokens per unit); friction and metrics are null without their file. 'modules' is the namespaces. A record with a capabilities table also has levels: capabilities, shared and mechanical (total and done of each), and areas, each with its modules and their capabilities (capability, name, module, area, state, ticks, units, why); where the modules' page names no area there is one entry whose area is null. With a module: the module and its units; with a unit: the unit and why it is not done. Not with --module or --check." };
+        var json = new Option<bool>("--json") { Description = $"The same facts as JSON: migration, units (total, inScope, done, doing, todo, out), ticks (the units in scope that have each tick and to which it applies), kinds, modules, outOfScope, outRoutes, decisions, friction (the rows of {StatusFacts.FrictionFile}, by status and type) and metrics (the 'By unit' table of {StatusFacts.MetricsFile}: tokens per unit); friction and metrics are null without their file. 'modules' is the namespaces. A record with a capabilities table also has levels: capabilities, shared and mechanical (total and done of each), and areas, each with its modules and their capabilities (capability, name, module, area, state, ticks, units, why); where the modules' page names no area there is one entry whose area is null. With a module: the module and its units; with a capability: the capability, its units as objects; with a unit: the unit and why it is not done. Not with --module or --check." };
         var migration = MigrationOption();
         var command = new Command("status", $"What is done, from the ledger: every namespace, the units of one namespace, or why a unit is not done. The units that a decision puts out of scope are counted apart and never as done. After the namespaces: which namespaces each uses, worked out from its units' uses, a use of code apart from a named address; and with {Modules.Place} a line per module with whether it is Built and Proven, the shared units and the units in no module. With a capabilities table ({Capabilities.Place}) the same record follows in capabilities: an area where {Modules.Place} names one in its column 'Area', under it its modules, under each its capabilities, done or with the tick each waits for; the last line counts the capabilities, the shared units and the mechanical units that are done, and names what is out of scope. What is said in units stays as it is. Writes the generated status files again. A tick is set by a check and never here. Exit 1 when the modules' document has a finding.")
         {
@@ -353,9 +376,17 @@ internal static class MigrateCommands
                 return builtAndProven && findings.Count == 0 ? 0 : 1;
             }
 
+            // A capability's id, where the record has a capabilities table: a name is asked as a namespace first, then
+            // as a capability, then as a unit.
+            var levels = folder.ReadLevels();
+            if (levels is not null && parsed.GetValue(what) is { } name && OneCapability(io, levels, name, modules, units, parsed.GetValue(json), parsed.GetValue(why)))
+            {
+                return findings.Count == 0 ? 0 : 1;
+            }
+
             if (parsed.GetValue(json))
             {
-                io.Out.WriteLine(StatusFacts.Of(folder, modules, parsed.GetValue(what), folder.OutRoutes().Line, folder.ReadLevels()).ToJsonString());
+                io.Out.WriteLine(StatusFacts.Of(folder, modules, parsed.GetValue(what), folder.OutRoutes().Line, levels).ToJsonString());
                 return findings.Count == 0 ? 0 : 1;
             }
 
@@ -371,7 +402,7 @@ internal static class MigrateCommands
             }
 
             // The same record in capabilities, where it has a capabilities table: what is said in units stays.
-            if (parsed.GetValue(what) is null && folder.ReadLevels() is { } levels)
+            if (parsed.GetValue(what) is null && levels is not null)
             {
                 more.AddRange(LevelReport.Lines(levels));
             }

@@ -29,6 +29,13 @@ internal sealed record Levels(
     IReadOnlyList<string> AreaNames,
     string? Out);
 
+// A capability that is left: the loop of the first tick its line lacks, what it waits on when it cannot be taken up
+// now, and the units of it that are not done, which the loops' commands take until they take a capability.
+internal sealed record CapabilityWork(string Loop, string Capability, Tick Tick, string? WaitsOn, IReadOnlyList<string> Units)
+{
+    public bool Ready => WaitsOn is null;
+}
+
 // What `bruinet migrate status` and `next` say in capabilities, beside what they say in units. Nothing here is done
 // for a module, an area or the system: their lines count capabilities.
 internal static class LevelReport
@@ -144,6 +151,85 @@ internal static class LevelReport
         ["units"] = new JsonArray([.. capability.Row.Units.Select(unit => (JsonNode?)unit)]),
         ["why"] = capability.Done ? null : Said(capability),
     };
+
+    // The capabilities that are not done, each with the loop of the first tick it lacks. A capability waits, the first
+    // that holds: on a row of the exception queue that is not closed, for a unit of it and its loop; where it lacks
+    // Built, on the first shared unit that its units reach through uses of code and that is not Built.
+    public static IReadOnlyList<CapabilityWork> Next(Levels levels, IReadOnlyList<LedgerUnit> units, IReadOnlyList<LoopException> exceptions)
+    {
+        var inScope = units.Where(unit => unit.Out is null).ToDictionary(unit => unit.Id, StringComparer.Ordinal);
+        var shared = levels.Shared.Select(unit => unit.Id).ToHashSet(StringComparer.Ordinal);
+        var order = LoopQueue.Loops.ToList();
+        var work = new List<CapabilityWork>();
+        foreach (var capability in levels.Capabilities.Where(capability => !capability.Done))
+        {
+            var tick = Enum.GetValues<Tick>().First(tick => !capability.Has(tick));
+            var loop = LoopQueue.LoopOf(tick);
+            var own = capability.Row.Units.Where(inScope.ContainsKey).ToList();
+            var gaveUp = exceptions.Where(exception => exception.Open && exception.Loop == loop && own.Contains(exception.Unit, StringComparer.Ordinal)).ToList();
+            var unbuilt = tick == Tick.Built
+                ? Modules.Reach(own, inScope).Where(shared.Contains).Order(StringComparer.Ordinal).FirstOrDefault(id => !inScope[id].Has(Tick.Built))
+                : null;
+            work.Add(new CapabilityWork(loop, capability.Id, tick,
+                gaveUp.Count > 0 ? string.Join("; ", gaveUp.Select(LoopQueue.Said))
+                : unbuilt is not null ? $"the shared unit {unbuilt} to be Built"
+                : null,
+                [.. own.Where(unit => inScope[unit].State is not UnitState.Done)]));
+        }
+
+        return [.. work.OrderBy(item => order.IndexOf(item.Loop)).ThenBy(item => item.Capability, StringComparer.Ordinal)];
+    }
+
+    // The part in capabilities of `next`, before the units' part: a line per capability that is left, in the form of
+    // a unit's line, and their count. With `loop`, that loop's only.
+    public static IReadOnlyList<string> NextLines(Levels levels, IReadOnlyList<CapabilityWork> work, string? loop)
+    {
+        var shown = work.Where(item => loop is null || item.Loop == loop).ToList();
+        var width = Math.Max(4, shown.Select(item => item.Capability.Length).DefaultIfEmpty(0).Max());
+        var lines = new List<string> { "Capabilities:" };
+        lines.AddRange(shown.Select(item => LoopQueue.Line(new LoopWork(item.Loop, item.Capability, item.Tick, item.WaitsOn), width)));
+        lines.Add(shown.Count > 0
+            ? string.Create(CultureInfo.InvariantCulture, $"{shown.Count} {(shown.Count == 1 ? "capability" : "capabilities")} left: {shown.Count(item => item.Ready)} not blocked, {shown.Count(item => !item.Ready)} waiting")
+            : loop is null ? $"No capability is left: {Done(levels.Capabilities)}."
+            : $"No capability is left for the {loop} loop.");
+        lines.Add("Units:");
+        return lines;
+    }
+
+    // `status <capability>`: what it is and where, the table of its units, and with `why` the proof of each tick it
+    // has and the line of each unit of it that is not done.
+    public static IReadOnlyList<string> One(LevelCapability capability, IReadOnlyList<LedgerUnit> units, bool why)
+    {
+        var own = Units(capability, units);
+        var lines = new List<string>
+        {
+            $"{Head(capability)}; {(capability.Module is { } module ? $"in the module {module}" + (capability.Area is { } area ? $", in the area {area}" : string.Empty) : "in no module")}",
+        };
+        if (why)
+        {
+            lines.AddRange(Enum.GetValues<Tick>().Where(capability.Has).Select(tick => capability.Ticks[LedgerUnit.Name(tick)]
+                is var proof && proof.Run is { } run ? $"  {tick}: by {proof.By}, {run}" : $"  {tick}: by {proof.By}"));
+        }
+
+        lines.AddRange(StatusReport.UnitLines(own));
+        if (why)
+        {
+            lines.AddRange(own.Where(StatusReport.NotDone).Select(StatusReport.Why));
+        }
+
+        return lines;
+    }
+
+    // `status --json <capability>`: the capability, with its units as the objects a namespace's units are.
+    public static JsonObject JsonOne(LevelCapability capability, IReadOnlyList<LedgerUnit> units)
+    {
+        var json = Json(capability);
+        json["units"] = new JsonArray([.. Units(capability, units).Select(unit => (JsonNode?)StatusFacts.Unit(unit))]);
+        return json;
+    }
+
+    private static List<LedgerUnit> Units(LevelCapability capability, IReadOnlyList<LedgerUnit> units)
+        => [.. units.Where(unit => capability.Row.Units.Contains(unit.Id, StringComparer.Ordinal)).OrderBy(unit => unit.Id, StringComparer.Ordinal)];
 
     // "CAT.05 Edit a product: done, 1 unit", or what it waits for.
     internal static string Line(LevelCapability capability)
