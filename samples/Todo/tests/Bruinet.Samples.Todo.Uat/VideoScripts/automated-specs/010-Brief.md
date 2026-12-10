@@ -1,7 +1,7 @@
 # Brief: The automated specs
 
-The first of the video's documents: why this video, for whom, and what is true. A draft: the owner has answered
-rounds 1 to 3 and has not accepted the story.
+The first of the video's documents: why this video, for whom, and what is true. The owner answered
+rounds 1 to 3 and accepted the story on draft 4.
 
 | Field | Value |
 | --- | --- |
@@ -12,7 +12,7 @@ rounds 1 to 3 and has not accepted the story.
 | Length | 2:00 → about 220 words (2.3 words a second, a fifth without words) |
 | Name of the product | Bruinet |
 | App | the Todo sample, `samples/Todo` (the owner: "Use the bruinet todo sample app") |
-| State | draft 4, 10 December 2026: round 3 written in, the claims run; the story not accepted |
+| State | accepted, 10 December 2026: the owner, on draft 4, "Accept, write words" |
 
 ## The story
 
