@@ -81,7 +81,7 @@ One row per sentence of the parts. Run or read on 10 December 2026. No shot exis
 | 5 | Ten of these eleven rules name the tests that hold them | `bruinet spec trace samples/Todo/specs/TOD.02.spec.md samples/Todo/tests`: "10 of 11 rules reached by a test"; R11 by none (run) | |
 | 6 | The same scenario runs on Windows and in the browser | `TOD.02-create-a-todo.feature.md`: four scenarios tagged `@maui @web`; the README: `Web.Uat` runs the same files. **Not run**: see Not checked | |
 | 7 | One table makes many cases | `specs/app/todo.tables.md` "Overdue", seven rows, read by `[SpecTable]` in `TodoRulesTests` | |
-| 8 | A check fails when a journey has lost its test | `samples/Todo/README.md`, "The journey coverage report". **Not run**: see Not checked | |
+| 8 | A check fails when a journey has lost its test | `dotnet test samples/Todo/tests/Bruinet.Samples.Todo.JourneyCoverage` (from `bruinet/`), run 10 Dec: its first run failed on a real gap, a test with no tier (`HttpReplaySyncTests`); mended, then 13 passed | |
 | 9 | For many kinds nobody writes the answer: another app, a model or a rule gives it | 081 §2, ways W3 to W8 and W12; 12 of 19 kinds | |
 | 10 | Here, the real backend answers, and its stand-in must answer the same | `dotnet test tests/Bruinet.Samples.Todo.IntegrationTests --filter Pyramid=Contract`: 14 passed (run) | |
 | 11 | Limits, rights, data rules, a model of states, and a spec drafted from an app like this, are only planned | `.my/Ideas/010-plan/310-BuildTasks.md` 7.10 and 9.3 open; the drafting: Comments, row 4 | |
@@ -117,9 +117,7 @@ One row per sentence of the parts. Run or read on 10 December 2026. No shot exis
 
 ## Not checked
 
-- Claims 6 and 8 are not run. The coverage report and the web suites do not restore: NuGet now reports a high
-  severity advisory on `Microsoft.Extensions.Validation` 10.0.13 (GHSA-rqwp-67g9-2w53), and warnings are errors.
-  The MAUI scenarios were not run either: they drive the desktop.
+- Claim 6 is not run: the MAUI scenarios drive the desktop, and the web scenarios were not started.
 - The table of ways is not in Bruinet's docs yet; the action points to it.
 - 081's status line says "nothing here is decided or built" (3 December 2026); claims 3 and 9 rest on its analysis.
 - The words' budget: my count, about 205 of 220.

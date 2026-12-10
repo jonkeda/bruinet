@@ -23,8 +23,6 @@ and 2; it moved here with draft 3, since the video shows the Todo sample.
 ## Open
 
 - The owner accepts the story of draft 4, or comments on it.
-- The coverage report and the web suites do not restore: NuGet reports a high severity advisory on
-  `Microsoft.Extensions.Validation` 10.0.13, and warnings are errors. A fix in Bruinet, apart from this video.
 - The table of ways in Bruinet's docs.
 
 ## Next
