@@ -4,7 +4,7 @@ using System.Text.Json.Nodes;
 namespace Bruinet.Migrate;
 
 // What `bruinet migrate status --json` prints: the facts of the status lines, as one JSON document, for a reader that
-// is no person (a slide's Data, a dashboard). Beside the ledger's counts: the decisions, the friction log's rows and the
+// is no person (a slide's Data, a dashboard). A record with a capabilities table also has `levels`. Beside the ledger's counts: the decisions, the friction log's rows and the
 // tokens per unit of the metrics log, when the record has them. Any migration's record: nothing here knows one app.
 internal static class StatusFacts
 {
@@ -12,7 +12,7 @@ internal static class StatusFacts
     public const string MetricsFile = "040-log/030-Metrics.md";
 
     // Every namespace, one namespace with its units, or one unit; `what` as `bruinet migrate status` takes it.
-    public static JsonObject Of(MigrationFolder folder, IReadOnlyList<MigrationNamespace> modules, string? what, string? outRoutes)
+    public static JsonObject Of(MigrationFolder folder, IReadOnlyList<MigrationNamespace> modules, string? what, string? outRoutes, Levels? levels = null)
     {
         IReadOnlyList<LedgerUnit> units = [.. modules.SelectMany(module => module.Units)];
         if (what is not null)
@@ -32,7 +32,7 @@ internal static class StatusFacts
         var parents = units.ToDictionary(unit => unit.Id, unit => unit.Parent, StringComparer.Ordinal);
         var edges = Modules.Edges(units, id => parents.GetValueOrDefault(id));
         var (decisions, _) = folder.ReadDecisions();
-        return new JsonObject
+        var facts = new JsonObject
         {
             ["migration"] = Path.GetFileName(Path.GetDirectoryName(folder.Root)),
             ["units"] = Counts(units),
@@ -53,6 +53,15 @@ internal static class StatusFacts
             ["friction"] = Friction(Path.Combine(folder.Root, FrictionFile)),
             ["metrics"] = Metrics(Path.Combine(folder.Root, MetricsFile), units),
         };
+
+        // The same record by level, where it has a capabilities table. `modules` above is the namespaces; the modules
+        // are in here.
+        if (levels is not null)
+        {
+            facts["levels"] = LevelReport.Json(levels);
+        }
+
+        return facts;
     }
 
     // The friction log's rows (a table with the columns ID and Status), by status and by type; null without the log.

@@ -96,6 +96,26 @@ public sealed class LevelsCommandTests : IDisposable
         Assert.Contains("\nmodule account: 1 of 1 capabilities done\n", emptied.Output, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task The_json_gains_the_key_levels_where_the_record_has_a_table_and_every_old_key_keeps_its_value()
+    {
+        var without = System.Text.Json.Nodes.JsonNode.Parse((await Run("migrate", "status", "--json")).Output)!.AsObject();
+        Assert.False(without.ContainsKey("levels"));
+
+        Write(".migration/020-architecture/096-Capabilities.md", Table);
+        Write(".migration/030-modules/900-Capabilities.jsonl", Ledger);
+        var with = System.Text.Json.Nodes.JsonNode.Parse((await Run("migrate", "status", "--json")).Output)!.AsObject();
+
+        Assert.Equal([.. without.Select(pair => pair.Key), "levels"], with.Select(pair => pair.Key));
+        Assert.All(without, pair => Assert.Equal(pair.Value?.ToJsonString(), with[pair.Key]?.ToJsonString()));
+        // `modules` is the namespaces, and `units` counts units.
+        Assert.Equal(["account", "page", "shop"], with["modules"]!.AsArray().Select(module => module!["name"]!.GetValue<string>()));
+        Assert.Equal(2, with["units"]!["done"]!.GetValue<int>());
+        Assert.Equal("""{"total":2,"done":1}""", with["levels"]!["capabilities"]!.ToJsonString());
+        var shop = with["levels"]!["areas"]![0]!["modules"]!.AsArray().Single(module => module!["module"]!.GetValue<string>() == "shop")!["capabilities"]![0]!;
+        Assert.Equal("waits for Built (then Proven, Switched, Retired)", shop["why"]!.GetValue<string>());
+    }
+
     private static string Row(string id, string kind, string parent, string uses, string at, string ticks)
         => $"{{\"id\":\"{id}\",\"kind\":\"{kind}\",\"parent\":\"{parent}\",\"uses\":[{uses}],\"source\":{{\"file\":\"a.py\",\"line\":1,\"commit\":\"abc\"}},\"ticks\":{{{ticks}}},\"open\":[],\"addresses\":[],\"at\":[{at}]}}";
 

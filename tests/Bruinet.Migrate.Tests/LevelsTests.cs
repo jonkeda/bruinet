@@ -91,6 +91,46 @@ public sealed class LevelsTests
             LevelReport.Lines(levels));
     }
 
+    [Fact]
+    public void The_json_has_the_counts_and_the_areas_with_their_modules_and_capabilities()
+    {
+        var levels = Levels(Units(), Page, [Line("ACC.01", All), Line("SHP.01", Tick.Described)]);
+
+        var json = LevelReport.Json(levels);
+
+        Assert.Equal("""{"total":2,"done":1}""", json["capabilities"]!.ToJsonString());
+        Assert.Equal("""{"total":2,"done":1}""", json["shared"]!.ToJsonString());
+        Assert.Equal("""{"total":1,"done":0}""", json["mechanical"]!.ToJsonString());
+        // No area is named: one entry without a name, with every module, also the one without a capability.
+        var area = Assert.Single(json["areas"]!.AsArray())!;
+        Assert.Null(area["area"]);
+        Assert.Equal(["shop", "account", "mail"], area["modules"]!.AsArray().Select(module => module!["module"]!.GetValue<string>()));
+        Assert.Empty(area["modules"]![2]!["capabilities"]!.AsArray());
+        Assert.Equal(
+            """{"capability":"SHP.01","name":"See the list","module":"shop","area":null,"state":"doing","ticks":["described"],"units":["shop.route.list","shop.template.list"],"why":"waits for Built (then Proven, Switched, Retired)"}""",
+            area["modules"]![0]!["capabilities"]![0]!.ToJsonString());
+        var done = area["modules"]![1]!["capabilities"]![0]!;
+        Assert.Equal("done", done["state"]!.GetValue<string>());
+        Assert.Null(done["why"]);
+        Assert.Equal(5, done["ticks"]!.AsArray().Count);
+    }
+
+    [Fact]
+    public void The_json_has_an_entry_for_each_area_and_one_without_a_name_for_what_is_in_none()
+    {
+        Module[] page = [Page[0] with { Area = "selling" }, Page[1] with { Area = "people" }, Page[2]];
+        Capability[] table = [Table[1], new("SHP.01", "See the list", ["shop.route.list", "account.form.login"], null, null)];
+        var units = Units().Append(Unit("account.form.login", "form", "account", [])).ToList();
+
+        var areas = LevelReport.Json(Levels(units, page, [], table))["areas"]!.AsArray();
+
+        Assert.Equal(["selling", "people", null], areas.Select(area => area!["area"]?.GetValue<string>()));
+        Assert.Equal("people", areas[1]!["modules"]![0]!["capabilities"]![0]!["area"]!.GetValue<string>());
+        // The module without an area, and under no module the capability that two modules take.
+        Assert.Equal(["mail", null], areas[2]!["modules"]!.AsArray().Select(module => module!["module"]?.GetValue<string>()));
+        Assert.Equal("SHP.01", areas[2]!["modules"]![1]!["capabilities"]![0]!["capability"]!.GetValue<string>());
+    }
+
     internal static Levels Levels(IReadOnlyList<LedgerUnit> units, IReadOnlyList<Module>? page, IReadOnlyList<LedgerCapability> lines, IReadOnlyList<Capability>? table = null)
         => LevelReport.Of(units, table ?? Table, lines, Modules.Map(units, page, [], table ?? Table), new Dictionary<string, (string, string)>());
 

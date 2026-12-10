@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json.Nodes;
 
 namespace Bruinet.Migrate;
 
@@ -95,6 +96,54 @@ internal static class LevelReport
     public static string Totals(Levels levels)
         => string.Create(CultureInfo.InvariantCulture, $"{Done(levels.Capabilities)}; {levels.Shared.Count(Done)} of {levels.Shared.Count} shared units done; {levels.Mechanical.Count(Done)} of {levels.Mechanical.Count} mechanical units done")
             + (levels.Out is { } said ? $"; {said}" : string.Empty);
+
+    // The key `levels` of `status --json`: the counts, and the areas with their modules and capabilities. Where the
+    // modules' page names no area there is one entry, whose `area` is null; a module without a capability has an
+    // empty array; the capabilities in no module are under an entry whose `module` is null, in that same entry.
+    public static JsonObject Json(Levels levels)
+    {
+        JsonObject Module(string? module) => new()
+        {
+            ["module"] = module,
+            ["capabilities"] = new JsonArray([.. levels.Capabilities.Where(capability => capability.Module == module).Select(capability => (JsonNode?)Json(capability))]),
+        };
+        var areas = new JsonArray([.. levels.AreaNames.Select(area => (JsonNode?)new JsonObject
+        {
+            ["area"] = area,
+            ["modules"] = new JsonArray([.. levels.Modules.Where(module => levels.Areas.GetValueOrDefault(module) == area).Select(module => (JsonNode?)Module(module))]),
+        })]);
+        var apart = levels.Modules.Where(module => !levels.Areas.ContainsKey(module)).Select(module => (JsonNode?)Module(module)).ToList();
+        if (levels.Capabilities.Any(capability => capability.Module is null))
+        {
+            apart.Add(Module(null));
+        }
+
+        if (apart.Count > 0 || areas.Count == 0)
+        {
+            areas.Add(new JsonObject { ["area"] = null, ["modules"] = new JsonArray([.. apart]) });
+        }
+
+        return new JsonObject
+        {
+            ["capabilities"] = new JsonObject { ["total"] = levels.Capabilities.Count, ["done"] = levels.Capabilities.Count(capability => capability.Done) },
+            ["shared"] = new JsonObject { ["total"] = levels.Shared.Count, ["done"] = levels.Shared.Count(Done) },
+            ["mechanical"] = new JsonObject { ["total"] = levels.Mechanical.Count, ["done"] = levels.Mechanical.Count(Done) },
+            ["areas"] = areas,
+        };
+    }
+
+    // A capability: its place, its state, the ticks it has and that apply, the ids of its units, and why it is not done.
+    public static JsonObject Json(LevelCapability capability) => new()
+    {
+        ["capability"] = capability.Id,
+        ["name"] = capability.Row.Name,
+        ["module"] = capability.Module,
+        ["area"] = capability.Area,
+        ["state"] = MigrationFolder.Word(capability.State),
+        ["ticks"] = new JsonArray([.. Enum.GetValues<Tick>().Where(tick => capability.Ticks.TryGetValue(LedgerUnit.Name(tick), out var proof) && !TickCheck.NotApplying(proof.By)).Select(tick => (JsonNode?)LedgerUnit.Name(tick))]),
+        ["units"] = new JsonArray([.. capability.Row.Units.Select(unit => (JsonNode?)unit)]),
+        ["why"] = capability.Done ? null : Said(capability),
+    };
 
     // "CAT.05 Edit a product: done, 1 unit", or what it waits for.
     internal static string Line(LevelCapability capability)
