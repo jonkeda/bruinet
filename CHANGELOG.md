@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- **An Azure Speech voice tells when it says each word.** The websocket asked for the visemes only; it now asks for
+  the word boundaries too, and they are kept beside the clip (`<clip>.wav.words.json`) as a Windows voice's are. So
+  a drawing's part comes in at its word and a cut caption's piece starts at its word, for a neural and an HD voice.
+  A MAI voice (`en-US-Harper:MAI-Voice-2.1`) is asked as well and sends none: its moments stay the words' share of
+  the line. A clip in the speech cache from before has no words until it is spoken again.
 - **A unit of a capability keeps Built only.** Where a migration's record has a capabilities table, Described,
   Proven, Switched and Retired of a unit of a capability are its capability's: they are read from the capability's
   line in the capabilities' ledger, and the unit's own line has Built alone. `status`, `next`, the pages and the JSON

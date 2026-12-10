@@ -213,8 +213,8 @@ The browser asks the proxy, which sends it to the old app or to the new one.
 ```
 
 Each id comes in when the line reaches its words: the id itself, with `-` and `_` as spaces, or the words quoted
-after it. A voice that tells when it says each word gives the moment: the Windows voices do, and write it beside
-the clip (`<clip>.wav.words.json`). For any other voice the moment is the words' share of the line's length, which is
+after it. A voice that tells when it says each word gives the moment: the Windows voices do, and an Azure Speech neural
+or HD voice, and write it beside the clip (`<clip>.wav.words.json`). An Azure Speech MAI voice does not tell. For any other voice the moment is the words' share of the line's length, which is
 close; a part whose words
 are not said comes in between the parts around it, with a warning (`VID045`). An id the SVG does not have, or a
 `Build` on another layout, is an error.

@@ -36,13 +36,17 @@ internal static class CloudVoice
     /// (and into the library), else made with <paramref name="make"/>, the only step that costs.
     /// </summary>
     internal static Task<TimeSpan> ClipAsync(string cache, ClipNames names, ClipLibrary? library, string wavPath, Func<Task<byte[]>> make, CancellationToken cancellationToken)
-        => ClipAsync(cache, names, library, wavPath, async () => (await make().ConfigureAwait(false), null), cancellationToken);
+        => ClipAsync(cache, names, library, wavPath, async () => (await make().ConfigureAwait(false), null, null), cancellationToken);
 
     /// <summary>
     /// As the other, for a voice that may give a line's mouth cues with its sound (<see cref="BddMouth"/>): they
     /// are kept beside the clip wherever it is kept, and put beside <paramref name="wavPath"/>.
     /// </summary>
-    internal static async Task<TimeSpan> ClipAsync(string cache, ClipNames names, ClipLibrary? library, string wavPath, Func<Task<(byte[] Wav, string? Mouth)>> make, CancellationToken cancellationToken)
+    internal static Task<TimeSpan> ClipAsync(string cache, ClipNames names, ClipLibrary? library, string wavPath, Func<Task<(byte[] Wav, string? Mouth)>> make, CancellationToken cancellationToken)
+        => ClipAsync(cache, names, library, wavPath, async () => { var (wav, mouth) = await make().ConfigureAwait(false); return (wav, mouth, (IReadOnlyList<BddSpokenWord>?)null); }, cancellationToken);
+
+    /// <summary>As the other, for a voice that may also tell when it says each word (<see cref="BddSpokenWords"/>): kept beside the clip as the mouth cues are.</summary>
+    internal static async Task<TimeSpan> ClipAsync(string cache, ClipNames names, ClipLibrary? library, string wavPath, Func<Task<(byte[] Wav, string? Mouth, IReadOnlyList<BddSpokenWord>? Words)>> make, CancellationToken cancellationToken)
     {
         library?.Saw(names.Library, names.Said);
         if (library?.Has(names.Library) == true)
@@ -74,12 +78,18 @@ internal static class CloudVoice
                     return TimeSpan.Zero;
             }
 
-            var (made, mouth) = await make().ConfigureAwait(false);
+            var (made, mouth, words) = await make().ConfigureAwait(false);
             var wav = FixHeader(made);
             Directory.CreateDirectory(cache);
             if (mouth is not null)
             {
                 await File.WriteAllTextAsync(BddMouth.PathOf(cached), mouth, cancellationToken).ConfigureAwait(false);
+            }
+
+            // When the voice said each word, for a voice that tells: kept beside the clip as the mouth cues are.
+            if (words is { Count: > 0 })
+            {
+                BddSpokenWords.Write(cached, words);
             }
 
             // Written whole, then moved: a cancelled or failed write never leaves a clip behind.

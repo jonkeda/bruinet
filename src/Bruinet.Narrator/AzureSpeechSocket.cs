@@ -29,7 +29,7 @@ internal static class AzureSpeechSocket
     /// <param name="secrets">The service's settings.</param>
     /// <param name="ssml">The document.</param>
     /// <param name="cancellationToken">Stops it.</param>
-    internal static async Task<(byte[] Wav, IReadOnlyList<BddMouthCue> Cues)> SpeakAsync(SpeechSecrets secrets, string ssml, CancellationToken cancellationToken)
+    internal static async Task<(byte[] Wav, IReadOnlyList<BddMouthCue> Cues, IReadOnlyList<BddSpokenWord> Words)> SpeakAsync(SpeechSecrets secrets, string ssml, CancellationToken cancellationToken)
     {
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         limit.CancelAfter(Longest);
@@ -41,12 +41,13 @@ internal static class AzureSpeechSocket
         await SendAsync(socket, "speech.config", request, "application/json",
             "{\"context\":{\"system\":{\"name\":\"Bruinet.Narrator\",\"version\":\"1\",\"build\":\"1\",\"lang\":\"C#\"},\"os\":{\"platform\":\"Any\",\"name\":\"Client\",\"version\":\"1\"}}}", limit.Token).ConfigureAwait(false);
         await SendAsync(socket, "synthesis.context", request, "application/json",
-            "{\"synthesis\":{\"audio\":{\"metadataOptions\":{\"bookmarkEnabled\":false,\"punctuationBoundaryEnabled\":\"false\",\"sentenceBoundaryEnabled\":\"false\",\"sessionEndEnabled\":false,\"visemeEnabled\":true,\"wordBoundaryEnabled\":\"false\"},"
+            "{\"synthesis\":{\"audio\":{\"metadataOptions\":{\"bookmarkEnabled\":false,\"punctuationBoundaryEnabled\":\"false\",\"sentenceBoundaryEnabled\":\"false\",\"sessionEndEnabled\":false,\"visemeEnabled\":true,\"wordBoundaryEnabled\":\"true\"},"
             + $"\"outputFormat\":\"{AzureSpeech.OutputFormat(secrets.SampleRate)}\"}},\"language\":{{\"autoDetection\":false}}}}}}", limit.Token).ConfigureAwait(false);
         await SendAsync(socket, "ssml", request, "application/ssml+xml", ssml, limit.Token).ConfigureAwait(false);
 
         using var wav = new MemoryStream();
         var cues = new List<BddMouthCue>();
+        var words = new List<BddSpokenWord>();
         var buffer = new byte[64 * 1024];
         using var message = new MemoryStream();
         while (true)
@@ -89,6 +90,7 @@ internal static class AzureSpeechSocket
             if (head.Contains("Path:audio.metadata", StringComparison.OrdinalIgnoreCase))
             {
                 cues.AddRange(Visemes(body));
+                words.AddRange(Words(body));
             }
             else if (head.Contains("Path:turn.end", StringComparison.OrdinalIgnoreCase))
             {
@@ -101,7 +103,39 @@ internal static class AzureSpeechSocket
             throw new VoiceServiceException($"Azure Speech at {secrets.Host} ended the line without a sound: the voice name, the style or the text was refused.");
         }
 
-        return (wav.ToArray(), cues);
+        return (wav.ToArray(), cues, words);
+    }
+
+    /// <summary>The words of a metadata message: each word the voice says, at its time in the sound (given in ticks of 100 ns). Punctuation is left out.</summary>
+    /// <param name="json">The message's body.</param>
+    internal static IReadOnlyList<BddSpokenWord> Words(string json)
+    {
+        var words = new List<BddSpokenWord>();
+        try
+        {
+            using var document = JsonDocument.Parse(json);
+            if (!document.RootElement.TryGetProperty("Metadata", out var metadata) || metadata.ValueKind != JsonValueKind.Array)
+            {
+                return words;
+            }
+
+            foreach (var item in metadata.EnumerateArray())
+            {
+                if (item.TryGetProperty("Type", out var type) && type.GetString() == "WordBoundary"
+                    && item.TryGetProperty("Data", out var data) && data.TryGetProperty("Offset", out var offset)
+                    && data.TryGetProperty("text", out var text) && text.TryGetProperty("Text", out var said)
+                    && (!text.TryGetProperty("BoundaryType", out var kind) || kind.GetString() == "WordBoundary"))
+                {
+                    words.Add(new BddSpokenWord(said.GetString() ?? string.Empty, Math.Round(offset.GetInt64() / 10_000_000d, 3)));
+                }
+            }
+        }
+        catch (JsonException)
+        {
+            // A message that is not what was expected has no words; the sound still comes.
+        }
+
+        return words;
     }
 
     /// <summary>The cues of a metadata message: its visemes, each at its time in the sound (given in ticks of 100 ns).</summary>

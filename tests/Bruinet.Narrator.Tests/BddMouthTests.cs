@@ -87,6 +87,16 @@ public sealed class BddMouthTests : IDisposable
         Assert.Empty(AzureSpeechSocket.Visemes("not json"));
     }
 
+    [Fact]
+    public void The_words_of_a_voices_message_are_read_at_their_time_in_the_sound_without_the_punctuation()
+    {
+        const string message = """{"Metadata":[{"Type":"WordBoundary","Data":{"Offset":500000,"Duration":1750000,"text":{"Text":"The","Length":3,"BoundaryType":"WordBoundary"}}},{"Type":"Viseme","Data":{"Offset":1,"VisemeId":0}},{"Type":"WordBoundary","Data":{"Offset":6880000,"text":{"Text":"default","BoundaryType":"WordBoundary"}}},{"Type":"WordBoundary","Data":{"Offset":9000000,"text":{"Text":",","BoundaryType":"PunctuationBoundary"}}}]}""";
+
+        Assert.Equal([new("The", 0.05), new("default", 0.688)], AzureSpeechSocket.Words(message));
+        Assert.Empty(AzureSpeechSocket.Words("{}"));
+        Assert.Empty(AzureSpeechSocket.Words("not json"));
+    }
+
     [Theory]
     [InlineData("https://westeurope.tts.speech.microsoft.com", "wss://westeurope.tts.speech.microsoft.com/cognitiveservices/websocket/v1?ConnectionId=")]
     [InlineData("https://mine.cognitiveservices.azure.com", "wss://mine.cognitiveservices.azure.com/tts/cognitiveservices/websocket/v1?ConnectionId=")]

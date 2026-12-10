@@ -145,16 +145,17 @@ public sealed class AzureSpeech : ISsmlSynthesizer
         return !VoiceOf(voice).Contains(":MAI", StringComparison.OrdinalIgnoreCase);
     }
 
-    // The line's sound, and its mouth cues from a voice that gives them. The websocket is asked for those;
-    // when it does not answer, the plain call still makes the sound, and the mouth follows its loudness.
-    private async Task<(byte[] Wav, string? Mouth)> SpeakAsync(string ssml, string voice, CancellationToken cancellationToken)
+    // The line's sound, its mouth cues from a voice that gives them, and when it says each word. The websocket is
+    // asked for those, for every voice: a MAI voice sends no visemes, and may still tell its words. When it does not
+    // answer, the plain call still makes the sound; the mouth follows its loudness and the words their letters.
+    private async Task<(byte[] Wav, string? Mouth, IReadOnlyList<BddSpokenWord>? Words)> SpeakAsync(string ssml, string voice, CancellationToken cancellationToken)
     {
-        if (_visemes && GivesVisemes(voice))
+        if (_visemes)
         {
             try
             {
-                var (wav, cues) = await AzureSpeechSocket.SpeakAsync(_secrets, ssml, cancellationToken).ConfigureAwait(false);
-                return (wav, cues.Count > 0 ? BddMouth.Json("azure-speech-service", cues) : null);
+                var (wav, cues, words) = await AzureSpeechSocket.SpeakAsync(_secrets, ssml, cancellationToken).ConfigureAwait(false);
+                return (wav, cues.Count > 0 ? BddMouth.Json("azure-speech-service", cues) : null, words.Count > 0 ? words : null);
             }
             catch (Exception exception) when (exception is System.Net.WebSockets.WebSocketException or VoiceServiceException or IOException or HttpRequestException
                 || (exception is OperationCanceledException && !cancellationToken.IsCancellationRequested))
@@ -163,7 +164,7 @@ public sealed class AzureSpeech : ISsmlSynthesizer
             }
         }
 
-        return (await RequestAsync(ssml, cancellationToken).ConfigureAwait(false), null);
+        return (await RequestAsync(ssml, cancellationToken).ConfigureAwait(false), null, null);
     }
 
     private Task<byte[]> RequestAsync(string ssml, CancellationToken cancellationToken)
