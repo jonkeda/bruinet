@@ -20,6 +20,9 @@ A video has [a folder of its own](../../../docs/guides/narrated-recordings.md#a-
 review `<name>.review.md`. What is made goes to `VideoOutput/<name>/` beside `VideoScripts`; it is not committed
 unless the repository says so. There is no command that starts a folder: make it by hand.
 
+Which suite: the one whose app the video shows most. A video of slides alone still lives under a suite's
+`VideoScripts`; when two suites fit, say which was taken and why, and ask only if the person would care.
+
 ## The road
 
 | # | Step | Skill | Ends with |
@@ -42,15 +45,16 @@ output is not there, is where to go on.
 - The person may accept with checks still open. Carry what is open into the next document's "Not checked", so it
   is not lost.
 - A change after a stop goes back to the earliest document it touches, then forward again.
-- Between the stops, go on without asking. A draft ends with at most five questions, each with a proposal and a
-  short name, so the person can answer in a word.
+- Between the stops, go on without asking. A draft ends with at most five questions (four at a time when a
+  question tool is used), each with its options, the recommended one first, and a short name, so the person can
+  answer in a word.
 
 ## Who does what
 
 | Who | Does |
 |---|---|
 | The maker (you) | Every draft, the maker's file, the pictures, the recording, the stitch, the mending |
-| The person | The audience, the one idea, the action, the length, the voice, what the product is called; each picture that is a choice; what a review leaves as "the owner's call" |
+| The person | The kind, the audience, the one idea, the action, the length, the voice, what the product is called; each picture that is a choice; what a review leaves as "the owner's call" |
 | A challenger, not the maker | Reads the code before a change to Bruinet is built. A design that names a cause from a description is a guess |
 | A reviewer, not the maker | Step 6, before the person is sent a video. Give it the video, the brief and the maker's file, not your conclusions |
 
@@ -116,5 +120,6 @@ heard by nobody or by whom, watched at full speed or not, which rows are the per
 - A claim the voice makes is shown by something real, and true as of a date; numbers are read again from the
   repository, with their file.
 - Report what the made video holds, not what the maker's file says: read the captions and the frames.
-- A workaround is written down when it is made, with its lesson, where the repository keeps such rows.
+- A workaround is written down when it is made, with its lesson: in the suite's friction log when it has one,
+  else under `## Friction` in the folder's `README.md`.
 - The `README.md` of the folder is kept true: how to make it again, with commands that were run.
