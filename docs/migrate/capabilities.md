@@ -128,11 +128,12 @@ note     `blog.function.get_post` is reached by BLG.03 alone and is not in it.
 
 **A capability has five ticks of its own.** `bruinet migrate check` works them out and writes them to the
 capabilities' ledger, `030-modules/900-Capabilities.jsonl` ([the ticks](ticks.md), "The ticks of a capability").
-A unit of a capability whose row names nothing in `Described by` or `Proven by` takes that tick from its
-capability.
+A unit of a capability keeps Built only: its four other ticks are its capability's, read from that line
+([the ticks](ticks.md), "A unit of a capability keeps Built only").
 
-Only `capabilities check` prints notes. A unit that is taken into or out of a capability loses nothing: the ticks are
-worked out from evidence each time.
+Only `capabilities check` prints notes. A capability that is cut anew loses no tick: the ticks are worked out from
+evidence each time, and a tick that is then first written has the day of that check. A unit that leaves every
+capability has Built only until the next check, which sets its four other ticks from its own row and says `set`.
 
 The word "shared" has a second, narrower use: the shared table of the modules' page names the units that go with a
 module that reach does not give them, and the contract where two modules reach one. A unit that several capabilities

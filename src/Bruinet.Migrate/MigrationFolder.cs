@@ -79,8 +79,26 @@ internal sealed partial class MigrationFolder
         return (migration, written);
     }
 
-    // The namespaces that have a folder, in the order of their numbers.
+    // The namespaces that have a folder, in the order of their numbers. Where the record has a capabilities table, a
+    // unit of a capability answers with its own Built and with the four other ticks of its capability's line
+    // (OfCapabilities): every reader of a unit's ticks reads here, so none asks a unit's line itself.
     public IReadOnlyList<MigrationNamespace> ReadNamespaces()
+    {
+        var lines = ReadLines();
+        IReadOnlyList<LedgerUnit> units = [.. lines.SelectMany(module => module.Units)];
+        if (ReadCapabilities(units) is not { } table)
+        {
+            return lines;
+        }
+
+        var read = OfCapabilities.Read(units, Capabilities.Places(units, table.Rows, Comparisons.Of(ReadDecisions().Decisions)), CapabilityLedgerFile.Read(Path.Combine(Root, CapabilityLedgerFile.Place)))
+            .ToDictionary(unit => unit.Id, StringComparer.Ordinal);
+        return [.. lines.Select(module => module with { Units = [.. module.Units.Select(unit => read[unit.Id])] })];
+    }
+
+    // The unit ledgers as the files have them: for the writer and for what a check says of a line. Every other reader
+    // asks ReadNamespaces.
+    public IReadOnlyList<MigrationNamespace> ReadLines()
     {
         var folder = Path.Combine(Root, Namespaces);
         if (!Directory.Exists(folder))

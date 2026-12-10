@@ -45,9 +45,14 @@ internal static class StatusReport
     }
 
     // A line per tick the unit has, with what it holds by and the day: the proof the check wrote when it set it.
+    // A tick of a unit of a capability that is not Built is its capability's, and the line says so.
     private static IEnumerable<string> Held(LedgerUnit unit)
-        => Enum.GetValues<Tick>().Where(unit.Has).Select(tick => unit.Ticks[LedgerUnit.Name(tick)]
-            is var proof && proof.Run is { } run ? $"  {tick}: by {proof.By}, {run}" : $"  {tick}: by {proof.By}");
+        => Enum.GetValues<Tick>().Where(unit.Has).Select(tick =>
+        {
+            var proof = unit.Ticks[LedgerUnit.Name(tick)];
+            var by = unit.Of is { } capability && tick != Tick.Built ? $"its capability {capability}: {proof.By}" : proof.By;
+            return proof.Run is { } run ? $"  {tick}: by {by}, {run}" : $"  {tick}: by {by}";
+        });
 
     // The table of units with their ticks, and under it the units that are out of scope.
     internal static IReadOnlyList<string> UnitLines(IReadOnlyList<LedgerUnit> units)

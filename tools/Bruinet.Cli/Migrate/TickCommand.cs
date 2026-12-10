@@ -16,7 +16,7 @@ internal static partial class TickCommand
         var why = new Option<bool>("--why") { Description = "Say for every tick that does not hold why not." };
         var dry = new Option<bool>("--dry-run") { Description = "Work the ticks out and say what would change; write nothing." };
         var migration = MigrateCommands.MigrationOption();
-        var command = new Command("check", $"Sets the five ticks of every unit from evidence: the units table ({Architecture}/{TickCheck.UnitsFile}) names for each unit what describes it (a spec, a transform rule, a decision), where it is built in the target, and what proves it (a spec's rules in the parity run, or other units). The word '{TickCheck.ExchangesWord}' in a row describes a unit by the recorded exchanges filed under it and proves it by the report of 'bruinet migrate exchanges compare', which counts while every file it compared is as it was. A row of the route table names a unit at an address the inventory gives it; one row may have the address '{TickCheck.DefaultAddress}', for a unit a decision names with '{TickCheck.RouteTableWord}'; while the table has a finding no unit is switched. A unit that a known difference names in 'Due with' is not switched while that difference is not held. Described needs an accepted spec that passes the format check and has a scenario for every rule; Built needs the target's files and its tests' results, stamped for the code as it is by 'bruinet migrate target-tests'; Proven needs the parity run; Switched needs the route table; Retired needs the old code to be gone, or does not apply when the units table says the old code is kept by a decision. A tick that no longer holds is taken away, and said. A unit that a decision record that stands lists in its field '{Scope.Field}' is out of scope: it gets the ledger's 'out' with that decision, no ticks and no row in the units table, and it is back in scope, and said, when the record no longer stands or no longer lists it. Writes the ledgers and the status files. A unit is out only when a record that the decisions' own check lets through lists it and one entry of a field 'Rests on' names for it a record that stands; a unit that has Switched is not put out; a route that is out and that the old app still answers is named in the last line. Where the record has a capabilities table ({Capabilities.Place}), the findings of 'bruinet migrate capabilities check' are among this check's, and the five ticks of every capability are worked out and written to the capabilities' ledger ({CapabilityLedgerFile.Place}), a line per capability: Described from the spec with its id and the exchanges filed under its units, each where it has one; Built from its units and the shared units they reach through uses of code; Proven from its spec, and without a spec from its exchanges; Switched from the addresses of its own units and the known differences due with them; Retired as a unit. A capability's tick that is set or taken away is said as a unit's is; a line whose id is no longer in the table is taken out and said ('gone'). Exit 1 on a finding of the units table, of the capabilities table, of what the decisions put out of scope or of a spec's Choices (an id that names no decision, known difference or transform rule of the migration, or no decision of Bruinet's), a tick that was taken away, a unit that went out with ticks, a capability's line that went with ticks, or a unit that is back in scope.")
+        var command = new Command("check", $"Sets the five ticks of every unit from evidence: the units table ({Architecture}/{TickCheck.UnitsFile}) names for each unit what describes it (a spec, a transform rule, a decision), where it is built in the target, and what proves it (a spec's rules in the parity run, or other units). The word '{TickCheck.ExchangesWord}' in a row describes a unit by the recorded exchanges filed under it and proves it by the report of 'bruinet migrate exchanges compare', which counts while every file it compared is as it was. A row of the route table names a unit at an address the inventory gives it; one row may have the address '{TickCheck.DefaultAddress}', for a unit a decision names with '{TickCheck.RouteTableWord}'; while the table has a finding no unit is switched. A unit that a known difference names in 'Due with' is not switched while that difference is not held. Described needs an accepted spec that passes the format check and has a scenario for every rule; Built needs the target's files and its tests' results, stamped for the code as it is by 'bruinet migrate target-tests'; Proven needs the parity run; Switched needs the route table; Retired needs the old code to be gone, or does not apply when the units table says the old code is kept by a decision. A tick that no longer holds is taken away, and said. A unit that a decision record that stands lists in its field '{Scope.Field}' is out of scope: it gets the ledger's 'out' with that decision, no ticks and no row in the units table, and it is back in scope, and said, when the record no longer stands or no longer lists it. Writes the ledgers and the status files. A unit is out only when a record that the decisions' own check lets through lists it and one entry of a field 'Rests on' names for it a record that stands; a unit that has Switched is not put out; a route that is out and that the old app still answers is named in the last line. Where the record has a capabilities table ({Capabilities.Place}), the findings of 'bruinet migrate capabilities check' are among this check's, and the five ticks of every capability are worked out and written to the capabilities' ledger ({CapabilityLedgerFile.Place}), a line per capability: Described from the spec with its id and the exchanges filed under its units, each where it has one; Built from its units and the shared units they reach through uses of code; Proven from its spec, and without a spec from its exchanges; Switched from the addresses of its own units and the known differences due with them; Retired as a unit. A unit of a capability keeps Built only: its four other ticks are its capability's, its line is written with Built alone, and a line that had any of the four is said once ('moved'), which is no tick taken away. A capability's tick that is set or taken away is said as a unit's is; a line whose id is no longer in the table is taken out and said ('gone'). Exit 1 on a finding of the units table, of the capabilities table, of what the decisions put out of scope or of a spec's Choices (an id that names no decision, known difference or transform rule of the migration, or no decision of Bruinet's), a tick that was taken away, a unit that went out with ticks, a capability's line that went with ticks, or a unit that is back in scope.")
         {
             why, dry, migration,
         };
@@ -27,10 +27,14 @@ internal static partial class TickCommand
             var (modules, scoped, verdicts, change, kept, routes) = (work.Namespaces, work.Scoped, work.Verdicts, work.Change, work.Kept, work.Routes);
             var (nowOut, backInScope, findings) = (change.NowOut, change.BackInScope, work.Findings);
             var run = DateTimeOffset.UtcNow.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
-            var (ticked, set, dropped) = TickCheck.Apply(scoped, verdicts, run);
-            // The capabilities' ledger: a line per capability of the table; a record without a table has none.
+            // The capabilities' ledger: a line per capability of the table; a record without a table has none. A tick
+            // that is first written takes its day from the units' lines as the files have them, before this check.
             var ledger = Path.Combine(folder.Root, CapabilityLedgerFile.Place);
-            var capabilities = TickCheck.ApplyCapabilities(CapabilityLedgerFile.Read(ledger), work.Capabilities ?? [], work.CapabilityVerdicts, ticked, run);
+            IReadOnlyList<LedgerUnit> lines = [.. folder.ReadLines().SelectMany(module => module.Units)];
+            var capabilities = TickCheck.ApplyCapabilities(CapabilityLedgerFile.Read(ledger), work.Capabilities ?? [], work.CapabilityVerdicts, lines, run);
+            // A unit of a capability keeps Built only: its four other ticks are its capability's line's.
+            var (ticked, set, dropped) = TickCheck.Apply(scoped, verdicts, run, work.Places, capabilities.Lines);
+            var moved = TickCheck.Moved(lines, work.Places, capabilities.Lines);
             (set, dropped) = ([.. set, .. capabilities.Set], [.. dropped, .. capabilities.Dropped]);
             // A route that is out and still in the route table: out means that its address is never switched.
             var outRoutes = Scope.OutRoutes(ticked, routes, kept.Decision is not null);
@@ -41,6 +45,7 @@ internal static partial class TickCommand
             Say(io, "set      ", set);
             Say(io, "dropped  ", dropped);
             Say(io, "gone     ", capabilities.Gone);
+            Say(io, "moved    ", moved.Lines);
             if (parsed.GetValue(why))
             {
                 foreach (var verdict in verdicts.Concat(work.CapabilityVerdicts).Where(verdict => !verdict.Holds))
@@ -70,7 +75,7 @@ internal static partial class TickCommand
             }
 
             var scope = (nowOut.Count > 0 ? $", {nowOut.Count} put out of scope" : string.Empty) + (backInScope.Count > 0 ? $", {backInScope.Count} back in scope" : string.Empty);
-            io.Error.WriteLine($"{Scope.Totals(ticked)}; {set.Count} ticks set, {dropped.Count} taken away, {findings.Count} findings{scope}{(parsed.GetValue(dry) ? " (nothing written)" : string.Empty)}");
+            io.Error.WriteLine($"{Scope.Totals(ticked)}; {set.Count} ticks set, {dropped.Count} taken away, {findings.Count} findings{(moved.Ticks > 0 ? string.Create(System.Globalization.CultureInfo.InvariantCulture, $", {moved.Ticks} ticks moved to their capabilities") : string.Empty)}{scope}{(parsed.GetValue(dry) ? " (nothing written)" : string.Empty)}");
 
             if (outRoutes.Line is not null)
             {
@@ -92,7 +97,7 @@ internal static partial class TickCommand
         var key = new Option<string?>("--key") { Description = "The bridge's key, when the app was started with one." };
         var mailPort = new Option<int?>("--mail-port") { Description = "The port the app sends its mail to, as for 'bruinet migrate exchanges compare'." };
         var migration = MigrateCommands.MigrationOption();
-        var command = new Command("gate", $"The gate of a switch (AD-061), read from the evidence as 'bruinet migrate check' reads it, writing nothing. A name is a capability first, then a unit. Of a capability: it is Proven and no known difference due with a unit of it, with or without an address, is open; and when it has no spec, the exchanges of each of its units are asked of the new app now ('bruinet migrate exchanges compare --unit', which needs --app) and each holds. A capability with a spec is not held to its exchanges: no app is asked. Of a unit: it is Proven and no known difference due with it is open; and when its row in {TickCheck.UnitsFile} names '{TickCheck.ExchangesWord}' in 'Proven by', its exchanges are asked in the same way. Exit 0 when the gate is open, 1 when it is shut.")
+        var command = new Command("gate", $"The gate of a switch (AD-061), read from the evidence as 'bruinet migrate check' reads it, writing nothing. A name is a capability first, then a unit; a unit of a capability is refused, with its capability's id. Of a capability: it is Proven and no known difference due with a unit of it, with or without an address, is open; and when it has no spec, the exchanges of each of its units are asked of the new app now ('bruinet migrate exchanges compare --unit', which needs --app) and each holds. A capability with a spec is not held to its exchanges: no app is asked. Of a unit: it is Proven and no known difference due with it is open; and when its row in {TickCheck.UnitsFile} names '{TickCheck.ExchangesWord}' in 'Proven by', its exchanges are asked in the same way. Exit 0 when the gate is open, 1 when it is shut.")
         {
             unit, app, key, mailPort, migration,
         };
@@ -145,7 +150,18 @@ internal static partial class TickCommand
             throw new ArgumentException($"There is no capability and no unit '{name}'.");
         }
 
+        RefuseUnitOfCapability(work, name, "gate");
+
         return (SwitchGate.Of(name, work.Rows, work.Verdicts, work.Evidence.DueNotHeld), [name]);
+    }
+
+    // A switch is of a capability: a unit of one is not taken by `gate` or `prove`. A shared or a mechanical unit is.
+    internal static void RefuseUnitOfCapability(Worked work, string name, string command)
+    {
+        if (work.Places?.GetValueOrDefault(name)?.Capability is { } capability)
+        {
+            throw new ArgumentException($"{name} is a unit of the capability {capability}: a switch is of a capability. Run 'bruinet migrate {command} {capability}'.");
+        }
     }
 
     // The ticks of every unit worked out from the evidence, and what was read on the way; nothing is written.
@@ -161,7 +177,9 @@ internal static partial class TickCommand
         IReadOnlyList<string> Findings,
         // The rows of the capabilities table, null without one, and the ticks of each capability.
         IReadOnlyList<Capability>? Capabilities,
-        IReadOnlyList<TickVerdict> CapabilityVerdicts);
+        IReadOnlyList<TickVerdict> CapabilityVerdicts,
+        // The place of every unit in scope; null without a capabilities table.
+        IReadOnlyDictionary<string, UnitPlace>? Places = null);
 
     internal static Worked Work(MigrationFolder folder)
     {
@@ -192,8 +210,9 @@ internal static partial class TickCommand
         // Where the record has a capabilities table, its check is part of this one; a record without one is asked nothing.
         findings = [.. findings, .. folder.CheckCapabilities(scoped, CapabilitiesCommand.Filed(folder), rows.ToDictionary(row => row.Unit, StringComparer.Ordinal))?.Findings ?? []];
         var made = folder.ReadCapabilities(scoped)?.Rows;
-        var all = TickCheck.EvaluateAll(scoped, rows, evidence, made is null ? null : new TickCheck.CapabilityContext(made, Capabilities.Places(scoped, made, Comparisons.Of(decisions))));
-        return new Worked(modules, scoped, rows, evidence, all.Units, change, kept, routes, findings, made, all.Capabilities);
+        var places = made is null ? null : Capabilities.Places(scoped, made, Comparisons.Of(decisions));
+        var all = TickCheck.EvaluateAll(scoped, rows, evidence, made is null ? null : new TickCheck.CapabilityContext(made, places!));
+        return new Worked(modules, scoped, rows, evidence, all.Units, change, kept, routes, findings, made, all.Capabilities, places);
     }
 
     // The file of the target's own test results that a migration's units table names; null without one.

@@ -16,7 +16,9 @@ yet: what is below is that pass, cut to one unit. What was only seen once says s
 
 - The unit's row: `bruinet migrate status <unit> --why`. Where the record has a capabilities table, the unit's
   capability is what a person counts: `bruinet migrate status <capability> --why` (`AUT.02`) prints it with its
-  units, and `bruinet migrate next` names the capabilities that are left before the units. What it uses must be at least Proven. A unit that is
+  units, and `bruinet migrate next` names the capabilities that are left before the units. A unit of a capability
+  keeps Built only: its line under `Units:` is there while it lacks Built and its capability is Described, and its
+  four other ticks are its capability's. What it uses must be at least Proven. A unit that is
   `out of scope by` a decision is not built and gets no row in the units table; a unit that uses one names in its own
   `Described by` a decision that stands and names both units in `Touches`, once what describes it says what it does
   without it.

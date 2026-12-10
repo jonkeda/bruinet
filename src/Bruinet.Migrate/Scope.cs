@@ -145,7 +145,7 @@ internal static class Scope
                         + (unit.Open.Count > 0 ? $"; open: {string.Join(", ", unit.Open)}" : string.Empty));
                 }
 
-                result.Add(unit with { Out = decision, Ticks = new Dictionary<string, TickProof>(StringComparer.Ordinal) });
+                result.Add(unit with { Out = decision, Ticks = new Dictionary<string, TickProof>(StringComparer.Ordinal), Of = null });
             }
             else if (unit.Out is { } was)
             {

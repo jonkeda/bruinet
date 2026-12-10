@@ -31,7 +31,7 @@ internal sealed record Levels(
     string? Out);
 
 // A capability that is left: the loop of the first tick its line lacks, what it waits on when it cannot be taken up
-// now, and the units of it that are not done, which the loops' commands take until they take a capability.
+// now, and the units of it that lack Built: a unit's own work, since its four other ticks are its capability's.
 internal sealed record CapabilityWork(string Loop, string Capability, Tick Tick, string? WaitsOn, IReadOnlyList<string> Units)
 {
     public bool Ready => WaitsOn is null;
@@ -175,7 +175,7 @@ internal static class LevelReport
                 gaveUp.Count > 0 ? string.Join("; ", gaveUp.Select(LoopQueue.Said))
                 : unbuilt is not null ? $"the shared unit {unbuilt} to be Built"
                 : null,
-                [.. own.Where(unit => inScope[unit].State is not UnitState.Done)]));
+                [.. own.Where(unit => !inScope[unit].Has(Tick.Built))]));
         }
 
         return [.. work.OrderBy(item => order.IndexOf(item.Loop)).ThenBy(item => item.Capability, StringComparer.Ordinal)];

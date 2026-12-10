@@ -64,12 +64,18 @@ public sealed class CapabilityTickTests
     }
 
     [Fact]
-    public void The_units_tick_verdicts_are_what_they_were_without_the_table()
+    public void With_the_table_every_unit_holds_what_it_held_and_a_unit_in_no_capability_says_what_it_said()
     {
         var without = TickCheck.Evaluate(Units, Rows, Evidence());
         var with = TickCheck.EvaluateAll(Units, Rows, Evidence(), Context()).Units;
 
-        Assert.Equal(without, with);
+        Assert.Equal(without.Select(verdict => (verdict.Unit, verdict.Tick, verdict.Holds)), with.Select(verdict => (verdict.Unit, verdict.Tick, verdict.Holds)));
+        bool OfNone(TickVerdict verdict) => !Table.Any(capability => capability.Units.Contains(verdict.Unit));
+        Assert.Equal(without.Where(OfNone), with.Where(OfNone));
+        // A unit of a capability says its capability's four, whatever its cells name, and its own Built.
+        Assert.Equal("its capability `AUT.02` is Described", Why(with, "auth.template.login", Tick.Described));
+        Assert.Equal("its capability `AUT.02` is Retired", Why(with, "auth.route.login", Tick.Retired));
+        Assert.Equal(Why(without, "auth.route.login", Tick.Built), Why(with, "auth.route.login", Tick.Built));
     }
 
     [Fact]
@@ -301,19 +307,21 @@ public sealed class UnitOfCapabilityTickTests
         var differs = Units(CapabilityTickTests.Evidence(parity: CapabilityTickTests.Parity(("A wrong password is refused", "new fails"))));
         Assert.True(CapabilityTickTests.Verdict(differs, "auth.route.login", Tick.Built).Holds);
         Assert.Equal("waits for its capability `AUT.02` to be Proven", CapabilityTickTests.Why(differs, "auth.route.login", Tick.Proven));
-        Assert.Equal("waits for Proven", CapabilityTickTests.Why(differs, "auth.route.login", Tick.Switched));
+        Assert.Equal("waits for its capability `AUT.02` to be Switched", CapabilityTickTests.Why(differs, "auth.route.login", Tick.Switched));
+        Assert.Equal("waits for its capability `AUT.02` to be Retired", CapabilityTickTests.Why(differs, "auth.route.login", Tick.Retired));
         // And the shared unit that the route proves waits with it.
         Assert.Equal("waits for auth.route.login to be proven", CapabilityTickTests.Why(differs, "table.user", Tick.Proven));
 
-        // The unit's own Built comes first: a unit that is not built is not proven by its capability.
+        // A unit that is not built: its capability is not Built, so not Proven, and the unit says its capability.
         var noFile = Units(CapabilityTickTests.Evidence(targetHas: file => file != "web/errors.rs"));
-        Assert.Equal("waits for Built", CapabilityTickTests.Why(noFile, "errors.hook.not_found", Tick.Proven));
+        Assert.False(CapabilityTickTests.Verdict(noFile, "errors.hook.not_found", Tick.Built).Holds);
+        Assert.Equal("waits for its capability `ERR.01` to be Proven", CapabilityTickTests.Why(noFile, "errors.hook.not_found", Tick.Proven));
     }
 
     [Fact]
-    public void Each_cell_is_read_by_itself_and_a_cell_that_names_something_is_read_as_before()
+    public void A_cell_of_a_unit_of_a_capability_that_names_something_sets_no_tick()
     {
-        // The template keeps its transform rule and gives up what proves it; the form the other way round.
+        // The template names a transform rule, the form a unit that proves it: neither is asked.
         UnitRow[] rows = [.. BuiltInOnly.Select(row => row.Unit switch
         {
             "auth.template.login" => row with { DescribedBy = ["T-003"] },
@@ -322,13 +330,19 @@ public sealed class UnitOfCapabilityTickTests
         })];
 
         var verdicts = Units(CapabilityTickTests.Evidence(), rows);
-        Assert.Equal("T-003", CapabilityTickTests.Why(verdicts, "auth.template.login", Tick.Described));
-        Assert.Equal("its capability `AUT.02` is Proven", CapabilityTickTests.Why(verdicts, "auth.template.login", Tick.Proven));
-        Assert.Equal("its capability `AUT.02` is Described", CapabilityTickTests.Why(verdicts, "auth.form.login", Tick.Described));
-        Assert.Equal("parity of auth.route.login", CapabilityTickTests.Why(verdicts, "auth.form.login", Tick.Proven));
+        Assert.Equal("its capability `AUT.02` is Described", CapabilityTickTests.Why(verdicts, "auth.template.login", Tick.Described));
+        Assert.Equal("its capability `AUT.02` is Proven", CapabilityTickTests.Why(verdicts, "auth.form.login", Tick.Proven));
 
+        // A rule that is not there holds nothing back: the cell is not read for the tick.
         var noRule = TickCheck.EvaluateAll(CapabilityTickTests.Units, rows, CapabilityTickTests.Evidence() with { TransformRules = new HashSet<string>() }, CapabilityTickTests.Context()).Units;
-        Assert.Equal("there is no transform rule T-003", CapabilityTickTests.Why(noRule, "auth.template.login", Tick.Described));
+        Assert.Equal("its capability `AUT.02` is Described", CapabilityTickTests.Why(noRule, "auth.template.login", Tick.Described));
+
+        // Switched and Retired are the capability's too: with the logout on the old app no unit of AUT.02 is switched.
+        var old = Units(CapabilityTickTests.Evidence(routes: CapabilityTickTests.Routes(("/auth/logout", "old"))), rows);
+        Assert.Equal("waits for its capability `AUT.02` to be Switched", CapabilityTickTests.Why(old, "auth.route.login", Tick.Switched));
+        Assert.Equal("waits for its capability `AUT.02` to be Retired", CapabilityTickTests.Why(old, "auth.form.login", Tick.Retired));
+        Assert.True(CapabilityTickTests.Verdict(old, "auth.route.login", Tick.Proven).Holds);
+        Assert.True(CapabilityTickTests.Verdict(old, "blog.route.index", Tick.Switched).Holds);
     }
 
     [Fact]
@@ -391,11 +405,12 @@ public sealed class ProvenByACapabilityTests
     }
 
     [Fact]
-    public void In_the_row_of_its_own_unit_and_without_a_table_the_id_is_a_specs_id_as_before()
+    public void A_unit_of_the_capability_waits_for_it_and_without_a_table_the_id_is_a_specs_id_as_before()
     {
-        // The form's file is not there, so AUT.02 is not Built; the route that names AUT.02 is proven by its parity.
+        // The form's file is not there, so AUT.02 is not Built: the route that names AUT.02 waits for its capability,
+        // whatever the parity run of the spec says.
         var verdicts = Units(Evidence(targetHas: file => file != "web/login.html"));
-        Assert.Equal("parity of AUT.02", CapabilityTickTests.Why(verdicts, "auth.route.login", Tick.Proven));
+        Assert.Equal("waits for its capability `AUT.02` to be Proven", CapabilityTickTests.Why(verdicts, "auth.route.login", Tick.Proven));
 
         var without = Units(Evidence(), table: false);
         Assert.Equal("there is no spec ERR.01", CapabilityTickTests.Why(without, "app.function.start", Tick.Proven));

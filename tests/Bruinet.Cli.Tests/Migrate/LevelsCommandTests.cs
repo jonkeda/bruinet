@@ -174,9 +174,9 @@ public sealed class LevelsCommandTests : IDisposable
     }
 
     [Fact]
-    public async Task A_capability_that_is_done_has_no_line_while_a_unit_of_it_that_lacks_a_tick_keeps_its_own()
+    public async Task A_unit_of_a_capability_answers_with_its_capabilitys_ticks_whatever_its_own_line_has()
     {
-        // The form of ACC.01 lost Switched in its own line; the capability's line has five ticks.
+        // The form of ACC.01 has no Switched in its own line; the capability's line has five ticks.
         Write(".migration/030-modules/M01-account/900-Ledger.jsonl",
             Row("account.route.login", "route", "account", "\"page.template.base\"", "\"/login\"", All) + "\n"
             + Row("account.form.login", "form", "account", "\"account.route.login\"", string.Empty, "\"described\":{\"by\":\"a\"},\"built\":{\"by\":\"a\"},\"proven\":{\"by\":\"a\"}"));
@@ -185,9 +185,45 @@ public sealed class LevelsCommandTests : IDisposable
 
         var next = await Run("migrate", "next");
 
+        // The unit's own four ticks are not read: it is done with its capability, and is nobody's work.
         Assert.DoesNotContain("ACC.01", next.Output, StringComparison.Ordinal);
-        Assert.Contains("\nrelease      account.form.login    Switched  ", next.Output, StringComparison.Ordinal);
+        Assert.DoesNotContain("account.form.login", next.Output, StringComparison.Ordinal);
         Assert.StartsWith("ACC.01 Sign in: done; in the module account\n", (await Run("migrate", "status", "ACC.01")).Output, StringComparison.Ordinal);
+        Assert.Contains("M01-account                2 of 2   done   done\n", (await Run("migrate", "status")).Output, StringComparison.Ordinal);
+
+        // A line with Built only is read the same, and a tick that is its capability's says so.
+        Write(".migration/030-modules/M01-account/900-Ledger.jsonl",
+            Row("account.route.login", "route", "account", "\"page.template.base\"", "\"/login\"", "\"built\":{\"by\":\"web/login.rs\",\"run\":\"2026-12-01\"}") + "\n"
+            + Row("account.form.login", "form", "account", "\"account.route.login\"", string.Empty, "\"built\":{\"by\":\"a\"}"));
+        Assert.Contains("M01-account                2 of 2   done   done\n", (await Run("migrate", "status")).Output, StringComparison.Ordinal);
+        Assert.Equal(
+            "account.route.login is done.\n  Described: by its capability ACC.01: a\n  Built: by web/login.rs, 2026-12-01\n  Proven: by its capability ACC.01: a\n  Switched: by its capability ACC.01: a\n  Retired: by its capability ACC.01: a\n",
+            (await Run("migrate", "status", "account.route.login", "--why")).Output);
+
+        // The other capability's line has Described only: its unit waits for Built, and that is the unit's own line.
+        var list = await Run("migrate", "status", "shop.route.list", "--why");
+        Assert.StartsWith("shop.route.list is not done: waits for Built (then Proven, Switched, Retired)", list.Output, StringComparison.Ordinal);
+        Assert.Contains("  Described: by its capability SHP.01: SHP.01, 2026-12-10\n", list.Output, StringComparison.Ordinal);
+        Assert.Contains("\nmigration    shop.route.list       Built     not blocked\n", next.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Retires_count_takes_a_unit_of_a_capability_by_its_capabilitys_proof()
+    {
+        // Two units with Built only; their capability is retired by removal. A shared unit counts by its own line.
+        Write(".migration/030-modules/M01-account/900-Ledger.jsonl",
+            Row("account.route.login", "route", "account", "\"page.template.base\"", "\"/login\"", "\"built\":{\"by\":\"a\"}") + "\n"
+            + Row("account.form.login", "form", "account", "\"account.route.login\"", string.Empty, "\"built\":{\"by\":\"a\"}"));
+        Write(".migration/030-modules/M02-page/900-Ledger.jsonl",
+            Row("page.template.base", "template", "page", string.Empty, string.Empty, "\"retired\":{\"by\":\"does not apply: the old code is kept by D-017\"}"));
+        var root = Path.Combine(_root, ".migration");
+        Assert.Equal((0, 1), Bruinet.Cli.Migrate.RetireCommand.RetiredCount(root));
+
+        Write(".migration/020-architecture/096-Capabilities.md", Table);
+        Write(".migration/030-modules/900-Capabilities.jsonl", Ledger.Replace("\"retired\":{\"by\":\"a\"}", "\"retired\":{\"by\":\"the old code no longer has account.py\"}", StringComparison.Ordinal));
+
+        Assert.Equal((2, 1), Bruinet.Cli.Migrate.RetireCommand.RetiredCount(root));
+        await Task.CompletedTask;
     }
 
     [Fact]

@@ -115,14 +115,15 @@ internal static partial class TickCheck
         void Say(string unit, Tick tick, bool holds, string why) => verdicts[(unit, tick)] = new TickVerdict(unit, tick, holds, why);
         bool Holds(string unit, Tick tick) => verdicts.TryGetValue((unit, tick), out var verdict) && verdict.Holds;
 
-        // A capability's Described is from evidence alone: a unit of it whose row names nothing takes it over.
+        // A capability's Described is from evidence alone, and a unit of it takes it over, always: the cells
+        // `Described by` and `Proven by` of a unit of a capability set no tick.
         var capabilities = of?.Rows ?? [];
         Described(capabilities, evidence, verdicts);
         foreach (var unit in units)
         {
             var row = byUnit.GetValueOrDefault(unit.Id);
             var (described, whyDescribed) = row is null ? (false, $"it has no row in {UnitsFile}")
-                : row.DescribedBy.Count == 0 && OfCapability(unit.Id, Tick.Described, of, verdicts) is { } own ? own
+                : OfCapability(unit.Id, Tick.Described, of, verdicts) is { } own ? own
                 : Described(row, evidence);
             Say(unit.Id, Tick.Described, described, whyDescribed);
 
@@ -144,7 +145,7 @@ internal static partial class TickCheck
             changed = false;
             foreach (var unit in units.Where(unit => Holds(unit.Id, Tick.Built) && !Holds(unit.Id, Tick.Proven)))
             {
-                var (proven, why) = byUnit[unit.Id].ProvenBy.Count == 0 && OfCapability(unit.Id, Tick.Proven, of, verdicts) is { } own ? own
+                var (proven, why) = OfCapability(unit.Id, Tick.Proven, of, verdicts) is { } own ? own
                     : Proven(byUnit[unit.Id], evidence, id => Holds(id, Tick.Proven), all, of);
                 changed |= proven;
                 Say(unit.Id, Tick.Proven, proven, why);
@@ -172,6 +173,8 @@ internal static partial class TickCheck
         }
 
         SwitchedAndRetired(capabilities, all, inScope, byUnit, evidence, verdicts);
+
+        TheirCapabilitys(units, of, verdicts);
         return ([.. units.SelectMany(unit => Enum.GetValues<Tick>().Select(tick => verdicts[(unit.Id, tick)]))],
             [.. capabilities.SelectMany(capability => Enum.GetValues<Tick>().Select(tick => verdicts[(capability.Id, tick)]))]);
     }
@@ -180,14 +183,18 @@ internal static partial class TickCheck
         => evidence.RouteFindings == 1 ? "the route table has a finding" : string.Create(System.Globalization.CultureInfo.InvariantCulture, $"the route table has {evidence.RouteFindings} findings");
 
     // The ledger rows with the ticks the verdicts give, and what changed: a tick that is new, and one that no longer
-    // holds. A tick that still holds keeps its first proof.
-    public static (IReadOnlyList<LedgerUnit> Units, IReadOnlyList<string> Set, IReadOnlyList<string> Dropped) Apply(IReadOnlyList<LedgerUnit> units, IReadOnlyList<TickVerdict> verdicts, string run)
+    // holds. A tick that still holds keeps its first proof. A unit of a capability (`places`) gets its Built so, and
+    // only its Built is said: its four other ticks are those of its capability's line as this check leaves it
+    // (`ofCapabilities`), and are said once, with the capability's id.
+    public static (IReadOnlyList<LedgerUnit> Units, IReadOnlyList<string> Set, IReadOnlyList<string> Dropped) Apply(IReadOnlyList<LedgerUnit> units, IReadOnlyList<TickVerdict> verdicts, string run,
+        IReadOnlyDictionary<string, UnitPlace>? places = null, IReadOnlyList<LedgerCapability>? ofCapabilities = null)
     {
         var (set, dropped, result) = (new List<string>(), new List<string>(), new List<LedgerUnit>());
         foreach (var unit in units)
         {
+            var capability = unit.Out is null ? places?.GetValueOrDefault(unit.Id)?.Capability : null;
             var ticks = new Dictionary<string, TickProof>(StringComparer.Ordinal);
-            foreach (var verdict in verdicts.Where(verdict => verdict.Unit == unit.Id))
+            foreach (var verdict in verdicts.Where(verdict => verdict.Unit == unit.Id && (capability is null || verdict.Tick == Tick.Built)))
             {
                 var name = LedgerUnit.Name(verdict.Tick);
                 if (verdict.Holds)
@@ -207,10 +214,33 @@ internal static partial class TickCheck
                 }
             }
 
-            result.Add(unit with { Ticks = ticks });
+            result.Add(capability is null ? unit with { Ticks = ticks, Of = null }
+                : OfCapabilities.With(unit with { Ticks = ticks }, capability, ofCapabilities?.FirstOrDefault(line => line.Id == capability)?.Ticks));
         }
 
         return (result, set, dropped);
+    }
+
+    // What a check says of the lines it shortens: a line per unit of a capability whose line in the file has any of
+    // the four ticks that are its capability's, and how many ticks that is. A move is no tick taken away. `lines`: the
+    // units as the files have them; `ofCapabilities`: the capabilities' lines as this check leaves them.
+    public static (IReadOnlyList<string> Lines, int Ticks) Moved(IReadOnlyList<LedgerUnit> lines, IReadOnlyDictionary<string, UnitPlace>? places, IReadOnlyList<LedgerCapability> ofCapabilities)
+    {
+        var (said, count) = (new List<string>(), 0);
+        foreach (var line in lines.Where(line => line.Out is null).OrderBy(line => line.Id, StringComparer.Ordinal))
+        {
+            if (places?.GetValueOrDefault(line.Id)?.Capability is not { } capability || OfCapabilities.InLine(line) is not { Count: > 0 } moved)
+            {
+                continue;
+            }
+
+            var own = ofCapabilities.FirstOrDefault(found => found.Id == capability);
+            var lacks = moved.Where(tick => own?.Has(tick) != true).ToList();
+            count += moved.Count;
+            said.Add($"{line.Id}: {string.Join(", ", moved)} {(moved.Count == 1 ? "is" : "are")} its capability's ({capability})" + (lacks.Count > 0 ? $"; {capability} lacks {string.Join(", ", lacks)}" : string.Empty));
+        }
+
+        return (said, count);
     }
 
     // A proof that says the tick does not apply to the unit, and is not evidence that it holds.

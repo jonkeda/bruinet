@@ -98,6 +98,8 @@ internal static class ProveCommand
             throw new ArgumentException(work.Capabilities is null ? $"There is no unit '{unit}' in the ledger." : $"There is no capability and no unit '{unit}'.");
         }
 
+        TickCommand.RefuseUnitOfCapability(work, unit, "prove");
+
         var root = Path.GetDirectoryName(folder.Root)!;
         string[] at = ["--migration", root];
         var steps = new List<ProveStep>();

@@ -102,16 +102,21 @@ public sealed class CapabilitiesCommandTests : IDisposable
         Write(".migration/020-architecture/096-Capabilities.md", Table);
         var with = await Run("migrate", "check", "--why", "--dry-run");
 
-        // The units' ticks are what they were; the table adds the lines of its capabilities' own ticks.
+        // No unit gets or loses a tick; the table adds the lines of its capabilities' own ticks, and a unit of a
+        // capability says its capability where it said its own row.
+        static List<string> Not(string output) => [.. output.Split('\n').Where(line => line.StartsWith("not ", StringComparison.Ordinal)).Select(line => string.Join(':', line.Split(':').Take(2)))];
         var ofCapabilities = with.Output.Split('\n').Where(line => line.StartsWith("not      ACC.01:", StringComparison.Ordinal) || line.StartsWith("not      SHP.01:", StringComparison.Ordinal)).ToList();
         Assert.Equal(10, ofCapabilities.Count);
-        Assert.Equal((without.Exit, without.Output, without.Errors), (with.Exit, string.Concat(with.Output.Split('\n').Where(line => line.Length > 0 && !ofCapabilities.Contains(line)).Select(line => line + "\n")), with.Errors));
+        Assert.Equal((without.Exit, without.Errors), (with.Exit, with.Errors));
+        Assert.Equal(Not(without.Output), Not(with.Output).Where(line => !line.StartsWith("not      ACC.01", StringComparison.Ordinal) && !line.StartsWith("not      SHP.01", StringComparison.Ordinal)));
         Assert.DoesNotContain("finding", with.Output, StringComparison.Ordinal);
+        Assert.DoesNotContain("moved", with.Output, StringComparison.Ordinal);
 
-        // A row that names the id is not described by it while no spec has it: the reason is the one it always was.
+        // A row of a unit of the capability that names the id sets no tick: the unit waits for its capability, and
+        // the capability says why it is not described.
         Units("ACC.01");
         var named = await Run("migrate", "check", "--why", "--dry-run");
-        Assert.Contains("not      account.route.login: Described: there is no spec ACC.01\n", named.Output, StringComparison.Ordinal);
+        Assert.Contains("not      account.route.login: Described: waits for its capability `ACC.01` to be Described\n", named.Output, StringComparison.Ordinal);
         // And the agreement holds it: the list's route names the sign-in's id and is not in it.
         Assert.Contains("finding  096-Capabilities.md: shop.route.list names ACC.01 in 'Described by' of 090-Units.md, and is not in that capability.\n", named.Output, StringComparison.Ordinal);
     }
@@ -136,6 +141,37 @@ public sealed class CapabilitiesCommandTests : IDisposable
         // Nothing of a capability is said where nothing changed.
         Assert.DoesNotContain("ACC.01", check.Output, StringComparison.Ordinal);
         Assert.Equal(0, (await Run("migrate", "status", "--check")).Exit);
+    }
+
+    [Fact]
+    public async Task A_check_moves_the_four_ticks_of_a_unit_of_a_capability_and_that_is_no_tick_taken_away()
+    {
+        Units("exchanges");
+        var file = Path.Combine(_root, ".migration/030-modules/M03-shop/900-Ledger.jsonl");
+        var line = File.ReadAllText(file).Replace("\"ticks\":{}", "\"ticks\":{\"described\":{\"by\":\"exchanges\",\"run\":\"2026-12-01\",\"inputs\":null},\"proven\":{\"by\":\"exchanges\",\"run\":\"2026-12-01\",\"inputs\":null}}", StringComparison.Ordinal);
+        File.WriteAllText(file, line);
+
+        // Without a table the two ticks no longer hold, and that fails the check.
+        var without = await Run("migrate", "check", "--dry-run");
+        Assert.Equal(1, without.Exit);
+        Assert.Contains("dropped  shop.route.list: Described no longer holds", without.Output, StringComparison.Ordinal);
+        Assert.Contains("2 taken away", without.Errors, StringComparison.Ordinal);
+
+        // With it they are its capability's: the line is shortened, said once, and nothing is taken away.
+        Write(".migration/020-architecture/096-Capabilities.md", Table);
+        var dry = await Run("migrate", "check", "--dry-run");
+        Assert.Equal(0, dry.Exit);
+        Assert.Equal("moved    shop.route.list: Described, Proven are its capability's (SHP.01); SHP.01 lacks Described, Proven\n", dry.Output);
+        Assert.EndsWith("0 ticks set, 0 taken away, 0 findings, 2 ticks moved to their capabilities (nothing written)\n", dry.Errors, StringComparison.Ordinal);
+        Assert.Equal(line, File.ReadAllText(file));
+
+        var check = await Run("migrate", "check");
+        Assert.Equal((0, dry.Output), (check.Exit, check.Output));
+        Assert.Contains("\"ticks\":{},", File.ReadAllText(file), StringComparison.Ordinal);
+
+        var again = await Run("migrate", "check");
+        Assert.Equal((0, string.Empty), (again.Exit, again.Output));
+        Assert.DoesNotContain("moved", again.Errors, StringComparison.Ordinal);
     }
 
     [Fact]

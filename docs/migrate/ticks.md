@@ -105,18 +105,38 @@ describes and proves a capability is worked out, not written: the table has no c
 | **Switched** | The route table has no finding; no known difference that is due with a unit of it is not held; every unit of it with an address has a row in the route table, and every row says `new`. A unit has an address when the inventory gives it one (`at`) or the route table names it. Another capability's routes are not asked: a capability is switched by its own addresses. Where no unit of it has an address, each unit is asked as a unit is, by the routes in scope that run it |
 | **Retired** | As a unit: it does not apply where the units table says the old code is kept by a decision; else the old file of every unit of it is gone. A table or a sequence among them stays and is not asked |
 
-**A unit of a capability needs only `Built in`.** Where its row names nothing in `Described by`, its Described is its
-capability's, and says so: "its capability `AUT.02` is Described", or "waits for its capability `AUT.02` to be
-Described". The same holds for `Proven by` and Proven, after the unit's own Built. Each cell is read by itself, and a
-cell that names something is read as it always was, so a units table written before the capabilities table needs no
-change. A shared unit, a mechanical unit and every unit of a record without a capabilities table still need the two
-cells. A unit's line in its ledger keeps its five ticks.
+**A unit of a capability keeps Built only.** Its Described, Proven, Switched and Retired are its capability's,
+always, and say so: "its capability `AUT.02` is Described", or "waits for its capability `AUT.02` to be Described".
+Its cells `Described by` and `Proven by` set no tick, whatever they name, so a units table written before the
+capabilities table needs no change. Its Built is its own: it waits for Described, then asks its files and the new
+app's test results. A shared unit, a mechanical unit and every unit of a record without a capabilities table have
+five ticks of their own and still need the two cells.
+
+Its line in its ledger has Built alone in `ticks`. Every reader gets the four other ticks from its capability's line
+in the capabilities' ledger: `status`, `next`, the pages and the JSON show five, four of them its capability's, and
+`status <unit> --why` says so (`Proven: by its capability AUT.02: parity of AUT.02, 2026-12-09`). A capability
+without a line has no tick. A line written before, with five ticks, is read the same: its own four are not read. A
+unit of a capability is done when it is Built, its capability's line has the four other ticks, and nothing is open on
+it. `bruinet migrate retire` counts it by its capability's proof.
+
+**The move.** A check that finds a line of a unit of a capability with any of the four ticks says a line for it:
+
+```text
+moved    auth.route.login: Described, Proven, Switched, Retired are its capability's (AUT.02)
+```
+
+The line ends `; AUT.02 lacks Switched` where the capability's line lacks one of them. The last line then has
+`, 76 ticks moved to their capabilities` after the findings. A move is no tick taken away: it is no `dropped`, it is
+not counted, and it does not change the exit code. `--dry-run` says the same and writes nothing; the check that
+writes leaves Built alone in the line, and the next check says no `moved`. For a unit of a capability the check says
+`set` and `dropped` of its Built only: its capability's ticks are said once, with the capability's id.
 
 **A capability's id in another unit's `Proven by`.** In the row of a unit that is not of that capability, a shared
 unit's for one, the id means that capability's Proven, with or without a spec: "waits for the capability `BLG.01` to
 be Proven" where it is not. That asks more than the spec's parity: the capability is Built too. Where the capability
 has a spec the proof reads as before, "parity of BLG.01"; without one, "the capability ERR.01 is Proven". In the row of
-one of the capability's own units, and in a record without a capabilities table, the id is a spec's id as before.
+one of the capability's own units the cell sets no tick; in a record without a capabilities table the id is a spec's
+id as before.
 
 A capability's tick that is new is a line `set` and one that no longer holds a line `dropped`, with the capability's
 id where a unit's line has the unit's; both are counted in the last line. With `--why`, a tick that does not hold is a
@@ -221,15 +241,20 @@ module blog: 3 of 3 capabilities done
   of 5 capabilities done.`), then `Units:` and the units as before. A capability waits on a row of the exception
   queue for its loop that is not closed and names it or one of its units, and, for Built, on a shared unit its units
   reach that is not Built. `--json` has `capabilities` beside `work`: `loop`, `capability`, `tick`, `ready`,
-  `waitsOn` and the `units` of it that are not done. A row of the queue that a capability's line names is not printed
-  again as a person's line under `Units:`.
+  `waitsOn` and the `units` of it that lack Built. A row of the queue that a capability's line names is not printed
+  again as a person's line under `Units:`. Under `Units:` a unit of a capability has a line only when it lacks Built
+  and its capability is Described (`migration <unit> Built`): every other tick it lacks is its capability's, whose
+  line above is its work. A shared unit that waits on a unit of a capability names the capability: `waits on AUT.02
+  to be proven`, `waits on the capability AUT.02 to be switched`.
 - **The index page** (`030-modules/000-INDEX.md`) ends with a table `## The capabilities`: a row per capability
   with its module, its five ticks, its state and its count of units, and the same last line.
 
 `--module` on `status` and on `next` is as it was: it says units. **`bruinet migrate gate` and `bruinet migrate
-prove` take a capability**, by its id, or a unit: the gate of a capability is what its Switched asks before the route
+prove` take a capability**, by its id: the gate of a capability is what its Switched asks before the route
 table, and `prove <capability> --switch` sets every row of its units to `new`
-([the gate of a switch](exchanges.md#the-gate-of-a-switch)).
+([the gate of a switch](exchanges.md#the-gate-of-a-switch)). A unit of a capability is refused, with the
+capability's id: a switch is of a capability. A shared or a mechanical unit, and every unit of a record without a
+capabilities table, is taken as before.
 
 ## What is left, by loop
 

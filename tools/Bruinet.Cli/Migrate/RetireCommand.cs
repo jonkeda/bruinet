@@ -34,12 +34,12 @@ internal static class RetireCommand
     }
 
     /// <summary>How many units of a migration's ledgers are Retired because the old code no longer has their file, and how
-    /// many because the old code is kept by a decision. A table or a sequence both apps use is neither: it stays.</summary>
+    /// many because the old code is kept by a decision. A table or a sequence both apps use is neither: it stays. A unit
+    /// of a capability counts by its capability's proof: the record's own read gives it.</summary>
     public static (int ByRemoval, int Kept) RetiredCount(string migrationRoot)
     {
-        var modules = Path.Combine(migrationRoot, MigrationFolder.Namespaces);
-        var units = Directory.Exists(modules)
-            ? Directory.EnumerateDirectories(modules).Select(module => Path.Combine(module, LedgerFile.FileName)).Where(File.Exists).SelectMany(LedgerFile.Read).ToList()
+        var units = Directory.Exists(migrationRoot) && MigrationFolder.Find(migrationRoot) is { } folder
+            ? folder.ReadNamespaces().SelectMany(module => module.Units).ToList()
             : [];
         var proofs = units.Select(unit => unit.Ticks.TryGetValue(LedgerUnit.Name(Tick.Retired), out var proof) ? proof.By : string.Empty).ToList();
         return (proofs.Count(by => by.StartsWith(TickCheck.RetiredByRemoval, StringComparison.Ordinal)), proofs.Count(by => by.Contains(TickCheck.RetiredKeptBy, StringComparison.Ordinal)));

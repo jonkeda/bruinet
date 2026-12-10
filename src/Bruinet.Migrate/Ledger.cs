@@ -59,6 +59,12 @@ internal sealed record LedgerUnit(
     // The addresses at which the unit answers, as the old app's routes write them; null when the reader did not say.
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<string>? At = null)
 {
+    // The capability this unit is a unit of, as the read worked it out (OfCapabilities); null for every other unit and
+    // in a record without a capabilities table. Such a unit's line keeps Built only: Ticks has its own Built, and the
+    // four other ticks of its capability's line. Not written: the capabilities table says it.
+    [JsonIgnore]
+    public string? Of { get; init; }
+
     public static string Name(Tick tick) => tick.ToString().ToLowerInvariant();
 
     public bool Has(Tick tick) => Ticks.ContainsKey(Name(tick));
@@ -106,7 +112,26 @@ internal static class LedgerFile
     }
 
     public static void Write(string path, IEnumerable<LedgerUnit> units)
-        => File.WriteAllLines(path, units.OrderBy(unit => unit.Id, StringComparer.Ordinal).Select(unit => JsonSerializer.Serialize(unit, Json)));
+        => File.WriteAllLines(path, units.OrderBy(unit => unit.Id, StringComparer.Ordinal).Select(Line));
+
+    // A unit's line. The line of a unit of a capability has Built alone in `ticks`: the four other ticks are its
+    // capability's line's. Its `state` is the state the read gives, with them.
+    internal static string Line(LedgerUnit unit)
+    {
+        if (unit.Of is null)
+        {
+            return JsonSerializer.Serialize(unit, Json);
+        }
+
+        var line = JsonSerializer.SerializeToNode(unit, Json)!.AsObject();
+        var ticks = line["ticks"]!.AsObject();
+        foreach (var name in ticks.Select(tick => tick.Key).Where(name => name != LedgerUnit.Name(Tick.Built)).ToList())
+        {
+            ticks.Remove(name);
+        }
+
+        return line.ToJsonString(Json);
+    }
 
     // A namespace's rows brought in line with the inventory: a unit already there keeps its ticks and what is open, and
     // takes its place in the code from the inventory; a new unit starts without ticks; a unit the reader no longer

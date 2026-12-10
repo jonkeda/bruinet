@@ -613,7 +613,9 @@ route table. The capability is Proven, and no known difference that is due with 
 with a form or a template, which has no address. A capability with a spec is proven by its parity and no app is
 asked. A capability without a spec is proven by its exchanges: `exchanges compare --unit` is run for each of its
 units that has an exchange filed, and the gate is open when each run exits 0. A name that is no capability and no
-unit is refused, with exit 2.
+unit is refused, with exit 2. So is a unit of a capability: `auth.route.login is a unit of the capability AUT.02: a
+switch is of a capability. Run 'bruinet migrate gate AUT.02'.` A shared unit and a mechanical unit are taken as a
+unit is.
 
 ### The Proof And Switch Of A Unit, As One Command
 
@@ -654,7 +656,7 @@ of the code, so after a change of the new app the run starts again before parity
 the capability; the compare also holds to its exchanges every unit of a capability that has no spec; after `check`
 the capability must be Built and Proven, by its own ticks; `gate` is [the gate of the capability](#the-gate-of-a-switch);
 `switch` sets to `new` every row of the route table that names a unit of it; after `switched` the capability must be
-Switched.
+Switched. A unit of a capability is refused, as by `gate`, with exit 2.
 
 **What is taken back.** A step after the switch that fails sets to `old` the rows that this run set to `new`, and
 says them. A row that was `new` before the run stays `new`: a capability that was switched half way is run again and

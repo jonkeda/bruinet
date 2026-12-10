@@ -62,6 +62,13 @@ internal static class LoopQueue
                 continue;
             }
 
+            // A unit of a capability has a line only for its Built, once its capability is Described: every other
+            // tick it lacks is its capability's, whose line is its work.
+            if (unit.Of is not null && tick != Tick.Built)
+            {
+                continue;
+            }
+
             var loop = LoopOf(tick);
             var gaveUp = exceptions.Where(exception => exception.Open && exception.Unit == unit.Id && exception.Loop == loop).ToList();
             said.UnionWith(gaveUp.Select(exception => exception.Id));
@@ -72,7 +79,7 @@ internal static class LoopQueue
             var unswitched = tick == Tick.Switched && unit.Kind != "route" && routed?.Contains(unit.Id) != true ? Unswitched(unit, all, rows, decisions ?? [], routed) : null;
             work.Add(new LoopWork(loop, unit.Id, tick,
                 gaveUp.Count > 0 ? string.Join("; ", gaveUp.Select(Said))
-                : unproven is not null ? $"{unproven} to be proven"
+                : unproven is not null ? $"{byId[unproven].Of ?? unproven} to be proven"
                 : unswitched is not null ? unswitched
                 : null));
         }
@@ -120,7 +127,7 @@ internal static class LoopQueue
         var (routes, allOut) = Scope.RoutesFor(unit, all, rows.FirstOrDefault(row => row.Unit == unit.Id)?.DescribedBy ?? [], decisions, routed);
         return allOut is not null ? $"a route in scope: every route that reaches it is out of scope ({allOut})"
             : routes.Count == 0 ? "a route in scope: there is none"
-            : routes.FirstOrDefault(route => !route.Has(Tick.Switched)) is { } route ? $"the route {route.Id} to be switched"
+            : routes.FirstOrDefault(route => !route.Has(Tick.Switched)) is { } route ? route.Of is { } capability ? $"the capability {capability} to be switched" : $"the route {route.Id} to be switched"
             : null;
     }
 }

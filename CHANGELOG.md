@@ -8,6 +8,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- **A unit of a capability keeps Built only.** Where a migration's record has a capabilities table, Described,
+  Proven, Switched and Retired of a unit of a capability are its capability's: they are read from the capability's
+  line in the capabilities' ledger, and the unit's own line has Built alone. `status`, `next`, the pages and the JSON
+  show the five ticks as before, and a line with five ticks is read the same. Such a unit is done when it is Built
+  and its capability's line has the four other ticks. `bruinet migrate check` shortens the lines and says each once
+  (`moved    auth.route.login: Described, Proven, Switched, Retired are its capability's (AUT.02)`, and
+  `, 76 ticks moved to their capabilities` in the last line): no tick is taken away and the exit code is as it was.
+  The cells `Described by` and `Proven by` of such a unit set no tick. Under `Units:`, `next` has a line for it only
+  while it lacks Built and its capability is Described; `capabilities[].units` in `next --json` is its units that
+  lack Built. `bruinet migrate gate` and `prove` refuse a unit of a capability and name its capability (exit 2).
+  `retire` counts such a unit by its capability's proof. A record without a capabilities table is as it was.
 - **A recorded action waits when its control had to be scrolled to.** The page scrolled to a control as it was
   clicked and the next page came at once: the video never showed the control. While a video records, an action now
   brings its control into view before its call starts and, when that moved the control, waits the time the pointer

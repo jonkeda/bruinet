@@ -30,12 +30,27 @@ internal static partial class TickCheck
         }
     }
 
-    // The tick of a unit of a capability whose row names nothing for it: its capability's. Null for a unit that is in
-    // no capability, and in a record without a capabilities table: there the row must name something.
+    // The tick of a unit of a capability: its capability's, whatever its row names. Null for a unit that is in no
+    // capability, and in a record without a capabilities table: there the row must name something.
     private static (bool, string)? OfCapability(string unit, Tick tick, CapabilityContext? of, Dictionary<(string, Tick), TickVerdict> verdicts)
         => of?.Places.GetValueOrDefault(unit)?.Capability is { } capability && verdicts.TryGetValue((capability, tick), out var verdict)
             ? verdict.Holds ? (true, $"its capability `{capability}` is {tick}") : (false, $"waits for its capability `{capability}` to be {tick}")
             : null;
+
+    // A unit of a capability: Proven, Switched and Retired are its capability's verdict, always, as Described is.
+    private static void TheirCapabilitys(IReadOnlyList<LedgerUnit> units, CapabilityContext? of, Dictionary<(string, Tick), TickVerdict> verdicts)
+    {
+        foreach (var unit in units)
+        {
+            foreach (var tick in new[] { Tick.Proven, Tick.Switched, Tick.Retired })
+            {
+                if (OfCapability(unit.Id, tick, of, verdicts) is var (holds, why))
+                {
+                    verdicts[(unit.Id, tick)] = new TickVerdict(unit.Id, tick, holds, why);
+                }
+            }
+        }
+    }
 
     // One round of Proven for the capabilities that are Built and not yet Proven; whether one became so.
     private static bool Proven(IReadOnlyList<Capability> capabilities, TickEvidence evidence, Dictionary<(string, Tick), TickVerdict> verdicts)

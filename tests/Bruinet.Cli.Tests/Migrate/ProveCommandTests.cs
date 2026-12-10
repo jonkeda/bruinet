@@ -112,7 +112,7 @@ public sealed class ProveCommandTests : IDisposable
         """;
 
     [Fact]
-    public async Task The_gate_takes_a_capability_first_then_a_unit_and_refuses_a_name_that_is_neither()
+    public async Task The_gate_takes_a_capability_and_refuses_a_unit_of_one_and_a_name_that_is_neither()
     {
         var before = await Run("migrate", "gate", "APP.02");
         Assert.Equal((1, "APP.02 has no row in 090-Units.md"), (before.Exit, Lines(before.Output)[^1]));
@@ -121,8 +121,10 @@ public sealed class ProveCommandTests : IDisposable
         var capability = await Run("migrate", "gate", "APP.02");
         Assert.Equal((1, "APP.02 is not Proven: waits for Built", "The gate of APP.02 is shut."), (capability.Exit, Lines(capability.Output)[^1], Lines(capability.Errors)[^1]));
 
+        // A switch is of a capability: a unit of one is refused, and told which.
         var unit = await Run("migrate", "gate", "app.page.Edit");
-        Assert.Equal((1, "app.page.Edit is not Proven: waits for Built", "The gate of app.page.Edit is shut."), (unit.Exit, Lines(unit.Output)[^1], Lines(unit.Errors)[^1]));
+        Assert.Equal(2, unit.Exit);
+        Assert.Contains("app.page.Edit is a unit of the capability APP.02: a switch is of a capability. Run 'bruinet migrate gate APP.02'.", unit.Errors, StringComparison.Ordinal);
 
         var neither = await Run("migrate", "gate", "APP.09");
         Assert.Equal(2, neither.Exit);
@@ -202,8 +204,10 @@ public sealed class ProveCommandTests : IDisposable
         Assert.Equal(unit.Output.Replace("app.page.Edit", "APP.02", StringComparison.Ordinal), capability.Output);
         Assert.Contains(" 2. gate             bruinet migrate gate APP.02", Lines(capability.Output));
         Assert.Contains(" 3. switch           APP.02: `new` in routes.md", Lines(capability.Output));
-        // A unit is still taken, and a name that is neither is refused with both words.
-        Assert.Equal(unit.Output, (await Run("migrate", "prove", "app.page.Edit", "--switch", "--plan")).Output);
+        // A unit of a capability is refused, and a name that is neither is refused with both words.
+        var refused = await Run("migrate", "prove", "app.page.Edit", "--switch", "--plan");
+        Assert.Equal(2, refused.Exit);
+        Assert.Contains("app.page.Edit is a unit of the capability APP.02: a switch is of a capability. Run 'bruinet migrate prove APP.02'.", refused.Errors, StringComparison.Ordinal);
         var neither = await Run("migrate", "prove", "APP.09", "--plan");
         Assert.Equal(2, neither.Exit);
         Assert.Contains("There is no capability and no unit 'APP.09'.", neither.Errors, StringComparison.Ordinal);
