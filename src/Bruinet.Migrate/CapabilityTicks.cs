@@ -10,18 +10,32 @@ internal static partial class TickCheck
     // The capabilities table's rows and the place of every unit in scope (Capabilities.Places).
     internal sealed record CapabilityContext(IReadOnlyList<Capability> Rows, IReadOnlyDictionary<string, UnitPlace> Places);
 
-    // A capability's Described is from evidence alone, and its Built from its units' and the shared units' Built.
-    private static void DescribedAndBuilt(CapabilityContext? of, Dictionary<string, LedgerUnit> inScope, TickEvidence evidence, Dictionary<(string, Tick), TickVerdict> verdicts)
+    private static void Described(IReadOnlyList<Capability> capabilities, TickEvidence evidence, Dictionary<(string, Tick), TickVerdict> verdicts)
+    {
+        foreach (var capability in capabilities)
+        {
+            var (described, why) = Described(capability, evidence);
+            verdicts[(capability.Id, Tick.Described)] = new TickVerdict(capability.Id, Tick.Described, described, why);
+        }
+    }
+
+    // A capability's Built is from its units' and the shared units' Built, so it comes after theirs.
+    private static void Built(CapabilityContext? of, Dictionary<string, LedgerUnit> inScope, Dictionary<(string, Tick), TickVerdict> verdicts)
     {
         foreach (var capability in of?.Rows ?? [])
         {
-            var (described, whyDescribed) = Described(capability, evidence);
-            verdicts[(capability.Id, Tick.Described)] = new TickVerdict(capability.Id, Tick.Described, described, whyDescribed);
-            var (built, whyBuilt) = !described ? (false, "waits for Described") : Built(capability, of!, inScope, id => verdicts.GetValueOrDefault((id, Tick.Built)));
-            verdicts[(capability.Id, Tick.Built)] = new TickVerdict(capability.Id, Tick.Built, built, whyBuilt);
+            var (built, why) = !verdicts[(capability.Id, Tick.Described)].Holds ? (false, "waits for Described") : Built(capability, of!, inScope, id => verdicts.GetValueOrDefault((id, Tick.Built)));
+            verdicts[(capability.Id, Tick.Built)] = new TickVerdict(capability.Id, Tick.Built, built, why);
             verdicts[(capability.Id, Tick.Proven)] = new TickVerdict(capability.Id, Tick.Proven, false, built ? "not worked out yet" : "waits for Built");
         }
     }
+
+    // The tick of a unit of a capability whose row names nothing for it: its capability's. Null for a unit that is in
+    // no capability, and in a record without a capabilities table: there the row must name something.
+    private static (bool, string)? OfCapability(string unit, Tick tick, CapabilityContext? of, Dictionary<(string, Tick), TickVerdict> verdicts)
+        => of?.Places.GetValueOrDefault(unit)?.Capability is { } capability && verdicts.TryGetValue((capability, tick), out var verdict)
+            ? verdict.Holds ? (true, $"its capability `{capability}` is {tick}") : (false, $"waits for its capability `{capability}` to be {tick}")
+            : null;
 
     // One round of Proven for the capabilities that are Built and not yet Proven; whether one became so.
     private static bool Proven(IReadOnlyList<Capability> capabilities, TickEvidence evidence, Dictionary<(string, Tick), TickVerdict> verdicts)

@@ -115,20 +115,23 @@ internal static partial class TickCheck
         void Say(string unit, Tick tick, bool holds, string why) => verdicts[(unit, tick)] = new TickVerdict(unit, tick, holds, why);
         bool Holds(string unit, Tick tick) => verdicts.TryGetValue((unit, tick), out var verdict) && verdict.Holds;
 
+        // A capability's Described is from evidence alone: a unit of it whose row names nothing takes it over.
+        var capabilities = of?.Rows ?? [];
+        Described(capabilities, evidence, verdicts);
         foreach (var unit in units)
         {
             var row = byUnit.GetValueOrDefault(unit.Id);
-            var (described, whyDescribed) = row is null ? (false, $"it has no row in {UnitsFile}") : Described(row, evidence);
+            var (described, whyDescribed) = row is null ? (false, $"it has no row in {UnitsFile}")
+                : row.DescribedBy.Count == 0 && OfCapability(unit.Id, Tick.Described, of, verdicts) is { } own ? own
+                : Described(row, evidence);
             Say(unit.Id, Tick.Described, described, whyDescribed);
 
             var (built, whyBuilt) = !described ? (false, "waits for Described") : Built(row!, evidence);
             Say(unit.Id, Tick.Built, built, whyBuilt);
         }
 
-        // A capability's Described is from evidence alone, and its Built from its units' and the shared units'.
-        var capabilities = of?.Rows ?? [];
         var inScope = units.ToDictionary(unit => unit.Id, StringComparer.Ordinal);
-        DescribedAndBuilt(of, inScope, evidence, verdicts);
+        Built(of, inScope, verdicts);
 
         // Proven may lean on another unit's Proven ("by its users"), so it is worked out until nothing changes.
         foreach (var unit in units)
@@ -141,7 +144,8 @@ internal static partial class TickCheck
             changed = false;
             foreach (var unit in units.Where(unit => Holds(unit.Id, Tick.Built) && !Holds(unit.Id, Tick.Proven)))
             {
-                var (proven, why) = Proven(byUnit[unit.Id], evidence, id => Holds(id, Tick.Proven), all);
+                var (proven, why) = byUnit[unit.Id].ProvenBy.Count == 0 && OfCapability(unit.Id, Tick.Proven, of, verdicts) is { } own ? own
+                    : Proven(byUnit[unit.Id], evidence, id => Holds(id, Tick.Proven), all);
                 changed |= proven;
                 Say(unit.Id, Tick.Proven, proven, why);
             }

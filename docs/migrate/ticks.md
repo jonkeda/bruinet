@@ -105,6 +105,13 @@ describes and proves a capability is worked out, not written: the table has no c
 | **Switched** | The route table has no finding; no known difference that is due with a unit of it is not held; every unit of it with an address has a row in the route table, and every row says `new`. A unit has an address when the inventory gives it one (`at`) or the route table names it. Another capability's routes are not asked: a capability is switched by its own addresses. Where no unit of it has an address, each unit is asked as a unit is, by the routes in scope that run it |
 | **Retired** | As a unit: it does not apply where the units table says the old code is kept by a decision; else the old file of every unit of it is gone. A table or a sequence among them stays and is not asked |
 
+**A unit of a capability needs only `Built in`.** Where its row names nothing in `Described by`, its Described is its
+capability's, and says so: "its capability `AUT.02` is Described", or "waits for its capability `AUT.02` to be
+Described". The same holds for `Proven by` and Proven, after the unit's own Built. Each cell is read by itself, and a
+cell that names something is read as it always was, so a units table written before the capabilities table needs no
+change. A shared unit, a mechanical unit and every unit of a record without a capabilities table still need the two
+cells. A unit's line in its ledger keeps its five ticks.
+
 A capability's tick that is new is a line `set` and one that no longer holds a line `dropped`, with the capability's
 id where a unit's line has the unit's; both are counted in the last line. With `--why`, a tick that does not hold is a
 line `not`. A line of the ledger whose id is no longer in the table is taken out and said in a line `gone`; where it

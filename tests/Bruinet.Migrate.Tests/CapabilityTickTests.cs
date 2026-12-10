@@ -262,3 +262,82 @@ public sealed class CapabilityTickTests
                 null));
     }
 }
+
+/// <summary>
+/// A unit of a capability needs only `Built in`: where its row names nothing in `Described by` or `Proven by`, the tick
+/// is its capability's. A cell that names something is read as it always was.
+/// </summary>
+public sealed class UnitOfCapabilityTickTests
+{
+    // The rows of the units of capabilities with the two cells emptied; the shared and the mechanical rows as they are.
+    private static readonly UnitRow[] BuiltInOnly =
+        [.. CapabilityTickTests.Rows.Select(row => CapabilityTickTests.Table.Any(capability => capability.Units.Contains(row.Unit)) ? row with { DescribedBy = [], ProvenBy = [] } : row)];
+
+    private static IReadOnlyList<TickVerdict> Units(TickEvidence evidence, IReadOnlyList<UnitRow>? rows = null)
+        => TickCheck.EvaluateAll(CapabilityTickTests.Units, rows ?? BuiltInOnly, evidence, CapabilityTickTests.Context()).Units;
+
+    [Fact]
+    public void With_only_built_in_a_unit_has_the_ticks_it_had_and_says_that_they_are_its_capabilitys()
+    {
+        var verdicts = Units(CapabilityTickTests.Evidence());
+
+        Assert.All(verdicts, verdict => Assert.True(verdict.Holds, $"{verdict.Unit} {verdict.Tick}: {verdict.Why}"));
+        Assert.Equal("its capability `AUT.02` is Described", CapabilityTickTests.Why(verdicts, "auth.form.login", Tick.Described));
+        Assert.Equal("its capability `AUT.02` is Proven", CapabilityTickTests.Why(verdicts, "auth.template.login", Tick.Proven));
+        Assert.Equal("its capability `ERR.01` is Described", CapabilityTickTests.Why(verdicts, "errors.hook.not_found", Tick.Described));
+        Assert.Equal("web/login.html; the target's tests pass", CapabilityTickTests.Why(verdicts, "auth.form.login", Tick.Built));
+        // A shared unit that is proven by such a unit is proven as it was.
+        Assert.Equal("parity of auth.route.login", CapabilityTickTests.Why(verdicts, "table.user", Tick.Proven));
+    }
+
+    [Fact]
+    public void Without_its_capabilitys_tick_the_unit_waits_for_it()
+    {
+        var notAccepted = Units(CapabilityTickTests.Evidence(specs: CapabilityTickTests.Specs(accepted: false)));
+        Assert.Equal("waits for its capability `AUT.02` to be Described", CapabilityTickTests.Why(notAccepted, "auth.form.login", Tick.Described));
+        Assert.Equal("waits for Described", CapabilityTickTests.Why(notAccepted, "auth.form.login", Tick.Built));
+        Assert.True(CapabilityTickTests.Verdict(notAccepted, "blog.route.index", Tick.Described).Holds);
+
+        var differs = Units(CapabilityTickTests.Evidence(parity: CapabilityTickTests.Parity(("A wrong password is refused", "new fails"))));
+        Assert.True(CapabilityTickTests.Verdict(differs, "auth.route.login", Tick.Built).Holds);
+        Assert.Equal("waits for its capability `AUT.02` to be Proven", CapabilityTickTests.Why(differs, "auth.route.login", Tick.Proven));
+        Assert.Equal("waits for Proven", CapabilityTickTests.Why(differs, "auth.route.login", Tick.Switched));
+        // And the shared unit that the route proves waits with it.
+        Assert.Equal("waits for auth.route.login to be proven", CapabilityTickTests.Why(differs, "table.user", Tick.Proven));
+
+        // The unit's own Built comes first: a unit that is not built is not proven by its capability.
+        var noFile = Units(CapabilityTickTests.Evidence(targetHas: file => file != "web/errors.rs"));
+        Assert.Equal("waits for Built", CapabilityTickTests.Why(noFile, "errors.hook.not_found", Tick.Proven));
+    }
+
+    [Fact]
+    public void Each_cell_is_read_by_itself_and_a_cell_that_names_something_is_read_as_before()
+    {
+        // The template keeps its transform rule and gives up what proves it; the form the other way round.
+        UnitRow[] rows = [.. BuiltInOnly.Select(row => row.Unit switch
+        {
+            "auth.template.login" => row with { DescribedBy = ["T-003"] },
+            "auth.form.login" => row with { ProvenBy = ["auth.route.login"] },
+            _ => row,
+        })];
+
+        var verdicts = Units(CapabilityTickTests.Evidence(), rows);
+        Assert.Equal("T-003", CapabilityTickTests.Why(verdicts, "auth.template.login", Tick.Described));
+        Assert.Equal("its capability `AUT.02` is Proven", CapabilityTickTests.Why(verdicts, "auth.template.login", Tick.Proven));
+        Assert.Equal("its capability `AUT.02` is Described", CapabilityTickTests.Why(verdicts, "auth.form.login", Tick.Described));
+        Assert.Equal("parity of auth.route.login", CapabilityTickTests.Why(verdicts, "auth.form.login", Tick.Proven));
+
+        var noRule = TickCheck.EvaluateAll(CapabilityTickTests.Units, rows, CapabilityTickTests.Evidence() with { TransformRules = new HashSet<string>() }, CapabilityTickTests.Context()).Units;
+        Assert.Equal("there is no transform rule T-003", CapabilityTickTests.Why(noRule, "auth.template.login", Tick.Described));
+    }
+
+    [Fact]
+    public void A_shared_unit_and_a_record_without_a_table_still_need_the_two_cells()
+    {
+        UnitRow[] rows = [.. BuiltInOnly.Select(row => row.Unit == "table.user" ? row with { DescribedBy = [], ProvenBy = [] } : row)];
+        Assert.Equal("its row names nothing that describes it", CapabilityTickTests.Why(Units(CapabilityTickTests.Evidence(), rows), "table.user", Tick.Described));
+
+        var without = TickCheck.Evaluate(CapabilityTickTests.Units, BuiltInOnly, CapabilityTickTests.Evidence());
+        Assert.Equal("its row names nothing that describes it", CapabilityTickTests.Why(without, "auth.form.login", Tick.Described));
+    }
+}
