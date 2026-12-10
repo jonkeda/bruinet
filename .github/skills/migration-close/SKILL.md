@@ -18,7 +18,8 @@ runs' (seen twice).
 ## Before
 
 - `bruinet migrate status --migration <folder>`: every unit done, Retired set or `—` by a decision.
-  `bruinet migrate next`: nothing left. A unit that is not done because a decision says it waits (eShop: the static
+  `bruinet migrate next`: nothing left. Where the record has a capabilities table, the last line of `status` says
+  the same in capabilities, shared units and mechanical units; a mechanical unit that is not done shows there. A unit that is not done because a decision says it waits (eShop: the static
   files no page links, which the check cannot prove) is something open: a real close-out waits for it; a close-out
   shown on a copy names those units, the decision and the question in the note, and goes on.
 - Nothing waits: the migration's open questions are none, and no friction row is `open` that asks the new app or

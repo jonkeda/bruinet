@@ -187,6 +187,48 @@ What the check finds, each a `finding`:
 A tick that still holds is not printed again: its proof is in the ledger. `bruinet migrate status <unit> --why` says
 it, a line per tick the unit has, with what it holds by and the day the check set it.
 
+## Status and next, in capabilities
+
+A person counts and switches capabilities, not units. Where the record has a capabilities table
+([the capabilities](capabilities.md)), `bruinet migrate status` and `bruinet migrate next` have a part in
+capabilities **beside** what they say in units. Nothing they said before changes, and a record without the table
+prints as it did.
+
+```text
+Capabilities, from 020-architecture/096-Capabilities.md:
+module auth: 2 of 2 capabilities done
+  AUT.01 Register: done, 3 units
+  AUT.02 Log in and out: done, 4 units
+module blog: 3 of 3 capabilities done
+  BLG.01 Read the posts: done, 3 units
+5 of 5 capabilities done; 12 of 12 shared units done; 1 of 1 mechanical units done
+```
+
+- **`status`** prints the part after the modules' lines. A capability is in the module that takes its units; one
+  that is in none stands under `in no module:`. When the modules' table names areas, a line `area catalog: 4 of 4
+  capabilities done` stands above the area's modules. The last line counts the capabilities, the shared units and
+  the mechanical units apart, and the units out of scope with their decision. The units' own last line stays.
+- **`status <capability>`** (`status AUT.02`) prints one capability: its state, its module and its area, and its
+  units with their ticks. With `--why`: what each tick it has holds by, and the line of each unit that is not
+  done. A name is read as a namespace first, then as a capability, then as a unit; a name that is none of them is
+  refused with exit 2.
+- **`status --json`** has one more key, `levels`: `capabilities`, `shared` and `mechanical`, each with `total`
+  and `done`, and `areas`, a list with `area` (`null` when the record names none) and its `modules`, each with
+  `module` and its `capabilities` (`capability`, `name`, `state`, the `ticks` it has and its `units`). **`modules` in the JSON is the
+  namespaces**, as it was; the modules are in `levels`. Without a capabilities table the key is not there.
+- **`next`** prints the capabilities that are left first, under `Capabilities:`, each with the loop of its first
+  missing tick, then their count (`11 capabilities left: 11 not blocked, 0 waiting`, or `No capability is left: 5
+  of 5 capabilities done.`), then `Units:` and the units as before. A capability waits on a row of the exception
+  queue for its loop that is not closed and names one of its units, and, for Built, on a shared unit its units
+  reach that is not Built. `--json` has `capabilities` beside `work`: `loop`, `capability`, `tick`, `ready`,
+  `waitsOn` and the `units` of it that are not done.
+- **The index page** (`030-modules/000-INDEX.md`) ends with a table `## The capabilities`: a row per capability
+  with its module, its five ticks, its state and its count of units, and the same last line.
+
+`--module` on `status` and on `next` is as it was: it says units. **`bruinet migrate gate` and `bruinet migrate
+prove` take a unit**; a capability is switched by the units of it that answer requests, each with its own word in
+the route table.
+
 ## What is left, by loop
 
 A loop is the work that sets one tick: `spec` sets Described, `migration` Built, `integration` Proven, `release`
@@ -249,7 +291,9 @@ opened before its reader said which uses name an address gets one more line: eac
 
 A migration says its modules in `020-architecture/095-Modules.md`, in two tables that are found by their
 columns. Other columns and all text are for the reader. Without the file every namespace is a
-module. The file's old name, `095-LoopModules.md`, and its old column, `Loop module`, are still read.
+module. The modules' table may have a fourth column, `Area`: the area the module is in. A record names areas for
+all its modules or for none: once one module has an area, a module without one is a finding of `bruinet migrate
+check`. `—`, `-` and an empty cell are no area. The file's old name, `095-LoopModules.md`, and its old column, `Loop module`, are still read.
 
 ```markdown
 | Module | Takes | Proven later |

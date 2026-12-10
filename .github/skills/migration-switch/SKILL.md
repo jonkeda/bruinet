@@ -42,7 +42,9 @@ The sections below are what the command checks, and why; read them when it stops
 ## Before a switch
 
 1. `bruinet migrate status <unit> --why`: the address's unit is **Proven**. The check withholds Switched otherwise,
-   and it is right.
+   and it is right. Where the record has a capabilities table, a person switches a capability:
+   `bruinet migrate status <capability> --why` says whether it is Proven and which of its units are not done.
+   `gate` and `prove` take a unit, so the capability is switched address by address, each with its own word.
 2. **Nothing about the address is open.** The target state has no open question that names it, and every known
    difference that is `Due with` its unit is held (`bruinet migrate differences`): by a test that passed in stamped
    results, or by an exchange the compare report has `as decided`. An address was switched once with its

@@ -23,6 +23,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   writes, is read by it; a row without one is placed as before.
 
 ### Added
+- **`migrate status` and `migrate next` say capabilities.** Where a migration's record has a capabilities table,
+  `bruinet migrate status` prints after the modules' lines a line per module and per capability and a last line
+  that counts the capabilities, the shared units and the mechanical units apart; `status <capability>` prints one
+  capability with its units, and with `--why` the proof of each tick; `status --json` has a key `levels`;
+  `bruinet migrate next` names the capabilities that are left before the units, and its JSON has `capabilities`;
+  the index page `030-modules/000-INDEX.md` ends with the table of the capabilities. What the commands said in
+  units stays, line for line, and a record without the table prints as before. `modules` in the JSON is still the
+  namespaces. `gate` and `prove` take a unit (`docs/migrate/ticks.md`, "Status and next, in capabilities").
+- **The modules' table may name areas.** A fourth column, `Area`, in `020-architecture/095-Modules.md` puts a
+  module in an area; `status` then prints a line per area above its modules. Once one module has an area, a module
+  without one is a finding of `bruinet migrate check`.
 - **A capability has five ticks of its own.** Where a migration's record has a capabilities table, `bruinet migrate
   check` works out Described, Built, Proven, Switched and Retired for every capability and writes them to a second
   ledger, `030-modules/900-Capabilities.jsonl`: a line per capability with its id and its ticks. Described is from the

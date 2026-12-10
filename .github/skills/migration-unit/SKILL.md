@@ -14,7 +14,9 @@ yet: what is below is that pass, cut to one unit. What was only seen once says s
 
 ## Before
 
-- The unit's row: `bruinet migrate status <unit> --why`. What it uses must be at least Proven. A unit that is
+- The unit's row: `bruinet migrate status <unit> --why`. Where the record has a capabilities table, the unit's
+  capability is what a person counts: `bruinet migrate status <capability> --why` (`AUT.02`) prints it with its
+  units, and `bruinet migrate next` names the capabilities that are left before the units. What it uses must be at least Proven. A unit that is
   `out of scope by` a decision is not built and gets no row in the units table; a unit that uses one names in its own
   `Described by` a decision that stands and names both units in `Touches`, once what describes it says what it does
   without it.
@@ -71,7 +73,8 @@ yet: what is below is that pass, cut to one unit. What was only seen once says s
 9. **`bruinet migrate check --why`.** It sets Described, Built and Proven, or says what is missing.
 10. **In a migration with modules:** `bruinet migrate status --module <module>` says whether the module
     is Built and Proven, and each reason why not. `bruinet migrate next --module <module>` lists what is left,
-    the shared units first.
+    the shared units first. Both say units; the capabilities of a module are in plain `status`. `modules` in
+    `status --json` is the namespaces: the modules and their capabilities are under `levels`.
 
 ## A mechanical unit
 

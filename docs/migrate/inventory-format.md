@@ -131,7 +131,7 @@ and the check says so ([the ticks of a capability](ticks.md#the-ticks-of-a-capab
 
 | File | Content |
 | --- | --- |
-| `030-modules/000-INDEX.md` | Every namespace with its state and its count; a column `Out` when a unit is out of scope |
+| `030-modules/000-INDEX.md` | Every namespace with its state and its count; a column `Out` when a unit is out of scope; the table of the modules when the record says them; and, where the record has a capabilities table, the table of the capabilities with their ticks ([status and next, in capabilities](ticks.md#status-and-next-in-capabilities)) |
 | `030-modules/M<nn>-<name>/310-Status.md` | The namespace's units with their ticks; under the table the units that are out of scope, each with its decision |
 | `030-modules/M<nn>-<name>/930-RemainingWork.md` | The namespace's units that are not done, with their next tick; "Nothing remains in scope." and the units that are out, with their decisions, when only those are left |
 | `050-remaining/000-RemainingWork.md` | The same for every namespace |
