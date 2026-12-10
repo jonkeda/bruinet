@@ -102,6 +102,28 @@ as done: `70 of 70 units done, 5 out of scope (D-021)`.
 Opening again after the old code changed keeps what a unit has: its ticks and what is open. A new unit gets a row.
 A unit the reader no longer finds keeps its row and is named, since only its Retired tick or a decision ends a row.
 
+## The capabilities' ledger
+
+A record with a [capabilities table](capabilities.md) has a second ledger, one file for the record:
+`.migration/030-modules/900-Capabilities.jsonl`, a line per capability of the table, in the order of the ids.
+`bruinet migrate check` writes it with the units' ledgers, and nothing else does. A record without the table has no
+such file.
+
+```json
+{"id":"AUT.02","ticks":{"described":{"by":"AUT.02","run":"2026-12-02","inputs":null}}}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `id` | The capability's id, as the capabilities table gives it |
+| `ticks` | The ticks the capability has, in the form of a unit's: each with the check that set it (`by`) and its run |
+
+The line holds nothing that the table owns: no name, no units, no module. A capability is done when its line has all
+five ticks. A tick that still holds keeps its first proof. A tick that is first written takes the latest day of its
+units' ticks, when every unit of the capability has that tick in its own line: the work was proven then, not on the
+day the capability got a line. A line whose id is no longer in the table is taken out by the next check that writes,
+and the check says so ([the ticks of a capability](ticks.md#the-ticks-of-a-capability)).
+
 ## What a person reads
 
 `bruinet migrate status` writes these from the ledger; each says in its first line that it is generated.
