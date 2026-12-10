@@ -154,7 +154,7 @@ internal static class LevelReport
     };
 
     // The capabilities that are not done, each with the loop of the first tick it lacks. A capability waits, the first
-    // that holds: on a row of the exception queue that is not closed, for a unit of it and its loop; where it lacks
+    // that holds: on a row of the exception queue that is not closed, for it or a unit of it and its loop; where it lacks
     // Built, on the first shared unit that its units reach through uses of code and that is not Built.
     public static IReadOnlyList<CapabilityWork> Next(Levels levels, IReadOnlyList<LedgerUnit> units, IReadOnlyList<LoopException> exceptions)
     {
@@ -167,7 +167,7 @@ internal static class LevelReport
             var tick = Enum.GetValues<Tick>().First(tick => !capability.Has(tick));
             var loop = LoopQueue.LoopOf(tick);
             var own = capability.Row.Units.Where(inScope.ContainsKey).ToList();
-            var gaveUp = exceptions.Where(exception => exception.Open && exception.Loop == loop && own.Contains(exception.Unit, StringComparer.Ordinal)).ToList();
+            var gaveUp = exceptions.Where(exception => exception.Open && exception.Loop == loop && (exception.Unit == capability.Id || own.Contains(exception.Unit, StringComparer.Ordinal))).ToList();
             var unbuilt = tick == Tick.Built
                 ? Modules.Reach(own, inScope).Where(shared.Contains).Order(StringComparer.Ordinal).FirstOrDefault(id => !inScope[id].Has(Tick.Built))
                 : null;
@@ -180,6 +180,10 @@ internal static class LevelReport
 
         return [.. work.OrderBy(item => order.IndexOf(item.Loop)).ThenBy(item => item.Capability, StringComparer.Ordinal)];
     }
+
+    // The open rows of the exception queue that name a capability that waits on them, by its id: its line says them.
+    public static IReadOnlySet<string> Taken(IReadOnlyList<CapabilityWork> work, IReadOnlyList<LoopException> exceptions)
+        => exceptions.Where(exception => exception.Open && work.Any(item => item.Capability == exception.Unit && item.Loop == exception.Loop)).Select(exception => exception.Id).ToHashSet(StringComparer.Ordinal);
 
     // The part in capabilities of `next`, before the units' part: a line per capability that is left, in the form of
     // a unit's line, and their count. With `loop`, that loop's only.

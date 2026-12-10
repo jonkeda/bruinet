@@ -401,6 +401,37 @@ public sealed class ExchangesDueAndDefaultRowTests : IDisposable
     }
 
     [Fact]
+    public void A_known_difference_may_be_due_with_a_capability_by_its_id_and_an_area_or_another_name_is_a_finding()
+    {
+        Capability[] table = [new("ERR.01", "See that a page is not there", ["errors.hook.not_found", "errors.template.404"], null, null)];
+        var (rows, form) = Read(
+            "| KD-01 | answer | what | D-010 | exchange `update.huge` | `ERR.01` |",
+            "| KD-02 | answer | what | D-010 | exchange `update.huge2` | catalog, ERR.09 |");
+        Assert.Empty(form);
+
+        // One of its two units is not Built: what the row lacks is due later, and the capability's id is said.
+        LedgerUnit[] oneBuilt = [.. Units.Select(unit => unit.Id == "errors.hook.not_found" ? Built(unit) : unit)];
+        var later = Check(rows.Take(1).ToList(), oneBuilt, capabilities: table);
+        Assert.Empty(later.Findings);
+        Assert.Equal(["KD-01: due with `ERR.01`, which is not Built: 1 exchange without a decided answer"], later.DueLater);
+        Assert.Equal(["KD-01"], later.NotHeld["ERR.01"]);
+
+        // Both Built: what it lacks is a finding, and it is not held for the capability.
+        var due = Check(rows.Take(1).ToList(), [.. Units.Select(Built)], capabilities: table);
+        Assert.Equal(["KD-01: the exchange 'update.huge' has no decided answer. Record it from the new app: bruinet migrate exchanges record --decided."], due.Findings);
+        Assert.Empty(due.DueLater);
+        Assert.Equal(["KD-01"], due.NotHeld["ERR.01"]);
+
+        // An area's name and an id that no row of the table has are neither a unit nor a capability.
+        var neither = Check(rows.Skip(1).ToList(), oneBuilt, capabilities: table).Findings;
+        Assert.Contains("KD-02: it is due with 'catalog', which is no unit of the ledger and no capability.", neither);
+        Assert.Contains("KD-02: it is due with 'ERR.09', which is no unit of the ledger and no capability.", neither);
+
+        // In a record without a capabilities table a capability's id is the finding it was.
+        Assert.Contains("KD-01: it is due with 'ERR.01', which is no unit of the ledger.", Check(rows.Take(1).ToList(), oneBuilt).Findings);
+    }
+
+    [Fact]
     public void A_unit_is_not_switched_while_a_known_difference_that_is_due_with_it_is_not_held()
     {
         RouteRow[] routes = [new("*", "new", "errors.hook.not_found"), new("/", "new", "shop.route.index")];
@@ -472,9 +503,9 @@ public sealed class ExchangesDueAndDefaultRowTests : IDisposable
         return KnownDifferences.Read(path);
     }
 
-    private DifferencesCheck Check(IReadOnlyList<KnownDifference> rows, IReadOnlyList<LedgerUnit> units, IReadOnlyList<RuleReach>? tests = null, IReadOnlyList<RanTest>? results = null, HeldEvidence? evidence = null)
+    private DifferencesCheck Check(IReadOnlyList<KnownDifference> rows, IReadOnlyList<LedgerUnit> units, IReadOnlyList<RuleReach>? tests = null, IReadOnlyList<RanTest>? results = null, HeldEvidence? evidence = null, IReadOnlyList<Capability>? capabilities = null)
         => KnownDifferences.CheckAll(rows, new Dictionary<string, string> { ["D-010"] = "decided", ["D-014"] = "decided", ["D-016"] = "decided", ["D-099"] = "overturned" },
-            Exchanges, Decided, tests ?? [], new HttpWholeOptions(), results, units, evidence);
+            Exchanges, Decided, tests ?? [], new HttpWholeOptions(), results, units, evidence, capabilities);
 
     private static void Save(string folder, string name, int status, string body)
     {

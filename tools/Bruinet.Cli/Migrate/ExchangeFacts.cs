@@ -32,7 +32,8 @@ internal static class ExchangeFacts
         return new ExchangeEvidence(filed, recorded, report, report is null ? null : NoEvidence(folder, settings, report));
     }
 
-    // By unit, the known differences that are due with it and are not held. Empty when no row names a unit.
+    // By unit, and by capability where a row names one, the known differences that are due with it and are not held.
+    // Empty when no row names a unit.
     public static IReadOnlyDictionary<string, IReadOnlyList<string>>? DueNotHeld(MigrationFolder folder, IReadOnlyList<Decision> decisions, IReadOnlyList<LedgerUnit> units)
     {
         if (Settings(folder) is not { KnownDifferencesFile: { } file } settings || !File.Exists(file))
@@ -48,7 +49,7 @@ internal static class ExchangeFacts
 
         var results = settings.TestResults is { } junit && File.Exists(junit) ? TestResultsFile.Read(junit) : null;
         return KnownDifferences.CheckAll(rows, decisions.GroupBy(decision => decision.Id, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.First().Status, StringComparer.Ordinal),
-            settings.Folder, settings.Decided, RuleTrace.Named(settings.Tests.Where(Directory.Exists)), settings.Options, results, units, Held(folder, settings)).NotHeld;
+            settings.Folder, settings.Decided, RuleTrace.Named(settings.Tests.Where(Directory.Exists)), settings.Options, results, units, Held(folder, settings), folder.ReadCapabilities(units)?.Rows).NotHeld;
     }
 
     // What says that a test ran on this code and that the new app gave a decided answer.

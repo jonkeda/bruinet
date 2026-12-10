@@ -154,6 +154,25 @@ public sealed class LoopWorkTests : IDisposable
     }
 
     [Fact]
+    public void A_row_of_the_queue_may_name_a_capability_by_its_id_where_the_record_has_a_capabilities_table()
+    {
+        var path = Path.Combine(_root, "020-Exceptions.md");
+        File.WriteAllText(path, "# Exceptions\n\n| Id | Date | Loop | Unit | Kind | What was tried | Asks | Status |\n|---|---|---|---|---|---|---|---|\n"
+            + "| E-001 | 2026-12-04 | integration | AUT.02 | gave-up | t | a | open |\n| E-002 | 2026-12-04 | integration | catalog | gave-up | t | a | open |\n");
+
+        var with = ExchangeQueueRead(path, ["AUT.02"]);
+        Assert.Equal(["020-Exceptions.md: E-002: 'catalog' is no unit of the ledger and no capability."], with.Findings);
+        Assert.Equal("AUT.02", with.Rows[0].Unit);
+
+        // Without a table a capability's id is the finding it was.
+        Assert.Equal(
+            ["020-Exceptions.md: E-001: 'AUT.02' is no unit of the ledger.", "020-Exceptions.md: E-002: 'catalog' is no unit of the ledger."],
+            ExchangeQueueRead(path, null).Findings);
+
+        static (IReadOnlyList<LoopException> Rows, IReadOnlyList<string> Findings) ExchangeQueueRead(string path, string[]? capabilities) => ExceptionQueue.Read(path, ["u"], capabilities);
+    }
+
+    [Fact]
     public void A_unit_is_built_in_a_file_or_in_a_file_whose_code_holds_its_name()
     {
         Directory.CreateDirectory(Path.Combine(_root, "src"));

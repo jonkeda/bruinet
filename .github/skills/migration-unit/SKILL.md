@@ -45,7 +45,8 @@ yet: what is below is that pass, cut to one unit. What was only seen once says s
    whole suite on both heads is step 5's, not the builder's (AD-065).
 3. **Compare.** The new app answers every recorded request the same. A difference is fixed, or it goes to the
    decider and then into the target state's known differences: a row with an id (`KD-08`), a kind, the decision,
-   what holds it, and in `Due with` the units it is due with. A test of what the new app does names the id
+   what holds it, and in `Due with` the units it is due with, or the capability by its id where the record has a
+   capabilities table. A test of what the new app does names the id
    (`#[rule("KD-08")]`) and must pass in the test results the exchange settings name; for a recorded exchange the
    new app's own answer is recorded as decided (`bruinet migrate exchanges record --decided`) and the row is held
    once a compare has it `as decided`. `bruinet migrate differences` checks the rows: while a unit a row is due

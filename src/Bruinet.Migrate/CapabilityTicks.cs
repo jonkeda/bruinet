@@ -153,7 +153,8 @@ internal static partial class TickCheck
         }
 
         var own = capability.Units.Where(inScope.ContainsKey).Distinct(StringComparer.Ordinal).ToList();
-        foreach (var unit in own)
+        // A known difference may be due with the capability itself, by its id, or with a unit of it.
+        foreach (var unit in own.Prepend(capability.Id))
         {
             if (evidence.DueNotHeld?.GetValueOrDefault(unit) is { Count: > 0 } due)
             {

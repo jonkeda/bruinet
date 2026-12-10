@@ -34,7 +34,11 @@ internal static class NextCommand
                 io.Error.WriteLine($"finding  {finding}");
             }
 
-            var work = LoopQueue.Next(units, rows, exceptions, folder.ReadDecisions().Decisions, Routed(folder));
+            // In capabilities first, where the record has a capabilities table: a row of the exception queue that a
+            // capability's line names is said there, and is no person's line among the units.
+            var levels = folder.ReadLevels();
+            var left = levels is null ? null : LevelReport.Next(levels, units, exceptions);
+            var work = LoopQueue.Next(units, rows, exceptions, folder.ReadDecisions().Decisions, Routed(folder), left is null ? null : LevelReport.Taken(left, exceptions));
             if (parsed.GetValue(oneModule) is { Length: > 0 } module)
             {
                 var (map, wrong) = folder.ReadModules();
@@ -69,9 +73,9 @@ internal static class NextCommand
 
             // The same in capabilities first, where the record has a capabilities table. The units' part stays as it is:
             // the loops' commands take a unit until they take a capability.
-            if (folder.ReadLevels() is { } levels)
+            if (levels is not null)
             {
-                ByLevel(io, levels, LevelReport.Next(levels, units, exceptions), units, work, named, parsed.GetValue(json), folder.OutRoutes().Line);
+                ByLevel(io, levels, left!, units, work, named, parsed.GetValue(json), folder.OutRoutes().Line);
             }
             else if (parsed.GetValue(json))
             {
@@ -165,7 +169,7 @@ internal static class NextCommand
         var unitsFile = Path.Combine(folder.Root, Architecture, TickCheck.UnitsFile);
         // Without the units table nothing says which unit proves which: then no unit waits on another.
         var rows = File.Exists(unitsFile) ? TickCheck.ReadUnits(unitsFile, ids).Rows : [];
-        var (exceptions, findings) = ExceptionQueue.Read(Path.Combine(folder.Root, ExceptionQueue.FileName), ids);
+        var (exceptions, findings) = ExceptionQueue.Read(Path.Combine(folder.Root, ExceptionQueue.FileName), ids, folder.ReadCapabilities(units)?.Rows.Select(capability => capability.Id).ToHashSet(StringComparer.Ordinal));
         return (units, rows, exceptions, findings);
     }
 }

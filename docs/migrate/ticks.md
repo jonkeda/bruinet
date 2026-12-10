@@ -219,9 +219,10 @@ module blog: 3 of 3 capabilities done
 - **`next`** prints the capabilities that are left first, under `Capabilities:`, each with the loop of its first
   missing tick, then their count (`11 capabilities left: 11 not blocked, 0 waiting`, or `No capability is left: 5
   of 5 capabilities done.`), then `Units:` and the units as before. A capability waits on a row of the exception
-  queue for its loop that is not closed and names one of its units, and, for Built, on a shared unit its units
+  queue for its loop that is not closed and names it or one of its units, and, for Built, on a shared unit its units
   reach that is not Built. `--json` has `capabilities` beside `work`: `loop`, `capability`, `tick`, `ready`,
-  `waitsOn` and the `units` of it that are not done.
+  `waitsOn` and the `units` of it that are not done. A row of the queue that a capability's line names is not printed
+  again as a person's line under `Units:`.
 - **The index page** (`030-modules/000-INDEX.md`) ends with a table `## The capabilities`: a row per capability
   with its module, its five ticks, its state and its count of units, and the same last line.
 
@@ -383,7 +384,7 @@ What a loop cannot do itself is an event and not a state, so it is written down:
 | Id | `E-` and a number |
 | Date | As `2026-12-04` |
 | Loop | The loop that hands it on: `spec`, `migration`, `integration`, `release`, `retire` |
-| Unit | A unit of the ledger |
+| Unit | A unit of the ledger, or a capability by its id where the record has a capabilities table. A name that is neither is a finding |
 | Kind | `gave-up` (the loop reached its limit), `novelty` (something no rule covers), `contract-change` (what another unit depends on must change), `pattern` (the same fix for the third time), `diverged` (the apps answer differently where they did not) |
 | What was tried | So that the next reader does not try it again |
 | Asks | What is asked, and of whom |

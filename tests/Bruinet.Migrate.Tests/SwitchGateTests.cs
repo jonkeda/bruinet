@@ -126,6 +126,18 @@ public sealed class CapabilityGateTests
     }
 
     [Fact]
+    public void A_known_difference_due_with_the_capability_by_its_id_holds_its_switch_and_shuts_its_gate()
+    {
+        var evidence = CapabilityTickTests.Evidence() with { DueNotHeld = new Dictionary<string, IReadOnlyList<string>> { ["AUT.02"] = ["KD-004"] } };
+        var switched = CapabilityTickTests.Verdict(CapabilityTickTests.Verdicts(evidence), "AUT.02", Tick.Switched);
+
+        Assert.Equal((false, "KD-004 is due with `AUT.02` and is not held"), (switched.Holds, switched.Why));
+        Assert.Equal(new SwitchGate(false, false, "KD-004 is due with AUT.02 and is not held"), Gate("AUT.02", evidence).Gate);
+        Assert.True(CapabilityTickTests.Verdict(CapabilityTickTests.Verdicts(evidence), "BLG.01", Tick.Switched).Holds);
+        Assert.True(Gate("BLG.01", evidence).Gate.Holds);
+    }
+
+    [Fact]
     public void A_capability_without_a_spec_asks_the_exchanges_of_each_unit_that_has_one_filed()
     {
         var (gate, asks) = Gate("ERR.01", CapabilityTickTests.Evidence());

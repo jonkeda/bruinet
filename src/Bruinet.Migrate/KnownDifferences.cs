@@ -22,7 +22,7 @@ internal sealed record HeldEvidence(string? NoResults, ExchangeReport? Report, s
 
 // One row of a migration's known differences: where the new app answers differently from the old one on purpose, by
 // which decision, and what holds it: recorded exchanges, tests that name its id, or the reason nothing can.
-// DueWith: the units it is due with. Until each is Built, what the row still lacks is due later and no finding.
+// DueWith: the units, and the capabilities by their ids, that it is due with. Until each is Built, what the row still lacks is due later and no finding.
 internal sealed record KnownDifference(string Id, string Kind, string Decision, IReadOnlyList<string> Exchanges, bool Tests, string? NotTestable)
 {
     public IReadOnlyList<string> DueWith { get; init; } = [];
@@ -176,7 +176,9 @@ internal static partial class KnownDifferences
         HttpWholeOptions options,
         IReadOnlyList<RanTest>? results,
         IReadOnlyList<LedgerUnit>? units,
-        HeldEvidence? evidence = null)
+        HeldEvidence? evidence = null,
+        // The rows of the capabilities table, null without one: a row may then be due with a capability, by its id.
+        IReadOnlyList<Capability>? capabilities = null)
     {
         evidence ??= new HeldEvidence(null, null, null);
         var findings = new List<string>();
@@ -187,7 +189,7 @@ internal static partial class KnownDifferences
         foreach (var row in rows)
         {
             var before = findings.Count;
-            var waiting = Waiting(row, units, findings);
+            var waiting = Waiting(row, units, capabilities, findings);
             if (!decisions.TryGetValue(row.Decision, out var status))
             {
                 findings.Add($"{row.Id}: its decision {row.Decision} is not in the migration's decisions.");
@@ -237,15 +239,24 @@ internal static partial class KnownDifferences
         return new DifferencesCheck(findings, dueLater, notHeld, counts, testsDueLater && rows.Any(row => row.Tests && row.DueWith.Count > 0));
     }
 
-    // The units a row is due with that are not Built, in order; a unit that is none, or is out, is a finding.
-    private static List<string> Waiting(KnownDifference row, IReadOnlyList<LedgerUnit>? units, List<string> findings)
+    // The units a row is due with that are not Built, in order; a unit that is none, or is out, is a finding. Where
+    // the record has a capabilities table, a capability's id is every unit of it: it waits while one of them that is
+    // in scope is not Built. An area's name, or any other name, is the finding.
+    private static List<string> Waiting(KnownDifference row, IReadOnlyList<LedgerUnit>? units, IReadOnlyList<Capability>? capabilities, List<string> findings)
     {
         var waiting = new List<string>();
         foreach (var due in units is null ? [] : row.DueWith)
         {
-            if (units!.FirstOrDefault(unit => unit.Id == due) is not { } unit)
+            if (capabilities?.FirstOrDefault(capability => capability.Id == due) is { } capability)
             {
-                findings.Add($"{row.Id}: it is due with '{due}', which is no unit of the ledger.");
+                if (capability.Units.Any(id => units!.FirstOrDefault(unit => unit.Id == id) is { Out: null } own && !own.Has(Tick.Built)))
+                {
+                    waiting.Add(due);
+                }
+            }
+            else if (units!.FirstOrDefault(unit => unit.Id == due) is not { } unit)
+            {
+                findings.Add($"{row.Id}: it is due with '{due}', which is no unit of the ledger{(capabilities is null ? string.Empty : " and no capability")}.");
             }
             else if (unit.Out is not null)
             {

@@ -32,6 +32,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   is Proven, no known difference due with a unit of it is open, with or without an address, and without a spec the
   exchanges of each of its units are asked of the new app. A name that is neither is refused with exit 2. A unit is
   taken as before (`docs/migrate/exchanges.md`, "The gate of a switch").
+- **`Due with` and the exception queue take a capability's id.** Where a migration's record has a capabilities
+  table, a known difference's `Due with` may name a capability: it is due later until every unit of that capability
+  is Built, and while it is not held the capability has no Switched and its gate is shut. The `Unit` of a row of the
+  exception queue may name a capability too: its line in `migrate next` waits on the row, and the row is not printed
+  again as a person's line. A name that is no unit and no capability is a finding, in both; an area's name is such a
+  name. A record without the table reads both as before.
 - **`bruinet migrate prove` takes a capability.** The name is a capability's id first, then a unit. The steps are
   the same: the check asks the capability's own ticks, the gate is the capability's, and `--switch` sets every row
   of its units to `new` (`docs/migrate/exchanges.md`, "The proof and switch of a unit, as one command").

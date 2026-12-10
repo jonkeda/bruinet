@@ -51,7 +51,7 @@ internal sealed record SwitchGate(bool Holds, bool AsksExchanges, string Why)
             return (new(false, false, $"{id} is not Proven: {proven.Why}"), []);
         }
 
-        foreach (var unit in capability.Units.Distinct(StringComparer.Ordinal))
+        foreach (var unit in capability.Units.Distinct(StringComparer.Ordinal).Prepend(id))
         {
             if (evidence.DueNotHeld?.GetValueOrDefault(unit) is { Count: > 0 } due)
             {

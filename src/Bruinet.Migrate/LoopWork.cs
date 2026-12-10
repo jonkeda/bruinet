@@ -10,7 +10,8 @@ internal sealed record LoopWork(string Loop, string Unit, Tick? Tick, string? Wa
     public bool Ready => WaitsOn is null;
 }
 
-// A row of the exception queue: what a loop could not do itself and hands to a person or to another loop.
+// A row of the exception queue: what a loop could not do itself and hands to a person or to another loop. Unit: a
+// unit's id, or a capability's id where the record has a capabilities table.
 internal sealed record LoopException(string Id, DateOnly? Date, string Loop, string Unit, string Kind, string Tried, string Asks, string Status)
 {
     // Open until it is closed. A status that cannot be read is not "closed": the row holds until someone looks.
@@ -40,8 +41,9 @@ internal static class LoopQueue
     // is a unit that is not proven, a route that reaches it is not switched, or its loop gave up on it and the row
     // is not closed (a loop does not try again what it gave up on). A unit with every tick and something open is a
     // person's, and so is every other open row of the exception queue: nothing that is open is left unsaid.
-    // `routed`: the units the route table names; each has an address of its own, whatever its kind.
-    public static IReadOnlyList<LoopWork> Next(IReadOnlyList<LedgerUnit> units, IReadOnlyList<UnitRow> rows, IReadOnlyList<LoopException> exceptions, IReadOnlyList<Decision>? decisions = null, IReadOnlySet<string>? routed = null)
+    // `routed`: the units the route table names; each has an address of its own, whatever its kind. `taken`: the rows
+    // of the exception queue that a capability's line names already; they are not a person's line again.
+    public static IReadOnlyList<LoopWork> Next(IReadOnlyList<LedgerUnit> units, IReadOnlyList<UnitRow> rows, IReadOnlyList<LoopException> exceptions, IReadOnlyList<Decision>? decisions = null, IReadOnlySet<string>? routed = null, IReadOnlySet<string>? taken = null)
     {
         // A unit that is out of scope is no work, and no route that another unit waits on. What is open on it is
         // still open: it stays a row for a person.
@@ -51,7 +53,7 @@ internal static class LoopQueue
         var work = new List<LoopWork>();
         work.AddRange(all.Where(unit => unit.Out is not null && unit.Open.Count > 0).OrderBy(unit => unit.Id, StringComparer.Ordinal)
             .Select(unit => new LoopWork(Person, unit.Id, null, $"open: {string.Join(", ", unit.Open)}, out by {unit.Out}")));
-        var said = new HashSet<string>(StringComparer.Ordinal);
+        var said = new HashSet<string>(taken ?? new HashSet<string>(), StringComparer.Ordinal);
         foreach (var unit in units.Where(unit => unit.State is not UnitState.Done).OrderBy(unit => unit.Id, StringComparer.Ordinal))
         {
             if (Enum.GetValues<Tick>().Where(tick => !unit.Has(tick)).Cast<Tick?>().FirstOrDefault() is not { } tick)
@@ -139,7 +141,8 @@ internal static partial class ExceptionQueue
 
     // The rows of every queue table in the file, and what is wrong with their form. A file that is not there is an
     // empty queue; a file that is there and holds no table that can be read as the queue is a finding, not an empty one.
-    public static (IReadOnlyList<LoopException> Rows, IReadOnlyList<string> Findings) Read(string path, IReadOnlyCollection<string> unitIds)
+    // `capabilityIds`: the ids of the capabilities table, null without one; a row's Unit may then be one of them.
+    public static (IReadOnlyList<LoopException> Rows, IReadOnlyList<string> Findings) Read(string path, IReadOnlyCollection<string> unitIds, IReadOnlyCollection<string>? capabilityIds = null)
     {
         if (!File.Exists(path))
         {
@@ -184,9 +187,9 @@ internal static partial class ExceptionQueue
                 Finding($"its Loop is '{Cell("Loop")}'; it is one of {string.Join(", ", LoopQueue.Loops)}.");
             }
 
-            if (!unitIds.Contains(Cell("Unit")))
+            if (!unitIds.Contains(Cell("Unit")) && capabilityIds?.Contains(Cell("Unit")) != true)
             {
-                Finding($"'{Cell("Unit")}' is no unit of the ledger.");
+                Finding($"'{Cell("Unit")}' is no unit of the ledger{(capabilityIds is null ? string.Empty : " and no capability")}.");
             }
 
             if (!Kinds.Contains(Cell("Kind"), StringComparer.Ordinal))

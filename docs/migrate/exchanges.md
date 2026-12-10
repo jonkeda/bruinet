@@ -447,7 +447,7 @@ file the settings name (the target state, as a rule). A row is one difference:
 | Kind | What sort of difference: an answer, an address, a limit, a session, a failure |
 | Decision | The decision it is by, such as `D-010`. It is in the migration's decisions, and it stands |
 | Held by | What holds what the new app does, with `;` between them: ``exchange `name` ``, `tests`, or `not testable: why` |
-| Due with | Optional: the ids of the units the difference is due with, with commas. A unit that is not in the ledger or is out of scope is a finding |
+| Due with | Optional: the ids of the units the difference is due with, with commas. Where the record has [a capabilities table](capabilities.md), an id may be a capability's: it stands for every unit of it. A unit that is out of scope is a finding, and so is a name that is no unit and no capability; an area's name is such a name |
 
 Other columns are for the reader.
 
@@ -485,8 +485,12 @@ exchange that is not there, a unit that is not there. While every row that is he
 folder or a `Test results` file that is not there yet is a line under `Due later:` too. The last line counts the
 rows: `21 known differences: 0 held, 16 due later, 5 not testable`.
 
+A row that names a capability waits while one unit of that capability, in scope, has no Built tick: the line says
+`due with` the capability's id.
+
 `bruinet migrate check` reads the same: a unit that a row names in `Due with` does not get its Switched tick while
-that row is not held ([the five ticks](ticks.md#what-each-tick-needs)).
+that row is not held ([the five ticks](ticks.md#what-each-tick-needs)). A capability does not get its Switched, and
+its gate is shut, while a row that names it or a unit of it is not held.
 
 ## Recording
 

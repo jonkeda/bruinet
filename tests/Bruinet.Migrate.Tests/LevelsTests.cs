@@ -182,6 +182,28 @@ public sealed class LevelsTests
     }
 
     [Fact]
+    public void A_capability_waits_on_an_open_row_that_names_it_by_its_id_and_the_row_is_no_persons_line_again()
+    {
+        var units = Units();
+        var levels = Levels(units, Page, [Line("SHP.01", Tick.Described), Line("ACC.01", Tick.Described)]);
+        LoopException[] queue =
+        [
+            new("E-001", null, "migration", "SHP.01", "gave-up", "three rounds", "a rule for the pager", "open"),
+            new("E-002", null, "release", "ACC.01", "gave-up", "one round", "the reset mail", "open"),
+        ];
+
+        var work = LevelReport.Next(levels, units, queue);
+
+        Assert.Equal("E-001: gave-up, open", work.Single(item => item.Capability == "SHP.01").WaitsOn);
+        // A row of another loop than the one the capability is in holds nothing; it stays a person's line.
+        Assert.Equal("the shared unit mail.function.send to be Built", work.Single(item => item.Capability == "ACC.01").WaitsOn);
+        Assert.Equal(["E-001"], LevelReport.Taken(work, queue));
+        var persons = LoopQueue.Next(units, [], queue, taken: LevelReport.Taken(work, queue)).Where(item => item.Loop == LoopQueue.Person).Select(item => $"{item.Unit}: {item.WaitsOn}");
+        Assert.Equal(["ACC.01: E-002: gave-up, open"], persons);
+        Assert.Equal(2, LoopQueue.Next(units, [], queue).Count(item => item.Loop == LoopQueue.Person));
+    }
+
+    [Fact]
     public void When_every_capability_is_done_next_says_so_with_the_count()
     {
         var units = Units();

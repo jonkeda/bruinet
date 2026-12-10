@@ -151,6 +151,29 @@ public sealed class LevelsCommandTests : IDisposable
     }
 
     [Fact]
+    public async Task A_row_of_the_exception_queue_may_name_a_capability_and_its_line_waits_on_it()
+    {
+        const string Queue = "# Exceptions\n\n| Id | Date | Loop | Unit | Kind | What was tried | Asks | Status |\n|---|---|---|---|---|---|---|---|\n| E-001 | 2026-12-10 | migration | SHP.01 | gave-up | three rounds | a rule for the pager | open |\n";
+        Write(".migration/040-log/020-Exceptions.md", Queue);
+
+        // Without a capabilities table the id is no unit: the finding of before.
+        var without = await Run("migrate", "next");
+        Assert.Equal((1, "finding  020-Exceptions.md: E-001: 'SHP.01' is no unit of the ledger.\n"), (without.Exit, without.Errors));
+
+        Write(".migration/020-architecture/096-Capabilities.md", Table);
+        Write(".migration/030-modules/900-Capabilities.jsonl", Ledger);
+        var with = await Run("migrate", "next");
+
+        // The capability waits on the row, before the shared unit; the row is no person's line among the units.
+        Assert.Equal((0, string.Empty), (with.Exit, with.Errors));
+        Assert.Equal("Capabilities:\nmigration    SHP.01  Built     waits on E-001: gave-up, open\n1 capability left: 0 not blocked, 1 waiting\nUnits:\n" + UnitsLeft, with.Output);
+
+        // A name that is neither is the finding, with both words.
+        Write(".migration/040-log/020-Exceptions.md", Queue.Replace("SHP.01", "shop", StringComparison.Ordinal));
+        Assert.Equal("finding  020-Exceptions.md: E-001: 'shop' is no unit of the ledger and no capability.\n", (await Run("migrate", "next")).Errors);
+    }
+
+    [Fact]
     public async Task A_capability_that_is_done_has_no_line_while_a_unit_of_it_that_lacks_a_tick_keeps_its_own()
     {
         // The form of ACC.01 lost Switched in its own line; the capability's line has five ticks.
