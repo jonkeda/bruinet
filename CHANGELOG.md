@@ -430,6 +430,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `start-new` and `start-both` are gone.
 
 ### Fixed
+- **A line that outruns its scene is said by the stitch.** A scene's line that is still said when the scene's picture
+  ends (steps hidden or cut after it took its time) sounds on over the next part, under that part's own line, and
+  nothing said so. The stitch now warns, with the seconds and the ways out: a `Tail`, hiding less, or fewer words.
+- **The line of a pair does not cross the lower file's name.** With one file above the other, a pair with a line
+  sets its files' names in from the edge the line goes down.
 - **The line that pairs two files is drawn where the lines are, in a draft too.** A draft's page and a shot page's
   picture are drawn smaller with a page zoom; the line of a `Pair` was measured in the drawn size and drawn in the
   laid-out one, so it ran through the text. With one file above the other the line now goes straight down the files'

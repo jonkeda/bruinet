@@ -176,6 +176,8 @@ td.mark { outline: 4px solid var(--slide-accent); outline-offset: -4px; font-wei
 .layout-file .pair .file { flex: 1; padding: 22px 24px; }
 .layout-file .pair.stacked { grid-template-columns: 1fr; grid-template-rows: auto auto; gap: 18px; align-content: start; }
 .layout-file .pair.stacked .name { margin-bottom: 6px; font-size: 22px; }
+/* A stacked pair's line goes down the files' left edge: the names stand clear of it. */
+.layout-file .pair.stacked[data-pairs] .name { padding-left: 34px; }
 .layout-file .pair.stacked .file { flex: none; padding: 14px 24px; }
 
 /* A statement: one sentence, large, its words coming in as they are said. */
