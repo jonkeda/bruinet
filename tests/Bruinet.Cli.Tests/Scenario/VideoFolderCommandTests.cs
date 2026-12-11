@@ -52,6 +52,8 @@ public sealed class VideoFolderCommandTests : IDisposable
         Assert.Equal((0, 0, 0), (byFolder, byFile, settings));
         Assert.Contains("A shop", lengths, StringComparison.Ordinal);
         Assert.Equal(sameLengths, lengths);
+        // The words are counted with the lengths, so nobody counts them by hand.
+        Assert.Matches(@"\d+ words, \d+\.\d a second over these parts", lengths);
         // The brief has no claim and the script ends on words: nothing of the brief is missed, and State is no error.
         Assert.DoesNotContain("010-Brief.md", warnings, StringComparison.Ordinal);
         Assert.Contains("Voice:", said, StringComparison.Ordinal);

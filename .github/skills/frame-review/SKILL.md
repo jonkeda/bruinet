@@ -48,7 +48,9 @@ what it meant to make.
    words do.
 6. **Write each finding** with `bruinet video review <script> --serve`: open the page, play to the moment, write the
    note. It becomes a row of `<script>.review.md` with the time, the part and a picture. Without the page, add the
-   row by hand in the same form.
+   row by hand in the same form: `| At | Note | Done | Part | Picture |`, in that order, since the check and the
+   page read the first cells by their place. More columns (how bad, the evidence) come after `Picture`. `Done`
+   stays empty: the one who mends fills it.
 7. **Fix at the source.** A layout rule or an overlap that any script could hit is a Bruinet change: say so in the
    row, and do not hide it in the script with a workaround. When a moment is missing, look at the scene's own
    recording first: what it does not hold, no field of the script can show, and the scene is recorded again. Make

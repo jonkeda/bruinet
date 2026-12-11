@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- **`bruinet video check` prints the words.** After the lengths: the words a script says, their rate over its
+  parts, and the number of words its `Length` is planned at (2.3 a second over the whole length, the time without
+  words in it).
 - **The inventory has a format 2: a unit's `namespace` for its `module`.** The field of a unit that says where the
   reader found it is `namespace`; nothing else differs from format 1. `bruinet migrate` reads formats 1 and 2 as one
   inventory, so a record's inventory of format 1 gives the ledger lines and the lines of every command that it gave,
@@ -430,6 +433,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `start-new` and `start-both` are gone.
 
 ### Fixed
+- **A recording that keeps its scenes makes no video in the test.** With `BRUINET_RECORD_KEEP`, the test of a
+  script's last scene drew and voiced every slide and stitched the video, inside the test's time limit; a script
+  with many slides did not fit, and the run failed with its scene kept and no word of it. The run now keeps the
+  scenes and says so; `bruinet video stitch` makes the video, as it already did for a scene on two apps.
 - **A line that outruns its scene is said by the stitch.** A scene's line that is still said when the scene's picture
   ends (steps hidden or cut after it took its time) sounds on over the next part, under that part's own line, and
   nothing said so. The stitch now warns, with the seconds and the ways out: a `Tail`, hiding less, or fewer words.

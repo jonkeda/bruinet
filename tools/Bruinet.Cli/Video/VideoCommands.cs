@@ -642,6 +642,17 @@ internal static class VideoCommands
         }
 
         io.Out.WriteLine($"     {BddVideoLength.Show(BddVideoLength.Total(parts)),5}{(parts.Any(part => part.AtLeast) ? "+" : " ")}  in all{(parts.Any(part => part.AtLeast) ? " (+: a recorded scene takes at least this long)" : string.Empty)}");
+
+        // The words against the time: what a maker counts by hand otherwise, and holds against the wrong number.
+        var words = BddVideoBudget.Words(script);
+        var seconds = BddVideoLength.Total(parts).TotalSeconds;
+        if (words > 0 && seconds > 0)
+        {
+            var planned = script.Length is { TotalSeconds: > 0 } length
+                ? string.Create(System.Globalization.CultureInfo.InvariantCulture, $"; a video of {BddVideoLength.Show(length)} is planned at about {Math.Round(length.TotalSeconds * BddVideoBudget.WordsPerSecond):0} words ({BddVideoBudget.WordsPerSecond:0.0} a second over its whole length, the time without words in it)")
+                : string.Empty;
+            io.Out.WriteLine(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"     {words} words, {words / seconds:0.0} a second over these parts{planned}"));
+        }
     }
 
     private static bool IsReel(string path) => path.EndsWith(BddReel.Extension, StringComparison.OrdinalIgnoreCase);

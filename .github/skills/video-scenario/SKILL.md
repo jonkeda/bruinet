@@ -54,15 +54,19 @@ show the disagreement and ask; do not change the field to fit.
 6. **The other questions last.** Once the story is settled, ask what is still open, as choices with a
    recommendation. A recommendation is an offer. A question about a picture waits for the storyboard.
 7. Write `010-Brief.md` (or `<name>.brief.md` beside a script without a folder): `Kind`, `Audience`, `One idea`,
-   `Action`, `Length`, `State`; `## The story`; `## Claims`; `## Must not be said`; `## Comments`;
-   `## Not checked`. Each draft raises `State` (`draft 2`), until the person accepts. Nothing checks a brief alone:
+   `Action`, `Length`, `Name of the product`, `Voice`, `State`; `## The story`; `## Claims`;
+   `## Must not be said`; `## Questions` (what is still open for the person, each with its options, the
+   recommended one first); `## Comments`; `## Not checked`. A critique stays a proposal beside the document. Each draft raises `State` (`draft 2`), until the person accepts. Nothing checks a brief alone:
    `bruinet video check <folder>` reads it once the maker's file exists.
 
 ## The words
 
-8. **The budget.** Turn the length into beats, seconds and words: 2.3 words a second, a fifth without words. Long
+8. **The budget.** Turn the length into beats, seconds and words: 2.3 words a second over the whole length. The
+   time without words, a fifth or more, is already in that number; do not take it off again. So 90 seconds is
+   about 200 words and three minutes about 410. Far fewer words leave the video silent for long stretches. Long
    videos get chapters; a training gets parts under six minutes, each with a goal, practice and a check. Until
-   the maker's file exists nothing counts the words: count them yourself, and say it is your count.
+   the maker's file exists nothing counts the words: count them yourself, and say it is your count. Once it
+   exists, `bruinet video check <folder>` prints the words, their rate and the number the length is planned at.
 9. **The beats are the story's parts**, one for one; a part over about thirty seconds becomes a beat per step.
 10. **Write `020-Script.md`:** the words only, per beat, with each beat's seconds and words against its budget. An
     example in the words is real, from what the video shows, looked up before the draft.
