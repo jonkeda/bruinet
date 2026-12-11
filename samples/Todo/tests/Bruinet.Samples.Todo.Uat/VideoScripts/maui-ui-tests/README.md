@@ -44,8 +44,9 @@ dotnet build src/Bruinet.Samples.Todo.App -f net10.0-windows10.0.19041.0
 dotnet test tests/Bruinet.Samples.Todo.Uat --filter "DisplayName~TOD.08.1"
 ```
 
-`pictures/tod-08-1-run.txt` is that command and the last lines it printed on 11 December 2026; the build lines and the
-line with the machine's path were left out.
+`pictures/tod-08-1-run.txt` holds the test command and the last line it printed on 11 December 2026; the build command
+is the slide's subtitle, since a Terminal slide shows one command. What each printed before is left out. The last line is shortened so the letters can be read: the
+spaces between the counts are one each, and the end, " - Bruinet.Samples.Todo.Uat.dll (net10.0)", is left out.
 
 ## Friction
 

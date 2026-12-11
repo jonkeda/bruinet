@@ -49,17 +49,17 @@ code and the run, not to more claims (the owner, 11 December 2026).
 | 4 | Page objects | So the tests never touch the screen's elements; a page object does. Here is the list page: its filter, last sync, state and rows, each found by its id. |
 | 5 | One place | A test uses only these names. When the screen changes, the page object is mended once, and the tests stay as they are. |
 | 6 | Control objects | A control object does the same for one control, even one the app built: Todo's status, with a name and a Next button. |
-| 7 | At work | One step advances it: its control object presses Next until the name reads Done. |
+| 7 | At work | Its control object presses Next until the status reads Done. |
 | 8 | A scenario | The test itself is a scenario in plain words, here about a failing server. |
 | 9 | Its steps | Its steps come from the page and control objects. I tap Sync finds the list page's Sync button. No glue code. |
 | 10 | Outside the screen | Only what lies outside the screen gets a step class: the database, the device, the server. The server's steps make it fail, every time or once, on cue. |
 | 11a | WireMock | The server is WireMock, started by the test before the app. |
 | 11b | The fake | On it runs a fake of Todo's API that remembers what the app sends. |
-| 12 | Never a real server | (On screen: "The server fails only when the test says so.") So no real server, slow or down, can break this scenario. |
+| 12 | Never a real server | The server fails only when the test says so. So no real server, slow or down, can break this scenario. |
 | 13 | Kept honest | Is the fake right? A contract test asks the real API and the fake the same requests; the answers must match. |
 | 14 | The proof | Here it runs, on Windows. The server has a todo, and Sync brings it in. Now the server fails. The list shows the error, with Retry, and the todo is kept. The server recovers. Retry, and the list is back. |
 | 15 | Back to the idea | So when this test breaks, look at the app. |
-| 16 | The action | Open the Todo sample, build the app, and run this one scenario. Here it took a minute, and passed. |
+| 16 | The action | Open the Todo sample, build the app, and run this one scenario. Here it passed. |
 
 Held against the one idea, sentence by sentence, 11 December 2026: parts 3a and 3b name the two other reasons a test
 breaks; 4, 5 and 9 answer the first (the screen); 10 to 13 answer the second (the server); 6 and 7 show the same for
@@ -94,7 +94,7 @@ the shot's page.
 | 6 | A test uses only these names; when the screen changes, the page object is mended once, and the tests stay as they are | `Tests/Journeys/SyncJourneyTests.cs` lines 59 to 73 use `List.Sync()`, `State`, `LastSync`, `Todos` and no id. "Mended once" follows from the ids living only in the page object (claim 4); no change of a screen was made and watched | Mended in one place |
 | 7 | A control object does the same for one control, even one the app built | `Controls/TodoStatus.tpl.cs` lines 6 to 16 and 30: a component over the app's own `TodoStatusView` | A control object |
 | 8 | Todo's status has a name and a Next button | `TodoStatus.tpl.cs` lines 59 (`Text`) and 62 (`Next`) | A control object |
-| 9 | One step advances it: its control object presses Next until the name reads Done | `TOD.05-change-status.feature.md` line 22; `TodoStatus.tpl.cs` lines 95 to 119, `AdvanceTo` | The status, advanced |
+| 9 | Its control object presses Next until the status reads Done | `TOD.05-change-status.feature.md` line 22; `TodoStatus.tpl.cs` lines 95 to 119, `AdvanceTo` | The status, advanced |
 | 10 | The test itself is a scenario in plain words, here about a failing server | `TOD.08-things-go-wrong.feature.md` lines 14 to 39; 11 feature files, 41 scenarios, 40 tagged `@maui` | A scenario |
 | 11 | Its steps come from the page and control objects; I tap Sync finds the list page's Sync button; no glue code | "I tap {control}": `src/Bruinet.Core/Interfaces/IClickableControlObject.cs` line 21; Sync is `SyncButton` by name (`bdd.config.md` line 52, `AllowNameInference`); "{control} should have todo {value}": `Containers/TodoList.cs` line 51. The run's trace names the control: "I tap Sync" clicked `TodoList_Sync` | The steps come from the objects |
 | 12 | Only what lies outside the screen gets a step class: the database, the device, the server | `bdd.config.md` lines 36 to 45 (`Using`: Backend, Device, AppLifecycle, StoredData); five step classes, 18 steps. AppLifecycle (restart) is left out of the list | A step class for the server |
@@ -105,7 +105,7 @@ the shot's page.
 | 17 | A contract test asks the real API and the fake the same requests; the answers must match | `IntegrationTests/ContractTests.cs` lines 131 to 141. Read, not run | Is the fake right? |
 | 18 | On Windows: the server has a todo, Sync brings it in; the server fails; the list shows the error with Retry; the todo is kept; the server recovers; Retry; the list is back | `TOD.08-things-go-wrong.feature.md` lines 18 to 38; the run of 11 Dec, every step passed (above). "The todo is kept" is the step "the database should have todos" (lines 31 to 34), not a picture on the screen | The server fails, and comes back |
 | 19 | So when this test breaks, look at the app | the conclusion of 4 to 18, not a fact; worded as advice | Look at the app |
-| 20 | Build the app and run this one scenario; here it took a minute and passed | the run of 11 Dec: 1 min 7 s for the test command, the test projects' build included; the app's build 27 s before it. Its output, cut to the command and its last lines, is `pictures/tod-08-1-run.txt` | Run it yourself |
+| 20 | Build the app and run this one scenario; here it passed | the run of 11 Dec: 1 min 7 s for the test command, the test projects' build included; the app's build 27 s before it. Its output, cut to the command and its last lines, is `pictures/tod-08-1-run.txt` | Run it yourself |
 
 ## WireMock in the MAUI suites
 
@@ -148,7 +148,7 @@ Both MAUI suites use it, through Bruinet's `Bruinet.Api.Mocking`.
 
 ## Not checked
 
-- The words, 344 by the maker's count (a short script over the maker's file: the said paragraphs and `Say` cells), are 13
+- The words, 345 by the maker's count (a short script over the maker's file: the said paragraphs and `Say` cells), are 14
   over the 331 of the budget. Not heard.
 - The last picture was seen as a run's step trace, not by eye.
 - Claim 17, the contract test, was read and not run.

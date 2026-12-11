@@ -37,7 +37,7 @@ This is Todo, a small .NET MAUI app. It keeps a list of todos, and syncs it with
 | Layout | Text |
 | Hold | 14 |
 | Motion | on |
-| Seen | Two lines come in at their words: "The screen changes" and "The server is slow, or down" |
+| Seen | The title, then the two lines one after the other: "The screen changes" and "The server is slow, or down" |
 | Claim | 3 |
 
 - The screen changes
@@ -50,7 +50,7 @@ Its UI tests have two enemies. The screen changes, and the tests that knew a but
 | Field | Value |
 | --- | --- |
 | Layout | File |
-| Hold | 15 |
+| Hold | 14 |
 | Source | ../../../Bruinet.Samples.Todo.UITests/Pages/TodoListPage.cs |
 | Lines | 33-44 |
 | Mark | text "TodoList_" |
@@ -68,7 +68,7 @@ So the tests never touch the screen's elements; a page object does. Here is the 
 | Source | ../../../Bruinet.Samples.Todo.UITests/Tests/Journeys/SyncJourneyTests.cs |
 | Lines | 59-73 |
 | Mark | text "list." |
-| Seen | A code UI test, as the file holds it: it calls list.Sync(), list.State, list.LastSync and list.Todos, and holds no id |
+| Seen | A code UI test, as the file holds it: it calls _fixture.List.Sync(), then list.State, list.LastSync and list.Todos, and holds no id |
 | Claim | 6 |
 
 A test uses only these names. When the screen changes, the page object is mended once, and the tests stay as they are.
@@ -90,12 +90,12 @@ A control object does the same for one control, even one the app built: Todo's s
 ## Scene: The status, advanced
 
 Scenario: Features/TOD.05-change-status.feature.md#TOD.05.1-Next-cycles-the-status-to-Done-and-it-is-saved
-Seen: Todo on Windows: the edit page of a new todo, "Plan the sprint"; Next is pressed until the status reads Done
+Seen: Todo on Windows: the edit page of a new todo, "Plan the sprint"; Next is pressed, slowed down, until the status reads Done, and Done stands while the voice says it
 Claim: 9
 
 | Step | Say | Speed |
 | --- | --- | --- |
-| And I advance Status to "Done" | One step advances it: its control object presses Next until the name reads Done. | |
+| And I advance Status to "Done" | Its control object presses Next until the status reads Done. | 0.5x |
 | When I tap Save | | hide |
 | Then I should be on the Todo List page | | hide |
 | And Todos should have todo "Plan the sprint" | | hide |
@@ -138,7 +138,7 @@ Its steps come from the page and control objects. I tap Sync finds the list page
 | Field | Value |
 | --- | --- |
 | Layout | File |
-| Hold | 14 |
+| Hold | 13 |
 | Source | ../../../Bruinet.Samples.Todo.TestSupport/Uat/BackendPhrases.cs |
 | Lines | 34-40 |
 | Mark | text "BddGiven" |
@@ -237,8 +237,8 @@ So when this test breaks, look at the app.
 | Layout | Terminal |
 | Hold | 10 |
 | Output | pictures/tod-08-1-run.txt |
-| Subtitle | In samples/Todo, with the app built first |
-| Seen | The command that runs TOD.08.1, and what it printed on 11 December 2026: one test, passed |
+| Subtitle | In samples/Todo, after dotnet build src/Bruinet.Samples.Todo.App -f net10.0-windows10.0.19041.0 |
+| Seen | Under the title, the command that builds the app; in the terminal, the command that runs TOD.08.1 and the line it printed on 11 December 2026: one test, passed |
 | Claim | 20 |
 
-Open the Todo sample, build the app, and run this one scenario. Here it took a minute, and passed.
+Open the Todo sample, build the app, and run this one scenario. Here it passed.

@@ -72,7 +72,7 @@ Statements and the Text slide hold the idea and the problem, no fact.
 | # | Question | Proposed |
 | --- | --- | --- |
 | 1 | **The pairing line** (i) is drawn wrong by the maker | (a) Mend it in Bruinet before recording, with a test (recommended); (b) leave `Pair` out and keep the two marks |
-| 2 | **The length.** The words are 344 by the maker's count, 13 over 331; the check counts 2:35 at least | (a) Keep the words; after the voice is heard, give the code slides `Hold` up to 3:00 (recommended); (b) cut 13 words now |
+| 2 | **The length.** The words were 344 by the maker's count then, 13 over 331; the check counted 2:35 at least. Now 345, 14 over (the words file has the count) | (a) Keep the words; after the voice is heard, give the code slides `Hold` up to 3:00 (recommended); (b) cut 13 words now |
 | 3 | **The control at work** (g) shows only Next being pressed; the save and the list after it are left out (`Speed \| hide`) | (a) As it is: one step, one point (recommended); (b) show the save as well, about 6 seconds more |
 | 4 | **The opening picture** (b) is the last picture of the proof (o): the list with "Pay the bills" | (a) As it is: one recording, and the app is seen first as it will be at the end (recommended); (b) a scene of its own, TOD.01.1, a recording more |
 

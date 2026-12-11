@@ -44,7 +44,7 @@ button.
 
 ## 7. At work (10 s)
 
-One step advances it: its control object presses Next until the name reads Done.
+Its control object presses Next until the status reads Done.
 
 ## 8. A scenario (8 s)
 
@@ -88,7 +88,7 @@ So when this test breaks, look at the app.
 
 ## 16. The action (9 s)
 
-Open the Todo sample, build the app, and run this one scenario. Here it took a minute, and passed.
+Open the Todo sample, build the app, and run this one scenario. Here it passed.
 
 ## Totals
 
@@ -105,7 +105,7 @@ without words, at 2.3 words a second, is 331.
 | 4 Page objects | 14 | 29 | 2.1 |
 | 5 One place | 11 | 23 | 2.1 |
 | 6 Control objects | 10 | 23 | 2.3 |
-| 7 At work | 10 | 14 | 1.4 |
+| 7 At work | 10 | 10 | 1.0 |
 | 8 A scenario | 8 | 14 | 1.8 |
 | 9 Its steps | 11 | 21 | 1.9 |
 | 10 Outside the screen | 13 | 28 | 2.2 |
@@ -115,10 +115,10 @@ without words, at 2.3 words a second, is 331.
 | 13 Kept honest | 10 | 21 | 2.1 |
 | 14 The proof | 28 | 40 | 1.4 |
 | 15 Back to the idea | 5 | 9 | 1.8 |
-| 16 The action | 9 | 19 | 2.1 |
-| **Total** | **180** | **353** | **2.0** |
+| 16 The action | 9 | 15 | 1.7 |
+| **Total** | **180** | **345** | **1.9** |
 
-353 is 22 over the budget. Beat 12 says its Statement aloud since stop 3: a Statement's words come in as the voice
+345 is 14 over the budget. After the review, beat 7 and beat 16 lost four words each: beat 7 must end before its scene does, and beat 16 said a time the slide did not show. Beat 12 says its Statement aloud since stop 3: a Statement's words come in as the voice
 says them, and unsaid they stayed half drawn. The code slides got their extra seconds with `Hold`; the video is
 2:59.5.
 
