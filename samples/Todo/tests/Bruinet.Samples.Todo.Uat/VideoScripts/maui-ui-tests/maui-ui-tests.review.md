@@ -123,3 +123,9 @@ Four rows are new. The times in the rows that were open and stay open are of the
 | Speech rate | 1.97 words a second over the video; by part 2.21 to 3.05 | 1.92 over the video; g 2.18, q 2.42, the others as before |
 | Captions | 12 and 13 overlap 1.9 s | no two overlap; the last (34) is 79 characters in 6.2 s |
 
+
+## The owner's word, 11 December 2026
+
+Asked whether the open rows should be mended, the owner said: "Good as it is." The video stands as made. The open
+rows stay as they are, for a next cut. Nobody heard the video before this was asked; whether the owner did is not
+known here.
