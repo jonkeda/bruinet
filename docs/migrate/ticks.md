@@ -235,7 +235,8 @@ module blog: 3 of 3 capabilities done
 - **`status --json`** has one more key, `levels`: `capabilities`, `shared` and `mechanical`, each with `total`
   and `done`, and `areas`, a list with `area` (`null` when the record names none) and its `modules`, each with
   `module` and its `capabilities` (`capability`, `name`, `state`, the `ticks` it has and its `units`). **`modules` in the JSON is the
-  namespaces**, as it was; the modules are in `levels`. Without a capabilities table the key is not there.
+  namespaces**, as it was, and the key keeps that name, as `parent` does in a ledger line and the folder
+  `030-modules` in a record; the modules are in `levels`. Without a capabilities table the key is not there.
 - **`next`** prints the capabilities that are left first, under `Capabilities:`, each with the loop of its first
   missing tick, then their count (`11 capabilities left: 11 not blocked, 0 waiting`, or `No capability is left: 5
   of 5 capabilities done.`), then `Units:` and the units as before. A capability waits on a row of the exception

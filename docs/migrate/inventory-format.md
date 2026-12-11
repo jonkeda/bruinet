@@ -92,6 +92,10 @@ A fact named `class` is a class's name in the code. A unit's id is under `of`.
 
 ## The ledger
 
+`bruinet migrate init` makes the record, and every record has one layout: `.migration/030-modules/` with a folder
+per namespace. The folder keeps its name, though what it holds are the namespaces; the modules are on
+[the modules' page](ticks.md#the-modules).
+
 `bruinet migrate open` makes a numbered folder per namespace under `.migration/030-modules/` with its ledger,
 `900-Ledger.jsonl`: a line per unit, so two writers of two units do not meet.
 

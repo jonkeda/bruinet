@@ -8,7 +8,7 @@ migration's own folder what is true for one app. A first version: it has the rea
 
 | Path | What |
 |---|---|
-| [reader/Bruinet.WebForms.Reader/](reader/Bruinet.WebForms.Reader/) | `webforms-reader`: reads a Web Forms app's source and writes Bruinet's inventory of it. Roslyn reads the C#, a reader of its own the markup. It never builds or runs the app. |
+| [reader/Bruinet.WebForms.Reader/](reader/Bruinet.WebForms.Reader/) | `webforms-reader`: reads a Web Forms app's source and writes Bruinet's inventory of it, in format 2 from version 0.2 (a unit's `namespace`; `module` before). Roslyn reads the C#, a reader of its own the markup. It never builds or runs the app. |
 | [reader/Bruinet.WebForms.Reader/iis-express.txt](reader/Bruinet.WebForms.Reader/iis-express.txt) | What IIS Express 10 serves by itself (MIME types, denied extensions, hidden folders, default documents), from its own template |
 | [reader/tests/app/](reader/tests/app/) | A small Web Forms app, written for the tests: each file is there for one |
 | [reader/tests/Bruinet.WebForms.Reader.Tests/](reader/tests/Bruinet.WebForms.Reader.Tests/) | The reader's tests; one holds its inventory to `bruinet migrate inventory check` |

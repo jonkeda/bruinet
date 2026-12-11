@@ -458,9 +458,9 @@ internal sealed partial class MigrationFolder
             |--------|--------------|
             | [010-plan/](./010-plan/) | The charter, the decisions, the strategy and the open questions |
             | [020-architecture/](./020-architecture/) | The stable base: source, target, gap, route, transform rules, tooling |
-            | [030-modules/](./030-modules/) | [000-INDEX.md](./030-modules/000-INDEX.md) lists every module with its state. Each module has its own folder with its ledger. |
+            | [030-modules/](./030-modules/) | [000-INDEX.md](./030-modules/000-INDEX.md) lists every namespace with its state, and the capabilities where the record has a capabilities table. Each namespace has its own folder with its ledger. |
             | [040-log/](./040-log/) | Friction, improvements and metrics. One log for all loops. |
-            | [050-remaining/](./050-remaining/) | Everything that is not done, across the modules |
+            | [050-remaining/](./050-remaining/) | Everything that is not done, across the namespaces |
 
             ## Who writes what
 

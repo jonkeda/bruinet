@@ -8,7 +8,7 @@ for one app. A first version: it has the reader, the two parts of the app bridge
 
 | Path | What |
 |---|---|
-| [reader/flask_reader.py](reader/flask_reader.py) | Reads a Flask app's source and writes Bruinet's inventory of it. Standard library only; it never runs the app. |
+| [reader/flask_reader.py](reader/flask_reader.py) | Reads a Flask app's source and writes Bruinet's inventory of it, in format 2 from `flask-reader 0.9` (a unit's `namespace`; `module` before). Standard library only; it never runs the app. |
 | [reader/verify_routes.py](reader/verify_routes.py) | Compares the inventory's routes with the running app's. Runs with the app's own Python. |
 | [reader/tests/](reader/tests/) | The reader's tests, on a small app written for them |
 | [skills/flask-read/](skills/flask-read/SKILL.md) | How to make and check the inventory of a Flask app |

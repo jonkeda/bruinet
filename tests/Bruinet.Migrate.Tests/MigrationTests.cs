@@ -88,6 +88,18 @@ public sealed class MigrationTests : IDisposable
     }
 
     [Fact]
+    public void The_readme_that_init_writes_says_namespace_and_module_only_in_the_folders_name()
+    {
+        var (migration, _) = MigrationFolder.Init(_folder, "Shop");
+
+        var readme = File.ReadAllText(Path.Combine(migration.Root, "README.md"));
+
+        Assert.DoesNotContain("module", readme.Replace("030-modules", string.Empty, StringComparison.Ordinal), StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("lists every namespace with its state, and the capabilities where the record has a capabilities table. Each namespace has its own folder with its ledger.", readme, StringComparison.Ordinal);
+        Assert.Contains("Everything that is not done, across the namespaces", readme, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void A_migration_is_found_from_a_folder_inside_it()
     {
         var (migration, _) = MigrationFolder.Init(_folder, "Shop");
