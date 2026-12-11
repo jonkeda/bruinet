@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- **The Web Forms pack's starter gives the old app a database of its own.** `webforms-starter setup` takes
+  `--database old=new`: in the build copy, each connection string of `Web.config` whose `Initial Catalog` or
+  `Database` is the old name gets the new one, and in each `.sql` file a line `USE [old]` becomes `USE [new]`. The
+  source is not changed, and without the option the copy is as before. A `Web.config` in which no connection string
+  names the old database is refused. So two copies of one app on a machine keep their data apart (eShop2).
 - **`bruinet video check` prints the words.** After the lengths: the words a script says, their rate over its
   parts, and the number of words its `Length` is planned at (2.3 a second over the whole length, the time without
   words in it).

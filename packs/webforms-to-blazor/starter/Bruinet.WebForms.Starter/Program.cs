@@ -1,7 +1,7 @@
 namespace Bruinet.WebForms.Starter;
 
 /// <summary>
-/// <c>webforms-starter setup --source &lt;dir&gt; --build &lt;dir&gt; --solution &lt;sln&gt; --site &lt;dir&gt; [--app-setting key=value]... --bridge-project &lt;csproj&gt; --bridge-folder &lt;dir&gt; --bridge-seed name=script... --bridge-connection &lt;name&gt; [--bridge-restart true]</c><br/>
+/// <c>webforms-starter setup --source &lt;dir&gt; --build &lt;dir&gt; --solution &lt;sln&gt; --site &lt;dir&gt; [--app-setting key=value]... [--database old=new] --bridge-project &lt;csproj&gt; --bridge-folder &lt;dir&gt; --bridge-seed name=script... --bridge-connection &lt;name&gt; [--bridge-restart true]</c><br/>
 /// <c>webforms-starter seed --site &lt;dir&gt; --server &lt;server&gt; --database &lt;name&gt; --seed-database &lt;name&gt; --tables a,b,c --seed-script &lt;file&gt;</c><br/>
 /// <c>webforms-starter drop --server &lt;server&gt; --database &lt;name&gt;</c><br/>
 /// <c>webforms-starter start --site &lt;dir&gt; --port &lt;port&gt; [--seed-script &lt;file&gt;]</c><br/>
@@ -32,7 +32,7 @@ internal static class Program
 
     private static int Usage()
     {
-        Console.Error.WriteLine("webforms-starter setup --source <dir> --build <dir> --solution <sln> --site <dir> [--app-setting key=value]... --bridge-project <csproj> --bridge-folder <dir> --bridge-seed name=script... --bridge-connection <name> [--bridge-restart true]");
+        Console.Error.WriteLine("webforms-starter setup --source <dir> --build <dir> --solution <sln> --site <dir> [--app-setting key=value]... [--database old=new] --bridge-project <csproj> --bridge-folder <dir> --bridge-seed name=script... --bridge-connection <name> [--bridge-restart true]");
         Console.Error.WriteLine("webforms-starter seed --site <dir> --server <server> --database <name> --seed-database <name> --tables a,b,c --seed-script <file>");
         Console.Error.WriteLine("webforms-starter drop --server <server> --database <name>");
         Console.Error.WriteLine("webforms-starter start --site <dir> --port <port> [--seed-script <file>]");

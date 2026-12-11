@@ -8,7 +8,7 @@ namespace Bruinet.WebForms.Starter;
 
 /// <summary>
 /// A copy of the app's source, set up and built: the source is never built or changed. In the copy's Web.config the
-/// app settings asked for are changed (each must be there once) and the app bridge is put in; then its packages are
+/// app settings asked for are changed (each must be there once), the database renamed where it is asked (<see cref="DatabaseName"/>), and the app bridge is put in; then its packages are
 /// restored into the copy's own <c>packages</c> folder, where the projects' hint paths look whatever the machine's
 /// NuGet settings say, it is built with an MSBuild that has the web application targets, and the bridge is built
 /// and copied into the site's <c>bin</c>.
@@ -49,6 +49,14 @@ internal static partial class Setup
         foreach (var setting in options.All("--app-setting"))
         {
             text = AppSetting(webConfig, text, Options.Pair("--app-setting", setting));
+        }
+
+        if (options.Maybe("--database") is { } database)
+        {
+            var (from, to) = Options.Pair("--database", database);
+            text = DatabaseName.InWebConfig(webConfig, text, from, to);
+            var scripts = DatabaseName.InScripts(build, from, to);
+            Console.WriteLine($"The database is {to}, in the connection strings and in {scripts.Count} scripts' USE line.");
         }
 
         text = AddBridge(webConfig, text, options);
