@@ -35,6 +35,7 @@ This is Todo, a small .NET MAUI app. It keeps a list of todos, and syncs it with
 | Field | Value |
 | --- | --- |
 | Layout | Text |
+| Hold | 14 |
 | Motion | on |
 | Seen | Two lines come in at their words: "The screen changes" and "The server is slow, or down" |
 | Claim | 3 |
@@ -49,6 +50,7 @@ Its UI tests have two enemies. The screen changes, and the tests that knew a but
 | Field | Value |
 | --- | --- |
 | Layout | File |
+| Hold | 15 |
 | Source | ../../../Bruinet.Samples.Todo.UITests/Pages/TodoListPage.cs |
 | Lines | 33-44 |
 | Mark | text "TodoList_" |
@@ -62,6 +64,7 @@ So the tests never touch the screen's elements; a page object does. Here is the 
 | Field | Value |
 | --- | --- |
 | Layout | File |
+| Hold | 12 |
 | Source | ../../../Bruinet.Samples.Todo.UITests/Tests/Journeys/SyncJourneyTests.cs |
 | Lines | 59-73 |
 | Mark | text "list." |
@@ -75,6 +78,7 @@ A test uses only these names. When the screen changes, the page object is mended
 | Field | Value |
 | --- | --- |
 | Layout | File |
+| Hold | 12 |
 | Source | ../../../Bruinet.Samples.Todo.UITests/Controls/TodoStatus.tpl.cs |
 | Lines | 53-62 |
 | Mark | text "new(this" |
@@ -102,6 +106,7 @@ Claim: 9
 | Field | Value |
 | --- | --- |
 | Layout | File |
+| Hold | 9 |
 | Source | ../../Features/TOD.08-things-go-wrong.feature.md |
 | Lines | 15-31 |
 | Mark | line 25 |
@@ -115,6 +120,7 @@ The test itself is a scenario in plain words, here about a failing server.
 | Field | Value |
 | --- | --- |
 | Layout | File |
+| Hold | 11 |
 | Source | ../../Features/TOD.08-things-go-wrong.feature.md |
 | Lines | 18-24 |
 | Mark | line 23 |
@@ -132,6 +138,7 @@ Its steps come from the page and control objects. I tap Sync finds the list page
 | Field | Value |
 | --- | --- |
 | Layout | File |
+| Hold | 14 |
 | Source | ../../../Bruinet.Samples.Todo.TestSupport/Uat/BackendPhrases.cs |
 | Lines | 34-40 |
 | Mark | text "BddGiven" |
@@ -145,6 +152,7 @@ Only what lies outside the screen gets a step class: the database, the device, t
 | Field | Value |
 | --- | --- |
 | Layout | File |
+| Hold | 7 |
 | Source | ../../../Bruinet.Samples.Todo.UITests/TodoAppFixture.cs |
 | Lines | 72-78 |
 | Mark | text "MockApiServer.Start()" |
@@ -158,6 +166,7 @@ The server is WireMock, started by the test before the app.
 | Field | Value |
 | --- | --- |
 | Layout | File |
+| Hold | 9 |
 | Source | ../../../Bruinet.Samples.Todo.TestSupport/TodoServerStub.cs |
 | Lines | 76-87 |
 | Mark | text "RespondsWith" |
@@ -171,16 +180,18 @@ On it runs a fake of Todo's API that remembers what the app sends.
 | Field | Value |
 | --- | --- |
 | Layout | Statement |
-| Seen | One sentence, large, said by the picture and not by the voice |
+| Seen | One sentence, large, its words coming in as the voice says them |
+| Hold | 8 |
 | Claim | 16 |
 
-So no real server, slow or down, can break this scenario.
+The server fails only when the test says so. So no real server, slow or down, can break this scenario.
 
 ## Slide: Is the fake right?
 
 | Field | Value |
 | --- | --- |
 | Layout | File |
+| Hold | 12 |
 | Source | ../../../Bruinet.Samples.Todo.IntegrationTests/ContractTests.cs |
 | Lines | 131-141 |
 | Mark | text "Assert.Equal(real, fake)" |
@@ -214,6 +225,7 @@ Here it runs, on Windows.
 | --- | --- |
 | Layout | Statement |
 | Seen | One sentence, large: the one idea turned into what the viewer does |
+| Hold | 5 |
 | Claim | 19 |
 
 So when this test breaks, look at the app.
@@ -223,6 +235,7 @@ So when this test breaks, look at the app.
 | Field | Value |
 | --- | --- |
 | Layout | Terminal |
+| Hold | 10 |
 | Output | pictures/tod-08-1-run.txt |
 | Subtitle | In samples/Todo, with the app built first |
 | Seen | The command that runs TOD.08.1, and what it printed on 11 December 2026: one test, passed |

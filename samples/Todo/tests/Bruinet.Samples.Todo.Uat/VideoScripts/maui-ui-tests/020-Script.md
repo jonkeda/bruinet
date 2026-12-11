@@ -71,7 +71,7 @@ On it runs a fake of Todo's API that remembers what the app sends.
 
 On screen: "The server fails only when the test says so."
 
-So no real server, slow or down, can break this scenario.
+The server fails only when the test says so. So no real server, slow or down, can break this scenario.
 
 ## 13. Kept honest (10 s)
 
@@ -111,15 +111,16 @@ without words, at 2.3 words a second, is 331.
 | 10 Outside the screen | 13 | 28 | 2.2 |
 | 11a WireMock | 6 | 11 | 1.8 |
 | 11b The fake | 7 | 14 | 2.0 |
-| 12 Never a real server | 8 | 11 | 1.4 |
+| 12 Never a real server | 8 | 20 | 2.5 |
 | 13 Kept honest | 10 | 21 | 2.1 |
 | 14 The proof | 28 | 40 | 1.4 |
 | 15 Back to the idea | 5 | 9 | 1.8 |
 | 16 The action | 9 | 19 | 2.1 |
-| **Total** | **180** | **344** | **1.9** |
+| **Total** | **180** | **353** | **2.0** |
 
-344 is 13 over the budget. `bruinet video check` counts the parts at 2:34 at least, the two scenes at their
-shortest; the code slides get their extra seconds with `Hold` once the voice is heard.
+353 is 22 over the budget. Beat 12 says its Statement aloud since stop 3: a Statement's words come in as the voice
+says them, and unsaid they stayed half drawn. The code slides got their extra seconds with `Hold`; the video is
+2:59.5.
 
 ## Not checked
 

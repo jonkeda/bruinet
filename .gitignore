@@ -477,3 +477,6 @@ Scraper.Sites/*/Recordings/
 
 # Visual Studio generates these with machine-local ports; tracked ones stay tracked
 **/Properties/launchSettings.json
+
+# What is made from a video script (videos, kept recordings, frames) is not committed; the script and its shot pages are
+**/VideoOutput/

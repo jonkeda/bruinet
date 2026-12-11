@@ -9,7 +9,7 @@ heard, which claim it shows and how it is made. This document holds what is abou
 | All shots, as pictures | [040-shots.html](./040-shots.html) |
 | Written in | [maui-ui-tests.video.md](./maui-ui-tests.video.md), the maker's file. A shot's `Seen`, words, `Claim` and fields are changed there, and `bruinet video shots` writes the pages again |
 | Shots | 17, a to q; 2:35 at least by `bruinet video check`, the two scenes at their shortest; 3:00 meant |
-| State | draft 1, 11 December 2026: the pages are written; the owner has not walked them |
+| State | draft 1, 11 December 2026: recorded and stitched (stop 3); the code slides hold with `Hold`, the video is 2:59.5; not reviewed |
 
 ## The shots
 
