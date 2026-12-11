@@ -430,6 +430,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `start-new` and `start-both` are gone.
 
 ### Fixed
+- **The line that pairs two files is drawn where the lines are, in a draft too.** A draft's page and a shot page's
+  picture are drawn smaller with a page zoom; the line of a `Pair` was measured in the drawn size and drawn in the
+  laid-out one, so it ran through the text. With one file above the other the line now goes straight down the files'
+  left edge, from the one marked line to the other, and crosses no text.
 - **A renamed Lucide icon drew nothing** (`triangle-alert`, `trash-2`): the sprite keeps it as an alias, a `<use>`
   of the new name, which points at nothing in a slide; it now gets the shapes of the icon it names.
 - **A Statement's last word came in only when its line ended.** A cue's words that end in punctuation ("switch.")
