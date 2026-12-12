@@ -94,7 +94,7 @@ internal partial class StructurizrLexer
     // The inline script languages: a `!script` line naming one opens a script body.
     private static readonly HashSet<string> ScriptLanguages = new(StringComparer.OrdinalIgnoreCase)
     {
-        "javascript", "groovy", "kotlin", "ruby",
+        "javascript", "groovy", "kotlin", "ruby", "csharp",
     };
 
     private readonly List<IToken> line = [];

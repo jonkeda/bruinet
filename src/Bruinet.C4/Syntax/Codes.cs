@@ -61,6 +61,11 @@ internal static class Codes
 
     public static readonly Code TypeNotFound = new("C4041", "type not found", "name a .NET type, by its full name, of an assembly loaded with Bruinet.C4");
 
+    public static readonly Code ScriptLanguage = new(
+        "C4042", "script language", "write the script in C#: `!script csharp { ... }` inline, or a .csx file; Bruinet.C4 runs no Groovy, Kotlin, JavaScript or Ruby");
+
+    public static readonly Code CodeFailed = new("C4043", "code failed", "mend the script or plugin at the line the message gives, and read the workspace again");
+
     public static readonly Code TooManyErrors = new("C4099", "too many errors", "mend the errors above and read the workspace again");
 
     // The inspections of a valid workspace, each named by upstream's type key, which a structurizr.inspection.<key>
@@ -149,6 +154,7 @@ internal static class Codes
         NotReadYet, IncludeMissing, IncludeUrl, IncludeSelf, Syntax, MultipleWorkspaces, MultipleBlocks, UnexpectedStatement,
         WrongArguments, UnknownIdentifier, WrongType, IdentifierInUse, InvalidIdentifier, NameInUse, RelationshipExists,
         ParentChildRelationship, ViewKeyInUse, NotPermittedInView, NoRelationshipForStep, RemovedKeyword, NestedGroupWithoutSeparator,
-        ConstantExists, DocumentationNotImported, CodeNotAllowed, TypeNotFound, TooManyErrors,
+        ConstantExists, DocumentationNotImported, CodeNotAllowed, TypeNotFound, ScriptLanguage, CodeFailed,
+        TooManyErrors,
     ];
 }

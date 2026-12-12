@@ -164,7 +164,7 @@ internal sealed partial class WorkspaceReader
             case "animationstep":
                 return true;
             default:
-                return Directive(statement);
+                return Directive(statement, view);
         }
     }
 

@@ -120,6 +120,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   named by its class is code, and code a model names runs only when the person passes `--allow-code` to `bruinet c4
   validate` or `render` (`C4040`; `C4041` when it is not a .NET type). Four more examples read as Java reads them; the
   two that name Java importers have C# twins that do.
+  Then `!script` in C# and `!plugin` as .NET types, run only with `--allow-code`: a new package,
+  `Bruinet.C4.Scripts`, compiles scripts with Bruinet's own script compiler, so Bruinet.C4 carries no Roslyn. The
+  model is public now, for scripts and plugins. Groovy, Kotlin, JavaScript and Ruby give `C4042`; a script or plugin
+  that fails gives `C4043`. The six script and plugin examples have C# twins that read as Java reads the originals.
 - **`bruinet architecture check` holds a decided state to the code.** In a migration, each project of the new app (a
   `.csproj`, a crate) belongs to the part whose `Where` path holds it, and each reference between two parts must be one
   the state's `Depends on` allows; a project no part holds and a part whose path is not there are findings too. Cargo's

@@ -4,19 +4,19 @@ using Bruinet.C4.Syntax;
 namespace Bruinet.C4.Models;
 
 // Ported from com.structurizr.documentation (Structurizr, Apache 2.0), modified: images are not kept.
-internal enum DocumentationFormat
+public enum DocumentationFormat
 {
     Markdown,
     AsciiDoc,
 }
 
 // What documentation and decisions belong to: the workspace, a software system, a container or a component.
-internal interface IDocumentable
+public interface IDocumentable
 {
     Documentation Documentation { get; }
 }
 
-internal sealed partial class Documentation
+public sealed partial class Documentation
 {
     private readonly List<Section> sections = [];
     private readonly List<Decision> decisions = [];
@@ -88,7 +88,7 @@ internal sealed partial class Documentation
     private static partial Regex AsciiDocEmbed();
 }
 
-internal sealed class Section(DocumentationFormat format, string content)
+public sealed class Section(DocumentationFormat format, string content)
 {
     public DocumentationFormat Format { get; } = format;
 
@@ -100,7 +100,7 @@ internal sealed class Section(DocumentationFormat format, string content)
     public int Order { get; set; }
 }
 
-internal sealed class Decision(string id)
+public sealed class Decision(string id)
 {
     public string Id { get; } = id;
 
@@ -117,4 +117,4 @@ internal sealed class Decision(string id)
     public List<DecisionLink> Links { get; } = [];
 }
 
-internal sealed record DecisionLink(string Id, string Description);
+public sealed record DecisionLink(string Id, string Description);

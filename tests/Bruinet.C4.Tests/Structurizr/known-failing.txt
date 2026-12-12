@@ -4,11 +4,5 @@
 custom-view-animation.dsl: custom views
 image-views/workspace-via-file.dsl: image views
 image-views/workspace-via-source.dsl: image views
-plugin-with-parameters.dsl: !plugin
-plugin-without-parameters.dsl: !plugin
-script-external-with-parameters.dsl: !script
-script-external.dsl: !script
-script-in-dynamic-view.dsl: !script
-script-inline.dsl: !script
 test.dsl: custom views, image views
 text-block.dsl: image views

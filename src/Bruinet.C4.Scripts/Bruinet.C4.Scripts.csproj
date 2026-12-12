@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>net10.0</TargetFrameworks>
+    <RootNamespace>Bruinet.C4.Scripts</RootNamespace>
+    <PackageId>Bruinet.C4.Scripts</PackageId>
+    <Description>Runs the C# !script of a C4 model in the Structurizr DSL, compiled by Bruinet's script compiler: what bruinet c4 --allow-code runs a model's scripts with.</Description>
+    <PackageTags>$(PackageTags);c4;structurizr;scripts;csx</PackageTags>
+    <!-- The script compiler is Bruinet's own engine (BRUINET010); this package is Bruinet's too. -->
+    <NoWarn>$(NoWarn);BRUINET010</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- A package of its own, as Bruinet.Uat.Scripts is: only a reader that runs scripts needs a compiler, so
+         Bruinet.C4 itself carries no Roslyn. -->
+    <ProjectReference Include="..\Bruinet.C4\Bruinet.C4.csproj" />
+    <ProjectReference Include="..\Bruinet.Uat.Scripts\Bruinet.Uat.Scripts.csproj" />
+  </ItemGroup>
+
+</Project>

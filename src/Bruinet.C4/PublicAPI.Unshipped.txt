@@ -1,1 +1,368 @@
 #nullable enable
+abstract Bruinet.C4.Importers.DecisionImporter.IsDecision(string! filename) -> bool
+abstract Bruinet.C4.Importers.DecisionImporter.Links(string![]! lines) -> System.Collections.Generic.IEnumerable<(string! Description, string! Target)>!
+abstract Bruinet.C4.Importers.DecisionImporter.Read(string! file, int number) -> Bruinet.C4.Models.Decision!
+abstract Bruinet.C4.Models.Element.CanonicalName.get -> string!
+abstract Bruinet.C4.Models.Element.Type.get -> string!
+abstract Bruinet.C4.Models.ModelItem.DefaultTags.get -> System.Collections.Generic.IEnumerable<string!>!
+abstract Bruinet.C4.Models.ModelView.CanBeRemoved(Bruinet.C4.Models.Element! element) -> bool
+abstract Bruinet.C4.Models.ModelView.CheckElementCanBeAdded(Bruinet.C4.Models.Element! element) -> void
+abstract Bruinet.C4.Models.StaticView.AddDefaultElements(bool greedy) -> void
+abstract Bruinet.C4.Models.View.Type.get -> string!
+Bruinet.C4.Importers.AdrToolsDecisionImporter
+Bruinet.C4.Importers.AdrToolsDecisionImporter.AdrToolsDecisionImporter() -> void
+Bruinet.C4.Importers.DecisionImporter
+Bruinet.C4.Importers.DecisionImporter.DecisionImporter() -> void
+Bruinet.C4.Importers.DecisionImporter.Exclude(string! regex) -> void
+Bruinet.C4.Importers.DecisionImporter.Import(Bruinet.C4.Models.IDocumentable! documentable, string! path) -> void
+Bruinet.C4.Importers.DefaultDocumentationImporter
+Bruinet.C4.Importers.DefaultDocumentationImporter.DefaultDocumentationImporter() -> void
+Bruinet.C4.Importers.DefaultDocumentationImporter.Exclude(string! regex) -> void
+Bruinet.C4.Importers.DefaultDocumentationImporter.Import(Bruinet.C4.Models.IDocumentable! documentable, string! path) -> void
+Bruinet.C4.Importers.DefaultDocumentationImporter.ImportFile(Bruinet.C4.Models.IDocumentable! documentable, string! file) -> void
+Bruinet.C4.Importers.IDocumentationImporter
+Bruinet.C4.Importers.IDocumentationImporter.Exclude(string! regex) -> void
+Bruinet.C4.Importers.IDocumentationImporter.Import(Bruinet.C4.Models.IDocumentable! documentable, string! path) -> void
+Bruinet.C4.Importers.ImportException
+Bruinet.C4.Importers.ImportException.ImportException(string! message) -> void
+Bruinet.C4.Importers.Log4brainsDecisionImporter
+Bruinet.C4.Importers.Log4brainsDecisionImporter.Log4brainsDecisionImporter() -> void
+Bruinet.C4.Importers.MadrDecisionImporter
+Bruinet.C4.Importers.MadrDecisionImporter.MadrDecisionImporter() -> void
+Bruinet.C4.Importers.RecursiveDefaultDocumentationImporter
+Bruinet.C4.Importers.RecursiveDefaultDocumentationImporter.RecursiveDefaultDocumentationImporter() -> void
+Bruinet.C4.Models.Component
+Bruinet.C4.Models.Component.Component(Bruinet.C4.Models.Model! model, string! name, Bruinet.C4.Models.Container! container) -> void
+Bruinet.C4.Models.Component.Container.get -> Bruinet.C4.Models.Container!
+Bruinet.C4.Models.Component.Documentation.get -> Bruinet.C4.Models.Documentation!
+Bruinet.C4.Models.Component.Technology.get -> string?
+Bruinet.C4.Models.Component.Technology.set -> void
+Bruinet.C4.Models.ComponentView
+Bruinet.C4.Models.ComponentView.ComponentView(Bruinet.C4.Models.Model! model, Bruinet.C4.Models.Container! container) -> void
+Bruinet.C4.Models.ComponentView.Container.get -> Bruinet.C4.Models.Container!
+Bruinet.C4.Models.Container
+Bruinet.C4.Models.Container.Components.get -> System.Collections.Generic.List<Bruinet.C4.Models.Component!>!
+Bruinet.C4.Models.Container.Container(Bruinet.C4.Models.Model! model, string! name, Bruinet.C4.Models.SoftwareSystem! softwareSystem) -> void
+Bruinet.C4.Models.Container.Documentation.get -> Bruinet.C4.Models.Documentation!
+Bruinet.C4.Models.Container.SoftwareSystem.get -> Bruinet.C4.Models.SoftwareSystem!
+Bruinet.C4.Models.Container.Technology.get -> string?
+Bruinet.C4.Models.Container.Technology.set -> void
+Bruinet.C4.Models.ContainerInstance
+Bruinet.C4.Models.ContainerInstance.Container.get -> Bruinet.C4.Models.Container!
+Bruinet.C4.Models.ContainerInstance.ContainerInstance(Bruinet.C4.Models.Model! model, Bruinet.C4.Models.Container! container, int instanceId, Bruinet.C4.Models.DeploymentNode! parent, System.Collections.Generic.IReadOnlyList<string!>! deploymentGroups) -> void
+Bruinet.C4.Models.ContainerView
+Bruinet.C4.Models.ContainerView.ContainerView(Bruinet.C4.Models.Model! model, Bruinet.C4.Models.SoftwareSystem! softwareSystem) -> void
+Bruinet.C4.Models.CustomElement
+Bruinet.C4.Models.CustomElement.CustomElement(Bruinet.C4.Models.Model! model, string! name) -> void
+Bruinet.C4.Models.CustomElement.Metadata.get -> string?
+Bruinet.C4.Models.CustomElement.Metadata.set -> void
+Bruinet.C4.Models.Decision
+Bruinet.C4.Models.Decision.Content.get -> string!
+Bruinet.C4.Models.Decision.Content.set -> void
+Bruinet.C4.Models.Decision.Date.get -> System.DateTime?
+Bruinet.C4.Models.Decision.Date.set -> void
+Bruinet.C4.Models.Decision.Decision(string! id) -> void
+Bruinet.C4.Models.Decision.Format.get -> Bruinet.C4.Models.DocumentationFormat
+Bruinet.C4.Models.Decision.Format.set -> void
+Bruinet.C4.Models.Decision.Id.get -> string!
+Bruinet.C4.Models.Decision.Links.get -> System.Collections.Generic.List<Bruinet.C4.Models.DecisionLink!>!
+Bruinet.C4.Models.Decision.Status.get -> string!
+Bruinet.C4.Models.Decision.Status.set -> void
+Bruinet.C4.Models.Decision.Title.get -> string!
+Bruinet.C4.Models.Decision.Title.set -> void
+Bruinet.C4.Models.DecisionLink
+Bruinet.C4.Models.DecisionLink.DecisionLink(string! Id, string! Description) -> void
+Bruinet.C4.Models.DecisionLink.Description.get -> string!
+Bruinet.C4.Models.DecisionLink.Description.init -> void
+Bruinet.C4.Models.DecisionLink.Id.get -> string!
+Bruinet.C4.Models.DecisionLink.Id.init -> void
+Bruinet.C4.Models.DeploymentElement
+Bruinet.C4.Models.DeploymentElement.DeploymentElement(Bruinet.C4.Models.Model! model, string! name, Bruinet.C4.Models.Element? parent, string! environment) -> void
+Bruinet.C4.Models.DeploymentElement.Environment.get -> string!
+Bruinet.C4.Models.DeploymentNode
+Bruinet.C4.Models.DeploymentNode.Children.get -> System.Collections.Generic.List<Bruinet.C4.Models.DeploymentNode!>!
+Bruinet.C4.Models.DeploymentNode.ContainerInstances.get -> System.Collections.Generic.List<Bruinet.C4.Models.ContainerInstance!>!
+Bruinet.C4.Models.DeploymentNode.DeploymentGroups.get -> System.Collections.Generic.SortedSet<string!>!
+Bruinet.C4.Models.DeploymentNode.DeploymentNode(Bruinet.C4.Models.Model! model, string! name, Bruinet.C4.Models.DeploymentNode? parent, string! environment) -> void
+Bruinet.C4.Models.DeploymentNode.InfrastructureNodes.get -> System.Collections.Generic.List<Bruinet.C4.Models.InfrastructureNode!>!
+Bruinet.C4.Models.DeploymentNode.Instances.get -> string!
+Bruinet.C4.Models.DeploymentNode.Instances.set -> void
+Bruinet.C4.Models.DeploymentNode.SoftwareSystemInstances.get -> System.Collections.Generic.List<Bruinet.C4.Models.SoftwareSystemInstance!>!
+Bruinet.C4.Models.DeploymentNode.Technology.get -> string?
+Bruinet.C4.Models.DeploymentNode.Technology.set -> void
+Bruinet.C4.Models.DeploymentView
+Bruinet.C4.Models.DeploymentView.Add(Bruinet.C4.Models.Element! element) -> void
+Bruinet.C4.Models.DeploymentView.AddDefaultElements() -> void
+Bruinet.C4.Models.DeploymentView.DeploymentView(Bruinet.C4.Models.Model! model, Bruinet.C4.Models.SoftwareSystem? softwareSystem, string! environment) -> void
+Bruinet.C4.Models.DeploymentView.Environment.get -> string!
+Bruinet.C4.Models.Documentation
+Bruinet.C4.Models.Documentation.AddDecision(Bruinet.C4.Models.Decision! decision) -> void
+Bruinet.C4.Models.Documentation.AddSection(Bruinet.C4.Models.Section! section) -> void
+Bruinet.C4.Models.Documentation.Decisions.get -> System.Collections.Generic.IReadOnlyList<Bruinet.C4.Models.Decision!>!
+Bruinet.C4.Models.Documentation.Documentation() -> void
+Bruinet.C4.Models.Documentation.EmbeddedViewKeys() -> System.Collections.Generic.IReadOnlyList<string!>!
+Bruinet.C4.Models.Documentation.IsEmpty.get -> bool
+Bruinet.C4.Models.Documentation.Sections.get -> System.Collections.Generic.IReadOnlyList<Bruinet.C4.Models.Section!>!
+Bruinet.C4.Models.Documentation.Written.get -> Bruinet.C4.Models.SourceSpan?
+Bruinet.C4.Models.Documentation.Written.set -> void
+Bruinet.C4.Models.DocumentationFormat
+Bruinet.C4.Models.DocumentationFormat.AsciiDoc = 1 -> Bruinet.C4.Models.DocumentationFormat
+Bruinet.C4.Models.DocumentationFormat.Markdown = 0 -> Bruinet.C4.Models.DocumentationFormat
+Bruinet.C4.Models.DynamicView
+Bruinet.C4.Models.DynamicView.AddStep(Bruinet.C4.Models.Element! source, string! description, string! technology, Bruinet.C4.Models.Element! destination) -> Bruinet.C4.Models.RelationshipView!
+Bruinet.C4.Models.DynamicView.AddStep(Bruinet.C4.Models.Relationship! relationship, string! description) -> Bruinet.C4.Models.RelationshipView!
+Bruinet.C4.Models.DynamicView.DynamicView(Bruinet.C4.Models.Model! model, Bruinet.C4.Models.Element? element) -> void
+Bruinet.C4.Models.DynamicView.Element.get -> Bruinet.C4.Models.Element?
+Bruinet.C4.Models.DynamicView.EndParallelSequence(bool endAllAndContinue) -> void
+Bruinet.C4.Models.DynamicView.SetOrder(Bruinet.C4.Models.RelationshipView! step, string! order) -> Bruinet.C4.Models.RelationshipView!
+Bruinet.C4.Models.DynamicView.StartParallelSequence() -> void
+Bruinet.C4.Models.Element
+Bruinet.C4.Models.Element.Description.get -> string?
+Bruinet.C4.Models.Element.Description.set -> void
+Bruinet.C4.Models.Element.EfferentRelationshipWith(Bruinet.C4.Models.Element! destination) -> Bruinet.C4.Models.Relationship?
+Bruinet.C4.Models.Element.EfferentRelationshipWith(Bruinet.C4.Models.Element! destination, string! description) -> Bruinet.C4.Models.Relationship?
+Bruinet.C4.Models.Element.Element(Bruinet.C4.Models.Model! model, string! name, Bruinet.C4.Models.Element? parent) -> void
+Bruinet.C4.Models.Element.Group.get -> string?
+Bruinet.C4.Models.Element.Group.set -> void
+Bruinet.C4.Models.Element.HasEfferentRelationshipWith(Bruinet.C4.Models.Element! destination) -> bool
+Bruinet.C4.Models.Element.IsAncestorOf(Bruinet.C4.Models.Element! other) -> bool
+Bruinet.C4.Models.Element.Model.get -> Bruinet.C4.Models.Model!
+Bruinet.C4.Models.Element.Name.get -> string!
+Bruinet.C4.Models.Element.Parent.get -> Bruinet.C4.Models.Element?
+Bruinet.C4.Models.Element.Relationships.get -> System.Collections.Generic.List<Bruinet.C4.Models.Relationship!>!
+Bruinet.C4.Models.FilteredView
+Bruinet.C4.Models.FilteredView.BaseViewKey.get -> string!
+Bruinet.C4.Models.FilteredView.FilteredView(string! baseViewKey, Bruinet.C4.Models.FilterMode mode, System.Collections.Generic.IReadOnlyList<string!>! tags) -> void
+Bruinet.C4.Models.FilteredView.Mode.get -> Bruinet.C4.Models.FilterMode
+Bruinet.C4.Models.FilteredView.Tags.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Bruinet.C4.Models.FilterMode
+Bruinet.C4.Models.FilterMode.Exclude = 1 -> Bruinet.C4.Models.FilterMode
+Bruinet.C4.Models.FilterMode.Include = 0 -> Bruinet.C4.Models.FilterMode
+Bruinet.C4.Models.IDocumentable
+Bruinet.C4.Models.IDocumentable.Documentation.get -> Bruinet.C4.Models.Documentation!
+Bruinet.C4.Models.ImpliedRelationships
+Bruinet.C4.Models.ImpliedRelationships.None = 0 -> Bruinet.C4.Models.ImpliedRelationships
+Bruinet.C4.Models.ImpliedRelationships.UnlessAnyExists = 1 -> Bruinet.C4.Models.ImpliedRelationships
+Bruinet.C4.Models.ImpliedRelationships.UnlessSameExists = 2 -> Bruinet.C4.Models.ImpliedRelationships
+Bruinet.C4.Models.InfrastructureNode
+Bruinet.C4.Models.InfrastructureNode.InfrastructureNode(Bruinet.C4.Models.Model! model, string! name, Bruinet.C4.Models.DeploymentNode! parent) -> void
+Bruinet.C4.Models.InfrastructureNode.Technology.get -> string?
+Bruinet.C4.Models.InfrastructureNode.Technology.set -> void
+Bruinet.C4.Models.InteractionStyle
+Bruinet.C4.Models.InteractionStyle.Asynchronous = 2 -> Bruinet.C4.Models.InteractionStyle
+Bruinet.C4.Models.InteractionStyle.None = 0 -> Bruinet.C4.Models.InteractionStyle
+Bruinet.C4.Models.InteractionStyle.Synchronous = 1 -> Bruinet.C4.Models.InteractionStyle
+Bruinet.C4.Models.Model
+Bruinet.C4.Models.Model.AddComponent(Bruinet.C4.Models.Container! container, string! name, string! description, string! technology) -> Bruinet.C4.Models.Component!
+Bruinet.C4.Models.Model.AddContainer(Bruinet.C4.Models.SoftwareSystem! softwareSystem, string! name, string! description, string! technology) -> Bruinet.C4.Models.Container!
+Bruinet.C4.Models.Model.AddContainerInstance(Bruinet.C4.Models.DeploymentNode! parent, Bruinet.C4.Models.Container! container, System.Collections.Generic.IReadOnlyList<string!>! deploymentGroups) -> Bruinet.C4.Models.ContainerInstance!
+Bruinet.C4.Models.Model.AddCustomElement(string! name, string? metadata, string! description) -> Bruinet.C4.Models.CustomElement!
+Bruinet.C4.Models.Model.AddDeploymentNode(Bruinet.C4.Models.DeploymentNode? parent, string! environment, string! name, string! description, string! technology, string! instances) -> Bruinet.C4.Models.DeploymentNode!
+Bruinet.C4.Models.Model.AddInfrastructureNode(Bruinet.C4.Models.DeploymentNode! parent, string! name, string! description, string! technology) -> Bruinet.C4.Models.InfrastructureNode!
+Bruinet.C4.Models.Model.AddPerson(string! name, string! description) -> Bruinet.C4.Models.Person!
+Bruinet.C4.Models.Model.AddRelationship(Bruinet.C4.Models.Element! source, Bruinet.C4.Models.Element! destination, string! description, string! technology, Bruinet.C4.Models.InteractionStyle interactionStyle = Bruinet.C4.Models.InteractionStyle.None, bool implied = true) -> Bruinet.C4.Models.Relationship?
+Bruinet.C4.Models.Model.AddSoftwareSystem(string! name, string! description) -> Bruinet.C4.Models.SoftwareSystem!
+Bruinet.C4.Models.Model.AddSoftwareSystemInstance(Bruinet.C4.Models.DeploymentNode! parent, Bruinet.C4.Models.SoftwareSystem! softwareSystem, System.Collections.Generic.IReadOnlyList<string!>! deploymentGroups) -> Bruinet.C4.Models.SoftwareSystemInstance!
+Bruinet.C4.Models.Model.DeploymentNodes.get -> System.Collections.Generic.IEnumerable<Bruinet.C4.Models.DeploymentNode!>!
+Bruinet.C4.Models.Model.Elements.get -> System.Collections.Generic.IReadOnlyList<Bruinet.C4.Models.Element!>!
+Bruinet.C4.Models.Model.ImpliedRelationships.get -> Bruinet.C4.Models.ImpliedRelationships
+Bruinet.C4.Models.Model.ImpliedRelationships.set -> void
+Bruinet.C4.Models.Model.Model() -> void
+Bruinet.C4.Models.Model.People.get -> System.Collections.Generic.IEnumerable<Bruinet.C4.Models.Person!>!
+Bruinet.C4.Models.Model.Properties.get -> System.Collections.Generic.SortedDictionary<string!, string!>!
+Bruinet.C4.Models.Model.Relationships.get -> System.Collections.Generic.IReadOnlyList<Bruinet.C4.Models.Relationship!>!
+Bruinet.C4.Models.Model.RemoveRelationship(Bruinet.C4.Models.Relationship! relationship) -> void
+Bruinet.C4.Models.Model.SoftwareSystems.get -> System.Collections.Generic.IEnumerable<Bruinet.C4.Models.SoftwareSystem!>!
+Bruinet.C4.Models.ModelItem
+Bruinet.C4.Models.ModelItem.AddTags(string? commaSeparated) -> void
+Bruinet.C4.Models.ModelItem.ClearTags() -> void
+Bruinet.C4.Models.ModelItem.HasTag(string! tag) -> bool
+Bruinet.C4.Models.ModelItem.Identifier.get -> string?
+Bruinet.C4.Models.ModelItem.Identifier.set -> void
+Bruinet.C4.Models.ModelItem.ModelItem() -> void
+Bruinet.C4.Models.ModelItem.Perspectives.get -> System.Collections.Generic.List<Bruinet.C4.Models.Perspective!>!
+Bruinet.C4.Models.ModelItem.Properties.get -> System.Collections.Generic.SortedDictionary<string!, string!>!
+Bruinet.C4.Models.ModelItem.RemoveTag(string! tag) -> void
+Bruinet.C4.Models.ModelItem.Tags.get -> System.Collections.Generic.IEnumerable<string!>!
+Bruinet.C4.Models.ModelItem.Url.get -> string?
+Bruinet.C4.Models.ModelItem.Url.set -> void
+Bruinet.C4.Models.ModelItem.Written.get -> Bruinet.C4.Models.SourceSpan?
+Bruinet.C4.Models.ModelItem.Written.set -> void
+Bruinet.C4.Models.ModelView
+Bruinet.C4.Models.ModelView.AddElement(Bruinet.C4.Models.Element! element, bool addRelationships) -> void
+Bruinet.C4.Models.ModelView.AddNearestNeighbours<T>(Bruinet.C4.Models.Element! element) -> void
+Bruinet.C4.Models.ModelView.AddRelationship(Bruinet.C4.Models.Relationship! relationship) -> Bruinet.C4.Models.RelationshipView?
+Bruinet.C4.Models.ModelView.AddRelationshipView(Bruinet.C4.Models.RelationshipView! view) -> void
+Bruinet.C4.Models.ModelView.CheckParentAndChildrenAreNotHere(Bruinet.C4.Models.Element! element) -> void
+Bruinet.C4.Models.ModelView.Contains(Bruinet.C4.Models.Element! element) -> bool
+Bruinet.C4.Models.ModelView.Contains(Bruinet.C4.Models.Relationship! relationship) -> bool
+Bruinet.C4.Models.ModelView.Elements.get -> System.Collections.Generic.IReadOnlyList<Bruinet.C4.Models.Element!>!
+Bruinet.C4.Models.ModelView.Model.get -> Bruinet.C4.Models.Model!
+Bruinet.C4.Models.ModelView.ModelView(Bruinet.C4.Models.Model! model, Bruinet.C4.Models.SoftwareSystem? softwareSystem) -> void
+Bruinet.C4.Models.ModelView.Relationships.get -> System.Collections.Generic.IReadOnlyList<Bruinet.C4.Models.RelationshipView!>!
+Bruinet.C4.Models.ModelView.RemoveRelationship(Bruinet.C4.Models.Relationship! relationship) -> void
+Bruinet.C4.Models.ModelView.RemoveRelationshipsNotConnectedTo(System.Collections.Generic.IReadOnlyCollection<Bruinet.C4.Models.Element!>! ends) -> void
+Bruinet.C4.Models.ModelView.RemoveRelationshipView(Bruinet.C4.Models.RelationshipView! view) -> void
+Bruinet.C4.Models.ModelView.SoftwareSystem.get -> Bruinet.C4.Models.SoftwareSystem?
+Bruinet.C4.Models.ModelView.TryAddElement(Bruinet.C4.Models.Element! element, bool addRelationships) -> bool
+Bruinet.C4.Models.Person
+Bruinet.C4.Models.Person.Person(Bruinet.C4.Models.Model! model, string! name) -> void
+Bruinet.C4.Models.Perspective
+Bruinet.C4.Models.Perspective.Description.get -> string!
+Bruinet.C4.Models.Perspective.Description.init -> void
+Bruinet.C4.Models.Perspective.Name.get -> string!
+Bruinet.C4.Models.Perspective.Name.init -> void
+Bruinet.C4.Models.Perspective.Perspective(string! Name, string! Description, string? Value) -> void
+Bruinet.C4.Models.Perspective.Value.get -> string?
+Bruinet.C4.Models.Perspective.Value.init -> void
+Bruinet.C4.Models.Relationship
+Bruinet.C4.Models.Relationship.CanonicalName.get -> string!
+Bruinet.C4.Models.Relationship.Description.get -> string!
+Bruinet.C4.Models.Relationship.Description.set -> void
+Bruinet.C4.Models.Relationship.Destination.get -> Bruinet.C4.Models.Element!
+Bruinet.C4.Models.Relationship.InteractionStyle.get -> Bruinet.C4.Models.InteractionStyle
+Bruinet.C4.Models.Relationship.LinkedRelationship.get -> Bruinet.C4.Models.Relationship?
+Bruinet.C4.Models.Relationship.LinkedRelationship.set -> void
+Bruinet.C4.Models.Relationship.Relationship(Bruinet.C4.Models.Element! source, Bruinet.C4.Models.Element! destination, string! description, string! technology, Bruinet.C4.Models.InteractionStyle interactionStyle) -> void
+Bruinet.C4.Models.Relationship.Source.get -> Bruinet.C4.Models.Element!
+Bruinet.C4.Models.Relationship.Technology.get -> string!
+Bruinet.C4.Models.Relationship.Technology.set -> void
+Bruinet.C4.Models.RelationshipView
+Bruinet.C4.Models.RelationshipView.Description.get -> string?
+Bruinet.C4.Models.RelationshipView.Description.init -> void
+Bruinet.C4.Models.RelationshipView.Order.get -> string?
+Bruinet.C4.Models.RelationshipView.Order.init -> void
+Bruinet.C4.Models.RelationshipView.Relationship.get -> Bruinet.C4.Models.Relationship!
+Bruinet.C4.Models.RelationshipView.Relationship.init -> void
+Bruinet.C4.Models.RelationshipView.RelationshipView(Bruinet.C4.Models.Relationship! Relationship, string? Order = null, string? Description = null, bool Response = false) -> void
+Bruinet.C4.Models.RelationshipView.Response.get -> bool
+Bruinet.C4.Models.RelationshipView.Response.init -> void
+Bruinet.C4.Models.Section
+Bruinet.C4.Models.Section.Content.get -> string!
+Bruinet.C4.Models.Section.Filename.get -> string!
+Bruinet.C4.Models.Section.Filename.set -> void
+Bruinet.C4.Models.Section.Format.get -> Bruinet.C4.Models.DocumentationFormat
+Bruinet.C4.Models.Section.Order.get -> int
+Bruinet.C4.Models.Section.Order.set -> void
+Bruinet.C4.Models.Section.Section(Bruinet.C4.Models.DocumentationFormat format, string! content) -> void
+Bruinet.C4.Models.SoftwareSystem
+Bruinet.C4.Models.SoftwareSystem.Containers.get -> System.Collections.Generic.List<Bruinet.C4.Models.Container!>!
+Bruinet.C4.Models.SoftwareSystem.Documentation.get -> Bruinet.C4.Models.Documentation!
+Bruinet.C4.Models.SoftwareSystem.SoftwareSystem(Bruinet.C4.Models.Model! model, string! name) -> void
+Bruinet.C4.Models.SoftwareSystemInstance
+Bruinet.C4.Models.SoftwareSystemInstance.SoftwareSystem.get -> Bruinet.C4.Models.SoftwareSystem!
+Bruinet.C4.Models.SoftwareSystemInstance.SoftwareSystemInstance(Bruinet.C4.Models.Model! model, Bruinet.C4.Models.SoftwareSystem! softwareSystem, int instanceId, Bruinet.C4.Models.DeploymentNode! parent, System.Collections.Generic.IReadOnlyList<string!>! deploymentGroups) -> void
+Bruinet.C4.Models.SourceSpan
+Bruinet.C4.Models.SourceSpan.Column.get -> int
+Bruinet.C4.Models.SourceSpan.Column.init -> void
+Bruinet.C4.Models.SourceSpan.File.get -> string!
+Bruinet.C4.Models.SourceSpan.File.init -> void
+Bruinet.C4.Models.SourceSpan.Line.get -> int
+Bruinet.C4.Models.SourceSpan.Line.init -> void
+Bruinet.C4.Models.SourceSpan.SourceSpan(string! File, int Line, int Column) -> void
+Bruinet.C4.Models.StaticStructureElement
+Bruinet.C4.Models.StaticStructureElement.StaticStructureElement(Bruinet.C4.Models.Model! model, string! name, Bruinet.C4.Models.Element? parent) -> void
+Bruinet.C4.Models.StaticStructureElementInstance
+Bruinet.C4.Models.StaticStructureElementInstance.DeploymentGroups.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Bruinet.C4.Models.StaticStructureElementInstance.Element.get -> Bruinet.C4.Models.StaticStructureElement!
+Bruinet.C4.Models.StaticStructureElementInstance.InSameDeploymentGroup(Bruinet.C4.Models.StaticStructureElementInstance! other) -> bool
+Bruinet.C4.Models.StaticStructureElementInstance.InstanceId.get -> int
+Bruinet.C4.Models.StaticStructureElementInstance.StaticStructureElementInstance(Bruinet.C4.Models.Model! model, Bruinet.C4.Models.StaticStructureElement! element, int instanceId, Bruinet.C4.Models.DeploymentNode! parent, System.Collections.Generic.IReadOnlyList<string!>! deploymentGroups, string! typeTag) -> void
+Bruinet.C4.Models.StaticView
+Bruinet.C4.Models.StaticView.StaticView(Bruinet.C4.Models.Model! model, Bruinet.C4.Models.SoftwareSystem? softwareSystem) -> void
+Bruinet.C4.Models.SystemContextView
+Bruinet.C4.Models.SystemContextView.SystemContextView(Bruinet.C4.Models.Model! model, Bruinet.C4.Models.SoftwareSystem! softwareSystem) -> void
+Bruinet.C4.Models.SystemLandscapeView
+Bruinet.C4.Models.SystemLandscapeView.SystemLandscapeView(Bruinet.C4.Models.Model! model) -> void
+Bruinet.C4.Models.View
+Bruinet.C4.Models.View.Description.get -> string!
+Bruinet.C4.Models.View.Description.set -> void
+Bruinet.C4.Models.View.IsGeneratedKey.get -> bool
+Bruinet.C4.Models.View.IsGeneratedKey.set -> void
+Bruinet.C4.Models.View.Key.get -> string!
+Bruinet.C4.Models.View.Key.set -> void
+Bruinet.C4.Models.View.Properties.get -> System.Collections.Generic.SortedDictionary<string!, string!>!
+Bruinet.C4.Models.View.Title.get -> string?
+Bruinet.C4.Models.View.Title.set -> void
+Bruinet.C4.Models.View.View() -> void
+Bruinet.C4.Models.View.Written.get -> Bruinet.C4.Models.SourceSpan?
+Bruinet.C4.Models.View.Written.set -> void
+Bruinet.C4.Models.Workspace
+Bruinet.C4.Models.Workspace.AddView<T>(T! view, string? key, string! prefix) -> T!
+Bruinet.C4.Models.Workspace.Description.get -> string!
+Bruinet.C4.Models.Workspace.Description.set -> void
+Bruinet.C4.Models.Workspace.Documentation.get -> Bruinet.C4.Models.Documentation!
+Bruinet.C4.Models.Workspace.Model.get -> Bruinet.C4.Models.Model!
+Bruinet.C4.Models.Workspace.Name.get -> string!
+Bruinet.C4.Models.Workspace.Name.set -> void
+Bruinet.C4.Models.Workspace.Properties.get -> System.Collections.Generic.SortedDictionary<string!, string!>!
+Bruinet.C4.Models.Workspace.Scope.get -> string?
+Bruinet.C4.Models.Workspace.Scope.set -> void
+Bruinet.C4.Models.Workspace.View(string! key) -> Bruinet.C4.Models.View?
+Bruinet.C4.Models.Workspace.Views.get -> System.Collections.Generic.IReadOnlyList<Bruinet.C4.Models.View!>!
+Bruinet.C4.Models.Workspace.Workspace(string! name, string! description) -> void
+Bruinet.C4.Models.Workspace.Written.get -> Bruinet.C4.Models.SourceSpan?
+Bruinet.C4.Models.Workspace.Written.set -> void
+const Bruinet.C4.Models.DeploymentElement.DefaultEnvironment = "Default" -> string!
+override Bruinet.C4.Models.Component.CanonicalName.get -> string!
+override Bruinet.C4.Models.Component.Type.get -> string!
+override Bruinet.C4.Models.ComponentView.AddDefaultElements(bool greedy) -> void
+override Bruinet.C4.Models.ComponentView.AddNearestNeighbours(Bruinet.C4.Models.Element! element) -> void
+override Bruinet.C4.Models.ComponentView.Type.get -> string!
+override Bruinet.C4.Models.Container.CanonicalName.get -> string!
+override Bruinet.C4.Models.Container.Type.get -> string!
+override Bruinet.C4.Models.ContainerInstance.CanonicalName.get -> string!
+override Bruinet.C4.Models.ContainerInstance.Type.get -> string!
+override Bruinet.C4.Models.ContainerView.AddDefaultElements(bool greedy) -> void
+override Bruinet.C4.Models.ContainerView.AddNearestNeighbours(Bruinet.C4.Models.Element! element) -> void
+override Bruinet.C4.Models.ContainerView.Type.get -> string!
+override Bruinet.C4.Models.CustomElement.CanonicalName.get -> string!
+override Bruinet.C4.Models.CustomElement.Type.get -> string!
+override Bruinet.C4.Models.DeploymentNode.CanonicalName.get -> string!
+override Bruinet.C4.Models.DeploymentNode.Type.get -> string!
+override Bruinet.C4.Models.DeploymentView.RemoveElement(Bruinet.C4.Models.Element! element) -> void
+override Bruinet.C4.Models.DeploymentView.Type.get -> string!
+override Bruinet.C4.Models.DynamicView.Type.get -> string!
+override Bruinet.C4.Models.Element.DefaultTags.get -> System.Collections.Generic.IEnumerable<string!>!
+override Bruinet.C4.Models.Element.ToString() -> string!
+override Bruinet.C4.Models.FilteredView.Type.get -> string!
+override Bruinet.C4.Models.InfrastructureNode.CanonicalName.get -> string!
+override Bruinet.C4.Models.InfrastructureNode.Type.get -> string!
+override Bruinet.C4.Models.Person.CanonicalName.get -> string!
+override Bruinet.C4.Models.Person.Type.get -> string!
+override Bruinet.C4.Models.Relationship.ToString() -> string!
+override Bruinet.C4.Models.SoftwareSystem.CanonicalName.get -> string!
+override Bruinet.C4.Models.SoftwareSystem.Type.get -> string!
+override Bruinet.C4.Models.SoftwareSystemInstance.CanonicalName.get -> string!
+override Bruinet.C4.Models.SoftwareSystemInstance.Type.get -> string!
+override Bruinet.C4.Models.StaticStructureElementInstance.DefaultTags.get -> System.Collections.Generic.IEnumerable<string!>!
+override Bruinet.C4.Models.SystemContextView.AddDefaultElements(bool greedy) -> void
+override Bruinet.C4.Models.SystemContextView.Type.get -> string!
+override Bruinet.C4.Models.SystemLandscapeView.AddDefaultElements(bool greedy) -> void
+override Bruinet.C4.Models.SystemLandscapeView.Type.get -> string!
+static Bruinet.C4.Importers.DecisionImporter.IdOf(string! filename) -> string!
+static Bruinet.C4.Models.DeploymentElement.NodePath(Bruinet.C4.Models.DeploymentNode! node) -> string!
+static Bruinet.C4.Models.Element.Format(string! name) -> string!
+virtual Bruinet.C4.Importers.DefaultDocumentationImporter.ImportFolder(Bruinet.C4.Models.IDocumentable! documentable, string! folder) -> void
+virtual Bruinet.C4.Models.ModelView.RemoveElement(Bruinet.C4.Models.Element! element) -> void
+virtual Bruinet.C4.Models.StaticView.AddNearestNeighbours(Bruinet.C4.Models.Element! element) -> void
+Bruinet.C4.Scripting.IScriptHost
+Bruinet.C4.Scripting.IScriptHost.Run(string! code, string? path, Bruinet.C4.Scripting.StructurizrScriptContext! context) -> void
+Bruinet.C4.Scripting.IStructurizrDslPlugin
+Bruinet.C4.Scripting.IStructurizrDslPlugin.Run(Bruinet.C4.Scripting.StructurizrDslPluginContext! context) -> void
+Bruinet.C4.Scripting.ScriptException
+Bruinet.C4.Scripting.ScriptException.ScriptException(string! message) -> void
+Bruinet.C4.Scripting.StructurizrDslPluginContext
+Bruinet.C4.Scripting.StructurizrDslPluginContext.DslFile.get -> string!
+Bruinet.C4.Scripting.StructurizrDslPluginContext.GetParameter(string! name) -> string?
+Bruinet.C4.Scripting.StructurizrDslPluginContext.GetParameter(string! name, string! defaultValue) -> string!
+Bruinet.C4.Scripting.StructurizrDslPluginContext.StructurizrDslPluginContext(string! dslFile, Bruinet.C4.Models.Workspace! workspace, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! parameters) -> void
+Bruinet.C4.Scripting.StructurizrDslPluginContext.Workspace.get -> Bruinet.C4.Models.Workspace!
+Bruinet.C4.Scripting.StructurizrScriptContext
+Bruinet.C4.Scripting.StructurizrScriptContext.DslFile.get -> string!
+Bruinet.C4.Scripting.StructurizrScriptContext.Element.get -> Bruinet.C4.Models.Element?
+Bruinet.C4.Scripting.StructurizrScriptContext.Parameters.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+Bruinet.C4.Scripting.StructurizrScriptContext.Relationship.get -> Bruinet.C4.Models.Relationship?
+Bruinet.C4.Scripting.StructurizrScriptContext.StructurizrScriptContext(Bruinet.C4.Models.Workspace! workspace, Bruinet.C4.Models.Element? element, Bruinet.C4.Models.Relationship? relationship, Bruinet.C4.Models.View? view, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! parameters, string! dslFile) -> void
+Bruinet.C4.Scripting.StructurizrScriptContext.View.get -> Bruinet.C4.Models.View?
+Bruinet.C4.Scripting.StructurizrScriptContext.Workspace.get -> Bruinet.C4.Models.Workspace!

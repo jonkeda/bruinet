@@ -4,14 +4,14 @@ namespace Bruinet.C4.Models;
 // the checks read, without ids, JSON or layout.
 
 // Where an item was written: the file, and the line and column of its statement, counted from 1.
-internal sealed record SourceSpan(string File, int Line, int Column);
+public sealed record SourceSpan(string File, int Line, int Column);
 
 // A perspective: a name, a description and an optional value.
-internal sealed record Perspective(string Name, string Description, string? Value);
+public sealed record Perspective(string Name, string Description, string? Value);
 
 // What every element and relationship has: tags, a URL, properties and perspectives. Default tags come first, as
 // upstream's getTagsAsSet gives them.
-internal abstract class ModelItem
+public abstract class ModelItem
 {
     private readonly List<string> tags = [];
 
@@ -55,7 +55,7 @@ internal abstract class ModelItem
     public void ClearTags() => tags.Clear();
 }
 
-internal abstract class Element : ModelItem
+public abstract class Element : ModelItem
 {
     protected Element(Model model, string name, Element? parent)
     {
@@ -114,9 +114,9 @@ internal abstract class Element : ModelItem
 }
 
 // People, software systems, containers and components: what static views show and implied relationships climb.
-internal abstract class StaticStructureElement(Model model, string name, Element? parent) : Element(model, name, parent);
+public abstract class StaticStructureElement(Model model, string name, Element? parent) : Element(model, name, parent);
 
-internal sealed class Person(Model model, string name) : StaticStructureElement(model, name, null)
+public sealed class Person(Model model, string name) : StaticStructureElement(model, name, null)
 {
     public override string CanonicalName => "Person://" + Format(Name);
 
@@ -125,7 +125,7 @@ internal sealed class Person(Model model, string name) : StaticStructureElement(
     protected override IEnumerable<string> DefaultTags => ["Element", "Person"];
 }
 
-internal sealed class SoftwareSystem(Model model, string name) : StaticStructureElement(model, name, null), IDocumentable
+public sealed class SoftwareSystem(Model model, string name) : StaticStructureElement(model, name, null), IDocumentable
 {
     public Documentation Documentation { get; } = new();
 
@@ -138,7 +138,7 @@ internal sealed class SoftwareSystem(Model model, string name) : StaticStructure
     protected override IEnumerable<string> DefaultTags => ["Element", "Software System"];
 }
 
-internal sealed class Container(Model model, string name, SoftwareSystem softwareSystem) : StaticStructureElement(model, name, softwareSystem), IDocumentable
+public sealed class Container(Model model, string name, SoftwareSystem softwareSystem) : StaticStructureElement(model, name, softwareSystem), IDocumentable
 {
     public Documentation Documentation { get; } = new();
 
@@ -155,7 +155,7 @@ internal sealed class Container(Model model, string name, SoftwareSystem softwar
     protected override IEnumerable<string> DefaultTags => ["Element", "Container"];
 }
 
-internal sealed class Component(Model model, string name, Container container) : StaticStructureElement(model, name, container), IDocumentable
+public sealed class Component(Model model, string name, Container container) : StaticStructureElement(model, name, container), IDocumentable
 {
     public Documentation Documentation { get; } = new();
 
@@ -171,7 +171,7 @@ internal sealed class Component(Model model, string name, Container container) :
     protected override IEnumerable<string> DefaultTags => ["Element", "Component"];
 }
 
-internal sealed class CustomElement(Model model, string name) : Element(model, name, null)
+public sealed class CustomElement(Model model, string name) : Element(model, name, null)
 {
     public string? Metadata { get; set; }
 
@@ -181,7 +181,7 @@ internal sealed class CustomElement(Model model, string name) : Element(model, n
 }
 
 // Deployment nodes, infrastructure nodes and instances: each in one deployment environment.
-internal abstract class DeploymentElement(Model model, string name, Element? parent, string environment) : Element(model, name, parent)
+public abstract class DeploymentElement(Model model, string name, Element? parent, string environment) : Element(model, name, parent)
 {
     public const string DefaultEnvironment = "Default";
 
@@ -200,7 +200,7 @@ internal abstract class DeploymentElement(Model model, string name, Element? par
     }
 }
 
-internal sealed class DeploymentNode(Model model, string name, DeploymentNode? parent, string environment)
+public sealed class DeploymentNode(Model model, string name, DeploymentNode? parent, string environment)
     : DeploymentElement(model, name, parent, environment)
 {
     public string? Technology { get; set; } = string.Empty;
@@ -225,7 +225,7 @@ internal sealed class DeploymentNode(Model model, string name, DeploymentNode? p
     protected override IEnumerable<string> DefaultTags => ["Element", "Deployment Node"];
 }
 
-internal sealed class InfrastructureNode(Model model, string name, DeploymentNode parent)
+public sealed class InfrastructureNode(Model model, string name, DeploymentNode parent)
     : DeploymentElement(model, name, parent, parent.Environment)
 {
     public string? Technology { get; set; } = string.Empty;
@@ -239,7 +239,7 @@ internal sealed class InfrastructureNode(Model model, string name, DeploymentNod
 
 // An instance of a software system or a container on a deployment node. Its relationships are copied from those of
 // the element it is an instance of, to the instances in the same environment and deployment group.
-internal abstract class StaticStructureElementInstance : DeploymentElement
+public abstract class StaticStructureElementInstance : DeploymentElement
 {
     private readonly string typeTag;
 
@@ -283,7 +283,7 @@ internal abstract class StaticStructureElementInstance : DeploymentElement
     }
 }
 
-internal sealed class SoftwareSystemInstance(Model model, SoftwareSystem softwareSystem, int instanceId, DeploymentNode parent, IReadOnlyList<string> deploymentGroups)
+public sealed class SoftwareSystemInstance(Model model, SoftwareSystem softwareSystem, int instanceId, DeploymentNode parent, IReadOnlyList<string> deploymentGroups)
     : StaticStructureElementInstance(model, softwareSystem, instanceId, parent, deploymentGroups, "Software System Instance")
 {
     public SoftwareSystem SoftwareSystem => (SoftwareSystem)Element;
@@ -294,7 +294,7 @@ internal sealed class SoftwareSystemInstance(Model model, SoftwareSystem softwar
     public override string Type => "SoftwareSystemInstance";
 }
 
-internal sealed class ContainerInstance(Model model, Container container, int instanceId, DeploymentNode parent, IReadOnlyList<string> deploymentGroups)
+public sealed class ContainerInstance(Model model, Container container, int instanceId, DeploymentNode parent, IReadOnlyList<string> deploymentGroups)
     : StaticStructureElementInstance(model, container, instanceId, parent, deploymentGroups, "Container Instance")
 {
     public Container Container => (Container)Element;

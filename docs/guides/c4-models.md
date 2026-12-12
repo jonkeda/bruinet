@@ -209,7 +209,8 @@ its folders, are not read yet.
 ## What It Does Not Do Yet
 
 `workspace extends` reads a DSL file or Structurizr's workspace JSON beside the model, never a URL; the MCP tools
-read only files inside the solution folder. Writing workspace JSON, `!script` and `!plugin` come later. `!docs` and
+read only files inside the solution folder. Writing workspace JSON comes later. `!script` runs C# only, and with `!plugin` only when the
+person passes `--allow-code`. `!docs` and
 `!decisions` read Markdown and AsciiDoc and adr-tools, MADR and Log4brains decisions into the model, but no page shows
 them yet; their images are not read. An importer of a model's own is code: it runs only with `--allow-code`. Mermaid draws no styles and no
 drill-down: a view's `$link` is written but Mermaid does not follow it yet.

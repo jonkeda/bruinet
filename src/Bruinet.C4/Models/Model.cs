@@ -4,14 +4,14 @@ namespace Bruinet.C4.Models;
 
 // Ported from com.structurizr.model (Structurizr, Apache 2.0), modified.
 
-internal enum InteractionStyle
+public enum InteractionStyle
 {
     None,
     Synchronous,
     Asynchronous,
 }
 
-internal sealed class Relationship : ModelItem
+public sealed class Relationship : ModelItem
 {
     public Relationship(Element source, Element destination, string description, string technology, InteractionStyle interactionStyle)
     {
@@ -52,7 +52,7 @@ internal sealed class Relationship : ModelItem
 }
 
 // Which relationships a new relationship implies between the parents of its ends (!impliedRelationships).
-internal enum ImpliedRelationships
+public enum ImpliedRelationships
 {
     // None: upstream's DefaultImpliedRelationshipsStrategy.
     None,
@@ -64,7 +64,7 @@ internal enum ImpliedRelationships
     UnlessSameExists,
 }
 
-internal sealed class Model
+public sealed class Model
 {
     private readonly List<Element> elements = [];
     private readonly List<Relationship> relationships = [];

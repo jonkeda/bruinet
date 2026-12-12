@@ -108,6 +108,14 @@ and have a key of its own (`C4124`).
 An importer named by its class is code: the check refuses it (`C4040`) unless the person runs
 `bruinet c4 validate --allow-code`. A model never allows itself; a Java class is never found (`C4041`).
 
+## Scripts and plugins
+
+`!script csharp { … }` and `!script file.csx` run C# with `Workspace`, and `Element`, `Relationship` or `View` for the
+block they are in; an external script's block gives `Parameters` (`name value` per line). `!plugin Full.Type.Name`
+runs a .NET type that implements `Bruinet.C4.Scripting.IStructurizrDslPlugin`, found among the loaded assemblies and
+`plugins/*.dll` beside the model. Both are code: they run only with `--allow-code` (`C4040`), Groovy, Kotlin,
+JavaScript and Ruby never (`C4042`), and a script that fails gives `C4043` at its line. Prefer plain DSL.
+
 ## Views
 
 | View | Scope | Shows with `include *` |

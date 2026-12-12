@@ -292,7 +292,7 @@ public sealed partial class DiagnosticTests
         Assert.True(marker.Success && marker.Groups["code"].Value == code, $"{file}: the first line must be // {code} line <n>");
         // A render code comes from drawing the views of the workspace.
         // A code that needs code allowed says so on its first line: `// C4041 line 3 allow-code`.
-        var (workspace, diagnostics) = DslCheck.Check(file, null, new ReadOptions(AllowCode: marker.Groups["allow"].Success));
+        var (workspace, diagnostics) = DslCheck.Check(file, null, new ReadOptions(AllowCode: marker.Groups["allow"].Success, Scripts: new Bruinet.C4.Scripts.CSharpScripts()));
         var drawn = workspace is null ? [] : Bruinet.C4.Mermaid.MermaidWriter.Write(workspace).SelectMany(v => v.Findings);
         return (int.Parse(marker.Groups["line"].Value, System.Globalization.CultureInfo.InvariantCulture), [.. diagnostics, .. drawn]);
     }

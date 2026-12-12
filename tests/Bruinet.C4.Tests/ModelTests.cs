@@ -74,11 +74,12 @@ public sealed partial class ModelTests
     [MemberData(nameof(Twins))]
     public void A_csharp_twin_reads_to_the_model_of_its_original(string twin, string original, string code)
     {
-        var (actual, expected) = Compare(original, Path.Combine(Root, "csharp", twin), new ReadOptions(AllowCode: true));
+        var (actual, expected) = Compare(original, Path.Combine(Root, "csharp", twin), new ReadOptions(AllowCode: true, Scripts: new Bruinet.C4.Scripts.CSharpScripts()));
 
         Assert.Equal(expected, actual);
-        var diagnostics = WorkspaceReader.Read(DslSyntax.Parse(Path.Combine(Root, "dsl", original)), new ReadOptions(AllowCode: true)).Diagnostics;
-        Assert.Equal(code, Assert.Single(diagnostics).Code);
+        var diagnostics = WorkspaceReader.Read(DslSyntax.Parse(Path.Combine(Root, "dsl", original)), new ReadOptions(AllowCode: true, Scripts: new Bruinet.C4.Scripts.CSharpScripts())).Diagnostics;
+        Assert.NotEmpty(diagnostics);
+        Assert.All(diagnostics, d => Assert.Equal(code, d.Code));
     }
 
     public static TheoryData<string, string, string> Twins()

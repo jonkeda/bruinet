@@ -4,7 +4,7 @@ using System.Globalization;
 namespace Bruinet.C4.Models;
 
 // Ported from com.structurizr.Workspace and com.structurizr.view.ViewSet (Structurizr, Apache 2.0), modified.
-internal sealed class Workspace(string name, string description) : IDocumentable
+public sealed class Workspace(string name, string description) : IDocumentable
 {
     private readonly List<View> views = [];
 

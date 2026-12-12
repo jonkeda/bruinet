@@ -52,6 +52,18 @@ public sealed class C4CommandsTests : IDisposable
         Assert.Equal(drawn, Read("shop.c4.md"));
     }
 
+    [Fact]
+    public async Task A_csharp_script_runs_with_allow_code()
+    {
+        Write("shop.dsl", Shop.Replace("workspace \"Shop\" {", "workspace \"Shop\" {\n    !script csharp {\n        Workspace.Description = \"Scripted\";\n    }", StringComparison.Ordinal));
+
+        var (refused, _) = await Run("c4", "validate", "shop.dsl");
+        var (ran, output) = await Run("c4", "validate", "--allow-code", "shop.dsl");
+
+        Assert.Equal((1, 0), (refused, ran));
+        Assert.DoesNotContain("error", output, StringComparison.Ordinal);
+    }
+
     // A model names code; it runs only when the person passes --allow-code, and a Java class is never found.
     [Fact]
     public async Task Code_a_model_names_runs_only_with_allow_code()

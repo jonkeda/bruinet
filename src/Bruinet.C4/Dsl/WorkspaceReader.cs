@@ -165,7 +165,7 @@ internal sealed partial class WorkspaceReader
 
     // !const, !var, !identifiers, !impliedRelationships: the directives upstream reads in more than one block. False
     // when the statement is not one.
-    private bool Directive(Statement statement)
+    private bool Directive(Statement statement, object? subject = null)
     {
         var tokens = Values(statement);
         switch (tokens[0].ToLowerInvariant())
@@ -213,7 +213,11 @@ internal sealed partial class WorkspaceReader
             case "!decisions":
                 throw Error(statement, Codes.UnexpectedStatement, $"{tokens[0]} is permitted in the workspace, a software system, a container or a component");
             case "!script":
+                ReadScript(statement, subject);
+                return true;
             case "!plugin":
+                ReadPlugin(statement);
+                return true;
             case "!components":
                 throw NotYet(statement, tokens[0]);
             case "!ref":
@@ -294,7 +298,7 @@ internal sealed partial class WorkspaceReader
             return;
         }
 
-        if (Directive(statement))
+        if (Directive(statement, scope.Element))
         {
             return;
         }
@@ -923,7 +927,7 @@ internal sealed partial class WorkspaceReader
 
     private void ReadRelationshipStatement(Statement statement, Relationship relationship, bool many = false)
     {
-        if (Directive(statement))
+        if (Directive(statement, relationship))
         {
             return;
         }

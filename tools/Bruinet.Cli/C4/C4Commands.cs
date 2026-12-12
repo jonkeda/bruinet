@@ -25,6 +25,10 @@ internal static partial class C4Commands
 
     private static Option<bool> AllowCode() => new("--allow-code") { Description = "Let a model run the code it names: an importer of its own for !docs or !decisions, a !script, a !plugin, !components. Off by default; a model cannot turn it on." };
 
+    // With --allow-code, a model's C# scripts run too.
+    private static ReadOptions Options(bool allowCode) =>
+        allowCode ? new ReadOptions(AllowCode: true, Scripts: new Bruinet.C4.Scripts.CSharpScripts()) : new ReadOptions();
+
     private static Option<bool> Json() => new("--json") { Description = "Write one JSON object: the diagnostics and the outputs, for a machine." };
 
     private static Command Validate(CliIo io)
@@ -38,7 +42,7 @@ internal static partial class C4Commands
         };
         command.Action(io, parsed =>
         {
-            var results = Read(io, parsed.GetValue(paths)!, beside: false, new ReadOptions(AllowCode: parsed.GetValue(allowCode)));
+            var results = Read(io, parsed.GetValue(paths)!, beside: false, Options(parsed.GetValue(allowCode)));
             return Report(io, results, [], parsed.GetValue(json), "validate");
         });
         return command;
@@ -57,7 +61,7 @@ internal static partial class C4Commands
         };
         command.Action(io, parsed =>
         {
-            var results = Read(io, parsed.GetValue(paths)!, parsed.GetValue(beside), new ReadOptions(AllowCode: parsed.GetValue(allowCode)));
+            var results = Read(io, parsed.GetValue(paths)!, parsed.GetValue(beside), Options(parsed.GetValue(allowCode)));
             var states = Apply(results, parsed.GetValue(check));
 
             return Report(io, results, states, parsed.GetValue(json), parsed.GetValue(check) ? "check" : "render");

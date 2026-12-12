@@ -1,5 +1,11 @@
-// C4000 line 3
+// C4000 line 6
 workspace {
-    !script groovy {
+    model {
+        a = softwareSystem "A" {
+            b = container "B" {
+                !components {
+                }
+            }
+        }
     }
 }

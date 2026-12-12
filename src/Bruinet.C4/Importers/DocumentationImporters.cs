@@ -6,14 +6,14 @@ namespace Bruinet.C4.Importers;
 
 // Ported from com.structurizr.importer.documentation (Structurizr, Apache 2.0), modified: images are not imported, and
 // a problem is an ImportException with upstream's message.
-internal interface IDocumentationImporter
+public interface IDocumentationImporter
 {
     void Exclude(string regex);
 
     void Import(IDocumentable documentable, string path);
 }
 
-internal sealed class ImportException(string message) : Exception(message);
+public sealed class ImportException(string message) : Exception(message);
 
 // The importers the DSL names by a short type (adrtools, madr, log4brains) or by upstream's class name.
 internal static class KnownImporters
@@ -62,7 +62,7 @@ internal static class KnownImporters
 }
 
 // Markdown and AsciiDoc files of a folder, or one file, as sections, sorted by name.
-internal class DefaultDocumentationImporter : IDocumentationImporter
+public class DefaultDocumentationImporter : IDocumentationImporter
 {
     private static readonly string[] MarkdownExtensions = [".md", ".markdown", ".text"];
     private static readonly string[] AsciiDocExtensions = [".asciidoc", ".adoc", ".asc"];
@@ -124,7 +124,7 @@ internal class DefaultDocumentationImporter : IDocumentationImporter
 }
 
 // The same, with the files of the folders below too.
-internal sealed class RecursiveDefaultDocumentationImporter : DefaultDocumentationImporter
+public sealed class RecursiveDefaultDocumentationImporter : DefaultDocumentationImporter
 {
     protected override void ImportFolder(IDocumentable documentable, string folder)
     {
@@ -145,7 +145,7 @@ internal sealed class RecursiveDefaultDocumentationImporter : DefaultDocumentati
 
 // What the decision importers share: excludes, a folder of Markdown files, links between decisions, and a decision's
 // filename in another decision's content made a link to it (#id).
-internal abstract class DecisionImporter : IDocumentationImporter
+public abstract class DecisionImporter : IDocumentationImporter
 {
     private readonly HashSet<string> excludes = new(StringComparer.Ordinal);
 
@@ -215,7 +215,7 @@ internal abstract class DecisionImporter : IDocumentationImporter
 }
 
 // adr-tools: NNNN-title.md, "# N. Title", "Date: yyyy-MM-dd", the status as the first word under "## Status".
-internal sealed partial class AdrToolsDecisionImporter : DecisionImporter
+public sealed partial class AdrToolsDecisionImporter : DecisionImporter
 {
     protected override bool IsDecision(string filename) => filename.EndsWith(".md", StringComparison.Ordinal);
 
@@ -288,7 +288,7 @@ internal sealed partial class AdrToolsDecisionImporter : DecisionImporter
 }
 
 // MADR: NNNN-title.md, the title from the first "# " line, the status and date from the front matter (default accepted).
-internal sealed partial class MadrDecisionImporter : DecisionImporter
+public sealed partial class MadrDecisionImporter : DecisionImporter
 {
     protected override bool IsDecision(string filename) => FileName().IsMatch(filename);
 
@@ -344,7 +344,7 @@ internal sealed partial class MadrDecisionImporter : DecisionImporter
 }
 
 // Log4brains: yyyyMMdd-title.md numbered in order from 1, "# Title", "- Date: ", "- Status: ", links under "## Links".
-internal sealed partial class Log4brainsDecisionImporter : DecisionImporter
+public sealed partial class Log4brainsDecisionImporter : DecisionImporter
 {
     protected override bool IsDecision(string filename) => FileName().IsMatch(filename);
 

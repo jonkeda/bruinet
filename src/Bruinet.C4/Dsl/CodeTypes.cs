@@ -7,13 +7,18 @@ namespace Bruinet.C4.Dsl;
 // allowed code; found among the assemblies already loaded.
 internal static class CodeTypes
 {
-    public static T Create<T>(string name, ReadOptions options, string what)
+    private static readonly HashSet<string> Loaded = new(StringComparer.OrdinalIgnoreCase);
+
+    // folder: the model's folder, whose plugins/*.dll are loaded first, as upstream loads the jars beside a model.
+    public static T Create<T>(string name, ReadOptions options, string what, string? folder = null)
         where T : class
     {
         if (!options.AllowCode)
         {
             throw new ModelException(Codes.CodeNotAllowed, $"{what} {name} is code, and code in a model runs only when it is allowed");
         }
+
+        LoadPlugins(folder);
 
         var type = AppDomain.CurrentDomain.GetAssemblies()
             .Where(a => !a.IsDynamic)
@@ -33,5 +38,25 @@ internal static class CodeTypes
         }
 
         return (T)Activator.CreateInstance(type)!;
+    }
+
+    private static void LoadPlugins(string? folder)
+    {
+        var plugins = folder is null ? null : Path.Combine(folder, "plugins");
+        if (plugins is null || !Directory.Exists(plugins))
+        {
+            return;
+        }
+
+        lock (Loaded)
+        {
+            foreach (var dll in Directory.GetFiles(plugins, "*.dll").Order(StringComparer.Ordinal).Where(Loaded.Add))
+            {
+                // From the bytes, into the default context: the file is not locked, so a plugin can be built again while a
+                // server runs, and the plugins of one folder find each other by name.
+                using var image = File.OpenRead(dll);
+                System.Runtime.Loader.AssemblyLoadContext.Default.LoadFromStream(image);
+            }
+        }
     }
 }

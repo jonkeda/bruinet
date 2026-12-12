@@ -5,7 +5,7 @@ namespace Bruinet.C4.Models;
 // Ported from com.structurizr.view (Structurizr, Apache 2.0), modified: which elements and relationships each kind of
 // view holds, without layout, styles or animation.
 
-internal abstract class View
+public abstract class View
 {
     private string key = string.Empty;
 
@@ -34,9 +34,9 @@ internal abstract class View
 internal sealed class ElementNotPermittedException(string message) : Exception(message);
 
 // A step of a dynamic view, or a relationship of any other view.
-internal sealed record RelationshipView(Relationship Relationship, string? Order = null, string? Description = null, bool Response = false);
+public sealed record RelationshipView(Relationship Relationship, string? Order = null, string? Description = null, bool Response = false);
 
-internal abstract class ModelView : View
+public abstract class ModelView : View
 {
     private readonly List<Element> elements = [];
     private readonly List<RelationshipView> relationships = [];
@@ -182,7 +182,7 @@ internal abstract class ModelView : View
 }
 
 // System landscape, system context, container and component views: what `include *` adds is their own.
-internal abstract class StaticView(Model model, SoftwareSystem? softwareSystem) : ModelView(model, softwareSystem)
+public abstract class StaticView(Model model, SoftwareSystem? softwareSystem) : ModelView(model, softwareSystem)
 {
     // include * (greedy) or include *? (not greedy).
     public abstract void AddDefaultElements(bool greedy);
@@ -194,7 +194,7 @@ internal abstract class StaticView(Model model, SoftwareSystem? softwareSystem) 
     }
 }
 
-internal sealed class SystemLandscapeView(Model model) : StaticView(model, null)
+public sealed class SystemLandscapeView(Model model) : StaticView(model, null)
 {
     public override string Type => "SystemLandscapeView";
 
@@ -227,7 +227,7 @@ internal sealed class SystemLandscapeView(Model model) : StaticView(model, null)
     protected override bool CanBeRemoved(Element element) => true;
 }
 
-internal sealed class SystemContextView : StaticView
+public sealed class SystemContextView : StaticView
 {
     public SystemContextView(Model model, SoftwareSystem softwareSystem)
         : base(model, softwareSystem) => AddElement(softwareSystem, true);
@@ -256,7 +256,7 @@ internal sealed class SystemContextView : StaticView
     protected override bool CanBeRemoved(Element element) => element != SoftwareSystem;
 }
 
-internal sealed class ContainerView(Model model, SoftwareSystem softwareSystem) : StaticView(model, softwareSystem)
+public sealed class ContainerView(Model model, SoftwareSystem softwareSystem) : StaticView(model, softwareSystem)
 {
     public override string Type => "ContainerView";
 
@@ -301,7 +301,7 @@ internal sealed class ContainerView(Model model, SoftwareSystem softwareSystem) 
     protected override bool CanBeRemoved(Element element) => true;
 }
 
-internal sealed class ComponentView(Model model, Container container) : StaticView(model, container.SoftwareSystem)
+public sealed class ComponentView(Model model, Container container) : StaticView(model, container.SoftwareSystem)
 {
     public Container Container { get; } = container;
 
@@ -360,7 +360,7 @@ internal sealed class ComponentView(Model model, Container container) : StaticVi
 }
 
 // A dynamic view: numbered steps, each a relationship of the model, with its own description.
-internal sealed class DynamicView : ModelView
+public sealed class DynamicView : ModelView
 {
     private readonly Stack<(int Sequence, bool Incremented)> parents = new();
     private int sequence;
@@ -519,7 +519,7 @@ internal sealed class DynamicView : ModelView
     protected override bool CanBeRemoved(Element element) => true;
 }
 
-internal sealed class DeploymentView(Model model, SoftwareSystem? softwareSystem, string environment) : ModelView(model, softwareSystem)
+public sealed class DeploymentView(Model model, SoftwareSystem? softwareSystem, string environment) : ModelView(model, softwareSystem)
 {
     public string Environment { get; } = environment;
 
@@ -659,14 +659,14 @@ internal sealed class DeploymentView(Model model, SoftwareSystem? softwareSystem
     protected override bool CanBeRemoved(Element element) => true;
 }
 
-internal enum FilterMode
+public enum FilterMode
 {
     Include,
     Exclude,
 }
 
 // A view of another view, with the elements and relationships of some tags kept or left out.
-internal sealed class FilteredView(string baseViewKey, FilterMode mode, IReadOnlyList<string> tags) : View
+public sealed class FilteredView(string baseViewKey, FilterMode mode, IReadOnlyList<string> tags) : View
 {
     public string BaseViewKey { get; } = baseViewKey;
 

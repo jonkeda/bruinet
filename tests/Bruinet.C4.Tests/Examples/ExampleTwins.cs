@@ -15,3 +15,10 @@ internal sealed class ExampleDecisionImporter : IDocumentationImporter
 
     public void Import(IDocumentable documentable, string path) => importer.Import(documentable, path);
 }
+
+// The C# twin of upstream's test plugin com.example.ExampleStructurizrDslPlugin (the jar beside the examples): a person
+// named by its parameter, Java when it has none.
+internal sealed class ExampleStructurizrDslPlugin : Bruinet.C4.Scripting.IStructurizrDslPlugin
+{
+    public void Run(Bruinet.C4.Scripting.StructurizrDslPluginContext context) => context.Workspace.Model.AddPerson(context.GetParameter("name", "Java"), string.Empty);
+}

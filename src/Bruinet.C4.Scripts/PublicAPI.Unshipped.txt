@@ -1,0 +1,4 @@
+#nullable enable
+Bruinet.C4.Scripts.CSharpScripts
+Bruinet.C4.Scripts.CSharpScripts.CSharpScripts() -> void
+Bruinet.C4.Scripts.CSharpScripts.Run(string! code, string? path, Bruinet.C4.Scripting.StructurizrScriptContext! context) -> void
