@@ -42,9 +42,9 @@ output is not there, is where to go on.
 
 ## The stops
 
-- The agent never passes a stop by itself. The person's "next", "go on" or "yes" accepts; write the date and
-  their words into the document's `State`.
-- The person may accept with checks still open. Carry what is open into the next document's "Not checked", so it
+- The agent never passes a stop by itself. The person's "next", "go on" or "yes" accepts: the document's `State`
+  says `accepted`.
+- The person may accept with checks still open. Carry what is open into the next document's questions, so it
   is not lost.
 - A change after a stop goes back to the earliest document it touches, then forward again.
 - Between the stops, go on without asking. A draft ends with at most five questions (four at a time when a

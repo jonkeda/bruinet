@@ -48,7 +48,7 @@ judges them. It is step 2 of [video-production](../video-production/SKILL.md).
 - `## The shots`: a table of `Beat | Shot | Kind | Real or drawn | Seen`. Once the pages exist, each shot links to
   its page and the `Seen` sentence lives in the maker's file only.
 - `## What the maker lacks`: each lack with its way round, or the task that builds it.
-- `## Questions`, `## Comments` (the person's words, and what was changed for each), `## Not checked`.
+- `## Questions`, `## Not checked`. A comment changes the document and is not stored in it.
 
 ## Rules
 

@@ -8,7 +8,7 @@ The words, and only the words. Read it aloud. What is seen comes in the storyboa
 | Length | 2:00; 220 words, about 96 s of voice at 2.3 words a second, a fifth of the time without words |
 | State | accepted, 12 December 2026: the owner, on draft 3, "Accept as they are". Draft 3: part 11 is how Bruinet moves a test to its lowest layer, and a bridge to the improved test pyramid closes it (the owner) |
 
-The beats are the brief's story, part for part. A beat's budget is its seconds × 0.8 × 2.3 words, rounded; the seconds
+The beats fill the brief's acts: The problem is beat 1, the pyramid 2 to 6, the turn 7 and 8, down the pyramid 9 to 12, the close 13 and 14. A beat's budget is its seconds × 0.8 × 2.3 words, rounded; the seconds
 are rounded too, so they add up to a little over 120. The counts are mine (`awk` over each beat), not a tool's: nothing
 counts the words until the maker's file exists. To make room for part 11, beats 1 to 8 were tightened; what each says
 is unchanged.
@@ -74,7 +74,7 @@ Next: the improved pyramid, where the top gets fast and steady.
 Offered with the draft. None was taken: the owner accepted draft 3 as it is (12 December 2026). Strongest first.
 
 1. **Beat 11 holds two parts of the brief.** Part 10, "every test its layer", is in it ("each test says its layer"),
-   as the report needs it; apart, it cost 12 words the new part 11 needed. The brief says so. If you want it on its own
+   as the report needs it; apart, it cost 12 words the new part 11 needed. If you want it on its own
    again, beat 11 loses its first half and the video goes 2:05.
 2. **Beat 14 promises what the next video has not settled.** The improved test pyramid's brief is draft 1, its one
    idea open. "Fast and steady" is its draft's line A ("slow and flaky"). If that changes, so does this beat. A safer
@@ -83,7 +83,7 @@ Offered with the draft. None was taken: the owner accepted draft 3 as it is (12 
    someone asks it to; no command writes tests by itself. "Can" keeps it true. If a run of yours does it unasked, the
    beat can say "writes it".
 4. **Beat 11 says "fails the run".** True of the Todo sample's report, which is a test project of the sample, not a
-   Bruinet command (brief, claim 16). The voice does not name it, so nothing false is said; the slide should show the
+   Bruinet command (brief, claim 6). The voice does not name it, so nothing false is said; the slide should show the
    sample's name.
 5. **Mike Cohn is out of beat 2 for room.** Naming him ("as Mike Cohn drew them") is four words; the video would go
    2:02.

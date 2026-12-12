@@ -714,7 +714,7 @@ scenario, and a claim shown nowhere is `VID073`. A `|` in a cell of the brief is
 The check reads only what it checks. The fields are the first table of `Field | Value`; a field it does not know
 (`State`, `Seen on`, `App`) is left to the reader. The claims are the table with a column whose heading starts with
 `Claim`; where each is shown is the column whose heading has `shown` in it, so a brief may number its claims or add
-a `True as of` column. Other tables and sections (the story, one word per thing, what must not be said, comments)
+a `True because` column. Other tables and sections (the story, the acts, what must not be said, the questions)
 are not read.
 
 The words have a budget: a voice says about 2.3 words a second and stays clear up to 2.6. With a `Length`, the check

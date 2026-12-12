@@ -1,6 +1,6 @@
 ---
 name: video-scenario
-description: Write a video's brief and its words with a person - the kind of video, the audience, the one idea, the action and the length, the story in small steps, the claims and where each is true, then the words within their budget - in short loops of one comment and one change, asking the person what only they can decide. Use when asked to plan or write a video (a teaser, explainer, demo, walkthrough, tutorial, training course or what's new), to decide what to put in one, or to change its brief or its words, before any picture is decided.
+description: Write a video's brief and its words with a person - the kind of video, the audience, the one idea, the action and the length, the story as a line and acts, the claims and where each is true, then the words within their budget - in short loops of one comment and one change, asking the person what only they can decide. Use when asked to plan or write a video (a teaser, explainer, demo, walkthrough, tutorial, training course or what's new), to decide what to put in one, or to change its brief or its words, before any picture is decided.
 ---
 
 # Write a video's brief and its words with a person
@@ -31,35 +31,39 @@ show the disagreement and ask; do not change the field to fit.
    When more than one app could be shown, ask which before the story: the story's facts come from it, and a story
    written on another app is written again.
 3. **The story, first and alone.** The person's attention goes to the story before anything else: show it first
-   and settle it before asking about the rest.
+   and settle it before asking about the rest. Steer from high up: the line, then the acts, and no sentences yet.
    - Find the "but" with three And, But, Therefore lines; the person picks one or mends it.
-   - Then write the story as a table of parts, each a small step from the one before, each short: a part over
-     about thirty words becomes two. One sentence hides the steps. Which parts a story has depends on the story:
-     the line the person picked gives them. Both are wanted, the lines first, then the parts of the one picked.
-   - A fact is said in one part; a word may come back. When a part is added, read the parts beside it for a fact
-     they now say twice.
-   - The last part is something the viewer can see is true. Name that picture in a sentence; it is the one picture
-     the brief holds, and it is looked at in the real thing before the words are written. A dated report of a
-     run counts as the real thing when only running apps could show it again; say that it is a report, and its
-     date. The video then ends on the action: the picture first, the action as its last words or its `Next` card.
-4. **A claim per sentence, in the same loop.** Every new sentence of the story is checked against the repository
-   before it is written in, and gets a row of `| # | Claim the voice makes | True as of | Where it is shown |`:
-   the file and the numbers with their date under `True as of`; where it is shown stays empty until a shot names
-   it. A claim from outside the
-   repository is checked at its source, with the link kept; until then it is marked "to be checked", and the
-   words are not accepted while one is. A claim that rests on an analysis and not on a run says so under `True as
-   of`, and its sentence is worded to that: "has a way", not "is". When the video speaks of what is not built,
-   the brief gets a `## Built and planned` table, so each sentence can be held against it.
-5. **Reword until it is true as it stands.** A sentence that needs a caveat is rewritten so it does not. "Must not
-   be said" then holds two kinds: what is not true, and what is true and left out for this audience, each with the
-   wording used instead. True is not enough: a detail stays only if this audience needs it to believe the one idea.
+   - Then the acts: three to six, each a row of `| Act | Time | Points |`. Points are a few words each, joined
+     with ` · `, never sentences: the sentences are the words' (`020-Script.md`). The times add up to the length.
+     The person moves, adds, drops and weighs acts here.
+   - A fact is a point in one act; when an act changes, read the acts beside it for a fact they now hold twice.
+   - The last act ends on something the viewer can see is true. Name that picture in the `Ends on` field; it is
+     the one picture the brief holds, and it is looked at in the real thing before the words are written. A dated
+     report of a run counts as the real thing when only running apps could show it again; say that it is a
+     report, and its date. The video then ends on the action: the picture first, the action as its last words or
+     its `Next` card.
+4. **A claim per point, in the same loop.** Every point that states a fact is checked against the repository
+   before it is written in, and gets a row of `| # | Claim | True because | Where it is shown |`: the file, or the
+   run and its date, in a few words under `True because`; `Where it is shown` stays empty until the storyboard
+   names a shot. No line numbers, no history: the claim is true now or it is not there. A claim from outside the
+   repository is checked at its source; until then it says "to be checked", and the words are not accepted while
+   one does. A claim that rests on an analysis and not on a run is worded to that: "can", not "does". When the
+   video speaks of what is not built, the brief gets a `## Built and planned` table.
+5. **Reword until it is true as it stands.** A point that needs a caveat is rewritten so it does not. "Must not
+   be said" then holds what is not true, and what is true and left out for this audience, one line each. True is
+   not enough: a point stays only if this audience needs it to believe the one idea.
 6. **The other questions last.** Once the story is settled, ask what is still open, as choices with a
    recommendation. A recommendation is an offer. A question about a picture waits for the storyboard.
-7. Write `010-Brief.md` (or `<name>.brief.md` beside a script without a folder): `Kind`, `Audience`, `One idea`,
-   `Action`, `Length`, `Name of the product`, `Voice`, `State`; `## The story`; `## Claims`;
-   `## Must not be said`; `## Questions` (what is still open for the person, each with its options, the
-   recommended one first); `## Comments`; `## Not checked`. A critique stays a proposal beside the document. Each draft raises `State` (`draft 2`), until the person accepts. Nothing checks a brief alone:
-   `bruinet video check <folder>` reads it once the maker's file exists.
+7. Write `010-Brief.md` (or `<name>.brief.md` beside a script without a folder), short:
+   - the `| Field | Value |` table: `Kind`, `Audience`, `One idea`, `Action`, `Length`, `Ends on`, `Product`,
+     `App`, `Voice` (its full name, as the maker's file takes it), `Left out` when something is, `State`;
+   - `## The story` (the line), `## The acts`, `## Claims`, `## Built and planned` when needed,
+     `## Must not be said`, `## Questions` (each with its options, the recommended one first; "None open" when
+     none are).
+   Each value says what is decided, and nothing about who decided it or when: no "(the owner, <date>)", no
+   comments section, no history. Git keeps that. `State` is `draft 1`, `draft 2`, until the person accepts it,
+   then `accepted`. A critique stays a proposal beside the document, in the answer. Nothing checks a brief alone:
+   `bruinet video check <folder>` reads it once the maker's file exists, and reads the claims by their `#`.
 
 ## The words
 
@@ -69,13 +73,14 @@ show the disagreement and ask; do not change the field to fit.
    videos get chapters; a training gets parts under six minutes, each with a goal, practice and a check. Until
    the maker's file exists nothing counts the words: count them yourself, and say it is your count. Once it
    exists, `bruinet video check <folder>` prints the words, their rate and the number the length is planned at.
-9. **The beats are the story's parts**, one for one; a part over about thirty seconds becomes a beat per step.
+9. **The beats fill the acts**: an act's time is shared over its beats, a beat a step of a few seconds, and each point
+   of the act is said in one of them. The words say which beats each act holds.
 10. **Write `020-Script.md`:** the words only, per beat, with each beat's seconds and words against its budget. An
     example in the words is real, from what the video shows, looked up before the draft.
 11. **Offer the critique with the draft**, unasked, also of the person's own words: at most six points, numbered,
     the strongest first, each with a rewritten version beside it. Change nothing until the person picks; a point
     they leave empty is not taken, and the answer says so. A point that cannot be taken as written, because the
-    check shows otherwise, is taken as far as it is true; `## Comments` says how.
+    check shows otherwise, is taken as far as it is true; the answer says how.
 12. **Hear it** when a voice is at hand: a draft of slides with the words alone
     (`bruinet video slides <script> --draft`), in the video's own voice. If nobody heard it, say so.
 
@@ -85,9 +90,9 @@ show the disagreement and ask; do not change the field to fit.
 - A comment that can be read two ways: pick the likelier, say which reading was taken in the first line of the
   answer, and go on.
 - A proposal is shown beside the document, not written into it. What the person takes is then written in.
-- Each comment goes into the document's `## Comments`: the person's words, and the change in a sentence.
-- The person's "next" accepts. Write it into `State` with the date, and carry what is still open into the next
-  document's "Not checked".
+- A comment changes the document, and is not stored in it: the answer says what changed; git keeps the rest.
+- The person's "next" accepts: `State` says `accepted`. What is still open goes into the next document's
+  questions.
 
 ## Rules
 
