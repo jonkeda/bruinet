@@ -32,7 +32,7 @@ maker's file, [test-pyramid.video.md](./test-pyramid.video.md); the rest of this
 | Heard | A suite that takes an hour is a suite nobody runs. And one that never opens the app proves very little. |
 | Made | Statement, drawn |
 
-### The pyramid (0:45)
+### The pyramid (0:50)
 
 #### [b. Tests come in layers](./030b-tests-come-in-layers.md) · beat 2 · 9 s
 
@@ -110,7 +110,7 @@ maker's file, [test-pyramid.video.md](./test-pyramid.video.md); the rest of this
 | Heard | Bruinet writes the top as scenarios in plain words, bound to page objects, never to a button's id. |
 | Made | File, real: read from ../../../samples/Todo/tests/Bruinet.Samples.Todo.Uat/Features/TOD.02-create-a-todo.feature.md |
 
-### Down the pyramid (0:35)
+### Down the pyramid (0:40)
 
 #### [i. Subtasks](./030i-subtasks.md) · beat 9 · 7 s
 
@@ -190,7 +190,7 @@ maker's file, [test-pyramid.video.md](./test-pyramid.video.md); the rest of this
 
 ## Questions
 
-1. **Length**: the shots add up to 2:08 with a pause of 1.2 s after each part; the brief says 2:00. Make the brief 2:10 (proposed), or keep 2:00 with shorter pauses.
+None open.
 
 ## Not checked
 

@@ -6,7 +6,7 @@
 | Beat | 1200 |
 | Fade | 300 |
 | Join | fade |
-| Length | 2:00 |
+| Length | 2:10 |
 
 ## Slide: A suite that takes an hour, nobody runs.
 

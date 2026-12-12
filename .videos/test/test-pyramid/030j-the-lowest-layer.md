@@ -7,7 +7,7 @@ Shot j of 14 · [All shots](./030-Storyboard.md) · [Previous: i. Subtasks](./03
 
 | | |
 | --- | --- |
-| Act | Down the pyramid (0:35), beat 10 |
+| Act | Down the pyramid (0:40), beat 10 |
 | Seconds | 10 (about, from its words) |
 | Seen | The same table, "Title over 100 characters is refused" lit, its layer U |
 | Heard | Each subtask gets the lowest layer that can prove it. A title over a hundred characters? That is a unit test. |

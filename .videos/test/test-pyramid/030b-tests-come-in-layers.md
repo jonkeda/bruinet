@@ -7,7 +7,7 @@ Shot b of 14 · [All shots](./030-Storyboard.md) · [Previous: a. A suite that t
 
 | | |
 | --- | --- |
-| Act | The pyramid (0:45), beat 2 |
+| Act | The pyramid (0:50), beat 2 |
 | Seconds | 9 (about, from its words) |
 | Seen | The pyramid builds from the bottom: unit, integration, UI, manual |
 | Heard | So tests come in layers: many small ones at the bottom, few large ones at the top. |

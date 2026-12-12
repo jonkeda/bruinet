@@ -7,7 +7,7 @@ Shot f of 14 · [All shots](./030-Storyboard.md) · [Previous: e. UI](./030e-ui.
 
 | | |
 | --- | --- |
-| Act | The pyramid (0:45), beat 6 |
+| Act | The pyramid (0:50), beat 6 |
 | Seconds | 10 (about, from its words) |
 | Seen | The same table, the Manual row lit: 5 charters |
 | Heard | On top, a person explores. That finds what nobody thought to test, but it never runs the same way twice. |

@@ -7,7 +7,7 @@ Shot l of 14 · [All shots](./030-Storyboard.md) · [Previous: k. Checked](./030
 
 | | |
 | --- | --- |
-| Act | Down the pyramid (0:35), beat 12 |
+| Act | Down the pyramid (0:40), beat 12 |
 | Seconds | 9 (about, from its words) |
 | Seen | The skill "Tests from a spec": tests that bruinet spec trace finds for every rule |
 | Heard | Where a test is missing, an AI agent can write it at that layer, and the report checks it again. |

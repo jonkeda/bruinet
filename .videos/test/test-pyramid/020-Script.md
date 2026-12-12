@@ -5,7 +5,7 @@ it rests on, and the words. What is seen is the storyboard's.
 
 | Field | Value |
 | --- | --- |
-| Length | 2:00; 263 words of a budget of 276 (2.3 a second over the whole length), about 114 s of voice |
+| Length | 2:10; 263 words of a budget of 299 (2.3 a second over the whole length), about 114 s of voice; the rest is the pause after each shot |
 | Voice | calm and plain, a colleague explaining at a whiteboard; no selling |
 | State | accepted |
 
@@ -19,7 +19,7 @@ it rests on, and the words. What is seen is the storyboard's.
 
 > A suite that takes an hour is a suite nobody runs. And one that never opens the app proves very little.
 
-## The pyramid (0:45)
+## The pyramid (0:50)
 
 ### 2. The pyramid (8 s, 17 of 18 words)
 
@@ -79,7 +79,7 @@ it rests on, and the words. What is seen is the storyboard's.
 
 > Bruinet writes the top as scenarios in plain words, bound to page objects, never to a button's id.
 
-## Down the pyramid (0:35)
+## Down the pyramid (0:40)
 
 ### 9. Subtasks (7 s, 14 of 16 words)
 

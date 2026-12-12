@@ -7,7 +7,8 @@ layer. Made with the `video-production` skill (`.github/skills/video-production/
 
 12 December 2026: step 3, stop 2. The brief and the words are accepted: 263 words in five acts, each beat with what it
 says, how it is said and the claims it rests on. The storyboard ([030-Storyboard.md](./030-Storyboard.md)) holds the list
-of shots by act, each with its picture and a page; all 14 are made, with one question: the length.
+of shots by act, each with its picture and a page; all 14 are made, and the length is 2:10. No question is open: the
+person walks the shots (stop 2).
 
 ## Make it again
 

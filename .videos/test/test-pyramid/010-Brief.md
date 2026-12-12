@@ -6,7 +6,7 @@
 | Audience | .NET developers and leads who write tests |
 | One idea | Test each rule at the lowest layer that can prove it |
 | Action | run the Todo sample's layers, bottom to top |
-| Length | 2:00, about 276 words |
+| Length | 2:10, about 299 words |
 | Ends on | the Todo sample's journey coverage report: each subtask of TOD.02, its layer and its tests |
 | Product | Bruinet |
 | App | the Todo sample |
@@ -25,9 +25,9 @@ proves each one at the lowest layer it can.
 | Act | Time | Points |
 | --- | --- | --- |
 | The problem | 0:10 | a slow suite is not run · one that never opens the app proves little |
-| The pyramid | 0:45 | unit: fast, exact, blind to the joins · integration: real parts, more setup · UI: what users see, slow, brittle · manual: finds the unknown, never repeats |
+| The pyramid | 0:50 | unit: fast, exact, blind to the joins · integration: real parts, more setup · UI: what users see, slow, brittle · manual: finds the unknown, never repeats |
 | The turn | 0:20 | lowest layer that proves it · the top costs most · Bruinet: scenarios on page objects |
-| Down the pyramid | 0:35 | subtasks · each its lowest layer · a report checks · an agent writes the missing test |
+| Down the pyramid | 0:40 | subtasks · each its lowest layer · a report checks · an agent writes the missing test |
 | Close | 0:10 | run the Todo sample · next: the improved test pyramid |
 
 ## Claims

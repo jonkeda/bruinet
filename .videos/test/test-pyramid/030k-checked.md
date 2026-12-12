@@ -7,7 +7,7 @@ Shot k of 14 · [All shots](./030-Storyboard.md) · [Previous: j. The lowest lay
 
 | | |
 | --- | --- |
-| Act | Down the pyramid (0:35), beat 11 |
+| Act | Down the pyramid (0:40), beat 11 |
 | Seconds | 13 (about, from its words) |
 | Seen | The coverage test passing, then the report's TOD.02 rows: each subtask, its layer and how many tests cover it |
 | Heard | Each test says its layer, and a report holds them to the plan. In the Todo sample, a missing test, or a pyramid upside down, fails the run. |
