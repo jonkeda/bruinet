@@ -22,11 +22,12 @@ to try it on, not the measure of what is ported.
 | --- | --- | --- | --- |
 | 1 | ANTLR or hand-written | ANTLR. The C# is generated once and committed; how to get `Antlr4BuildTasks` and generate again when the grammar changes is written down | Only `Antlr4.Runtime.Standard` is a build dependency. The grammar folder has a `README.md` with the command. A change to the `.g4` and the regenerated C# go in one commit. This is a deliberate exception to "what is made from a script is not committed" |
 | 2 | The MCP SDK | Not decided; asked again below | |
-| 3 | Tool names | The names of the request | `validate_dsl`, `render_mermaid`, `check_architecture` |
+| 3 | Tool names | `c4_validate_dsl`, `c4_render_mermaid`, `c4_check_architecture` (the second answer, the same day) | The family word `c4_` keeps them together among the server's other tools |
 | 4 | Drill-down | Wait for Mermaid's `$link` | No link list. See "Drill-down" |
 | 5 | Which upstream | `github.com/structurizr/structurizr` | Not the archived `structurizr/java` |
 | 6 | Scope | Everything. Java need not be supported: what runs Java code becomes C# script (`.csx`) or C# | The whole DSL. `!script` runs C# scripts; `!plugin` loads .NET assemblies; `!components` reads C# code. The upstream examples' Groovy, Kotlin, JavaScript and Ruby scripts and the plugin jar are rewritten in C# |
 | 7 | Java once, for the suite's expected models | Yes | Step 0 runs the Java Structurizr once to write each example's workspace JSON |
+| 8 | `!script` | Roslyn scripting | `Microsoft.CodeAnalysis.CSharp.Scripting` 5.6.0 is added to `Directory.Packages.props`, beside the `Microsoft.CodeAnalysis.CSharp` 5.6.0 Bruinet already has |
 
 ## What exists
 
@@ -81,7 +82,7 @@ Wireframe's .NET tool was built in steps with a gate each (`Wireframes/wireframe
 | Errors | `Diagnostic(Severity, Code, File, Line, Column, Message, Hint)`; codes `C4xxx`, one per kind; the hint says what to write | An agent acts on the hint |
 | Inspection | The `structurizr-inspection` rules ported: warnings on a valid model | Upstream has them; agents leave out descriptions |
 | JSON | Structurizr's workspace JSON, written and read | The suite compares through it, and Structurizr's own tools read it |
-| `!script` | C# scripts (`.csx` or inline) run with Roslyn scripting, given the workspace as Structurizr gives a script. Groovy, Kotlin, JavaScript and Ruby give a diagnostic that names the C# way | Decision 6. Needs `Microsoft.CodeAnalysis.CSharp.Scripting`; Roslyn is already in the CLI at 5.6.0 |
+| `!script` | C# scripts (`.csx` or inline) run with Roslyn scripting, given the workspace as Structurizr gives a script. Groovy, Kotlin, JavaScript and Ruby give a diagnostic that names the C# way | Decision 6. Roslyn scripting, the owner's word. `Microsoft.CodeAnalysis.CSharp` 5.6.0 is in Bruinet; the scripting package is not yet and is added at the same version |
 | `!plugin` | A .NET assembly and a type that implements `IStructurizrDslPlugin`, the port of `StructurizrDslPlugin`; loaded from a path under the workspace | Decision 6 |
 | `!components` | Components found in C# code by Roslyn, the port of `structurizr-component`'s strategies (by type name, by attribute, by namespace) | Java code is not read (decision 6) |
 | Mermaid | One C4 diagram per view: `systemLandscape` and `systemContext` → `C4Context`, `container` → `C4Container`, `component` → `C4Component`, `dynamic` → `C4Dynamic`, `deployment` → `C4Deployment`; `filtered` draws its base view's kind. `custom` and `image` views have no Mermaid C4 kind: a diagnostic says so | Mermaid's C4 syntax, not a flowchart of boxes as Structurizr's own exporter writes |
@@ -106,9 +107,9 @@ output is stale, 2 when it cannot run. A pre-commit hook and a CI step are both 
 
 | Tool | Takes | Gives | Effect |
 | --- | --- | --- | --- |
-| `validate_dsl` | `path` (a `.dsl` or `.md` under the root) or `source` (text), optional `block`, optional `inspect` | The diagnostics as JSON, each with file, line, column, code, message and hint; an empty list when it is good | Reads |
-| `render_mermaid` | The same, optional `view`, optional `write` | The Mermaid of each view, with its view key and title; with `write: true` it writes the files as the command does | Reads, or Writes |
-| `check_architecture` | `path` to the model, `solution` | The differences: a dependency in the code the model does not have, a relationship in the model the code does not have, an element mapped to nothing | Reads |
+| `c4_validate_dsl` | `path` (a `.dsl` or `.md` under the root) or `source` (text), optional `block`, optional `inspect` | The diagnostics as JSON, each with file, line, column, code, message and hint; an empty list when it is good | Reads |
+| `c4_render_mermaid` | The same, optional `view`, optional `write` | The Mermaid of each view, with its view key and title; with `write: true` it writes the files as the command does | Reads, or Writes |
+| `c4_check_architecture` | `path` to the model, `solution` | The differences: a dependency in the code the model does not have, a relationship in the model the code does not have, an element mapped to nothing | Reads |
 
 ### `check_architecture`: how the model meets the code
 
@@ -188,8 +189,6 @@ Each step is challenged before it starts, as the parent repository asks.
    gets `mcp-host`'s restart on a new build and the `mcp-tools.txt` snapshot for free. The SDK pays off when a
    server is new, or when Bruinet's 58 hand-written tools move to it at once, which is a job of its own. Proposed:
    no SDK now; the tools go into Bruinet's server. Agreed?
-2. **Dependencies the decisions bring**: `Antlr4.Runtime.Standard` (agreed), and from decision 6
-   `Microsoft.CodeAnalysis.CSharp.Scripting` for `!script` (same version line as the Roslyn the CLI has). Agreed?
 
 ## The challenge (12 December 2026)
 
