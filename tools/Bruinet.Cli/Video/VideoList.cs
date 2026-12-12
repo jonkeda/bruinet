@@ -19,14 +19,15 @@ internal static class VideoList
     /// <param name="Kind">The brief's kind, <c>reel</c> for a reel; empty for none.</param>
     /// <param name="State">The brief's state up to its first colon; empty for none.</param>
     /// <param name="NoScript">A brief alone: the video's folder holds no script yet.</param>
-    internal sealed record Entry(string Path, string Title, string Kind, string State, bool NoScript);
+    /// <param name="Chapter">The heading it is listed under (<see cref="ChapterOf"/>).</param>
+    internal sealed record Entry(string Path, string Title, string Kind, string State, bool NoScript, string Chapter);
 
     public static Command Build(CliIo io)
     {
         var folder = new Argument<string?>("folder") { Description = "The folder to list. Default: the repository the current folder is in (the nearest folder above it with .git).", Arity = ArgumentArity.ZeroOrOne };
         var index = new Option<bool>("--index") { Description = $"Write the list as a table in {BddVideoFolder.VideosFolderName}/{IndexName} of the folder, to commit." };
         var check = new Option<bool>("--check") { Description = $"Exit 1 when {BddVideoFolder.VideosFolderName}/{IndexName} is not what --index would write." };
-        var command = new Command("list", $"List every video under a folder: each video script (*{BddVideoScript.Extension}), reel (*{BddReel.Extension}) and brief without a script yet, with its title, its brief's kind and state. Build output, test results, VideoOutput and caches are skipped.") { folder, index, check };
+        var command = new Command("list", $"List every video under a folder: each video script (*{BddVideoScript.Extension}), reel (*{BddReel.Extension}) and brief without a script yet, by chapter, with its title, its brief's kind and state. A chapter is the brief's Chapter, else the module under .videos, else the project. Build output, test results, VideoOutput and caches are skipped.") { folder, index, check };
         command.Action(io, parsed => Run(io, Root(io, parsed.GetValue(folder)), parsed.GetValue(index), parsed.GetValue(check)));
         return command;
     }
@@ -34,13 +35,18 @@ internal static class VideoList
     internal static int Run(CliIo io, string root, bool index, bool check)
     {
         var entries = Find(root);
-        foreach (var entry in entries)
+        var chapters = Chapters(entries);
+        foreach (var chapter in chapters)
         {
-            var cells = new[] { Relative(root, entry.NoScript ? System.IO.Path.GetDirectoryName(entry.Path)! : entry.Path), entry.Title, entry.Kind, entry.State, entry.NoScript ? "no script yet" : string.Empty };
-            io.Out.WriteLine(string.Join("  ", cells.Where(cell => cell.Length > 0)));
+            io.Out.WriteLine(chapter.Key);
+            foreach (var entry in chapter)
+            {
+                var cells = new[] { Relative(root, entry.NoScript ? System.IO.Path.GetDirectoryName(entry.Path)! : entry.Path), entry.Title, entry.Kind, entry.State, entry.NoScript ? "no script yet" : string.Empty };
+                io.Out.WriteLine("  " + string.Join("  ", cells.Where(cell => cell.Length > 0)));
+            }
         }
 
-        io.Out.WriteLine($"{entries.Count} videos.");
+        io.Out.WriteLine($"{entries.Count} videos in {chapters.Count} chapters.");
         var path = System.IO.Path.Combine(root, BddVideoFolder.VideosFolderName, IndexName);
         var text = Index(root, entries);
         if (check && !(File.Exists(path) && File.ReadAllText(path).ReplaceLineEndings("\n") == text))
@@ -73,12 +79,12 @@ internal static class VideoList
             }
 
             var fields = brief is null ? null : BddVideoBrief.Parse(File.ReadAllText(brief), brief).Fields;
-            entries.Add(new(script, Title(script, "# Video:"), Kind(Field(fields, "Kind")), State(Field(fields, "State")), NoScript: false));
+            entries.Add(new(script, Title(script, "# Video:"), Kind(Field(fields, "Kind")), State(Field(fields, "State")), NoScript: false, ChapterOf(root, script, fields)));
         }
 
         foreach (var reel in BddVideoFolder.Files(root, "*" + BddReel.Extension))
         {
-            entries.Add(new(reel, Title(reel, "# Reel:"), "reel", string.Empty, NoScript: false));
+            entries.Add(new(reel, Title(reel, "# Reel:"), "reel", string.Empty, NoScript: false, ChapterOf(root, reel, fields: null)));
         }
 
         // A brief no script takes: a video begun, whose script is not written yet.
@@ -86,11 +92,52 @@ internal static class VideoList
         foreach (var brief in briefs.Where(brief => !briefed.Contains(brief)))
         {
             var fields = BddVideoBrief.Parse(File.ReadAllText(brief), brief).Fields;
-            entries.Add(new(brief, Title(brief, "# Brief:"), Kind(Field(fields, "Kind")), State(Field(fields, "State")), NoScript: true));
+            entries.Add(new(brief, Title(brief, "# Brief:"), Kind(Field(fields, "Kind")), State(Field(fields, "State")), NoScript: true, ChapterOf(root, brief, fields)));
         }
 
-        return [.. entries.OrderBy(entry => Relative(root, entry.Path), StringComparer.OrdinalIgnoreCase)];
+        return [.. entries.OrderBy(entry => entry.Chapter, StringComparer.OrdinalIgnoreCase).ThenBy(entry => Relative(root, entry.Path), StringComparer.OrdinalIgnoreCase)];
     }
+
+    /// <summary>
+    /// The chapter a video is listed under: its brief's <c>Chapter</c>; else its module, the first folder under
+    /// <c>.videos</c> (<c>.videos/test/…</c> is <c>Test</c>); else the project it is in, the nearest folder above it
+    /// with a <c>*.csproj</c> or that holds its <c>VideoScripts</c>; else its own folder.
+    /// </summary>
+    internal static string ChapterOf(string root, string path, IReadOnlyDictionary<string, (string Value, int Line)>? fields)
+    {
+        if (Field(fields, "Chapter") is { Length: > 0 } named)
+        {
+            return named;
+        }
+
+        var parts = Relative(root, path).Split('/');
+        var videos = Array.FindIndex(parts, part => string.Equals(part, BddVideoFolder.VideosFolderName, StringComparison.OrdinalIgnoreCase));
+        if (videos >= 0 && videos + 2 < parts.Length)
+        {
+            return char.ToUpperInvariant(parts[videos + 1][0]) + parts[videos + 1][1..];
+        }
+
+        var top = System.IO.Path.GetFullPath(root);
+        for (var folder = System.IO.Path.GetDirectoryName(path); folder is not null && folder.Length >= top.Length; folder = System.IO.Path.GetDirectoryName(folder))
+        {
+            if (Directory.EnumerateFiles(folder, "*.csproj").Any())
+            {
+                return System.IO.Path.GetFileName(folder);
+            }
+
+            if (string.Equals(System.IO.Path.GetFileName(folder), BddRecordings.ScriptsFolderName, StringComparison.OrdinalIgnoreCase)
+                && System.IO.Path.GetDirectoryName(folder) is { } above && above.Length >= top.Length)
+            {
+                return System.IO.Path.GetFileName(above);
+            }
+        }
+
+        return System.IO.Path.GetFileName(System.IO.Path.GetDirectoryName(path)!);
+    }
+
+    // The entries are in chapter order already; a chapter keeps the first spelling it was found with.
+    private static List<IGrouping<string, Entry>> Chapters(IEnumerable<Entry> entries)
+        => [.. entries.GroupBy(entry => entry.Chapter, StringComparer.OrdinalIgnoreCase)];
 
     // The index holds no state: a brief's state changes at every step, and the index would be stale with each.
     private static string Index(string root, IReadOnlyList<Entry> entries)
@@ -100,16 +147,22 @@ internal static class VideoList
         text.Append("# Videos\n\n");
         text.Append("Every video of this repository, wherever its suite keeps it. Made by `bruinet video list --index`; do not\n");
         text.Append("edit it. `bruinet video list` prints the same with each brief's state, and `--check` says when this file is\n");
-        text.Append("no longer what the repository holds.\n\n");
-        text.Append("| Video | Kind | Where |\n| --- | --- | --- |\n");
-        foreach (var entry in entries)
+        text.Append("no longer what the repository holds. A video's chapter is its brief's `Chapter`, else its module under\n");
+        text.Append("`.videos`, else its project.\n");
+        var chapters = Chapters(entries);
+        foreach (var chapter in chapters)
         {
-            var link = System.IO.Path.GetRelativePath(indexFolder, entry.Path).Replace('\\', '/');
-            var where = entry.NoScript ? $"`{Relative(root, System.IO.Path.GetDirectoryName(entry.Path)!)}`, no script yet" : $"`{Relative(root, System.IO.Path.GetDirectoryName(entry.Path)!)}`";
-            text.Append(CultureInfo.InvariantCulture, $"| [{Cell(entry.Title)}]({link.Replace(" ", "%20", StringComparison.Ordinal)}) | {Cell(entry.Kind)} | {where} |\n");
+            text.Append(CultureInfo.InvariantCulture, $"\n## {chapter.Key}\n\n");
+            text.Append("| Video | Kind | Where |\n| --- | --- | --- |\n");
+            foreach (var entry in chapter)
+            {
+                var link = System.IO.Path.GetRelativePath(indexFolder, entry.Path).Replace('\\', '/');
+                var where = entry.NoScript ? $"`{Relative(root, System.IO.Path.GetDirectoryName(entry.Path)!)}`, no script yet" : $"`{Relative(root, System.IO.Path.GetDirectoryName(entry.Path)!)}`";
+                text.Append(CultureInfo.InvariantCulture, $"| [{Cell(entry.Title)}]({link.Replace(" ", "%20", StringComparison.Ordinal)}) | {Cell(entry.Kind)} | {where} |\n");
+            }
         }
 
-        text.Append(CultureInfo.InvariantCulture, $"\n{entries.Count} videos.\n");
+        text.Append(CultureInfo.InvariantCulture, $"\n{entries.Count} videos in {chapters.Count} chapters.\n");
         return text.ToString();
     }
 

@@ -14,7 +14,10 @@ public sealed class VideoListCommandTests : IDisposable
         Write("suite/VideoScripts/demo/demo.video.md", "# Video: The demo\n\n## Slide: A\n\n| Field | Value |\n| --- | --- |\n| Layout | Title |\n");
         Write("suite/VideoScripts/demo/010-Brief.md", "# Brief: The demo\n\n| Field | Value |\n| --- | --- |\n| Kind | demo (the owner, 1 December 2026) |\n| State | accepted, 1 December 2026: the owner's \"next\" |\n");
         Write("suite/VideoScripts/all.reel.md", "# Reel: Everything\n");
+        Write("suite/suite.csproj", "<Project />\n");
         Write("suite/Features/tour.video.md", "# Video: A tour\n");
+        // A brief may name its chapter; else a video's chapter is its module under .videos, or its project.
+        Write("suite/Features/tour.brief.md", "# Brief: A tour\n\n| Field | Value |\n| --- | --- |\n| Chapter | Tours |\n");
         Write(".videos/test/test-pyramid/010-Brief.md", "# Brief: The test pyramid\n\n| Field | Value |\n| --- | --- |\n| Kind | explainer |\n| State | draft 2, 12 December 2026: the action is open |\n");
         // What a build, a run or another language's tools leave is never read.
         Write("suite/bin/Debug/demo.video.md", "# Video: A copy in the build\n");
@@ -26,19 +29,22 @@ public sealed class VideoListCommandTests : IDisposable
     public void Dispose() => Directory.Delete(_root, recursive: true);
 
     [Fact]
-    public async Task Every_video_of_the_repository_is_listed_with_its_kind_and_state_and_nothing_a_build_left()
+    public async Task Every_video_of_the_repository_is_listed_by_chapter_with_its_kind_and_state_and_nothing_a_build_left()
     {
         var (exit, output, errors) = await Run("video", "list");
 
         Assert.Equal((0, string.Empty), (exit, errors));
-        var lines = output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var lines = output.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(line => line.TrimEnd()).ToArray();
         Assert.Equal(
             [
-                ".videos/test/test-pyramid  The test pyramid  explainer  draft 2, 12 December 2026  no script yet",
-                "suite/Features/tour.video.md  A tour",
-                "suite/VideoScripts/all.reel.md  Everything  reel",
-                "suite/VideoScripts/demo/demo.video.md  The demo  demo  accepted, 1 December 2026",
-                "4 videos.",
+                "suite",
+                "  suite/VideoScripts/all.reel.md  Everything  reel",
+                "  suite/VideoScripts/demo/demo.video.md  The demo  demo  accepted, 1 December 2026",
+                "Test",
+                "  .videos/test/test-pyramid  The test pyramid  explainer  draft 2, 12 December 2026  no script yet",
+                "Tours",
+                "  suite/Features/tour.video.md  A tour",
+                "4 videos in 3 chapters.",
             ],
             lines);
     }
@@ -58,6 +64,10 @@ public sealed class VideoListCommandTests : IDisposable
         // The links are relative to the index, so they open from where it is read.
         Assert.Contains("| [The test pyramid](test/test-pyramid/010-Brief.md) | explainer | `.videos/test/test-pyramid`, no script yet |", index, StringComparison.Ordinal);
         Assert.Contains("| [The demo](../suite/VideoScripts/demo/demo.video.md) | demo | `suite/VideoScripts/demo` |", index, StringComparison.Ordinal);
+        // A chapter is a heading with its own table, in the order of the list.
+        Assert.True(index.IndexOf("## suite\n", StringComparison.Ordinal) is var suite and >= 0
+            && index.IndexOf("## Test\n", StringComparison.Ordinal) > suite
+            && index.IndexOf("## Tours\n", StringComparison.Ordinal) > index.IndexOf("## Test\n", StringComparison.Ordinal), index);
         Assert.Contains(".videos/index.md is not what the repository holds", why, StringComparison.Ordinal);
     }
 
@@ -79,7 +89,7 @@ public sealed class VideoListCommandTests : IDisposable
         var (exit, output, _) = await Run("video", "list", "suite", "--index");
 
         Assert.Equal(0, exit);
-        Assert.Contains("3 videos.", output, StringComparison.Ordinal);
+        Assert.Contains("3 videos in 2 chapters.", output, StringComparison.Ordinal);
         Assert.True(File.Exists(Path.Combine(_root, "suite", ".videos", "index.md")));
     }
 

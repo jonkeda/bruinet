@@ -9,7 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - **`bruinet video list` finds every video, and `.videos` holds the videos of no suite.** It lists each video script,
-  reel and brief without a script under a folder, with title, kind and state; `--index` writes `.videos/index.md`,
+  reel and brief without a script under a folder, with title, kind and state, under a chapter (the brief's
+  `Chapter`, else the module under `.videos`, else the project); `--index` writes `.videos/index.md`,
   `--check` says when that file is out of date. A script under `.videos` makes its video in `VideoOutput` beside it,
   as one under `VideoScripts` does. A folder's `010-Brief.md` is no longer the brief of every script in a folder of
   several. The walks for scripts (`FindScene`, `voice`, the Presenter) now also skip `.git`, `node_modules`,
@@ -95,6 +96,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `shop.c4.md` beside `shop.dsl`, or a ` ```structurizr ` block's diagrams under it in its Markdown document
   (`--beside`: a file of their own). It changes only what it wrote, a second run changes nothing, and `--check` exits
   1 when an output is stale, as CI now does for `docs/`. The guide is `docs/guides/c4-models.md`.
+  Its sixth part is two MCP tools, `c4_validate_dsl` and `c4_render_mermaid`: a model on disk or a draft, checked and
+  drawn without writing, in the same shape as `--json`, and nothing read outside the solution folder.
 - **`bruinet migrate gate` takes a capability.** Where a migration's record has a capabilities table, the name is a
   capability's id first, then a unit. The gate of a capability is what its Switched asks before the route table: it
   is Proven, no known difference due with a unit of it is open, with or without an address, and without a spec the

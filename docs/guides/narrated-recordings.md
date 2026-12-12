@@ -694,6 +694,7 @@ In [a video's folder](#a-videos-folder) the brief is `010-Brief.md`; `<name>.bri
 | `Kind` | `teaser`, `explainer`, `demo`, `case study`, `walkthrough`, `tutorial`, `training`, `onboarding` or `what's new`; the kind decides the structure |
 | `Audience`, `One idea`, `Action` | who it is for, the one thing they keep, and what they do after it; a person decides these |
 | `Length` | how long it is meant to be; when the script has no `Length` of its own, the brief's is used |
+| `Chapter` | the heading `bruinet video list` lists the video under, when its place does not say it ([Finding A Video](#finding-a-video)) |
 
 The brief's warnings (`VID072`) are a field left out or a kind not known; a `Length` other than the script's; a
 `Training` video longer than 6 minutes, which is best made as parts; first words later than 5 seconds in; and a video
@@ -1462,7 +1463,9 @@ Shop.UITests/
 
 `bruinet video list [<folder>]` lists every video under a folder, the repository the current folder is in when none
 is named: each `*.video.md`, each `*.reel.md` and each brief whose script is not written yet, with its title and its
-brief's kind and state. Build output, test results, `VideoOutput` and caches (`CACHEDIR.TAG`, `pyvenv.cfg`) are
+brief's kind and state, under its chapter. A video's chapter is its brief's `Chapter` field; else its module, the
+first folder under `.videos` (`.videos/test/…` is `Test`); else its project, the nearest folder above it with a
+`*.csproj` or that holds its `VideoScripts`. Build output, test results, `VideoOutput` and caches (`CACHEDIR.TAG`, `pyvenv.cfg`) are
 skipped. `--index` writes the same, without the states, as a table in `.videos/index.md` to commit: a state changes at
 every step, a video's place does not. `--check` exits 1 when that file is not what `--index` would write.
 
