@@ -1,0 +1,97 @@
+{
+  "description" : "Description",
+  "documentation" : {
+    "decisions" : [ ],
+    "sections" : [ ]
+  },
+  "elements" : [ {
+    "canonicalName" : "Container://SS.C",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "C",
+    "parent" : "SoftwareSystem://SS",
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Container", "Element" ],
+    "technology" : "",
+    "type" : "Container",
+    "url" : null
+  }, {
+    "canonicalName" : "ContainerInstance://Environment/DN1/DN2/DN3/SS.C[1]",
+    "description" : null,
+    "environment" : "Environment",
+    "group" : null,
+    "name" : "C",
+    "parent" : "DeploymentNode://Environment/DN1/DN2/DN3",
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Container Instance" ],
+    "type" : "ContainerInstance",
+    "url" : null
+  }, {
+    "canonicalName" : "DeploymentNode://Environment/DN1",
+    "description" : "",
+    "environment" : "Environment",
+    "group" : null,
+    "instances" : "1",
+    "name" : "DN1",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Deployment Node", "Element" ],
+    "technology" : "",
+    "type" : "DeploymentNode",
+    "url" : null
+  }, {
+    "canonicalName" : "DeploymentNode://Environment/DN1/DN2",
+    "description" : "",
+    "environment" : "Environment",
+    "group" : null,
+    "instances" : "1",
+    "name" : "DN2",
+    "parent" : "DeploymentNode://Environment/DN1",
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Deployment Node", "Element" ],
+    "technology" : "",
+    "type" : "DeploymentNode",
+    "url" : null
+  }, {
+    "canonicalName" : "DeploymentNode://Environment/DN1/DN2/DN3",
+    "description" : "",
+    "environment" : "Environment",
+    "group" : null,
+    "instances" : "1",
+    "name" : "DN3",
+    "parent" : "DeploymentNode://Environment/DN1/DN2",
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Deployment Node", "Element" ],
+    "technology" : "",
+    "type" : "DeploymentNode",
+    "url" : null
+  }, {
+    "canonicalName" : "SoftwareSystem://SS",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "SS",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Software System" ],
+    "type" : "SoftwareSystem",
+    "url" : null
+  } ],
+  "name" : "Name",
+  "properties" : { },
+  "relationships" : [ ],
+  "views" : [ ]
+}

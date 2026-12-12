@@ -1,0 +1,238 @@
+{
+  "description" : "This is a simple (incomplete) example C4 model based upon the financial risk system architecture kata, which can be found at http://bit.ly/sa4d-risksystem",
+  "documentation" : {
+    "decisions" : [ ],
+    "sections" : [ ]
+  },
+  "elements" : [ {
+    "canonicalName" : "Person://Business User",
+    "description" : "A regular business user.",
+    "group" : null,
+    "name" : "Business User",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Person" ],
+    "type" : "Person",
+    "url" : null
+  }, {
+    "canonicalName" : "Person://Configuration User",
+    "description" : "A regular business user who can also configure the parameters used in the risk calculations.",
+    "group" : null,
+    "name" : "Configuration User",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Person" ],
+    "type" : "Person",
+    "url" : null
+  }, {
+    "canonicalName" : "SoftwareSystem://Active Directory",
+    "description" : "The bank's authentication and authorisation system.",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "Active Directory",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Software System" ],
+    "type" : "SoftwareSystem",
+    "url" : null
+  }, {
+    "canonicalName" : "SoftwareSystem://Central Monitoring Service",
+    "description" : "The bank's central monitoring and alerting dashboard.",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "Central Monitoring Service",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Software System" ],
+    "type" : "SoftwareSystem",
+    "url" : null
+  }, {
+    "canonicalName" : "SoftwareSystem://E-mail system",
+    "description" : "The bank's Microsoft Exchange system.",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "E-mail system",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Software System" ],
+    "type" : "SoftwareSystem",
+    "url" : null
+  }, {
+    "canonicalName" : "SoftwareSystem://Financial Risk System",
+    "description" : "Calculates the bank's exposure to risk for product X.",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "Financial Risk System",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Financial Risk System", "Software System" ],
+    "type" : "SoftwareSystem",
+    "url" : null
+  }, {
+    "canonicalName" : "SoftwareSystem://Reference Data System",
+    "description" : "Manages reference data for all counterparties the bank interacts with.",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "Reference Data System",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Software System" ],
+    "type" : "SoftwareSystem",
+    "url" : null
+  }, {
+    "canonicalName" : "SoftwareSystem://Reference Data System v20",
+    "description" : "Manages reference data for all counterparties the bank interacts with.",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "Reference Data System v2.0",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Future State", "Software System" ],
+    "type" : "SoftwareSystem",
+    "url" : null
+  }, {
+    "canonicalName" : "SoftwareSystem://Trade Data System",
+    "description" : "The system of record for trades of type X.",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "Trade Data System",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Software System" ],
+    "type" : "SoftwareSystem",
+    "url" : null
+  } ],
+  "name" : "Financial Risk System",
+  "properties" : { },
+  "relationships" : [ {
+    "description" : "Views reports using",
+    "destination" : "SoftwareSystem://Financial Risk System",
+    "key" : "Person://Business User -> SoftwareSystem://Financial Risk System : Views reports using",
+    "linked" : false,
+    "properties" : { },
+    "source" : "Person://Business User",
+    "tags" : [ "Relationship" ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "Configures parameters using",
+    "destination" : "SoftwareSystem://Financial Risk System",
+    "key" : "Person://Configuration User -> SoftwareSystem://Financial Risk System : Configures parameters using",
+    "linked" : false,
+    "properties" : { },
+    "source" : "Person://Configuration User",
+    "tags" : [ "Relationship" ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "Sends a notification that a report is ready to",
+    "destination" : "Person://Business User",
+    "key" : "SoftwareSystem://E-mail system -> Person://Business User : Sends a notification that a report is ready to",
+    "linked" : false,
+    "properties" : { },
+    "source" : "SoftwareSystem://E-mail system",
+    "tags" : [ "Asynchronous", "Relationship" ],
+    "technology" : "E-mail message",
+    "url" : null
+  }, {
+    "description" : "Uses for user authentication and authorisation",
+    "destination" : "SoftwareSystem://Active Directory",
+    "key" : "SoftwareSystem://Financial Risk System -> SoftwareSystem://Active Directory : Uses for user authentication and authorisation",
+    "linked" : false,
+    "properties" : { },
+    "source" : "SoftwareSystem://Financial Risk System",
+    "tags" : [ "Relationship" ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "Sends critical failure alerts to",
+    "destination" : "SoftwareSystem://Central Monitoring Service",
+    "key" : "SoftwareSystem://Financial Risk System -> SoftwareSystem://Central Monitoring Service : Sends critical failure alerts to",
+    "linked" : false,
+    "properties" : { },
+    "source" : "SoftwareSystem://Financial Risk System",
+    "tags" : [ "Alert", "Asynchronous", "Relationship" ],
+    "technology" : "SNMP",
+    "url" : null
+  }, {
+    "description" : "Sends a notification that a report is ready to",
+    "destination" : "SoftwareSystem://E-mail system",
+    "key" : "SoftwareSystem://Financial Risk System -> SoftwareSystem://E-mail system : Sends a notification that a report is ready to",
+    "linked" : false,
+    "properties" : { },
+    "source" : "SoftwareSystem://Financial Risk System",
+    "tags" : [ "Relationship" ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "Gets counterparty data from",
+    "destination" : "SoftwareSystem://Reference Data System",
+    "key" : "SoftwareSystem://Financial Risk System -> SoftwareSystem://Reference Data System : Gets counterparty data from",
+    "linked" : false,
+    "properties" : { },
+    "source" : "SoftwareSystem://Financial Risk System",
+    "tags" : [ "Relationship" ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "Gets counterparty data from",
+    "destination" : "SoftwareSystem://Reference Data System v20",
+    "key" : "SoftwareSystem://Financial Risk System -> SoftwareSystem://Reference Data System v20 : Gets counterparty data from",
+    "linked" : false,
+    "properties" : { },
+    "source" : "SoftwareSystem://Financial Risk System",
+    "tags" : [ "Future State", "Relationship" ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "Gets trade data from",
+    "destination" : "SoftwareSystem://Trade Data System",
+    "key" : "SoftwareSystem://Financial Risk System -> SoftwareSystem://Trade Data System : Gets trade data from",
+    "linked" : false,
+    "properties" : { },
+    "source" : "SoftwareSystem://Financial Risk System",
+    "tags" : [ "Relationship" ],
+    "technology" : "",
+    "url" : null
+  } ],
+  "views" : [ {
+    "description" : "An example System Context diagram for the Financial Risk System architecture kata.",
+    "elements" : [ "Person://Business User", "Person://Configuration User", "SoftwareSystem://Active Directory", "SoftwareSystem://Central Monitoring Service", "SoftwareSystem://E-mail system", "SoftwareSystem://Financial Risk System", "SoftwareSystem://Reference Data System", "SoftwareSystem://Reference Data System v20", "SoftwareSystem://Trade Data System" ],
+    "key" : "Context",
+    "properties" : { },
+    "relationships" : [ "Person://Business User -> SoftwareSystem://Financial Risk System : Views reports using", "Person://Configuration User -> SoftwareSystem://Financial Risk System : Configures parameters using", "SoftwareSystem://E-mail system -> Person://Business User : Sends a notification that a report is ready to", "SoftwareSystem://Financial Risk System -> SoftwareSystem://Active Directory : Uses for user authentication and authorisation", "SoftwareSystem://Financial Risk System -> SoftwareSystem://Central Monitoring Service : Sends critical failure alerts to", "SoftwareSystem://Financial Risk System -> SoftwareSystem://E-mail system : Sends a notification that a report is ready to", "SoftwareSystem://Financial Risk System -> SoftwareSystem://Reference Data System : Gets counterparty data from", "SoftwareSystem://Financial Risk System -> SoftwareSystem://Reference Data System v20 : Gets counterparty data from", "SoftwareSystem://Financial Risk System -> SoftwareSystem://Trade Data System : Gets trade data from" ],
+    "softwareSystem" : "SoftwareSystem://Financial Risk System",
+    "title" : null,
+    "type" : "SystemContextView"
+  } ]
+}

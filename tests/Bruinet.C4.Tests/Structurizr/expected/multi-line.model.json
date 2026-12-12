@@ -1,0 +1,27 @@
+{
+  "description" : "Description",
+  "documentation" : {
+    "decisions" : [ ],
+    "sections" : [ ]
+  },
+  "elements" : [ {
+    "canonicalName" : "SoftwareSystem://Software System",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "Software System",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Software System" ],
+    "type" : "SoftwareSystem",
+    "url" : null
+  } ],
+  "name" : "Name",
+  "properties" : { },
+  "relationships" : [ ],
+  "views" : [ ]
+}

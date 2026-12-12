@@ -1,0 +1,57 @@
+{
+  "description" : "Description",
+  "documentation" : {
+    "decisions" : [ ],
+    "sections" : [ ]
+  },
+  "elements" : [ {
+    "canonicalName" : "SoftwareSystem://Software System 1",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ "" ]
+    },
+    "group" : null,
+    "name" : "Software System 1",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Software System" ],
+    "type" : "SoftwareSystem",
+    "url" : null
+  }, {
+    "canonicalName" : "SoftwareSystem://Software System 2",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ "" ]
+    },
+    "group" : null,
+    "name" : "Software System 2",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Software System" ],
+    "type" : "SoftwareSystem",
+    "url" : null
+  }, {
+    "canonicalName" : "SoftwareSystem://Software System 3",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ "" ]
+    },
+    "group" : null,
+    "name" : "Software System 3",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Software System" ],
+    "type" : "SoftwareSystem",
+    "url" : null
+  } ],
+  "name" : "Name",
+  "properties" : { },
+  "relationships" : [ ],
+  "views" : [ ]
+}

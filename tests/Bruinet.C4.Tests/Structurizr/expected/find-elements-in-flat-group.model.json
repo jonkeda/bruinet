@@ -1,0 +1,98 @@
+{
+  "description" : "Description",
+  "documentation" : {
+    "decisions" : [ ],
+    "sections" : [ ]
+  },
+  "elements" : [ {
+    "canonicalName" : "Person://User",
+    "description" : "",
+    "group" : null,
+    "name" : "User",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Person" ],
+    "type" : "Person",
+    "url" : null
+  }, {
+    "canonicalName" : "SoftwareSystem://A",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : "Group",
+    "name" : "A",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Software System" ],
+    "type" : "SoftwareSystem",
+    "url" : null
+  }, {
+    "canonicalName" : "SoftwareSystem://B",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : "Group",
+    "name" : "B",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Software System" ],
+    "type" : "SoftwareSystem",
+    "url" : null
+  }, {
+    "canonicalName" : "SoftwareSystem://C",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : "Group",
+    "name" : "C",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Software System" ],
+    "type" : "SoftwareSystem",
+    "url" : null
+  } ],
+  "name" : "Name",
+  "properties" : { },
+  "relationships" : [ {
+    "description" : "Uses",
+    "destination" : "SoftwareSystem://A",
+    "key" : "Person://User -> SoftwareSystem://A : Uses",
+    "linked" : false,
+    "properties" : { },
+    "source" : "Person://User",
+    "tags" : [ "Relationship" ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "Uses",
+    "destination" : "SoftwareSystem://B",
+    "key" : "Person://User -> SoftwareSystem://B : Uses",
+    "linked" : false,
+    "properties" : { },
+    "source" : "Person://User",
+    "tags" : [ "Relationship" ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "Uses",
+    "destination" : "SoftwareSystem://C",
+    "key" : "Person://User -> SoftwareSystem://C : Uses",
+    "linked" : false,
+    "properties" : { },
+    "source" : "Person://User",
+    "tags" : [ "Relationship" ],
+    "technology" : "",
+    "url" : null
+  } ],
+  "views" : [ ]
+}

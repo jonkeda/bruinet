@@ -1,0 +1,74 @@
+{
+  "description" : "Description",
+  "documentation" : {
+    "decisions" : [ ],
+    "sections" : [ ]
+  },
+  "elements" : [ {
+    "canonicalName" : "Container://Software System.Container",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "Container",
+    "parent" : "SoftwareSystem://Software System",
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Container", "Element" ],
+    "technology" : "",
+    "type" : "Container",
+    "url" : null
+  }, {
+    "canonicalName" : "Person://User",
+    "description" : "",
+    "group" : null,
+    "name" : "User",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Person" ],
+    "type" : "Person",
+    "url" : null
+  }, {
+    "canonicalName" : "SoftwareSystem://Software System",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "Software System",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Software System" ],
+    "type" : "SoftwareSystem",
+    "url" : null
+  } ],
+  "name" : "Name",
+  "properties" : { },
+  "relationships" : [ {
+    "description" : "Uses",
+    "destination" : "Container://Software System.Container",
+    "key" : "Person://User -> Container://Software System.Container : Uses",
+    "linked" : false,
+    "properties" : { },
+    "source" : "Person://User",
+    "tags" : [ "Relationship" ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "Uses",
+    "destination" : "SoftwareSystem://Software System",
+    "key" : "Person://User -> SoftwareSystem://Software System : Uses",
+    "linked" : true,
+    "properties" : { },
+    "source" : "Person://User",
+    "tags" : [ ],
+    "technology" : "",
+    "url" : null
+  } ],
+  "views" : [ ]
+}

@@ -1,0 +1,166 @@
+{
+  "description" : "Description",
+  "documentation" : {
+    "decisions" : [ ],
+    "sections" : [ ]
+  },
+  "elements" : [ {
+    "canonicalName" : "Component://X.Customer API.Customer Controller",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "Customer Controller",
+    "parent" : "Container://X.Customer API",
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Component", "Element", "Spring MVC REST Controller" ],
+    "technology" : "Spring MVC REST Controller",
+    "type" : "Component",
+    "url" : null
+  }, {
+    "canonicalName" : "Component://X.Customer API.Customer Repository",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "Customer Repository",
+    "parent" : "Container://X.Customer API",
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Component", "Element", "Spring Data Repository" ],
+    "technology" : "Spring Data Repository",
+    "type" : "Component",
+    "url" : null
+  }, {
+    "canonicalName" : "Container://X.Customer API",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : "Customer Service",
+    "name" : "Customer API",
+    "parent" : "SoftwareSystem://X",
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Application", "Container", "Element", "Spring Boot" ],
+    "technology" : "Spring Boot",
+    "type" : "Container",
+    "url" : null
+  }, {
+    "canonicalName" : "Container://X.Customer database",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : "Customer Service",
+    "name" : "Customer database",
+    "parent" : "SoftwareSystem://X",
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Container", "Datastore", "Element" ],
+    "technology" : "",
+    "type" : "Container",
+    "url" : null
+  }, {
+    "canonicalName" : "SoftwareSystem://A",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "A",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Software System" ],
+    "type" : "SoftwareSystem",
+    "url" : null
+  }, {
+    "canonicalName" : "SoftwareSystem://X",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "X",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Software System" ],
+    "type" : "SoftwareSystem",
+    "url" : null
+  } ],
+  "name" : "Name",
+  "properties" : { },
+  "relationships" : [ {
+    "description" : "",
+    "destination" : "Component://X.Customer API.Customer Repository",
+    "key" : "Component://X.Customer API.Customer Controller -> Component://X.Customer API.Customer Repository : ",
+    "linked" : false,
+    "properties" : { },
+    "source" : "Component://X.Customer API.Customer Controller",
+    "tags" : [ "Relationship" ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "",
+    "destination" : "Container://X.Customer database",
+    "key" : "Component://X.Customer API.Customer Repository -> Container://X.Customer database : ",
+    "linked" : false,
+    "properties" : { },
+    "source" : "Component://X.Customer API.Customer Repository",
+    "tags" : [ "Relationship" ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "",
+    "destination" : "Container://X.Customer database",
+    "key" : "Container://X.Customer API -> Container://X.Customer database : ",
+    "linked" : true,
+    "properties" : { },
+    "source" : "Container://X.Customer API",
+    "tags" : [ ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "Makes API calls using",
+    "destination" : "Component://X.Customer API.Customer Controller",
+    "key" : "SoftwareSystem://A -> Component://X.Customer API.Customer Controller : Makes API calls using",
+    "linked" : false,
+    "properties" : { },
+    "source" : "SoftwareSystem://A",
+    "tags" : [ "Relationship" ],
+    "technology" : "HTTPS",
+    "url" : null
+  }, {
+    "description" : "Makes API calls using",
+    "destination" : "Container://X.Customer API",
+    "key" : "SoftwareSystem://A -> Container://X.Customer API : Makes API calls using",
+    "linked" : true,
+    "properties" : { },
+    "source" : "SoftwareSystem://A",
+    "tags" : [ ],
+    "technology" : "HTTPS",
+    "url" : null
+  }, {
+    "description" : "Makes API calls using",
+    "destination" : "SoftwareSystem://X",
+    "key" : "SoftwareSystem://A -> SoftwareSystem://X : Makes API calls using",
+    "linked" : true,
+    "properties" : { },
+    "source" : "SoftwareSystem://A",
+    "tags" : [ ],
+    "technology" : "HTTPS",
+    "url" : null
+  } ],
+  "views" : [ ]
+}

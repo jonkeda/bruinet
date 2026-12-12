@@ -1,0 +1,52 @@
+{
+  "description" : "Description",
+  "documentation" : {
+    "decisions" : [ ],
+    "sections" : [ ]
+  },
+  "elements" : [ {
+    "canonicalName" : "SoftwareSystem://A",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "A",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Software System" ],
+    "type" : "SoftwareSystem",
+    "url" : null
+  }, {
+    "canonicalName" : "SoftwareSystem://B",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "B",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Software System" ],
+    "type" : "SoftwareSystem",
+    "url" : null
+  } ],
+  "name" : "Name",
+  "properties" : { },
+  "relationships" : [ {
+    "description" : "Makes API calls to",
+    "destination" : "SoftwareSystem://A",
+    "key" : "SoftwareSystem://B -> SoftwareSystem://A : Makes API calls to",
+    "linked" : false,
+    "properties" : { },
+    "source" : "SoftwareSystem://B",
+    "tags" : [ "HTTPS", "Relationship" ],
+    "technology" : "HTTPS",
+    "url" : null
+  } ],
+  "views" : [ ]
+}

@@ -1,0 +1,48 @@
+{
+  "description" : "Description",
+  "documentation" : {
+    "decisions" : [ ],
+    "sections" : [ ]
+  },
+  "elements" : [ {
+    "canonicalName" : "Custom://B",
+    "description" : "",
+    "group" : null,
+    "name" : "B",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Hardware System" ],
+    "type" : "CustomElement",
+    "url" : null
+  }, {
+    "canonicalName" : "SoftwareSystem://A",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "A",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Software System" ],
+    "type" : "SoftwareSystem",
+    "url" : null
+  } ],
+  "name" : "Name",
+  "properties" : { },
+  "relationships" : [ {
+    "description" : "Gets data from",
+    "destination" : "Custom://B",
+    "key" : "SoftwareSystem://A -> Custom://B : Gets data from",
+    "linked" : false,
+    "properties" : { },
+    "source" : "SoftwareSystem://A",
+    "tags" : [ "Relationship" ],
+    "technology" : "",
+    "url" : null
+  } ],
+  "views" : [ ]
+}

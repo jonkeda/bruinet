@@ -1,0 +1,162 @@
+{
+  "description" : "Description",
+  "documentation" : {
+    "decisions" : [ ],
+    "sections" : [ ]
+  },
+  "elements" : [ {
+    "canonicalName" : "Container://Software System.App 1",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "App 1",
+    "parent" : "SoftwareSystem://Software System",
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Container", "Element" ],
+    "technology" : "",
+    "type" : "Container",
+    "url" : null
+  }, {
+    "canonicalName" : "Container://Software System.App 2",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "App 2",
+    "parent" : "SoftwareSystem://Software System",
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Container", "Element" ],
+    "technology" : "",
+    "type" : "Container",
+    "url" : null
+  }, {
+    "canonicalName" : "Container://Software System.Message Bus",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "Message Bus",
+    "parent" : "SoftwareSystem://Software System",
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Container", "Element" ],
+    "technology" : "",
+    "type" : "Container",
+    "url" : null
+  }, {
+    "canonicalName" : "Container://Software System.Web Application",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "Web Application",
+    "parent" : "SoftwareSystem://Software System",
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Container", "Element" ],
+    "technology" : "",
+    "type" : "Container",
+    "url" : null
+  }, {
+    "canonicalName" : "Person://User",
+    "description" : "",
+    "group" : null,
+    "name" : "User",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Person" ],
+    "type" : "Person",
+    "url" : null
+  }, {
+    "canonicalName" : "SoftwareSystem://Software System",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "Software System",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Software System" ],
+    "type" : "SoftwareSystem",
+    "url" : null
+  } ],
+  "name" : "Name",
+  "properties" : { },
+  "relationships" : [ {
+    "description" : "Broadcasts update event",
+    "destination" : "Container://Software System.App 1",
+    "key" : "Container://Software System.Message Bus -> Container://Software System.App 1 : Broadcasts update event",
+    "linked" : false,
+    "properties" : { },
+    "source" : "Container://Software System.Message Bus",
+    "tags" : [ "Relationship" ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "Broadcasts update event",
+    "destination" : "Container://Software System.App 2",
+    "key" : "Container://Software System.Message Bus -> Container://Software System.App 2 : Broadcasts update event",
+    "linked" : false,
+    "properties" : { },
+    "source" : "Container://Software System.Message Bus",
+    "tags" : [ "Relationship" ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "Sends update event",
+    "destination" : "Container://Software System.Message Bus",
+    "key" : "Container://Software System.Web Application -> Container://Software System.Message Bus : Sends update event",
+    "linked" : false,
+    "properties" : { },
+    "source" : "Container://Software System.Web Application",
+    "tags" : [ "Relationship" ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "Updates details",
+    "destination" : "Container://Software System.Web Application",
+    "key" : "Person://User -> Container://Software System.Web Application : Updates details",
+    "linked" : false,
+    "properties" : { },
+    "source" : "Person://User",
+    "tags" : [ "Relationship" ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "Updates details",
+    "destination" : "SoftwareSystem://Software System",
+    "key" : "Person://User -> SoftwareSystem://Software System : Updates details",
+    "linked" : true,
+    "properties" : { },
+    "source" : "Person://User",
+    "tags" : [ ],
+    "technology" : "",
+    "url" : null
+  } ],
+  "views" : [ {
+    "description" : "",
+    "element" : "SoftwareSystem://Software System",
+    "elements" : [ "Container://Software System.App 1", "Container://Software System.App 2", "Container://Software System.Message Bus", "Container://Software System.Web Application", "Person://User" ],
+    "key" : "Dynamic-001",
+    "properties" : { },
+    "relationships" : [ "1. Person://User -> Container://Software System.Web Application : Updates details []", "2. Container://Software System.Web Application -> Container://Software System.Message Bus : Sends update event []", "3. Container://Software System.Message Bus -> Container://Software System.App 1 : Broadcasts update event []", "3. Container://Software System.Message Bus -> Container://Software System.App 2 : Broadcasts update event []" ],
+    "softwareSystem" : "SoftwareSystem://Software System",
+    "title" : null,
+    "type" : "DynamicView"
+  } ]
+}

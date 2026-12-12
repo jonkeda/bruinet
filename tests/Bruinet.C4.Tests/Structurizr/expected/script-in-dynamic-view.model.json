@@ -1,0 +1,46 @@
+{
+  "description" : "Description",
+  "documentation" : {
+    "decisions" : [ ],
+    "sections" : [ ]
+  },
+  "elements" : [ {
+    "canonicalName" : "Person://User",
+    "description" : "",
+    "group" : null,
+    "name" : "User",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Person" ],
+    "type" : "Person",
+    "url" : null
+  }, {
+    "canonicalName" : "SoftwareSystem://Software System",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "Software System",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Software System" ],
+    "type" : "SoftwareSystem",
+    "url" : null
+  } ],
+  "name" : "Name",
+  "properties" : { },
+  "relationships" : [ ],
+  "views" : [ {
+    "description" : "Groovy",
+    "elements" : [ ],
+    "key" : "key",
+    "properties" : { },
+    "relationships" : [ ],
+    "title" : null,
+    "type" : "DynamicView"
+  } ]
+}

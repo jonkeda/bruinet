@@ -1,0 +1,68 @@
+{
+  "description" : "Description",
+  "documentation" : {
+    "decisions" : [ ],
+    "sections" : [ ]
+  },
+  "elements" : [ {
+    "canonicalName" : "SoftwareSystem://A",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "A",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Software System" ],
+    "type" : "SoftwareSystem",
+    "url" : null
+  }, {
+    "canonicalName" : "SoftwareSystem://B",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "B",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Software System" ],
+    "type" : "SoftwareSystem",
+    "url" : null
+  } ],
+  "name" : "Name",
+  "properties" : { },
+  "relationships" : [ {
+    "description" : "Sends data to",
+    "destination" : "SoftwareSystem://B",
+    "key" : "SoftwareSystem://A -> SoftwareSystem://B : Sends data to",
+    "linked" : false,
+    "properties" : { },
+    "source" : "SoftwareSystem://A",
+    "tags" : [ "Relationship" ],
+    "technology" : "",
+    "url" : null
+  } ],
+  "views" : [ {
+    "description" : "",
+    "elements" : [ "SoftwareSystem://A", "SoftwareSystem://B" ],
+    "key" : "Dynamic-001",
+    "properties" : { },
+    "relationships" : [ "1. SoftwareSystem://A -> SoftwareSystem://B : Sends data to []" ],
+    "title" : null,
+    "type" : "DynamicView"
+  }, {
+    "description" : "",
+    "elements" : [ "SoftwareSystem://A", "SoftwareSystem://B" ],
+    "key" : "Dynamic-002",
+    "properties" : { },
+    "relationships" : [ "1. SoftwareSystem://A -> SoftwareSystem://B : Sends data to [Sends customer data to]" ],
+    "title" : null,
+    "type" : "DynamicView"
+  } ]
+}

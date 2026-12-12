@@ -1,0 +1,236 @@
+{
+  "description" : "Description",
+  "documentation" : {
+    "decisions" : [ ],
+    "sections" : [ ]
+  },
+  "elements" : [ {
+    "canonicalName" : "Container://Software System.Service 1 API",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : "Service 1",
+    "name" : "Service 1 API",
+    "parent" : "SoftwareSystem://Software System",
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Container", "Element" ],
+    "technology" : "",
+    "type" : "Container",
+    "url" : null
+  }, {
+    "canonicalName" : "Container://Software System.Service 1 Database",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : "Service 1",
+    "name" : "Service 1 Database",
+    "parent" : "SoftwareSystem://Software System",
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Container", "Element" ],
+    "technology" : "",
+    "type" : "Container",
+    "url" : null
+  }, {
+    "canonicalName" : "Container://Software System.Service 2 API",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : "Service 2",
+    "name" : "Service 2 API",
+    "parent" : "SoftwareSystem://Software System",
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Container", "Element" ],
+    "technology" : "",
+    "type" : "Container",
+    "url" : null
+  }, {
+    "canonicalName" : "Container://Software System.Service 2 Database",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : "Service 2",
+    "name" : "Service 2 Database",
+    "parent" : "SoftwareSystem://Software System",
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Container", "Element" ],
+    "technology" : "",
+    "type" : "Container",
+    "url" : null
+  }, {
+    "canonicalName" : "ContainerInstance://Live/Server 1/Software System.Service 1 API[1]",
+    "description" : null,
+    "environment" : "Live",
+    "group" : "Service 1",
+    "name" : "Service 1 API",
+    "parent" : "DeploymentNode://Live/Server 1",
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Container Instance" ],
+    "type" : "ContainerInstance",
+    "url" : null
+  }, {
+    "canonicalName" : "ContainerInstance://Live/Server 1/Software System.Service 1 Database[1]",
+    "description" : null,
+    "environment" : "Live",
+    "group" : "Service 1",
+    "name" : "Service 1 Database",
+    "parent" : "DeploymentNode://Live/Server 1",
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Container Instance" ],
+    "type" : "ContainerInstance",
+    "url" : null
+  }, {
+    "canonicalName" : "ContainerInstance://Live/Server 2/Software System.Service 2 API[1]",
+    "description" : null,
+    "environment" : "Live",
+    "group" : "Service 2",
+    "name" : "Service 2 API",
+    "parent" : "DeploymentNode://Live/Server 2",
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Container Instance" ],
+    "type" : "ContainerInstance",
+    "url" : null
+  }, {
+    "canonicalName" : "ContainerInstance://Live/Server 2/Software System.Service 2 Database[1]",
+    "description" : null,
+    "environment" : "Live",
+    "group" : "Service 2",
+    "name" : "Service 2 Database",
+    "parent" : "DeploymentNode://Live/Server 2",
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Container Instance" ],
+    "type" : "ContainerInstance",
+    "url" : null
+  }, {
+    "canonicalName" : "DeploymentNode://Live/Server 1",
+    "description" : "",
+    "environment" : "Live",
+    "group" : "Servers",
+    "instances" : "1",
+    "name" : "Server 1",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Deployment Node", "Element" ],
+    "technology" : "",
+    "type" : "DeploymentNode",
+    "url" : null
+  }, {
+    "canonicalName" : "DeploymentNode://Live/Server 2",
+    "description" : "",
+    "environment" : "Live",
+    "group" : "Servers",
+    "instances" : "1",
+    "name" : "Server 2",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Deployment Node", "Element" ],
+    "technology" : "",
+    "type" : "DeploymentNode",
+    "url" : null
+  }, {
+    "canonicalName" : "SoftwareSystem://Software System",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "Software System",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Software System" ],
+    "type" : "SoftwareSystem",
+    "url" : null
+  } ],
+  "name" : "Name",
+  "properties" : { },
+  "relationships" : [ {
+    "description" : "Reads from and writes to",
+    "destination" : "Container://Software System.Service 1 Database",
+    "key" : "Container://Software System.Service 1 API -> Container://Software System.Service 1 Database : Reads from and writes to",
+    "linked" : false,
+    "properties" : { },
+    "source" : "Container://Software System.Service 1 API",
+    "tags" : [ "Relationship" ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "Uses",
+    "destination" : "Container://Software System.Service 2 API",
+    "key" : "Container://Software System.Service 1 API -> Container://Software System.Service 2 API : Uses",
+    "linked" : false,
+    "properties" : { },
+    "source" : "Container://Software System.Service 1 API",
+    "tags" : [ "Relationship" ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "Reads from and writes to",
+    "destination" : "Container://Software System.Service 2 Database",
+    "key" : "Container://Software System.Service 2 API -> Container://Software System.Service 2 Database : Reads from and writes to",
+    "linked" : false,
+    "properties" : { },
+    "source" : "Container://Software System.Service 2 API",
+    "tags" : [ "Relationship" ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "Reads from and writes to",
+    "destination" : "ContainerInstance://Live/Server 1/Software System.Service 1 Database[1]",
+    "key" : "ContainerInstance://Live/Server 1/Software System.Service 1 API[1] -> ContainerInstance://Live/Server 1/Software System.Service 1 Database[1] : Reads from and writes to",
+    "linked" : true,
+    "properties" : { },
+    "source" : "ContainerInstance://Live/Server 1/Software System.Service 1 API[1]",
+    "tags" : [ ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "Reads from and writes to",
+    "destination" : "ContainerInstance://Live/Server 2/Software System.Service 2 Database[1]",
+    "key" : "ContainerInstance://Live/Server 2/Software System.Service 2 API[1] -> ContainerInstance://Live/Server 2/Software System.Service 2 Database[1] : Reads from and writes to",
+    "linked" : true,
+    "properties" : { },
+    "source" : "ContainerInstance://Live/Server 2/Software System.Service 2 API[1]",
+    "tags" : [ ],
+    "technology" : "",
+    "url" : null
+  } ],
+  "views" : [ {
+    "description" : "",
+    "elements" : [ "Container://Software System.Service 1 API", "Container://Software System.Service 1 Database", "Container://Software System.Service 2 API", "Container://Software System.Service 2 Database" ],
+    "key" : "Container-001",
+    "properties" : { },
+    "relationships" : [ "Container://Software System.Service 1 API -> Container://Software System.Service 1 Database : Reads from and writes to", "Container://Software System.Service 1 API -> Container://Software System.Service 2 API : Uses", "Container://Software System.Service 2 API -> Container://Software System.Service 2 Database : Reads from and writes to" ],
+    "softwareSystem" : "SoftwareSystem://Software System",
+    "title" : null,
+    "type" : "ContainerView"
+  }, {
+    "description" : "",
+    "elements" : [ "ContainerInstance://Live/Server 1/Software System.Service 1 API[1]", "ContainerInstance://Live/Server 1/Software System.Service 1 Database[1]", "ContainerInstance://Live/Server 2/Software System.Service 2 API[1]", "ContainerInstance://Live/Server 2/Software System.Service 2 Database[1]", "DeploymentNode://Live/Server 1", "DeploymentNode://Live/Server 2" ],
+    "environment" : "Live",
+    "key" : "Deployment-001",
+    "properties" : { },
+    "relationships" : [ "ContainerInstance://Live/Server 1/Software System.Service 1 API[1] -> ContainerInstance://Live/Server 1/Software System.Service 1 Database[1] : Reads from and writes to", "ContainerInstance://Live/Server 2/Software System.Service 2 API[1] -> ContainerInstance://Live/Server 2/Software System.Service 2 Database[1] : Reads from and writes to" ],
+    "softwareSystem" : "SoftwareSystem://Software System",
+    "title" : null,
+    "type" : "DeploymentView"
+  } ]
+}

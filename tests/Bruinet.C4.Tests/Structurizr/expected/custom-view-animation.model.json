@@ -1,0 +1,60 @@
+{
+  "description" : "Description",
+  "documentation" : {
+    "decisions" : [ ],
+    "sections" : [ ]
+  },
+  "elements" : [ {
+    "canonicalName" : "Custom://A",
+    "description" : "",
+    "group" : null,
+    "name" : "A",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element" ],
+    "type" : "CustomElement",
+    "url" : null
+  }, {
+    "canonicalName" : "Custom://B",
+    "description" : "",
+    "group" : null,
+    "name" : "B",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element" ],
+    "type" : "CustomElement",
+    "url" : null
+  } ],
+  "name" : "Name",
+  "properties" : { },
+  "relationships" : [ {
+    "description" : "",
+    "destination" : "Custom://B",
+    "key" : "Custom://A -> Custom://B : ",
+    "linked" : false,
+    "properties" : { },
+    "source" : "Custom://A",
+    "tags" : [ "Relationship" ],
+    "technology" : "",
+    "url" : null
+  } ],
+  "views" : [ {
+    "description" : "",
+    "elements" : [ "Custom://A", "Custom://B" ],
+    "key" : "Custom-001",
+    "properties" : { },
+    "relationships" : [ "Custom://A -> Custom://B : " ],
+    "title" : "",
+    "type" : "CustomView"
+  }, {
+    "description" : "",
+    "elements" : [ "Custom://A", "Custom://B" ],
+    "key" : "Custom-002",
+    "properties" : { },
+    "relationships" : [ "Custom://A -> Custom://B : " ],
+    "title" : "",
+    "type" : "CustomView"
+  } ]
+}

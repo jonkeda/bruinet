@@ -1,0 +1,109 @@
+{
+  "description" : "This is an example of Filtered views",
+  "documentation" : {
+    "decisions" : [ ],
+    "sections" : [ ]
+  },
+  "elements" : [ {
+    "canonicalName" : "Person://Customer",
+    "description" : "A description of the user.",
+    "group" : null,
+    "name" : "Customer",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Person" ],
+    "type" : "Person",
+    "url" : null
+  }, {
+    "canonicalName" : "SoftwareSystem://Software System A",
+    "description" : "A description of software system A.",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "Software System A",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Software System" ],
+    "type" : "SoftwareSystem",
+    "url" : null
+  }, {
+    "canonicalName" : "SoftwareSystem://Software System B",
+    "description" : "A description of software system B.",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "Software System B",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Future", "Software System" ],
+    "type" : "SoftwareSystem",
+    "url" : null
+  } ],
+  "name" : "FilteredDemo",
+  "properties" : { },
+  "relationships" : [ {
+    "description" : "Uses for task 1",
+    "destination" : "SoftwareSystem://Software System A",
+    "key" : "Person://Customer -> SoftwareSystem://Software System A : Uses for task 1",
+    "linked" : false,
+    "properties" : { },
+    "source" : "Person://Customer",
+    "tags" : [ "Future", "Relationship" ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "Uses for tasks 1 and 2",
+    "destination" : "SoftwareSystem://Software System A",
+    "key" : "Person://Customer -> SoftwareSystem://Software System A : Uses for tasks 1 and 2",
+    "linked" : false,
+    "properties" : { },
+    "source" : "Person://Customer",
+    "tags" : [ "Current", "Relationship" ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "Uses for task 2",
+    "destination" : "SoftwareSystem://Software System B",
+    "key" : "Person://Customer -> SoftwareSystem://Software System B : Uses for task 2",
+    "linked" : false,
+    "properties" : { },
+    "source" : "Person://Customer",
+    "tags" : [ "Future", "Relationship" ],
+    "technology" : "",
+    "url" : null
+  } ],
+  "views" : [ {
+    "baseViewKey" : "FullLandscape",
+    "description" : "The current system landscape.",
+    "key" : "CurrentLandscape",
+    "mode" : "Exclude",
+    "properties" : { },
+    "tags" : [ "Future" ],
+    "title" : null,
+    "type" : "FilteredView"
+  }, {
+    "description" : "System Landscape, current and future",
+    "elements" : [ "Person://Customer", "SoftwareSystem://Software System A", "SoftwareSystem://Software System B" ],
+    "key" : "FullLandscape",
+    "properties" : { },
+    "relationships" : [ "Person://Customer -> SoftwareSystem://Software System A : Uses for task 1", "Person://Customer -> SoftwareSystem://Software System A : Uses for tasks 1 and 2", "Person://Customer -> SoftwareSystem://Software System B : Uses for task 2" ],
+    "title" : null,
+    "type" : "SystemLandscapeView"
+  }, {
+    "baseViewKey" : "FullLandscape",
+    "description" : "The future state system landscape after Software System B is live.",
+    "key" : "FutureLandscape",
+    "mode" : "Exclude",
+    "properties" : { },
+    "tags" : [ "Current" ],
+    "title" : null,
+    "type" : "FilteredView"
+  } ]
+}

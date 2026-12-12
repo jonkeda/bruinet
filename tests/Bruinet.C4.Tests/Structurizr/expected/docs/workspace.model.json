@@ -1,0 +1,89 @@
+{
+  "description" : "Description",
+  "documentation" : {
+    "decisions" : [ ],
+    "sections" : [ "" ]
+  },
+  "elements" : [ {
+    "canonicalName" : "Component://Software System.Container.Component",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ "" ]
+    },
+    "group" : null,
+    "name" : "Component",
+    "parent" : "Container://Software System.Container",
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Component", "Element" ],
+    "technology" : "",
+    "type" : "Component",
+    "url" : null
+  }, {
+    "canonicalName" : "Container://Software System.Container",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ "" ]
+    },
+    "group" : null,
+    "name" : "Container",
+    "parent" : "SoftwareSystem://Software System",
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Container", "Element" ],
+    "technology" : "",
+    "type" : "Container",
+    "url" : null
+  }, {
+    "canonicalName" : "Person://User",
+    "description" : "",
+    "group" : null,
+    "name" : "User",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Person" ],
+    "type" : "Person",
+    "url" : null
+  }, {
+    "canonicalName" : "SoftwareSystem://Software System",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ "" ]
+    },
+    "group" : null,
+    "name" : "Software System",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Software System" ],
+    "type" : "SoftwareSystem",
+    "url" : null
+  } ],
+  "name" : "Name",
+  "properties" : { },
+  "relationships" : [ {
+    "description" : "Uses",
+    "destination" : "SoftwareSystem://Software System",
+    "key" : "Person://User -> SoftwareSystem://Software System : Uses",
+    "linked" : false,
+    "properties" : { },
+    "source" : "Person://User",
+    "tags" : [ "Relationship" ],
+    "technology" : "",
+    "url" : null
+  } ],
+  "views" : [ {
+    "description" : "",
+    "elements" : [ "Person://User", "SoftwareSystem://Software System" ],
+    "key" : "Diagram1",
+    "properties" : { },
+    "relationships" : [ "Person://User -> SoftwareSystem://Software System : Uses" ],
+    "softwareSystem" : "SoftwareSystem://Software System",
+    "title" : null,
+    "type" : "SystemContextView"
+  } ]
+}

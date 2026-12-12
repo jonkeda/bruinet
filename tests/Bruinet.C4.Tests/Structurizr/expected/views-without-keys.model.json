@@ -1,0 +1,47 @@
+{
+  "description" : "Description",
+  "documentation" : {
+    "decisions" : [ ],
+    "sections" : [ ]
+  },
+  "elements" : [ {
+    "canonicalName" : "Person://User",
+    "description" : "",
+    "group" : null,
+    "name" : "User",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Person" ],
+    "type" : "Person",
+    "url" : null
+  } ],
+  "name" : "Name",
+  "properties" : { },
+  "relationships" : [ ],
+  "views" : [ {
+    "description" : "",
+    "elements" : [ ],
+    "key" : "SystemLandscape-001",
+    "properties" : { },
+    "relationships" : [ ],
+    "title" : null,
+    "type" : "SystemLandscapeView"
+  }, {
+    "description" : "",
+    "elements" : [ ],
+    "key" : "SystemLandscape-002",
+    "properties" : { },
+    "relationships" : [ ],
+    "title" : null,
+    "type" : "SystemLandscapeView"
+  }, {
+    "description" : "",
+    "elements" : [ ],
+    "key" : "SystemLandscape-003",
+    "properties" : { },
+    "relationships" : [ ],
+    "title" : null,
+    "type" : "SystemLandscapeView"
+  } ]
+}

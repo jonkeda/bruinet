@@ -1,0 +1,89 @@
+{
+  "description" : "Description",
+  "documentation" : {
+    "decisions" : [ ],
+    "sections" : [ ]
+  },
+  "elements" : [ {
+    "canonicalName" : "Person://Groovy",
+    "description" : "",
+    "group" : null,
+    "name" : "Groovy",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Person" ],
+    "type" : "Person",
+    "url" : null
+  }, {
+    "canonicalName" : "Person://Kotlin",
+    "description" : "",
+    "group" : null,
+    "name" : "Kotlin",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Person" ],
+    "type" : "Person",
+    "url" : null
+  }, {
+    "canonicalName" : "Person://Ruby",
+    "description" : "",
+    "group" : null,
+    "name" : "Ruby",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Person" ],
+    "type" : "Person",
+    "url" : null
+  }, {
+    "canonicalName" : "Person://User",
+    "description" : "",
+    "group" : null,
+    "name" : "User",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Groovy", "Person" ],
+    "type" : "Person",
+    "url" : null
+  }, {
+    "canonicalName" : "SoftwareSystem://Software System",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "Software System",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Software System" ],
+    "type" : "SoftwareSystem",
+    "url" : null
+  } ],
+  "name" : "Name",
+  "properties" : { },
+  "relationships" : [ {
+    "description" : "",
+    "destination" : "SoftwareSystem://Software System",
+    "key" : "Person://User -> SoftwareSystem://Software System : ",
+    "linked" : false,
+    "properties" : { },
+    "source" : "Person://User",
+    "tags" : [ "Groovy", "Relationship" ],
+    "technology" : "",
+    "url" : null
+  } ],
+  "views" : [ {
+    "description" : "Groovy",
+    "elements" : [ ],
+    "key" : "SystemLandscape-001",
+    "properties" : { },
+    "relationships" : [ ],
+    "title" : null,
+    "type" : "SystemLandscapeView"
+  } ]
+}

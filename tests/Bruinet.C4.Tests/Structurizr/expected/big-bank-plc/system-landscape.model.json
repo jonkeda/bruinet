@@ -1,0 +1,203 @@
+{
+  "description" : "The system landscape for Big Bank plc.",
+  "documentation" : {
+    "decisions" : [ ],
+    "sections" : [ ]
+  },
+  "elements" : [ {
+    "canonicalName" : "Person://Back Office Staff",
+    "description" : "Administration and support staff within the bank.",
+    "group" : "Big Bank plc",
+    "name" : "Back Office Staff",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Bank Staff", "Element", "Person" ],
+    "type" : "Person",
+    "url" : null
+  }, {
+    "canonicalName" : "Person://Customer Service Staff",
+    "description" : "Customer service staff within the bank.",
+    "group" : "Big Bank plc",
+    "name" : "Customer Service Staff",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Bank Staff", "Element", "Person" ],
+    "type" : "Person",
+    "url" : null
+  }, {
+    "canonicalName" : "Person://Personal Banking Customer",
+    "description" : "A customer of the bank, with personal bank accounts.",
+    "group" : null,
+    "name" : "Personal Banking Customer",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Customer", "Element", "Person" ],
+    "type" : "Person",
+    "url" : null
+  }, {
+    "canonicalName" : "SoftwareSystem://ATM",
+    "description" : "Allows customers to withdraw cash.",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : "Big Bank plc",
+    "name" : "ATM",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Existing System", "Software System" ],
+    "type" : "SoftwareSystem",
+    "url" : null
+  }, {
+    "canonicalName" : "SoftwareSystem://E-mail System",
+    "description" : "The internal Microsoft Exchange e-mail system.",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : "Big Bank plc",
+    "name" : "E-mail System",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Existing System", "Software System" ],
+    "type" : "SoftwareSystem",
+    "url" : null
+  }, {
+    "canonicalName" : "SoftwareSystem://Internet Banking System",
+    "description" : "Allows customers to view information about their bank accounts, and make payments.",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : "Big Bank plc",
+    "name" : "Internet Banking System",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Software System" ],
+    "type" : "SoftwareSystem",
+    "url" : "https://structurizr.com/share/36141/diagrams#SystemContext"
+  }, {
+    "canonicalName" : "SoftwareSystem://Mainframe Banking System",
+    "description" : "Stores all of the core banking information about customers, accounts, transactions, etc.",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : "Big Bank plc",
+    "name" : "Mainframe Banking System",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Existing System", "Software System" ],
+    "type" : "SoftwareSystem",
+    "url" : null
+  } ],
+  "name" : "Big Bank plc - System Landscape",
+  "properties" : { },
+  "relationships" : [ {
+    "description" : "Uses",
+    "destination" : "SoftwareSystem://Mainframe Banking System",
+    "key" : "Person://Back Office Staff -> SoftwareSystem://Mainframe Banking System : Uses",
+    "linked" : false,
+    "properties" : { },
+    "source" : "Person://Back Office Staff",
+    "tags" : [ "Relationship" ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "Uses",
+    "destination" : "SoftwareSystem://Mainframe Banking System",
+    "key" : "Person://Customer Service Staff -> SoftwareSystem://Mainframe Banking System : Uses",
+    "linked" : false,
+    "properties" : { },
+    "source" : "Person://Customer Service Staff",
+    "tags" : [ "Relationship" ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "Asks questions to",
+    "destination" : "Person://Customer Service Staff",
+    "key" : "Person://Personal Banking Customer -> Person://Customer Service Staff : Asks questions to",
+    "linked" : false,
+    "properties" : { },
+    "source" : "Person://Personal Banking Customer",
+    "tags" : [ "Relationship" ],
+    "technology" : "Telephone",
+    "url" : null
+  }, {
+    "description" : "Withdraws cash using",
+    "destination" : "SoftwareSystem://ATM",
+    "key" : "Person://Personal Banking Customer -> SoftwareSystem://ATM : Withdraws cash using",
+    "linked" : false,
+    "properties" : { },
+    "source" : "Person://Personal Banking Customer",
+    "tags" : [ "Relationship" ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "Views account balances, and makes payments using",
+    "destination" : "SoftwareSystem://Internet Banking System",
+    "key" : "Person://Personal Banking Customer -> SoftwareSystem://Internet Banking System : Views account balances, and makes payments using",
+    "linked" : false,
+    "properties" : { },
+    "source" : "Person://Personal Banking Customer",
+    "tags" : [ "Relationship" ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "Uses",
+    "destination" : "SoftwareSystem://Mainframe Banking System",
+    "key" : "SoftwareSystem://ATM -> SoftwareSystem://Mainframe Banking System : Uses",
+    "linked" : false,
+    "properties" : { },
+    "source" : "SoftwareSystem://ATM",
+    "tags" : [ "Relationship" ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "Sends e-mails to",
+    "destination" : "Person://Personal Banking Customer",
+    "key" : "SoftwareSystem://E-mail System -> Person://Personal Banking Customer : Sends e-mails to",
+    "linked" : false,
+    "properties" : { },
+    "source" : "SoftwareSystem://E-mail System",
+    "tags" : [ "Relationship" ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "Sends e-mail using",
+    "destination" : "SoftwareSystem://E-mail System",
+    "key" : "SoftwareSystem://Internet Banking System -> SoftwareSystem://E-mail System : Sends e-mail using",
+    "linked" : false,
+    "properties" : { },
+    "source" : "SoftwareSystem://Internet Banking System",
+    "tags" : [ "Relationship" ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "Gets account information from, and makes payments using",
+    "destination" : "SoftwareSystem://Mainframe Banking System",
+    "key" : "SoftwareSystem://Internet Banking System -> SoftwareSystem://Mainframe Banking System : Gets account information from, and makes payments using",
+    "linked" : false,
+    "properties" : { },
+    "source" : "SoftwareSystem://Internet Banking System",
+    "tags" : [ "Relationship" ],
+    "technology" : "",
+    "url" : null
+  } ],
+  "views" : [ {
+    "description" : "",
+    "elements" : [ "Person://Back Office Staff", "Person://Customer Service Staff", "Person://Personal Banking Customer", "SoftwareSystem://ATM", "SoftwareSystem://E-mail System", "SoftwareSystem://Internet Banking System", "SoftwareSystem://Mainframe Banking System" ],
+    "key" : "SystemLandscape",
+    "properties" : { },
+    "relationships" : [ "Person://Back Office Staff -> SoftwareSystem://Mainframe Banking System : Uses", "Person://Customer Service Staff -> SoftwareSystem://Mainframe Banking System : Uses", "Person://Personal Banking Customer -> Person://Customer Service Staff : Asks questions to", "Person://Personal Banking Customer -> SoftwareSystem://ATM : Withdraws cash using", "Person://Personal Banking Customer -> SoftwareSystem://Internet Banking System : Views account balances, and makes payments using", "SoftwareSystem://ATM -> SoftwareSystem://Mainframe Banking System : Uses", "SoftwareSystem://E-mail System -> Person://Personal Banking Customer : Sends e-mails to", "SoftwareSystem://Internet Banking System -> SoftwareSystem://E-mail System : Sends e-mail using", "SoftwareSystem://Internet Banking System -> SoftwareSystem://Mainframe Banking System : Gets account information from, and makes payments using" ],
+    "title" : null,
+    "type" : "SystemLandscapeView"
+  } ]
+}

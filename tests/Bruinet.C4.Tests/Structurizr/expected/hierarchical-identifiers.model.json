@@ -1,0 +1,96 @@
+{
+  "description" : "Description",
+  "documentation" : {
+    "decisions" : [ ],
+    "sections" : [ ]
+  },
+  "elements" : [ {
+    "canonicalName" : "Component://B.C.A",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "A",
+    "parent" : "Container://B.C",
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Component", "Element" ],
+    "technology" : "",
+    "type" : "Component",
+    "url" : null
+  }, {
+    "canonicalName" : "Component://B.C.D",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "D",
+    "parent" : "Container://B.C",
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Component", "Element" ],
+    "technology" : "",
+    "type" : "Component",
+    "url" : null
+  }, {
+    "canonicalName" : "Container://B.C",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "C",
+    "parent" : "SoftwareSystem://B",
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Container", "Element" ],
+    "technology" : "",
+    "type" : "Container",
+    "url" : null
+  }, {
+    "canonicalName" : "Person://A",
+    "description" : "",
+    "group" : null,
+    "name" : "A",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Person" ],
+    "type" : "Person",
+    "url" : null
+  }, {
+    "canonicalName" : "SoftwareSystem://B",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "B",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Software System" ],
+    "type" : "SoftwareSystem",
+    "url" : null
+  } ],
+  "name" : "Name",
+  "properties" : { },
+  "relationships" : [ {
+    "description" : "",
+    "destination" : "Component://B.C.A",
+    "key" : "Component://B.C.D -> Component://B.C.A : ",
+    "linked" : false,
+    "properties" : { },
+    "source" : "Component://B.C.D",
+    "tags" : [ "Relationship" ],
+    "technology" : "",
+    "url" : null
+  } ],
+  "views" : [ ]
+}

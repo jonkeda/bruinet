@@ -1,0 +1,78 @@
+{
+  "description" : "Description",
+  "documentation" : {
+    "decisions" : [ ],
+    "sections" : [ ]
+  },
+  "elements" : [ {
+    "canonicalName" : "SoftwareSystem://A",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "A",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Software System" ],
+    "type" : "SoftwareSystem",
+    "url" : null
+  }, {
+    "canonicalName" : "SoftwareSystem://B",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "B",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Software System" ],
+    "type" : "SoftwareSystem",
+    "url" : null
+  } ],
+  "name" : "Name",
+  "properties" : { },
+  "relationships" : [ {
+    "description" : "Async",
+    "destination" : "SoftwareSystem://B",
+    "key" : "SoftwareSystem://A -> SoftwareSystem://B : Async",
+    "linked" : false,
+    "properties" : { },
+    "source" : "SoftwareSystem://A",
+    "tags" : [ "Async", "Relationship" ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "Sync",
+    "destination" : "SoftwareSystem://B",
+    "key" : "SoftwareSystem://A -> SoftwareSystem://B : Sync",
+    "linked" : false,
+    "properties" : { },
+    "source" : "SoftwareSystem://A",
+    "tags" : [ "Relationship", "Sync" ],
+    "technology" : "",
+    "url" : null
+  } ],
+  "views" : [ {
+    "description" : "",
+    "elements" : [ "SoftwareSystem://A", "SoftwareSystem://B" ],
+    "key" : "Dynamic-001",
+    "properties" : { },
+    "relationships" : [ "1. SoftwareSystem://A -> SoftwareSystem://B : Async [Async]" ],
+    "title" : null,
+    "type" : "DynamicView"
+  }, {
+    "description" : "",
+    "elements" : [ "SoftwareSystem://A", "SoftwareSystem://B" ],
+    "key" : "SystemLandscape-001",
+    "properties" : { },
+    "relationships" : [ "SoftwareSystem://A -> SoftwareSystem://B : Async", "SoftwareSystem://A -> SoftwareSystem://B : Sync" ],
+    "title" : null,
+    "type" : "SystemLandscapeView"
+  } ]
+}

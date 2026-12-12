@@ -1,0 +1,36 @@
+{
+  "description" : "Description",
+  "documentation" : {
+    "decisions" : [ ],
+    "sections" : [ ]
+  },
+  "elements" : [ ],
+  "name" : "Name",
+  "properties" : { },
+  "relationships" : [ ],
+  "views" : [ {
+    "contentType" : "image/png",
+    "description" : null,
+    "element" : null,
+    "key" : "kroki",
+    "properties" : { },
+    "title" : null,
+    "type" : "ImageView"
+  }, {
+    "contentType" : "image/svg+xml",
+    "description" : null,
+    "element" : null,
+    "key" : "mermaid",
+    "properties" : { },
+    "title" : null,
+    "type" : "ImageView"
+  }, {
+    "contentType" : "image/svg+xml",
+    "description" : null,
+    "element" : null,
+    "key" : "plantuml",
+    "properties" : { },
+    "title" : null,
+    "type" : "ImageView"
+  } ]
+}

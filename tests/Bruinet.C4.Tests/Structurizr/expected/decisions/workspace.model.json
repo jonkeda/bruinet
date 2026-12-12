@@ -1,0 +1,59 @@
+{
+  "description" : "Description",
+  "documentation" : {
+    "decisions" : [ "1: Record architecture decisions [Accepted]", "10: AsciiDoc format [Accepted]", "2: Implement as shell scripts [Accepted]", "3: Single command with subcommands [Accepted]", "4: Markdown format [Superseded]", "5: Help comments [Accepted]", "6: Packaging and distribution in other version control repositories [Accepted]", "7: Invoke adr-config executable to get configuration [Accepted]", "8: Use ISO 8601 Format for Dates [Accepted]", "9: Help scripts [Accepted]" ],
+    "sections" : [ ]
+  },
+  "elements" : [ {
+    "canonicalName" : "Component://Software System.Container.Component",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ "1: Use Log4brains to manage the ADRs [accepted]", "2: Use Markdown Architectural Decision Records [accepted]", "3: Decision 3 [superseded]", "4: Decision 4 [accepted]" ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "Component",
+    "parent" : "Container://Software System.Container",
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Component", "Element" ],
+    "technology" : "",
+    "type" : "Component",
+    "url" : null
+  }, {
+    "canonicalName" : "Container://Software System.Container",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ "0: Use Markdown Any Decision Records [accepted]", "1: Dual License the Work [accepted]", "10: Support Categories [accepted]", "11: Use Asterisk as List Marker [accepted]", "12: Use Curly Braces to Denote Placeholders [accepted]", "13: Use YAML front matter for metadata [accepted]", "14: Allow \"neutral\" arguments [accepted]", "15: Include \"Consulted\" and \"Informed\" of RACI [accepted]", "16: Outcome before Detailed Pros and Cons [accepted]", "17: Use Same Format for Outcomes and Options [accepted]", "18: Use \"Confirmation\" as Heading [accepted]", "2: Do Not Use Numbers in Headings [accepted]", "3: Write Own MADR Tooling [on hold]", "4: Write Own TOC Tool [accepted]", "5: Use Dashes in Filenames [accepted]", "6: Use Names as Identifier [accepted]", "7: Do Not Emphasize Line Headings [accepted]", "8: Add Status Field [accepted]", "9: Support Links To Other ADRs Inside an ADR [accepted]" ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "Container",
+    "parent" : "SoftwareSystem://Software System",
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Container", "Element" ],
+    "technology" : "",
+    "type" : "Container",
+    "url" : null
+  }, {
+    "canonicalName" : "SoftwareSystem://Software System",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ "1: Record architecture decisions [Accepted]", "10: AsciiDoc format [Accepted]", "2: Implement as shell scripts [Accepted]", "3: Single command with subcommands [Accepted]", "4: Markdown format [Superseded]", "5: Help comments [Accepted]", "6: Packaging and distribution in other version control repositories [Accepted]", "7: Invoke adr-config executable to get configuration [Accepted]", "8: Use ISO 8601 Format for Dates [Accepted]", "9: Help scripts [Accepted]" ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "Software System",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Software System" ],
+    "type" : "SoftwareSystem",
+    "url" : null
+  } ],
+  "name" : "Name",
+  "properties" : { },
+  "relationships" : [ ],
+  "views" : [ ]
+}

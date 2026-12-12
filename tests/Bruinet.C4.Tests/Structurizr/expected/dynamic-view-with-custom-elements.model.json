@@ -1,0 +1,77 @@
+{
+  "description" : "Description",
+  "documentation" : {
+    "decisions" : [ ],
+    "sections" : [ ]
+  },
+  "elements" : [ {
+    "canonicalName" : "Custom://A",
+    "description" : "",
+    "group" : null,
+    "name" : "A",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element" ],
+    "type" : "CustomElement",
+    "url" : null
+  }, {
+    "canonicalName" : "Custom://C",
+    "description" : "",
+    "group" : null,
+    "name" : "C",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element" ],
+    "type" : "CustomElement",
+    "url" : null
+  }, {
+    "canonicalName" : "SoftwareSystem://B",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "B",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Software System" ],
+    "type" : "SoftwareSystem",
+    "url" : null
+  } ],
+  "name" : "Name",
+  "properties" : { },
+  "relationships" : [ {
+    "description" : "",
+    "destination" : "SoftwareSystem://B",
+    "key" : "Custom://A -> SoftwareSystem://B : ",
+    "linked" : false,
+    "properties" : { },
+    "source" : "Custom://A",
+    "tags" : [ "Relationship" ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "",
+    "destination" : "Custom://C",
+    "key" : "SoftwareSystem://B -> Custom://C : ",
+    "linked" : false,
+    "properties" : { },
+    "source" : "SoftwareSystem://B",
+    "tags" : [ "Relationship" ],
+    "technology" : "",
+    "url" : null
+  } ],
+  "views" : [ {
+    "description" : "",
+    "elements" : [ "Custom://A", "Custom://C", "SoftwareSystem://B" ],
+    "key" : "Dynamic-001",
+    "properties" : { },
+    "relationships" : [ "1. Custom://A -> SoftwareSystem://B :  []", "2. SoftwareSystem://B -> Custom://C :  []" ],
+    "title" : null,
+    "type" : "DynamicView"
+  } ]
+}

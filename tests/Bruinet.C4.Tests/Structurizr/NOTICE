@@ -1,0 +1,12 @@
+Bruinet.C4 test examples
+Copyright (c) Structurizr Limited
+
+The files under dsl/ are the DSL test examples of Structurizr
+(https://github.com/structurizr/structurizr, tag v2026.10.26, folder
+structurizr-dsl/src/test/resources/dsl), copied unchanged and licensed under the
+Apache License, Version 2.0 (see LICENSE).
+
+The files under expected/ and manifest.md were written from those examples by
+tools/ExpectedModels.java, which runs Structurizr's Java library (6.2.4). They are
+a modified form of the examples: a reduced model of each workspace, used to test
+Bruinet.C4, a C# port of the Structurizr DSL.

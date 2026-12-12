@@ -143,26 +143,40 @@ view that renders with our pinned version may still differ there.
 
 ## The regression suite
 
-The 107 examples of `structurizr/structurizr`'s `structurizr-dsl/src/test/resources/dsl/`, at a named tag, are
-copied into `tests/Bruinet.C4.Tests/Structurizr/` with the licence. The Groovy, Kotlin, JavaScript and Ruby scripts
-are rewritten as `.csx`, and the plugin jar as a C# plugin in the test project; each rewritten example says so in
-its first line. The Java Structurizr is run once (decision 7) to write each example's workspace JSON, which is
-checked in; the tests need no Java. A test parses the `.dsl`, writes our model as the same JSON, and compares the
-two **as models**: elements by type, name and parent; relationships by source, destination and description; views
-by key, type and their element set. Ids, order, layout and styles are ignored. The `unexpected-tokens-*` examples
-are compared on the error and its line.
+Built in step 0: `tests/Bruinet.C4.Tests/Structurizr/` (its `README.md` says how it was made). The 107 examples
+of `structurizr/structurizr` at tag `v2026.10.26` (library `v6.2.4`, the same commit) are copied unchanged, 182
+files with their docs, decisions and includes, under the Apache licence and a `NOTICE`.
 
-Which Java command writes the JSON is the first question of step 0: the docs list no JSON export; the MCP server's
-`parse` tool or the library's `JsonWriter` (`structurizr-client`) may.
+A small Java program over Structurizr's own library (`tools/ExpectedModels.java`, run once with a portable JDK 21,
+decision 7) parsed each example as upstream's tests do and wrote:
 
-Nothing is skipped for good. A list of examples that do not pass yet, each with the feature it waits for, shrinks
-to empty; the port is done when it is empty.
+- `manifest.md`: every example sorted. **86 workspaces**, **7 fragments** (only included by others), **13 that
+  must fail** with Java's message and line (the `unexpected-tokens-*`, `multiple-*-tokens`, `group-url`,
+  `group-without-brace`, `multi-line-with-error`, `relationship-already-exists`, `enterprise`, `constant`,
+  `image-view`), and **1 out of scope**. Five read a URL, as upstream's tests let them.
+- `expected/*.model.json`: one **model** per workspace, the comparison form. Elements by canonical name
+  (`Container://Internet Banking System.API Application`), relationships by `source -> destination :
+  description`, views by key with their elements and relationships, documentation as titles and decisions. Left out:
+  numbered ids, the `structurizr.dsl*` properties (the base64 source and identifiers), dates, styles, layout,
+  image content. Two runs gave the same bytes.
+
+The port's tests write the same model from the C# workspace and compare the files; a failing example is compared on
+its message and line. `StructurizrSuiteTests` already checks that the manifest names every example and that every
+workspace, and only a workspace, has its model.
+
+The examples' Java and JVM-script parts (`test.groovy`, `test.kts`, `test.js`, `test.rb`, the inline scripts of
+`script-inline.dsl`, the plugin jar, the Java importers of `!docs` and `!adrs`) stay as upstream has them. Their
+C# versions are written in step 8, against the C# API that step builds, with these models as what they must give.
+
+The one example out of scope for good is `spring-petclinic/workspace.dsl`: `!components` over a Java application's
+code, which decision 6 does not read. `!components` itself is ported over C# code, with examples of our own. Every
+other example passes before the port is done.
 
 ## The steps, with a gate each
 
 | Step | What | Gate |
 | --- | --- | --- |
-| 0 | The suite: the examples copied at a tag, the scripts and plugin rewritten in C#, the JSON written by Java once, the waiting list. eShop's new app written by hand as a `.dsl`: the first real model | Every example has its JSON; the waiting list names a feature for each example that does not pass |
+| 0 | **Done.** The suite: the examples copied unchanged at a tag, the manifest and the expected models written by Java once | `StructurizrSuiteTests`: every example in the manifest, every workspace and only a workspace with its model; two Java runs equal |
 | 1 | The ANTLR grammar, the generated C# and the regeneration `README.md`; the `!include` preprocessor | Five examples parse with no error: `getting-started`, `big-bank-plc`, `amazon-web-services`, `dynamic`, `filteredviews`; each `unexpected-tokens-*` example fails at its line. The owner sees them before step 2 |
 | 2 | The visitor: the model, the scope stack, `!identifiers`; the JSON writer | Those five compare equal to their JSON |
 | 3 | Validation and inspection | Each error kind has a failing example; every message has file, line, column and a hint |
@@ -170,7 +184,8 @@ to empty; the port is done when it is empty.
 | 5 | The command | `--check` on a folder in CI; a Markdown file's blocks rendered inline and stable on a second run |
 | 6 | The MCP tools | In `mcp-tools.txt`; a client trial by a model in a fresh session |
 | 7 | Hooks and a skill (`c4-model`), written after the task was done once by hand | The client trial again, with the hooks |
-| 8 | The rest of the DSL: `!script` in C#, `!plugin` as assemblies, `!components` by Roslyn, `!docs`, `!adrs`, deployment and every view kind | The waiting list is empty |
+| 6b | `check_architecture`: the `ProjectReference` edge reader and one check of code against parts, for `.arch.md` and `.dsl`. eShop's target written as a `.dsl`, after deciding whether it replaces `020-Target.arch.md` (one owner) | The check finds a planted edge in eShop's new app and in a second example |
+| 8 | The rest of the DSL: `!script` in C#, `!plugin` as assemblies, `!components` by Roslyn, `!docs`, `!adrs`, deployment and every view kind; the examples' scripts, plugin and importers written in C# | Every example of the manifest but the one out of scope compares equal |
 | 9 | ArchUnitNET tests generated from the model | Asked for again before it starts: ArchUnitNET is a new dependency |
 
 Each step is challenged before it starts, as the parent repository asks.
@@ -194,3 +209,13 @@ A challenger that is not the builder raised five points; each is answered above:
 | 3 | Step 1's gate passes a grammar that accepts too much | The `unexpected-tokens-*` examples must fail at their line in step 1 |
 | 4 | The Mermaid gate ignores Bruinet's pinned Mermaid and C4's layout limits | Step 4 renders every view with it in a test; "Mermaid's limits" |
 | 5 | ANTLR's build risk; `Affected.References` is not a graph; 58 tools, not 60 | The C# is generated once and committed (decision 1); a new edge reader; the count mended |
+
+## The challenge of step 0 (12 December 2026)
+
+| # | Challenge | Answer |
+| --- | --- | --- |
+| 1 | "JSON for each example" does not fit fragments, examples that must fail, the network ones and `spring-petclinic` | The manifest sorts them; models only for workspaces; `spring-petclinic` is out of scope by decision 6 |
+| 2 | "As models" was not defined against what the JSON holds | The model form: canonical names for ids, the DSL's own properties and dates left out; two runs equal |
+| 3 | Rewriting scripts and the plugin in C# before an API exists makes files no check reads | The originals are kept; the C# versions move to step 8 |
+| 4 | The Java step is large; build the app or use the library | A program over the library, with the test classpath; committed with a README, like decision 1 |
+| 5 | eShop's `.dsl` would be a second owner beside `020-Target.arch.md`, and nothing reads it yet | Moved to step 6b, which builds `check_architecture` and decides the owner first |

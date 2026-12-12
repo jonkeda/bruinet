@@ -1,0 +1,26 @@
+{
+  "description" : "Description",
+  "documentation" : {
+    "decisions" : [ ],
+    "sections" : [ ]
+  },
+  "elements" : [ {
+    "canonicalName" : "DeploymentNode://DeploymentEnvironment/DeploymentNode",
+    "description" : "",
+    "environment" : "DeploymentEnvironment",
+    "group" : null,
+    "instances" : "1",
+    "name" : "DeploymentNode",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Deployment Node", "Element" ],
+    "technology" : "",
+    "type" : "DeploymentNode",
+    "url" : null
+  } ],
+  "name" : "Name",
+  "properties" : { },
+  "relationships" : [ ],
+  "views" : [ ]
+}

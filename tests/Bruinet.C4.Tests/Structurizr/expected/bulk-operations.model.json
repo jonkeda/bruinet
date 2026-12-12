@@ -1,0 +1,513 @@
+{
+  "description" : "Description",
+  "documentation" : {
+    "decisions" : [ ],
+    "sections" : [ ]
+  },
+  "elements" : [ {
+    "canonicalName" : "Component://Software System 1.Application.ComponentA",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "ComponentA",
+    "parent" : "Container://Software System 1.Application",
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Component", "Element", "Tag 1" ],
+    "technology" : "",
+    "type" : "Component",
+    "url" : null
+  }, {
+    "canonicalName" : "Component://Software System 1.Application.ComponentB",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "ComponentB",
+    "parent" : "Container://Software System 1.Application",
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Component", "Element", "Tag 1" ],
+    "technology" : "",
+    "type" : "Component",
+    "url" : null
+  }, {
+    "canonicalName" : "Component://Software System 1.Application.ComponentC",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "ComponentC",
+    "parent" : "Container://Software System 1.Application",
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Component", "Element", "Tag 1" ],
+    "technology" : "",
+    "type" : "Component",
+    "url" : null
+  }, {
+    "canonicalName" : "Component://Software System 2.Application.ComponentA",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "ComponentA",
+    "parent" : "Container://Software System 2.Application",
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Component", "Element", "Tag 1" ],
+    "technology" : "",
+    "type" : "Component",
+    "url" : null
+  }, {
+    "canonicalName" : "Component://Software System 2.Application.ComponentB",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "ComponentB",
+    "parent" : "Container://Software System 2.Application",
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Component", "Element", "Tag 1" ],
+    "technology" : "",
+    "type" : "Component",
+    "url" : null
+  }, {
+    "canonicalName" : "Component://Software System 2.Application.ComponentC",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "ComponentC",
+    "parent" : "Container://Software System 2.Application",
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Component", "Element", "Tag 1" ],
+    "technology" : "",
+    "type" : "Component",
+    "url" : null
+  }, {
+    "canonicalName" : "Container://Software System 1.Application",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "Application",
+    "parent" : "SoftwareSystem://Software System 1",
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Container", "Element" ],
+    "technology" : "",
+    "type" : "Container",
+    "url" : null
+  }, {
+    "canonicalName" : "Container://Software System 1.Database Schema",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "Database Schema",
+    "parent" : "SoftwareSystem://Software System 1",
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Container", "Element" ],
+    "technology" : "",
+    "type" : "Container",
+    "url" : null
+  }, {
+    "canonicalName" : "Container://Software System 2.Application",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "Application",
+    "parent" : "SoftwareSystem://Software System 2",
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Container", "Element" ],
+    "technology" : "",
+    "type" : "Container",
+    "url" : null
+  }, {
+    "canonicalName" : "Container://Software System 2.Database Schema",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "Database Schema",
+    "parent" : "SoftwareSystem://Software System 2",
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Container", "Element" ],
+    "technology" : "",
+    "type" : "Container",
+    "url" : null
+  }, {
+    "canonicalName" : "Person://User",
+    "description" : "",
+    "group" : null,
+    "name" : "User",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Person" ],
+    "type" : "Person",
+    "url" : null
+  }, {
+    "canonicalName" : "SoftwareSystem://Software System 1",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "Software System 1",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Software System" ],
+    "type" : "SoftwareSystem",
+    "url" : null
+  }, {
+    "canonicalName" : "SoftwareSystem://Software System 2",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "Software System 2",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Software System" ],
+    "type" : "SoftwareSystem",
+    "url" : null
+  } ],
+  "name" : "Name",
+  "properties" : { },
+  "relationships" : [ {
+    "description" : "Uses 1",
+    "destination" : "Container://Software System 1.Database Schema",
+    "key" : "Component://Software System 1.Application.ComponentA -> Container://Software System 1.Database Schema : Uses 1",
+    "linked" : false,
+    "properties" : { },
+    "source" : "Component://Software System 1.Application.ComponentA",
+    "tags" : [ "Relationship", "Tag" ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "Uses 2",
+    "destination" : "Container://Software System 1.Database Schema",
+    "key" : "Component://Software System 1.Application.ComponentA -> Container://Software System 1.Database Schema : Uses 2",
+    "linked" : false,
+    "properties" : { },
+    "source" : "Component://Software System 1.Application.ComponentA",
+    "tags" : [ "Relationship", "Tag" ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "Uses 1",
+    "destination" : "Container://Software System 1.Database Schema",
+    "key" : "Component://Software System 1.Application.ComponentB -> Container://Software System 1.Database Schema : Uses 1",
+    "linked" : false,
+    "properties" : { },
+    "source" : "Component://Software System 1.Application.ComponentB",
+    "tags" : [ "Relationship", "Tag" ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "Uses 2",
+    "destination" : "Container://Software System 1.Database Schema",
+    "key" : "Component://Software System 1.Application.ComponentB -> Container://Software System 1.Database Schema : Uses 2",
+    "linked" : false,
+    "properties" : { },
+    "source" : "Component://Software System 1.Application.ComponentB",
+    "tags" : [ "Relationship", "Tag" ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "Uses 1",
+    "destination" : "Container://Software System 1.Database Schema",
+    "key" : "Component://Software System 1.Application.ComponentC -> Container://Software System 1.Database Schema : Uses 1",
+    "linked" : false,
+    "properties" : { },
+    "source" : "Component://Software System 1.Application.ComponentC",
+    "tags" : [ "Relationship", "Tag" ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "Uses 2",
+    "destination" : "Container://Software System 1.Database Schema",
+    "key" : "Component://Software System 1.Application.ComponentC -> Container://Software System 1.Database Schema : Uses 2",
+    "linked" : false,
+    "properties" : { },
+    "source" : "Component://Software System 1.Application.ComponentC",
+    "tags" : [ "Relationship", "Tag" ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "Uses 1",
+    "destination" : "Container://Software System 2.Database Schema",
+    "key" : "Component://Software System 2.Application.ComponentA -> Container://Software System 2.Database Schema : Uses 1",
+    "linked" : false,
+    "properties" : { },
+    "source" : "Component://Software System 2.Application.ComponentA",
+    "tags" : [ "Relationship", "Tag" ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "Uses 2",
+    "destination" : "Container://Software System 2.Database Schema",
+    "key" : "Component://Software System 2.Application.ComponentA -> Container://Software System 2.Database Schema : Uses 2",
+    "linked" : false,
+    "properties" : { },
+    "source" : "Component://Software System 2.Application.ComponentA",
+    "tags" : [ "Relationship", "Tag" ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "Uses 3",
+    "destination" : "Container://Software System 2.Database Schema",
+    "key" : "Component://Software System 2.Application.ComponentA -> Container://Software System 2.Database Schema : Uses 3",
+    "linked" : false,
+    "properties" : { },
+    "source" : "Component://Software System 2.Application.ComponentA",
+    "tags" : [ "Relationship", "Tag" ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "Uses 4",
+    "destination" : "Container://Software System 2.Database Schema",
+    "key" : "Component://Software System 2.Application.ComponentA -> Container://Software System 2.Database Schema : Uses 4",
+    "linked" : false,
+    "properties" : { },
+    "source" : "Component://Software System 2.Application.ComponentA",
+    "tags" : [ "Relationship", "Tag" ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "Uses 1",
+    "destination" : "Container://Software System 2.Database Schema",
+    "key" : "Component://Software System 2.Application.ComponentB -> Container://Software System 2.Database Schema : Uses 1",
+    "linked" : false,
+    "properties" : { },
+    "source" : "Component://Software System 2.Application.ComponentB",
+    "tags" : [ "Relationship", "Tag" ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "Uses 2",
+    "destination" : "Container://Software System 2.Database Schema",
+    "key" : "Component://Software System 2.Application.ComponentB -> Container://Software System 2.Database Schema : Uses 2",
+    "linked" : false,
+    "properties" : { },
+    "source" : "Component://Software System 2.Application.ComponentB",
+    "tags" : [ "Relationship", "Tag" ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "Uses 3",
+    "destination" : "Container://Software System 2.Database Schema",
+    "key" : "Component://Software System 2.Application.ComponentB -> Container://Software System 2.Database Schema : Uses 3",
+    "linked" : false,
+    "properties" : { },
+    "source" : "Component://Software System 2.Application.ComponentB",
+    "tags" : [ "Relationship", "Tag" ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "Uses 4",
+    "destination" : "Container://Software System 2.Database Schema",
+    "key" : "Component://Software System 2.Application.ComponentB -> Container://Software System 2.Database Schema : Uses 4",
+    "linked" : false,
+    "properties" : { },
+    "source" : "Component://Software System 2.Application.ComponentB",
+    "tags" : [ "Relationship", "Tag" ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "Uses 1",
+    "destination" : "Container://Software System 2.Database Schema",
+    "key" : "Component://Software System 2.Application.ComponentC -> Container://Software System 2.Database Schema : Uses 1",
+    "linked" : false,
+    "properties" : { },
+    "source" : "Component://Software System 2.Application.ComponentC",
+    "tags" : [ "Relationship", "Tag" ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "Uses 2",
+    "destination" : "Container://Software System 2.Database Schema",
+    "key" : "Component://Software System 2.Application.ComponentC -> Container://Software System 2.Database Schema : Uses 2",
+    "linked" : false,
+    "properties" : { },
+    "source" : "Component://Software System 2.Application.ComponentC",
+    "tags" : [ "Relationship", "Tag" ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "Uses 3",
+    "destination" : "Container://Software System 2.Database Schema",
+    "key" : "Component://Software System 2.Application.ComponentC -> Container://Software System 2.Database Schema : Uses 3",
+    "linked" : false,
+    "properties" : { },
+    "source" : "Component://Software System 2.Application.ComponentC",
+    "tags" : [ "Relationship", "Tag" ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "Uses 4",
+    "destination" : "Container://Software System 2.Database Schema",
+    "key" : "Component://Software System 2.Application.ComponentC -> Container://Software System 2.Database Schema : Uses 4",
+    "linked" : false,
+    "properties" : { },
+    "source" : "Component://Software System 2.Application.ComponentC",
+    "tags" : [ "Relationship", "Tag" ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "Uses 1",
+    "destination" : "Container://Software System 1.Database Schema",
+    "key" : "Container://Software System 1.Application -> Container://Software System 1.Database Schema : Uses 1",
+    "linked" : true,
+    "properties" : { },
+    "source" : "Container://Software System 1.Application",
+    "tags" : [ ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "Uses 1",
+    "destination" : "Container://Software System 2.Database Schema",
+    "key" : "Container://Software System 2.Application -> Container://Software System 2.Database Schema : Uses 1",
+    "linked" : true,
+    "properties" : { },
+    "source" : "Container://Software System 2.Application",
+    "tags" : [ ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "Uses 1",
+    "destination" : "Component://Software System 1.Application.ComponentA",
+    "key" : "Person://User -> Component://Software System 1.Application.ComponentA : Uses 1",
+    "linked" : false,
+    "properties" : { },
+    "source" : "Person://User",
+    "tags" : [ "Relationship" ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "Uses 1",
+    "destination" : "Component://Software System 1.Application.ComponentB",
+    "key" : "Person://User -> Component://Software System 1.Application.ComponentB : Uses 1",
+    "linked" : false,
+    "properties" : { },
+    "source" : "Person://User",
+    "tags" : [ "Relationship" ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "Uses 1",
+    "destination" : "Component://Software System 1.Application.ComponentC",
+    "key" : "Person://User -> Component://Software System 1.Application.ComponentC : Uses 1",
+    "linked" : false,
+    "properties" : { },
+    "source" : "Person://User",
+    "tags" : [ "Relationship" ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "Uses",
+    "destination" : "Component://Software System 2.Application.ComponentA",
+    "key" : "Person://User -> Component://Software System 2.Application.ComponentA : Uses",
+    "linked" : false,
+    "properties" : { },
+    "source" : "Person://User",
+    "tags" : [ "Relationship" ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "Uses",
+    "destination" : "Component://Software System 2.Application.ComponentB",
+    "key" : "Person://User -> Component://Software System 2.Application.ComponentB : Uses",
+    "linked" : false,
+    "properties" : { },
+    "source" : "Person://User",
+    "tags" : [ "Relationship" ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "Uses",
+    "destination" : "Component://Software System 2.Application.ComponentC",
+    "key" : "Person://User -> Component://Software System 2.Application.ComponentC : Uses",
+    "linked" : false,
+    "properties" : { },
+    "source" : "Person://User",
+    "tags" : [ "Relationship" ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "Uses 1",
+    "destination" : "Container://Software System 1.Application",
+    "key" : "Person://User -> Container://Software System 1.Application : Uses 1",
+    "linked" : true,
+    "properties" : { },
+    "source" : "Person://User",
+    "tags" : [ ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "Uses",
+    "destination" : "Container://Software System 2.Application",
+    "key" : "Person://User -> Container://Software System 2.Application : Uses",
+    "linked" : true,
+    "properties" : { },
+    "source" : "Person://User",
+    "tags" : [ ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "Uses 1",
+    "destination" : "SoftwareSystem://Software System 1",
+    "key" : "Person://User -> SoftwareSystem://Software System 1 : Uses 1",
+    "linked" : true,
+    "properties" : { },
+    "source" : "Person://User",
+    "tags" : [ ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "Uses",
+    "destination" : "SoftwareSystem://Software System 2",
+    "key" : "Person://User -> SoftwareSystem://Software System 2 : Uses",
+    "linked" : true,
+    "properties" : { },
+    "source" : "Person://User",
+    "tags" : [ ],
+    "technology" : "",
+    "url" : null
+  } ],
+  "views" : [ ]
+}

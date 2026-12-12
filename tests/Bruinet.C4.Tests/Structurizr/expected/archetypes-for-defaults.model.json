@@ -1,0 +1,58 @@
+{
+  "description" : "Description",
+  "documentation" : {
+    "decisions" : [ ],
+    "sections" : [ ]
+  },
+  "elements" : [ {
+    "canonicalName" : "SoftwareSystem://A",
+    "description" : "Default Description",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "A",
+    "parent" : null,
+    "perspectives" : [ "Default Perspective Name=Default Perspective Description ()" ],
+    "properties" : {
+      "Default Property Name" : "Default Property Value"
+    },
+    "tags" : [ "Default Tag", "Element", "Software System" ],
+    "type" : "SoftwareSystem",
+    "url" : null
+  }, {
+    "canonicalName" : "SoftwareSystem://B",
+    "description" : "Default Description",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "B",
+    "parent" : null,
+    "perspectives" : [ "Default Perspective Name=Default Perspective Description ()" ],
+    "properties" : {
+      "Default Property Name" : "Default Property Value"
+    },
+    "tags" : [ "Default Tag", "Element", "Software System" ],
+    "type" : "SoftwareSystem",
+    "url" : null
+  } ],
+  "name" : "Name",
+  "properties" : { },
+  "relationships" : [ {
+    "description" : "Default Description",
+    "destination" : "SoftwareSystem://B",
+    "key" : "SoftwareSystem://A -> SoftwareSystem://B : Default Description",
+    "linked" : false,
+    "properties" : {
+      "Default Property Name" : "Default Property Value"
+    },
+    "source" : "SoftwareSystem://A",
+    "tags" : [ "Default Tag", "Relationship" ],
+    "technology" : "Default Technology",
+    "url" : null
+  } ],
+  "views" : [ ]
+}

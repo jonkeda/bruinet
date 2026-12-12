@@ -1,0 +1,20 @@
+{
+  "description" : "Description",
+  "documentation" : {
+    "decisions" : [ ],
+    "sections" : [ ]
+  },
+  "elements" : [ ],
+  "name" : "Name",
+  "properties" : { },
+  "relationships" : [ ],
+  "views" : [ {
+    "contentType" : "image/svg+xml",
+    "description" : null,
+    "element" : null,
+    "key" : "image",
+    "properties" : { },
+    "title" : null,
+    "type" : "ImageView"
+  } ]
+}

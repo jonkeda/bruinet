@@ -392,6 +392,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Bruinet.Spec.Http.Tests", "
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Bruinet.WebForms.Starter.Tests", "packs\webforms-to-blazor\starter\tests\Bruinet.WebForms.Starter.Tests\Bruinet.WebForms.Starter.Tests.csproj", "{0EF6468A-4609-4C06-A6EC-6BDA4F573ABD}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Bruinet.C4.Tests", "tests\Bruinet.C4.Tests\Bruinet.C4.Tests.csproj", "{B35F0159-EA57-44A9-8EC3-51E257412511}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -2286,6 +2288,18 @@ Global
 		{0EF6468A-4609-4C06-A6EC-6BDA4F573ABD}.Release|x64.Build.0 = Release|Any CPU
 		{0EF6468A-4609-4C06-A6EC-6BDA4F573ABD}.Release|x86.ActiveCfg = Release|Any CPU
 		{0EF6468A-4609-4C06-A6EC-6BDA4F573ABD}.Release|x86.Build.0 = Release|Any CPU
+		{B35F0159-EA57-44A9-8EC3-51E257412511}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B35F0159-EA57-44A9-8EC3-51E257412511}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B35F0159-EA57-44A9-8EC3-51E257412511}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{B35F0159-EA57-44A9-8EC3-51E257412511}.Debug|x64.Build.0 = Debug|Any CPU
+		{B35F0159-EA57-44A9-8EC3-51E257412511}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{B35F0159-EA57-44A9-8EC3-51E257412511}.Debug|x86.Build.0 = Debug|Any CPU
+		{B35F0159-EA57-44A9-8EC3-51E257412511}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B35F0159-EA57-44A9-8EC3-51E257412511}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B35F0159-EA57-44A9-8EC3-51E257412511}.Release|x64.ActiveCfg = Release|Any CPU
+		{B35F0159-EA57-44A9-8EC3-51E257412511}.Release|x64.Build.0 = Release|Any CPU
+		{B35F0159-EA57-44A9-8EC3-51E257412511}.Release|x86.ActiveCfg = Release|Any CPU
+		{B35F0159-EA57-44A9-8EC3-51E257412511}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -2462,6 +2476,7 @@ Global
 		{C2BDFA0E-93AF-45F7-B04C-7B76C1FBF2C1} = {697DA90B-A2A3-2AC6-9D17-14C82C529D37}
 		{3F90359E-FD55-4BE5-A271-8C08E500576A} = {697DA90B-A2A3-2AC6-9D17-14C82C529D37}
 		{0EF6468A-4609-4C06-A6EC-6BDA4F573ABD} = {606910E2-1EDD-DB27-D57F-CA6AADC12A24}
+		{B35F0159-EA57-44A9-8EC3-51E257412511} = {DC42D67C-EC2E-4FAD-85A7-D2D8C1939309}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {BA30356B-516B-4AA8-A3AF-BB4DF94D3013}

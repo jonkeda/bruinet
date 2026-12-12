@@ -1,0 +1,250 @@
+{
+  "description" : "Description",
+  "documentation" : {
+    "decisions" : [ ],
+    "sections" : [ ]
+  },
+  "elements" : [ {
+    "canonicalName" : "Component://Software System.Container.Component",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "Component",
+    "parent" : "Container://Software System.Container",
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Component", "Element" ],
+    "technology" : "",
+    "type" : "Component",
+    "url" : null
+  }, {
+    "canonicalName" : "Container://Software System.Container",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "Container",
+    "parent" : "SoftwareSystem://Software System",
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Container", "Element" ],
+    "technology" : "",
+    "type" : "Container",
+    "url" : null
+  }, {
+    "canonicalName" : "ContainerInstance://live/Live/Deployment Node/Software System.Container[1]",
+    "description" : null,
+    "environment" : "live",
+    "group" : null,
+    "name" : "Container",
+    "parent" : "DeploymentNode://live/Live/Deployment Node",
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Container Instance" ],
+    "type" : "ContainerInstance",
+    "url" : null
+  }, {
+    "canonicalName" : "Custom://Element",
+    "description" : "",
+    "group" : null,
+    "name" : "Element",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element" ],
+    "type" : "CustomElement",
+    "url" : null
+  }, {
+    "canonicalName" : "DeploymentNode://live/Live",
+    "description" : "",
+    "environment" : "live",
+    "group" : null,
+    "instances" : "1",
+    "name" : "Live",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Deployment Node", "Element" ],
+    "technology" : "",
+    "type" : "DeploymentNode",
+    "url" : null
+  }, {
+    "canonicalName" : "DeploymentNode://live/Live/Deployment Node",
+    "description" : "",
+    "environment" : "live",
+    "group" : null,
+    "instances" : "1",
+    "name" : "Deployment Node",
+    "parent" : "DeploymentNode://live/Live",
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Deployment Node", "Element" ],
+    "technology" : "",
+    "type" : "DeploymentNode",
+    "url" : null
+  }, {
+    "canonicalName" : "InfrastructureNode://live/Live/Infrastructure Node",
+    "description" : "",
+    "environment" : "live",
+    "group" : null,
+    "name" : "Infrastructure Node",
+    "parent" : "DeploymentNode://live/Live",
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Infrastructure Node" ],
+    "technology" : "",
+    "type" : "InfrastructureNode",
+    "url" : null
+  }, {
+    "canonicalName" : "SoftwareSystem://Software System",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "Software System",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Software System" ],
+    "type" : "SoftwareSystem",
+    "url" : null
+  }, {
+    "canonicalName" : "SoftwareSystemInstance://live/Live/Deployment Node/Software System[1]",
+    "description" : null,
+    "environment" : "live",
+    "group" : null,
+    "name" : "Software System",
+    "parent" : "DeploymentNode://live/Live/Deployment Node",
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Software System Instance" ],
+    "type" : "SoftwareSystemInstance",
+    "url" : null
+  } ],
+  "name" : "Name",
+  "properties" : { },
+  "relationships" : [ {
+    "description" : "",
+    "destination" : "Component://Software System.Container.Component",
+    "key" : "Custom://Element -> Component://Software System.Container.Component : ",
+    "linked" : false,
+    "properties" : { },
+    "source" : "Custom://Element",
+    "tags" : [ "Relationship" ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "",
+    "destination" : "Container://Software System.Container",
+    "key" : "Custom://Element -> Container://Software System.Container : ",
+    "linked" : false,
+    "properties" : { },
+    "source" : "Custom://Element",
+    "tags" : [ "Relationship" ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "",
+    "destination" : "InfrastructureNode://live/Live/Infrastructure Node",
+    "key" : "Custom://Element -> InfrastructureNode://live/Live/Infrastructure Node : ",
+    "linked" : false,
+    "properties" : { },
+    "source" : "Custom://Element",
+    "tags" : [ "Relationship" ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "",
+    "destination" : "SoftwareSystem://Software System",
+    "key" : "Custom://Element -> SoftwareSystem://Software System : ",
+    "linked" : false,
+    "properties" : { },
+    "source" : "Custom://Element",
+    "tags" : [ "Relationship" ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "",
+    "destination" : "ContainerInstance://live/Live/Deployment Node/Software System.Container[1]",
+    "key" : "InfrastructureNode://live/Live/Infrastructure Node -> ContainerInstance://live/Live/Deployment Node/Software System.Container[1] : ",
+    "linked" : false,
+    "properties" : { },
+    "source" : "InfrastructureNode://live/Live/Infrastructure Node",
+    "tags" : [ "Relationship" ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "",
+    "destination" : "DeploymentNode://live/Live/Deployment Node",
+    "key" : "InfrastructureNode://live/Live/Infrastructure Node -> DeploymentNode://live/Live/Deployment Node : ",
+    "linked" : false,
+    "properties" : { },
+    "source" : "InfrastructureNode://live/Live/Infrastructure Node",
+    "tags" : [ "Relationship" ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "",
+    "destination" : "SoftwareSystemInstance://live/Live/Deployment Node/Software System[1]",
+    "key" : "InfrastructureNode://live/Live/Infrastructure Node -> SoftwareSystemInstance://live/Live/Deployment Node/Software System[1] : ",
+    "linked" : false,
+    "properties" : { },
+    "source" : "InfrastructureNode://live/Live/Infrastructure Node",
+    "tags" : [ "Relationship" ],
+    "technology" : "",
+    "url" : null
+  } ],
+  "views" : [ {
+    "container" : "Container://Software System.Container",
+    "description" : "",
+    "elements" : [ "Component://Software System.Container.Component", "Custom://Element" ],
+    "key" : "Component-001",
+    "properties" : { },
+    "relationships" : [ "Custom://Element -> Component://Software System.Container.Component : " ],
+    "softwareSystem" : "SoftwareSystem://Software System",
+    "title" : null,
+    "type" : "ComponentView"
+  }, {
+    "description" : "",
+    "elements" : [ "Container://Software System.Container", "Custom://Element" ],
+    "key" : "Container-001",
+    "properties" : { },
+    "relationships" : [ "Custom://Element -> Container://Software System.Container : " ],
+    "softwareSystem" : "SoftwareSystem://Software System",
+    "title" : null,
+    "type" : "ContainerView"
+  }, {
+    "description" : "",
+    "elements" : [ "Custom://Element", "DeploymentNode://live/Live", "DeploymentNode://live/Live/Deployment Node", "InfrastructureNode://live/Live/Infrastructure Node", "SoftwareSystemInstance://live/Live/Deployment Node/Software System[1]" ],
+    "environment" : "live",
+    "key" : "Deployment-001",
+    "properties" : { },
+    "relationships" : [ "Custom://Element -> InfrastructureNode://live/Live/Infrastructure Node : ", "InfrastructureNode://live/Live/Infrastructure Node -> DeploymentNode://live/Live/Deployment Node : ", "InfrastructureNode://live/Live/Infrastructure Node -> SoftwareSystemInstance://live/Live/Deployment Node/Software System[1] : " ],
+    "title" : null,
+    "type" : "DeploymentView"
+  }, {
+    "description" : "",
+    "elements" : [ "Custom://Element", "SoftwareSystem://Software System" ],
+    "key" : "SystemContext-001",
+    "properties" : { },
+    "relationships" : [ "Custom://Element -> SoftwareSystem://Software System : " ],
+    "softwareSystem" : "SoftwareSystem://Software System",
+    "title" : null,
+    "type" : "SystemContextView"
+  }, {
+    "description" : "",
+    "elements" : [ "Custom://Element", "SoftwareSystem://Software System" ],
+    "key" : "SystemLandscape-001",
+    "properties" : { },
+    "relationships" : [ "Custom://Element -> SoftwareSystem://Software System : " ],
+    "title" : null,
+    "type" : "SystemLandscapeView"
+  } ]
+}

@@ -1,0 +1,86 @@
+{
+  "description" : "Description",
+  "documentation" : {
+    "decisions" : [ ],
+    "sections" : [ ]
+  },
+  "elements" : [ {
+    "canonicalName" : "Component://A.B.C",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "C",
+    "parent" : "Container://A.B",
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Component", "Element" ],
+    "technology" : "",
+    "type" : "Component",
+    "url" : null
+  }, {
+    "canonicalName" : "Container://A.B",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "B",
+    "parent" : "SoftwareSystem://A",
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Container", "Element" ],
+    "technology" : "",
+    "type" : "Container",
+    "url" : null
+  }, {
+    "canonicalName" : "DeploymentNode://Environment/Deployment Node",
+    "description" : "",
+    "environment" : "Environment",
+    "group" : null,
+    "instances" : "1",
+    "name" : "Deployment Node",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Deployment Node", "Element" ],
+    "technology" : "",
+    "type" : "DeploymentNode",
+    "url" : null
+  }, {
+    "canonicalName" : "InfrastructureNode://Environment/Deployment Node/Infrastructure Node",
+    "description" : "",
+    "environment" : "Environment",
+    "group" : null,
+    "name" : "Infrastructure Node",
+    "parent" : "DeploymentNode://Environment/Deployment Node",
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Infrastructure Node" ],
+    "technology" : "",
+    "type" : "InfrastructureNode",
+    "url" : null
+  }, {
+    "canonicalName" : "SoftwareSystem://A",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "A",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Software System" ],
+    "type" : "SoftwareSystem",
+    "url" : null
+  } ],
+  "name" : "Name",
+  "properties" : { },
+  "relationships" : [ ],
+  "views" : [ ]
+}

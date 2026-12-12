@@ -1,0 +1,122 @@
+{
+  "description" : "Description",
+  "documentation" : {
+    "decisions" : [ ],
+    "sections" : [ ]
+  },
+  "elements" : [ {
+    "canonicalName" : "Container://A.A",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "A",
+    "parent" : "SoftwareSystem://A",
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Container", "Element" ],
+    "technology" : "",
+    "type" : "Container",
+    "url" : null
+  }, {
+    "canonicalName" : "Container://B.B",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "B",
+    "parent" : "SoftwareSystem://B",
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Container", "Element" ],
+    "technology" : "",
+    "type" : "Container",
+    "url" : null
+  }, {
+    "canonicalName" : "SoftwareSystem://A",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "A",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Software System" ],
+    "type" : "SoftwareSystem",
+    "url" : null
+  }, {
+    "canonicalName" : "SoftwareSystem://B",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "B",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Software System" ],
+    "type" : "SoftwareSystem",
+    "url" : null
+  } ],
+  "name" : "Name",
+  "properties" : { },
+  "relationships" : [ {
+    "description" : "",
+    "destination" : "Container://B.B",
+    "key" : "Container://A.A -> Container://B.B : ",
+    "linked" : false,
+    "properties" : { },
+    "source" : "Container://A.A",
+    "tags" : [ "Relationship" ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "",
+    "destination" : "SoftwareSystem://B",
+    "key" : "Container://A.A -> SoftwareSystem://B : ",
+    "linked" : true,
+    "properties" : { },
+    "source" : "Container://A.A",
+    "tags" : [ ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "",
+    "destination" : "Container://B.B",
+    "key" : "SoftwareSystem://A -> Container://B.B : ",
+    "linked" : true,
+    "properties" : { },
+    "source" : "SoftwareSystem://A",
+    "tags" : [ ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "",
+    "destination" : "SoftwareSystem://B",
+    "key" : "SoftwareSystem://A -> SoftwareSystem://B : ",
+    "linked" : true,
+    "properties" : { },
+    "source" : "SoftwareSystem://A",
+    "tags" : [ ],
+    "technology" : "",
+    "url" : null
+  } ],
+  "views" : [ {
+    "description" : "",
+    "elements" : [ "SoftwareSystem://A", "SoftwareSystem://B" ],
+    "key" : "SystemLandscape-001",
+    "properties" : { },
+    "relationships" : [ "SoftwareSystem://A -> SoftwareSystem://B : " ],
+    "title" : null,
+    "type" : "SystemLandscapeView"
+  } ]
+}

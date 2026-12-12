@@ -1,0 +1,395 @@
+{
+  "description" : "Description",
+  "documentation" : {
+    "decisions" : [ ],
+    "sections" : [ ]
+  },
+  "elements" : [ {
+    "canonicalName" : "Component://Software System.Web Application.HomePageController",
+    "description" : "Description",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "HomePageController",
+    "parent" : "Container://Software System.Web Application",
+    "perspectives" : [ "Owner=Team A ()", "Security=A description... ()" ],
+    "properties" : {
+      "Name" : "Value",
+      "type" : "Spring MVC Controller"
+    },
+    "tags" : [ "Component", "Element", "Tag", "Tag 1", "Tag 2", "Tag 3" ],
+    "technology" : "Spring MVC Controller",
+    "type" : "Component",
+    "url" : "https://example.com"
+  }, {
+    "canonicalName" : "Container://Software System.Web Application",
+    "description" : "Description",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "Web Application",
+    "parent" : "SoftwareSystem://Software System",
+    "perspectives" : [ "Security=A description... ()" ],
+    "properties" : {
+      "Name" : "Value"
+    },
+    "tags" : [ "Container", "Element", "Tag" ],
+    "technology" : "Technology",
+    "type" : "Container",
+    "url" : "https://structurizr.com"
+  }, {
+    "canonicalName" : "ContainerInstance://Live/Amazon Web Services/Amazon Web Services - EC2/Software System.Web Application[1]",
+    "description" : null,
+    "environment" : "Live",
+    "group" : null,
+    "name" : "Web Application",
+    "parent" : "DeploymentNode://Live/Amazon Web Services/Amazon Web Services - EC2",
+    "perspectives" : [ "Security=A description... ()" ],
+    "properties" : {
+      "Name" : "Value"
+    },
+    "tags" : [ "Container Instance" ],
+    "type" : "ContainerInstance",
+    "url" : "https://structurizr.com"
+  }, {
+    "canonicalName" : "ContainerInstance://Live/Amazon Web Services/Amazon Web Services - EC2/Software System.Web Application[2]",
+    "description" : null,
+    "environment" : "Live",
+    "group" : null,
+    "name" : "Web Application",
+    "parent" : "DeploymentNode://Live/Amazon Web Services/Amazon Web Services - EC2",
+    "perspectives" : [ "Security=A description... ()" ],
+    "properties" : {
+      "Name" : "Value"
+    },
+    "tags" : [ "Container Instance" ],
+    "type" : "ContainerInstance",
+    "url" : "https://structurizr.com"
+  }, {
+    "canonicalName" : "Custom://Box 1",
+    "description" : "Description",
+    "group" : null,
+    "name" : "Box 1",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Tag" ],
+    "type" : "CustomElement",
+    "url" : null
+  }, {
+    "canonicalName" : "Custom://Box 2",
+    "description" : "Description",
+    "group" : null,
+    "name" : "Box 2",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Tag" ],
+    "type" : "CustomElement",
+    "url" : null
+  }, {
+    "canonicalName" : "DeploymentNode://Development/Amazon Web Services",
+    "description" : "Description",
+    "environment" : "Development",
+    "group" : null,
+    "instances" : "1",
+    "name" : "Amazon Web Services",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Deployment Node", "Element", "Tag" ],
+    "technology" : "Technology",
+    "type" : "DeploymentNode",
+    "url" : null
+  }, {
+    "canonicalName" : "DeploymentNode://Live/Amazon Web Services",
+    "description" : "Description",
+    "environment" : "Live",
+    "group" : null,
+    "instances" : "1",
+    "name" : "Amazon Web Services",
+    "parent" : null,
+    "perspectives" : [ "Security=A description... ()" ],
+    "properties" : {
+      "Name" : "Value"
+    },
+    "tags" : [ "Deployment Node", "Element", "Tag" ],
+    "technology" : "Technology",
+    "type" : "DeploymentNode",
+    "url" : "https://structurizr.com"
+  }, {
+    "canonicalName" : "DeploymentNode://Live/Amazon Web Services/Amazon Web Services - EC2",
+    "description" : "Description",
+    "environment" : "Live",
+    "group" : null,
+    "instances" : "1",
+    "name" : "Amazon Web Services - EC2",
+    "parent" : "DeploymentNode://Live/Amazon Web Services",
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Deployment Node", "Element", "Tag" ],
+    "technology" : "Technology",
+    "type" : "DeploymentNode",
+    "url" : null
+  }, {
+    "canonicalName" : "InfrastructureNode://Live/Amazon Web Services/Elastic Load Balancer",
+    "description" : "Description",
+    "environment" : "Live",
+    "group" : null,
+    "name" : "Elastic Load Balancer",
+    "parent" : "DeploymentNode://Live/Amazon Web Services",
+    "perspectives" : [ "Security=A description... ()" ],
+    "properties" : {
+      "Name" : "Value"
+    },
+    "tags" : [ "Element", "Infrastructure Node", "Tag" ],
+    "technology" : "Technology",
+    "type" : "InfrastructureNode",
+    "url" : "https://structurizr.com"
+  }, {
+    "canonicalName" : "Person://User",
+    "description" : "Description",
+    "group" : null,
+    "name" : "User",
+    "parent" : null,
+    "perspectives" : [ "Security=A description... ()", "Technical Debt=Tech debt is high due to delivering feature X rapidly. (High)" ],
+    "properties" : {
+      "Name" : "Value"
+    },
+    "tags" : [ "Element", "Person", "Tag" ],
+    "type" : "Person",
+    "url" : "https://structurizr.com"
+  }, {
+    "canonicalName" : "SoftwareSystem://E-mail System",
+    "description" : "Description",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : "Organisation - Group",
+    "name" : "E-mail System",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Software System", "Tag" ],
+    "type" : "SoftwareSystem",
+    "url" : null
+  }, {
+    "canonicalName" : "SoftwareSystem://Software System",
+    "description" : "Description",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : "Organisation - Group",
+    "name" : "Software System",
+    "parent" : null,
+    "perspectives" : [ "Ownership=Owned by team 1. (Team 1)", "Security=A description... ()" ],
+    "properties" : {
+      "Name" : "Value"
+    },
+    "tags" : [ "Element", "Software System", "Tag" ],
+    "type" : "SoftwareSystem",
+    "url" : "https://structurizr.com"
+  }, {
+    "canonicalName" : "SoftwareSystemInstance://Development/Amazon Web Services/Software System[1]",
+    "description" : null,
+    "environment" : "Development",
+    "group" : null,
+    "name" : "Software System",
+    "parent" : "DeploymentNode://Development/Amazon Web Services",
+    "perspectives" : [ "Security=A description... ()" ],
+    "properties" : {
+      "Name" : "Value"
+    },
+    "tags" : [ "Software System Instance" ],
+    "type" : "SoftwareSystemInstance",
+    "url" : "https://structurizr.com"
+  }, {
+    "canonicalName" : "SoftwareSystemInstance://Development/Amazon Web Services/Software System[2]",
+    "description" : null,
+    "environment" : "Development",
+    "group" : null,
+    "name" : "Software System",
+    "parent" : "DeploymentNode://Development/Amazon Web Services",
+    "perspectives" : [ "Security=A description... ()" ],
+    "properties" : {
+      "Name" : "Value"
+    },
+    "tags" : [ "Software System Instance" ],
+    "type" : "SoftwareSystemInstance",
+    "url" : "https://structurizr.com"
+  } ],
+  "name" : "Name",
+  "properties" : { },
+  "relationships" : [ {
+    "description" : "",
+    "destination" : "Custom://Box 2",
+    "key" : "Custom://Box 1 -> Custom://Box 2 : ",
+    "linked" : false,
+    "properties" : {
+      "name" : "value"
+    },
+    "source" : "Custom://Box 1",
+    "tags" : [ "Relationship", "Tag 1", "Tag 2", "Tag 3" ],
+    "technology" : "",
+    "url" : "https://example.com"
+  }, {
+    "description" : "Visits",
+    "destination" : "Component://Software System.Web Application.HomePageController",
+    "key" : "Person://User -> Component://Software System.Web Application.HomePageController : Visits",
+    "linked" : false,
+    "properties" : {
+      "name" : "value"
+    },
+    "source" : "Person://User",
+    "tags" : [ "Relationship", "Tag", "Tag 1", "Tag 2", "Tag 3" ],
+    "technology" : "HTTPS",
+    "url" : "https://example.com"
+  }, {
+    "description" : "Visits",
+    "destination" : "Container://Software System.Web Application",
+    "key" : "Person://User -> Container://Software System.Web Application : Visits",
+    "linked" : true,
+    "properties" : {
+      "name" : "value"
+    },
+    "source" : "Person://User",
+    "tags" : [ "Tag 1", "Tag 2", "Tag 3" ],
+    "technology" : "HTTPS",
+    "url" : "https://example.com"
+  }, {
+    "description" : "Visits",
+    "destination" : "SoftwareSystem://Software System",
+    "key" : "Person://User -> SoftwareSystem://Software System : Visits",
+    "linked" : true,
+    "properties" : {
+      "name" : "value"
+    },
+    "source" : "Person://User",
+    "tags" : [ "Tag 1", "Tag 2", "Tag 3" ],
+    "technology" : "HTTPS",
+    "url" : "https://example.com"
+  } ],
+  "views" : [ {
+    "container" : "Container://Software System.Web Application",
+    "description" : "Description",
+    "elements" : [ "Component://Software System.Web Application.HomePageController", "Person://User" ],
+    "key" : "Components",
+    "properties" : {
+      "Name" : "Value"
+    },
+    "relationships" : [ "Person://User -> Component://Software System.Web Application.HomePageController : Visits" ],
+    "softwareSystem" : "SoftwareSystem://Software System",
+    "title" : "Title",
+    "type" : "ComponentView"
+  }, {
+    "description" : "Description",
+    "elements" : [ "Container://Software System.Web Application", "Person://User" ],
+    "key" : "Containers",
+    "properties" : {
+      "Name" : "Value"
+    },
+    "relationships" : [ "Person://User -> Container://Software System.Web Application : Visits" ],
+    "softwareSystem" : "SoftwareSystem://Software System",
+    "title" : "Title",
+    "type" : "ContainerView"
+  }, {
+    "description" : "Description",
+    "elements" : [ "Custom://Box 1", "Custom://Box 2" ],
+    "key" : "CustomDiagram",
+    "properties" : {
+      "Name" : "Value"
+    },
+    "relationships" : [ "Custom://Box 1 -> Custom://Box 2 : " ],
+    "title" : "Title",
+    "type" : "CustomView"
+  }, {
+    "description" : "Description",
+    "elements" : [ "DeploymentNode://Development/Amazon Web Services", "SoftwareSystemInstance://Development/Amazon Web Services/Software System[1]", "SoftwareSystemInstance://Development/Amazon Web Services/Software System[2]" ],
+    "environment" : "Development",
+    "key" : "Deployment-Development",
+    "properties" : {
+      "Name" : "Value"
+    },
+    "relationships" : [ ],
+    "title" : "Title",
+    "type" : "DeploymentView"
+  }, {
+    "description" : "Description",
+    "elements" : [ "ContainerInstance://Live/Amazon Web Services/Amazon Web Services - EC2/Software System.Web Application[1]", "ContainerInstance://Live/Amazon Web Services/Amazon Web Services - EC2/Software System.Web Application[2]", "DeploymentNode://Live/Amazon Web Services", "DeploymentNode://Live/Amazon Web Services/Amazon Web Services - EC2", "InfrastructureNode://Live/Amazon Web Services/Elastic Load Balancer" ],
+    "environment" : "Live",
+    "key" : "Deployment-Live",
+    "properties" : {
+      "Name" : "Value"
+    },
+    "relationships" : [ ],
+    "title" : "Title",
+    "type" : "DeploymentView"
+  }, {
+    "description" : "Description",
+    "element" : "Container://Software System.Web Application",
+    "elements" : [ "Component://Software System.Web Application.HomePageController", "Person://User" ],
+    "key" : "Dynamic",
+    "properties" : {
+      "Name" : "Value"
+    },
+    "relationships" : [ "1. Person://User -> Component://Software System.Web Application.HomePageController : Visits [Requests via web browser]", "2. Person://User -> Component://Software System.Web Application.HomePageController : Visits [{]" ],
+    "softwareSystem" : "SoftwareSystem://Software System",
+    "title" : "Title",
+    "type" : "DynamicView"
+  }, {
+    "baseViewKey" : "SystemLandscape",
+    "description" : "",
+    "key" : "Filtered1",
+    "mode" : "Include",
+    "properties" : { },
+    "tags" : [ "Element", "Relationship" ],
+    "title" : null,
+    "type" : "FilteredView"
+  }, {
+    "baseViewKey" : "SystemLandscape",
+    "description" : "Description",
+    "key" : "Filtered2",
+    "mode" : "Include",
+    "properties" : {
+      "Name" : "Value"
+    },
+    "tags" : [ "Element", "Relationship" ],
+    "title" : "Filtered view",
+    "type" : "FilteredView"
+  }, {
+    "contentType" : "image/png",
+    "description" : null,
+    "element" : null,
+    "key" : "Image-001",
+    "properties" : { },
+    "title" : "logo.png",
+    "type" : "ImageView"
+  }, {
+    "description" : "Description",
+    "elements" : [ "Person://User", "SoftwareSystem://Software System" ],
+    "key" : "SystemContext",
+    "properties" : {
+      "Name" : "Value"
+    },
+    "relationships" : [ "Person://User -> SoftwareSystem://Software System : Visits" ],
+    "softwareSystem" : "SoftwareSystem://Software System",
+    "title" : "Title",
+    "type" : "SystemContextView"
+  }, {
+    "description" : "Description",
+    "elements" : [ "Person://User", "SoftwareSystem://E-mail System", "SoftwareSystem://Software System" ],
+    "key" : "SystemLandscape",
+    "properties" : {
+      "Name" : "Value"
+    },
+    "relationships" : [ "Person://User -> SoftwareSystem://Software System : Visits" ],
+    "title" : "Title",
+    "type" : "SystemLandscapeView"
+  } ]
+}

@@ -1,0 +1,167 @@
+{
+  "description" : "Description",
+  "documentation" : {
+    "decisions" : [ ],
+    "sections" : [ ]
+  },
+  "elements" : [ {
+    "canonicalName" : "Container://Software System.Database Schema",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "Database Schema",
+    "parent" : "SoftwareSystem://Software System",
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Container", "DB", "Element" ],
+    "technology" : "",
+    "type" : "Container",
+    "url" : null
+  }, {
+    "canonicalName" : "Container://Software System.Web Application",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "Web Application",
+    "parent" : "SoftwareSystem://Software System",
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Container", "Element", "UI" ],
+    "technology" : "",
+    "type" : "Container",
+    "url" : null
+  }, {
+    "canonicalName" : "ContainerInstance://Live/Deployment Node/Software System.Database Schema[1]",
+    "description" : null,
+    "environment" : "Live",
+    "group" : null,
+    "name" : "Database Schema",
+    "parent" : "DeploymentNode://Live/Deployment Node",
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Container Instance" ],
+    "type" : "ContainerInstance",
+    "url" : null
+  }, {
+    "canonicalName" : "ContainerInstance://Live/Deployment Node/Software System.Web Application[1]",
+    "description" : null,
+    "environment" : "Live",
+    "group" : null,
+    "name" : "Web Application",
+    "parent" : "DeploymentNode://Live/Deployment Node",
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Container Instance" ],
+    "type" : "ContainerInstance",
+    "url" : null
+  }, {
+    "canonicalName" : "DeploymentNode://Live/Deployment Node",
+    "description" : "",
+    "environment" : "Live",
+    "group" : null,
+    "instances" : "1",
+    "name" : "Deployment Node",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Deployment Node", "Element" ],
+    "technology" : "",
+    "type" : "DeploymentNode",
+    "url" : null
+  }, {
+    "canonicalName" : "SoftwareSystem://Software System",
+    "description" : "",
+    "documentation" : {
+      "decisions" : [ ],
+      "sections" : [ ]
+    },
+    "group" : null,
+    "name" : "Software System",
+    "parent" : null,
+    "perspectives" : [ ],
+    "properties" : { },
+    "tags" : [ "Element", "Software System" ],
+    "type" : "SoftwareSystem",
+    "url" : null
+  } ],
+  "name" : "Name",
+  "properties" : { },
+  "relationships" : [ {
+    "description" : "",
+    "destination" : "Container://Software System.Database Schema",
+    "key" : "Container://Software System.Web Application -> Container://Software System.Database Schema : ",
+    "linked" : false,
+    "properties" : { },
+    "source" : "Container://Software System.Web Application",
+    "tags" : [ "Relationship" ],
+    "technology" : "",
+    "url" : null
+  }, {
+    "description" : "",
+    "destination" : "ContainerInstance://Live/Deployment Node/Software System.Database Schema[1]",
+    "key" : "ContainerInstance://Live/Deployment Node/Software System.Web Application[1] -> ContainerInstance://Live/Deployment Node/Software System.Database Schema[1] : ",
+    "linked" : true,
+    "properties" : { },
+    "source" : "ContainerInstance://Live/Deployment Node/Software System.Web Application[1]",
+    "tags" : [ ],
+    "technology" : "",
+    "url" : null
+  } ],
+  "views" : [ {
+    "description" : "",
+    "elements" : [ "ContainerInstance://Live/Deployment Node/Software System.Database Schema[1]", "ContainerInstance://Live/Deployment Node/Software System.Web Application[1]", "DeploymentNode://Live/Deployment Node" ],
+    "environment" : "Live",
+    "key" : "Deployment-001",
+    "properties" : { },
+    "relationships" : [ "ContainerInstance://Live/Deployment Node/Software System.Web Application[1] -> ContainerInstance://Live/Deployment Node/Software System.Database Schema[1] : " ],
+    "softwareSystem" : "SoftwareSystem://Software System",
+    "title" : null,
+    "type" : "DeploymentView"
+  }, {
+    "description" : "",
+    "elements" : [ "ContainerInstance://Live/Deployment Node/Software System.Database Schema[1]", "ContainerInstance://Live/Deployment Node/Software System.Web Application[1]", "DeploymentNode://Live/Deployment Node" ],
+    "environment" : "Live",
+    "key" : "Deployment-002",
+    "properties" : { },
+    "relationships" : [ "ContainerInstance://Live/Deployment Node/Software System.Web Application[1] -> ContainerInstance://Live/Deployment Node/Software System.Database Schema[1] : " ],
+    "softwareSystem" : "SoftwareSystem://Software System",
+    "title" : null,
+    "type" : "DeploymentView"
+  }, {
+    "description" : "",
+    "elements" : [ "ContainerInstance://Live/Deployment Node/Software System.Database Schema[1]", "ContainerInstance://Live/Deployment Node/Software System.Web Application[1]", "DeploymentNode://Live/Deployment Node" ],
+    "environment" : "Live",
+    "key" : "Deployment-003",
+    "properties" : { },
+    "relationships" : [ "ContainerInstance://Live/Deployment Node/Software System.Web Application[1] -> ContainerInstance://Live/Deployment Node/Software System.Database Schema[1] : " ],
+    "softwareSystem" : "SoftwareSystem://Software System",
+    "title" : null,
+    "type" : "DeploymentView"
+  }, {
+    "description" : "",
+    "elements" : [ "ContainerInstance://Live/Deployment Node/Software System.Database Schema[1]", "ContainerInstance://Live/Deployment Node/Software System.Web Application[1]", "DeploymentNode://Live/Deployment Node" ],
+    "environment" : "Live",
+    "key" : "Deployment-004",
+    "properties" : { },
+    "relationships" : [ "ContainerInstance://Live/Deployment Node/Software System.Web Application[1] -> ContainerInstance://Live/Deployment Node/Software System.Database Schema[1] : " ],
+    "softwareSystem" : "SoftwareSystem://Software System",
+    "title" : null,
+    "type" : "DeploymentView"
+  }, {
+    "description" : "",
+    "elements" : [ "ContainerInstance://Live/Deployment Node/Software System.Database Schema[1]", "ContainerInstance://Live/Deployment Node/Software System.Web Application[1]", "DeploymentNode://Live/Deployment Node" ],
+    "environment" : "Live",
+    "key" : "Deployment-005",
+    "properties" : { },
+    "relationships" : [ "ContainerInstance://Live/Deployment Node/Software System.Web Application[1] -> ContainerInstance://Live/Deployment Node/Software System.Database Schema[1] : " ],
+    "softwareSystem" : "SoftwareSystem://Software System",
+    "title" : null,
+    "type" : "DeploymentView"
+  } ]
+}
