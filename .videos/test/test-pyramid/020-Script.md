@@ -5,78 +5,97 @@ The words, and only the words. Read it aloud. What is seen comes in the storyboa
 | Field | Value |
 | --- | --- |
 | Brief | [010-Brief.md](./010-Brief.md) |
-| Length | 2:00; 198 words, about 86 s of voice at 2.3 words a second, a fifth of the time without words |
-| State | draft 2, 12 December 2026: beat 9, "Many heads", taken out (the owner) |
+| Length | 2:00; 220 words, about 96 s of voice at 2.3 words a second, a fifth of the time without words |
+| State | draft 3, 12 December 2026: part 11 is how Bruinet moves a test to its lowest layer, and a bridge to the improved test pyramid closes it (the owner) |
 
-The beats are the brief's story, part for part. A beat's budget is its seconds × 0.8 × 2.3 words, rounded. The
-counts are mine (`awk` over each beat), not a tool's: nothing counts the words until the maker's file exists.
+The beats are the brief's story, part for part. A beat's budget is its seconds × 0.8 × 2.3 words, rounded; the seconds
+are rounded too, so they add up to a little over 120. The counts are mine (`awk` over each beat), not a tool's: nothing
+counts the words until the maker's file exists. To make room for part 11, beats 1 to 8 were tightened; what each says
+is unchanged.
 
-## 1. The hook (11 s, budget 20)
+## 1. The hook (9 s, budget 17)
 
-A suite that takes an hour is a suite nobody runs. One that never opens the app proves little.
+A suite that takes an hour, nobody runs. One that never opens the app proves little.
 
-## 2. The pyramid (10 s, budget 18)
+## 2. The pyramid (8 s, budget 15)
 
-So tests come in layers: many small ones at the bottom, few large ones at the top.
+So tests come in layers: many small below, few large on top.
 
-## 3. Unit (12 s, budget 22)
+## 3. Unit (8 s, budget 15)
 
-A unit test checks one rule in milliseconds and says exactly what broke. It cannot say the parts fit together.
+A unit test checks one rule in milliseconds. It cannot say the parts fit together.
 
-## 4. Integration (12 s, budget 22)
+## 4. Integration (10 s, budget 18)
 
-An integration test joins the real parts: database, HTTP client, wiring. It finds what units miss, but costs more setup.
+An integration test joins real parts: database, HTTP client, wiring. It finds what units miss, but costs setup.
 
-## 5. UI (14 s, budget 26)
+## 5. UI (11 s, budget 20)
 
-A UI test drives the app as a user does. It proves what users see, but is slow, and breaks when a screen moves.
+A UI test drives the app as a user does. It proves what users see, but is slow and brittle.
 
-## 6. Manual (12 s, budget 22)
+## 6. Manual (10 s, budget 18)
 
-On top, a person explores. That finds what nobody thought to test, but it never runs the same way twice.
+On top, a person explores and finds what nobody thought to test, but never the same way twice.
 
-## 7. The but (11 s, budget 20)
+## 7. The but (9 s, budget 17)
 
 So test each rule at the lowest layer that can prove it. Yet the top costs most.
 
-## 8. One scenario (10 s, budget 18)
+## 8. One scenario (9 s, budget 17)
 
-Bruinet writes the top as scenarios in plain words, bound to page objects, never to a button's id.
+Bruinet writes the top as plain scenarios, bound to page objects, never to a button's id.
 
-## 9. Every test its layer (8 s, budget 15)
+## 9. Subtasks (7 s, budget 13)
 
-Each test says its layer; a check finds any that does not.
+Each scenario is cut into small subtasks, one thing a user does.
 
-## 10. The proof (13 s, budget 24)
+## 10. The lowest layer (10 s, budget 18)
 
-The Todo sample has them all: a hundred and eleven unit tests, forty-three UI tests, three against the real server.
+Each subtask gets the lowest layer that proves it. A title over a hundred characters? A unit test.
 
-## 11. The action (7 s, budget 13)
+## 11. Checked (12 s, budget 22)
 
-Open the Todo sample and run its layers, bottom to top.
+Each test says its layer; a report holds them to the plan. A missing test, or an upside-down pyramid, fails the run.
+
+## 12. Written by an agent (10 s, budget 18)
+
+Where one is missing, an AI agent can write it at that layer, and the report checks again.
+
+## 13. The action (4 s, budget 7)
+
+Run the Todo sample, bottom to top.
+
+## 14. The bridge (6 s, budget 11)
+
+Next: the improved pyramid, where the top gets fast and steady.
 
 ## Critique
 
-Offered with the draft; nothing below is taken until you pick it. Strongest first. Draft 2 took out "Many heads" (the
-owner, 12 December 2026) and the point on its Blazor suite with it; its 13 seconds went to the other beats, so there is
-room now for points 2 and 3 without going over.
+Offered with the draft; nothing below is taken until you pick it. Strongest first.
 
-1. **Beat 9 says less than the brief did, on purpose.** The brief said "a check refuses one that does not";
-   `TraitCheck` reports a test without one tier, and nothing in a build stops on it unless a suite runs the check. So
-   the words say "finds". If a suite of yours fails its build on it, it could say "refuses" again.
-2. **Beat 10 counts only the coded UI tests.** Todo also has 41 scenarios at the UI layer (`Bruinet.Samples.Todo.Uat`,
-   11 feature files). Rewrite: "a hundred and eleven unit tests, forty-three UI tests and forty-one scenarios, three
-   against the real server." Within beat 10's budget now.
-3. **Beat 2 names nobody.** For a lead, the source gives weight. Rewrite: "So tests come in layers, as Mike Cohn drew
-   them: many small ones at the bottom, few at the top." Within budget now.
-4. **"Cheap" is no longer shown.** Settled: the owner dropped it from the one idea, 12 December 2026 ("Drop it"). Was: The one idea says Bruinet "makes the top cheap enough to keep"; the heads were what
-   showed it. Either the one idea drops that half ("Test each rule at the lowest layer that can prove it"), or beat 8
-   says one thing about cost, such as "so a changed screen is mended in one place, not in every test" (+12 words).
-5. **Beat 11 is a command a viewer cannot run from the video.** The storyboard can show the commands on screen; the
-   words can stay as they are.
+1. **Beat 11 holds two parts of the brief.** Part 10, "every test its layer", is in it ("each test says its layer"),
+   as the report needs it; apart, it cost 12 words the new part 11 needed. The brief says so. If you want it on its own
+   again, beat 11 loses its first half and the video goes 2:05.
+2. **Beat 14 promises what the next video has not settled.** The improved test pyramid's brief is draft 1, its one
+   idea open. "Fast and steady" is its draft's line A ("slow and flaky"). If that changes, so does this beat. A safer
+   bridge: "Next: the improved pyramid, and what makes the top cheap." Two words fewer.
+3. **Beat 12 says "can".** You asked for "automatically generated by AI". An agent writes the test with a skill, when
+   someone asks it to; no command writes tests by itself. "Can" keeps it true. If a run of yours does it unasked, the
+   beat can say "writes it".
+4. **Beat 11 says "fails the run".** True of the Todo sample's report, which is a test project of the sample, not a
+   Bruinet command (brief, claim 16). The voice does not name it, so nothing false is said; the slide should show the
+   sample's name.
+5. **Mike Cohn is out of beat 2 for room.** Naming him ("as Mike Cohn drew them") is four words; the video would go
+   2:02.
+6. **Beat 13 is a command a viewer cannot run from the video.** The storyboard can show the commands on screen.
+
+The points of draft 2 on "finds" (now in beat 11's "holds them to the plan") and on Todo's 41 scenarios (its beat is
+gone) are closed by this draft.
+
 ## Not checked
 
-- Beat 11 rests on a listing of the tests (12 December 2026), not a run of them.
+- Beat 11 rests on the Todo sample's journey coverage report, run on 12 December 2026 (13 passed), seen as text.
+- Beat 12 rests on two skills (`migration-unit`, `scenario-from-spec`), not on a run of an agent.
 - The counts are mine.
 - Nobody has heard a word of it; `bruinet video slides <script> --draft` needs the maker's file, which comes after the
   storyboard.
