@@ -7,8 +7,9 @@ using Xunit;
 
 namespace Bruinet.C4.Tests;
 
-// Step 3 of the C4 port: every code of the closed list has an example that gives it at its line, with a hint of its
-// own; the reader reads on past an error without errors that follow from it; the inspections honour their properties.
+// Step 3 of the C4 port, and step 4 for the C42xx codes of drawing: every code of the closed list has an example that
+// gives it at its line, with a hint of its own; the reader reads on past an error without errors that follow from it;
+// the inspections honour their properties.
 public sealed partial class DiagnosticTests
 {
     private static readonly string Examples = Path.Combine(AppContext.BaseDirectory, "Diagnostics");
@@ -16,7 +17,7 @@ public sealed partial class DiagnosticTests
 
     // C4099 is made by many errors, in its own test.
     public static TheoryData<string> Codes() =>
-        [.. Syntax.Codes.Errors.Concat(Syntax.Codes.Inspections).Where(c => c != Syntax.Codes.TooManyErrors).Select(c => c.Id)];
+        [.. Syntax.Codes.Errors.Concat(Syntax.Codes.Inspections).Concat(Syntax.Codes.Render).Where(c => c != Syntax.Codes.TooManyErrors).Select(c => c.Id)];
 
     [Theory]
     [MemberData(nameof(Codes))]
@@ -37,7 +38,7 @@ public sealed partial class DiagnosticTests
     public void Every_code_has_a_hint_of_its_own()
     {
         var hints = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var code in Syntax.Codes.Errors.Concat(Syntax.Codes.Inspections).Where(c => c != Syntax.Codes.TooManyErrors).Select(c => c.Id))
+        foreach (var code in Syntax.Codes.Errors.Concat(Syntax.Codes.Inspections).Concat(Syntax.Codes.Render).Where(c => c != Syntax.Codes.TooManyErrors).Select(c => c.Id))
         {
             var (_, diagnostics) = Example(code);
             var hint = diagnostics.First(d => d.Code == code).Hint;
@@ -49,10 +50,10 @@ public sealed partial class DiagnosticTests
     [Fact]
     public void The_list_of_codes_is_closed_and_each_code_is_used_once()
     {
-        var all = Syntax.Codes.Errors.Concat(Syntax.Codes.Inspections).Select(c => c.Id).ToList();
+        var all = Syntax.Codes.Errors.Concat(Syntax.Codes.Inspections).Concat(Syntax.Codes.Render).Select(c => c.Id).ToList();
 
         Assert.Equal(all.Count, all.Distinct(StringComparer.Ordinal).Count());
-        Assert.All(all, id => Assert.Matches("^C4[01][0-9][0-9]$", id));
+        Assert.All(all, id => Assert.Matches("^C4[012][0-9][0-9]$", id));
         Assert.Equal(all.Count - 1, Directory.EnumerateFiles(Examples, "*.dsl").Count());
     }
 
@@ -248,7 +249,10 @@ public sealed partial class DiagnosticTests
         var file = Directory.EnumerateFiles(Examples, code + "-*.dsl").Single();
         var marker = Marker().Match(File.ReadLines(file).First());
         Assert.True(marker.Success && marker.Groups["code"].Value == code, $"{file}: the first line must be // {code} line <n>");
-        return (int.Parse(marker.Groups["line"].Value, System.Globalization.CultureInfo.InvariantCulture), DslCheck.Check(file).Diagnostics);
+        // A render code comes from drawing the views of the workspace.
+        var (workspace, diagnostics) = DslCheck.Check(file);
+        var drawn = workspace is null ? [] : Bruinet.C4.Mermaid.MermaidWriter.Write(workspace).SelectMany(v => v.Findings);
+        return (int.Parse(marker.Groups["line"].Value, System.Globalization.CultureInfo.InvariantCulture), [.. diagnostics, .. drawn]);
     }
 
     private static IReadOnlyList<Diagnostic> Check(string text)

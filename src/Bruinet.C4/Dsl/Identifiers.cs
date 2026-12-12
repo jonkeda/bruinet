@@ -73,6 +73,11 @@ internal sealed class Identifiers
             throw new ModelException(Codes.IdentifierInUse, $"The identifier \"{identifier.ToLowerInvariant()}\" is already in use");
         }
 
+        if (item is ModelItem modelItem && !identifier.Split('.').Any(part => Guid.TryParse(part, out _)))
+        {
+            modelItem.Identifier ??= identifier;
+        }
+
         items[identifier] = item;
     }
 

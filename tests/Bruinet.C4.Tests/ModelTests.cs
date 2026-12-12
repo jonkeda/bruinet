@@ -104,7 +104,7 @@ public sealed partial class ModelTests
         return known;
     }
 
-    private static List<string> Workspaces()
+    internal static List<string> Workspaces()
     {
         var files = new List<string>();
         foreach (var line in File.ReadLines(Path.Combine(Root, "manifest.md")))

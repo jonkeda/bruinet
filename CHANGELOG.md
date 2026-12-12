@@ -80,7 +80,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Its third part is the checks: every error has a code from one closed list, its file, line and column, and a hint
   that says what to write (what the block takes, the nearest known identifier); one run names every independent
   error. A workspace that reads is inspected with Structurizr's rules, as warnings that its properties can raise or
-  turn off. Internal for now; Mermaid follows.
+  turn off. Its fourth part draws each view in Mermaid's C4 syntax (`C4Context`, `C4Container`, `C4Component`,
+  `C4Dynamic`, `C4Deployment`), with boundaries per system, container, group and deployment node; where Mermaid
+  cannot say what the view says (one line per pair, its own step numbers, no shape for an infrastructure node, no
+  line to a boundary, a view too large to read) a finding says so. A test reads back what Mermaid parsed from every
+  view of the examples and compares it with the view. Internal for now; the command follows.
 - **`bruinet migrate gate` takes a capability.** Where a migration's record has a capabilities table, the name is a
   capability's id first, then a unit. The gate of a capability is what its Switched asks before the route table: it
   is Proven, no known difference due with a unit of it is open, with or without an address, and without a spec the

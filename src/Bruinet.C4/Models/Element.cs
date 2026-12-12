@@ -17,6 +17,9 @@ internal abstract class ModelItem
 
     public SourceSpan? Written { get; set; }
 
+    // The identifier the DSL gave it, as the DSL names it (a.b.c when identifiers are hierarchical); none when it has none.
+    public string? Identifier { get; set; }
+
     public string? Url { get; set; }
 
     public SortedDictionary<string, string> Properties { get; } = new(StringComparer.Ordinal);

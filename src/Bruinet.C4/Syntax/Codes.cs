@@ -4,7 +4,7 @@ namespace Bruinet.C4.Syntax;
 internal sealed record Code(string Id, string Name, string Hint);
 
 // Every code Bruinet.C4 gives, in one closed list. Errors are C40xx and stop the workspace; warnings are C41xx, from
-// the inspections of a workspace that read without an error. The message of an error keeps upstream's text where
+// the inspections of a workspace that read without an error; C42xx come from drawing a view in Mermaid. The message of an error keeps upstream's text where
 // upstream has one; the hint is ours.
 internal static class Codes
 {
@@ -98,6 +98,22 @@ internal static class Codes
 
     public static readonly Code ViewGeneratedKey = new("C4120", "views.view.key", "give the view a key after its scope, as `systemContext s \"Context\" {`");
 
+    // Drawing a view in Mermaid's C4.
+    public static readonly Code ViewTooLarge = new(
+        "C4201", "view too large", "split the view: a filtered view by tag, a group, or one view per software system; Mermaid's C4 lays shapes out in rows and has no layout engine");
+
+    public static readonly Code RelationshipsMerged = new(
+        "C4202", "relationships merged", "Mermaid draws one line per pair of elements, so the descriptions share one line; keep one relationship per pair in this view, or exclude one");
+
+    public static readonly Code DynamicOrderInLabels = new(
+        "C4203", "dynamic view drawn without numbering", "Mermaid's C4Dynamic numbers lines 1, 2, 3 in the order written; with parallel steps or a pair twice the orders are written in the labels instead");
+
+    public static readonly Code DrawnAsContainer = new(
+        "C4204", "no Mermaid shape", "Mermaid's C4 has no shape for this kind, so it is drawn as a container with its kind in the technology");
+
+    public static readonly Code RelationshipToBoundary = new(
+        "C4205", "line to a boundary", "draw the relationship between what the deployment nodes hold, such as their container instances; Mermaid's C4 draws no line to a boundary");
+
     public static IReadOnlyList<Code> Inspections { get; } =
     [
         ModelEmpty, WorkspaceScope, PersonDescription, SoftwareSystemDescription, ContainerDescription, ContainerTechnology,
@@ -105,6 +121,8 @@ internal static class Codes
         InfrastructureNodeDescription, InfrastructureNodeTechnology, ElementDisconnected, ElementNotInView, RelationshipDescription,
         RelationshipTechnology, ViewsEmpty, ViewEmpty, ViewGeneratedKey,
     ];
+
+    public static IReadOnlyList<Code> Render { get; } = [ViewTooLarge, RelationshipsMerged, DynamicOrderInLabels, DrawnAsContainer, RelationshipToBoundary];
 
     public static IReadOnlyList<Code> Errors { get; } =
     [
