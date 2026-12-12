@@ -97,6 +97,17 @@ archetypes {
 over HTTPS. What the line itself says wins. An archetype without a name (`container { … }`, `-> { … }`) is the default
 for every element or relationship of its kind, and one archetype can be written as another (`api = service { … }`).
 
+## Documentation and decisions
+
+`!docs docs` and `!decisions adrs` (or `!adrs`), in the workspace, a software system, a container or a component, read
+a folder beside the model: Markdown and AsciiDoc files as documentation, and adr-tools decisions (`!decisions adrs
+madr` or `log4brains` for those). `exclude "README.md"` in a block leaves files out. A software system with containers
+and no documentation or no decisions gets `C4121` or `C4122`; a view embedded as `![](embed:Key)` must exist (`C4123`)
+and have a key of its own (`C4124`).
+
+An importer named by its class is code: the check refuses it (`C4040`) unless the person runs
+`bruinet c4 validate --allow-code`. A model never allows itself; a Java class is never found (`C4041`).
+
 ## Views
 
 | View | Scope | Shows with `include *` |

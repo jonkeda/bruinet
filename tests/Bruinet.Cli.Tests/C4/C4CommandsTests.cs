@@ -52,6 +52,20 @@ public sealed class C4CommandsTests : IDisposable
         Assert.Equal(drawn, Read("shop.c4.md"));
     }
 
+    // A model names code; it runs only when the person passes --allow-code, and a Java class is never found.
+    [Fact]
+    public async Task Code_a_model_names_runs_only_with_allow_code()
+    {
+        Write("shop.dsl", Shop.Replace("workspace \"Shop\" {", "workspace \"Shop\" {\n    !docs . com.example.Importer", StringComparison.Ordinal));
+
+        var (refused, without) = await Run("c4", "validate", "shop.dsl");
+        var (notFound, with) = await Run("c4", "validate", "--allow-code", "shop.dsl");
+
+        Assert.Equal((1, 1), (refused, notFound));
+        Assert.Contains("error C4040", without, StringComparison.Ordinal);
+        Assert.Contains("error C4041: com.example.Importer was not found (hint: this is a Java class", with, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task Check_finds_an_output_a_changed_source_or_an_included_file_makes_stale_and_writes_nothing()
     {

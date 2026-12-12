@@ -115,6 +115,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Structurizr's workspace JSON (its model and its static and deployment views), with the DSL identifiers it kept;
   no URL is read, and the MCP tools read no file outside the solution folder. Nine more examples read as Java reads
   them. An element's technology may now be absent, as it is in the JSON.
+  Then `!docs`, `!decisions` and `!adrs`: Markdown and AsciiDoc documentation and adr-tools, MADR and Log4brains
+  decisions, read as upstream's importers read them, and four inspections of them (`C4121` to `C4124`). An importer
+  named by its class is code, and code a model names runs only when the person passes `--allow-code` to `bruinet c4
+  validate` or `render` (`C4040`; `C4041` when it is not a .NET type). Four more examples read as Java reads them; the
+  two that name Java importers have C# twins that do.
 - **`bruinet architecture check` holds a decided state to the code.** In a migration, each project of the new app (a
   `.csproj`, a crate) belongs to the part whose `Where` path holds it, and each reference between two parts must be one
   the state's `Depends on` allows; a project no part holds and a part whose path is not there are findings too. Cargo's

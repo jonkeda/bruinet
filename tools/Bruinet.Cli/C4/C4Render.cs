@@ -15,9 +15,9 @@ internal sealed record C4Result(IReadOnlyList<Diagnostic> Diagnostics, IReadOnly
 internal static class C4Render
 {
     // shop.dsl → shop.c4.md beside it.
-    public static C4Result Dsl(string path)
+    public static C4Result Dsl(string path, ReadOptions? options = null)
     {
-        var (workspace, diagnostics) = DslCheck.Check(path, System.Text.Encoding.UTF8);
+        var (workspace, diagnostics) = DslCheck.Check(path, System.Text.Encoding.UTF8, options);
         if (workspace is null)
             return new C4Result(diagnostics, []);
         var views = MermaidWriter.Write(workspace);
@@ -30,7 +30,7 @@ internal static class C4Render
 
     // A Markdown document: each block's views under it between c4:begin and c4:end, or with beside in a file of their
     // own (doc.<block>.c4.md); a section or file of a block that is gone is removed.
-    public static C4Result Markdown(string path, bool beside)
+    public static C4Result Markdown(string path, bool beside, ReadOptions? options = null)
     {
         var text = File.ReadAllText(path);
         var newline = text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
@@ -43,7 +43,7 @@ internal static class C4Render
         var outputs = new List<C4Output>();
         foreach (var block in blocks)
         {
-            var (workspace, found) = DslCheck.Check(path, block.Text, block.Open + 2);
+            var (workspace, found) = DslCheck.Check(path, block.Text, block.Open + 2, options);
             diagnostics.AddRange(found);
             if (workspace is null)
             {

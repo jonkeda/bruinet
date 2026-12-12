@@ -26,6 +26,7 @@ internal sealed class Inspector
             inspector.InspectWorkspace();
             inspector.InspectModel();
             inspector.InspectViews();
+            inspector.InspectDocumentation();
         }
 
         return [.. inspector.findings.OrderBy(f => f.File, StringComparer.Ordinal).ThenBy(f => f.Line).ThenBy(f => f.Column)];
@@ -47,7 +48,7 @@ internal sealed class Inspector
             Add(Codes.ModelEmpty, Holders(Model.Properties), workspace.Written, "The model is empty.");
         }
 
-        var detailed = Model.SoftwareSystems.Count(s => s.Containers.Count > 0);
+        var detailed = Model.SoftwareSystems.Count(s => s.Containers.Count > 0 || !s.Documentation.IsEmpty);
         if (detailed > 1)
         {
             Add(Codes.WorkspaceScope, Holders(Model.Properties), workspace.Written,
@@ -63,8 +64,9 @@ internal sealed class Inspector
                 case Person:
                     Description(element, Codes.PersonDescription);
                     break;
-                case SoftwareSystem:
+                case SoftwareSystem softwareSystem:
                     Description(element, Codes.SoftwareSystemDescription);
+                    Documented(softwareSystem);
                     break;
                 case Container container:
                     Description(element, Codes.ContainerDescription);
@@ -142,6 +144,51 @@ internal sealed class Inspector
             {
                 Add(Codes.ViewEmpty, Holders(view.Properties), view.Written, $"The view with key \"{view.Key}\" is empty.");
             }
+        }
+    }
+
+    // A software system with containers has documentation and decisions.
+    private void Documented(SoftwareSystem element)
+    {
+        if (element.Containers.Count > 0 && element.Documentation.Sections.Count == 0)
+        {
+            Add(Codes.SoftwareSystemDocumentation, Holders(element), element.Written, $"The {Terminology(element)} \"{NameOf(element)}\" has containers, but is missing documentation.");
+        }
+
+        if (element.Containers.Count > 0 && element.Documentation.Decisions.Count == 0)
+        {
+            Add(Codes.SoftwareSystemDecisions, Holders(element), element.Written, $"The {Terminology(element)} \"{NameOf(element)}\" has containers, but is missing decisions.");
+        }
+    }
+
+    // Views embedded into documentation, as ![](embed:Key) or image::embed:Key[], that do not exist or have a generated key.
+    private void InspectDocumentation()
+    {
+        Embedded(workspace.Documentation, "the workspace", Holders(), workspace.Written);
+        foreach (var element in Model.Elements)
+        {
+            if (element is IDocumentable documentable)
+            {
+                Embedded(documentable.Documentation, $"the {Terminology(element)} \"{NameOf(element)}\"", Holders(element), element.Written);
+            }
+        }
+    }
+
+    private void Embedded(Documentation documentation, string what, (IReadOnlyList<string>, IReadOnlyList<IReadOnlyDictionary<string, string>>) holders, SourceSpan? written)
+    {
+        var keys = documentation.EmbeddedViewKeys();
+        var missing = keys.Where(k => workspace.View(k) is null).ToList();
+        var generated = keys.Where(k => workspace.View(k) is { IsGeneratedKey: true }).ToList();
+        if (missing.Count > 0)
+        {
+            Add(Codes.EmbeddedViewMissing, holders, documentation.Written ?? written,
+                $"The following views are embedded into documentation for {what} but do not exist in the workspace: {string.Join(", ", missing)}");
+        }
+
+        if (generated.Count > 0)
+        {
+            Add(Codes.EmbeddedViewGeneratedKey, holders, documentation.Written ?? written,
+                $"The following views are embedded into documentation for {what} via an automatically generated view key: {string.Join(", ", generated)}");
         }
     }
 

@@ -127,9 +127,13 @@ internal sealed partial class WorkspaceReader
                 Each(statement, ReadConfiguration);
                 break;
             default:
-                if (!Directive(statement))
+                if (IsDocumentation(tokens[0]))
                 {
-                    throw Unexpected(statement, "name, description, properties, !identifiers, !impliedRelationships, !const, !var, model, views, configuration");
+                    ReadDocumentation(statement, workspace);
+                }
+                else if (!Directive(statement))
+                {
+                    throw Unexpected(statement, "name, description, properties, !docs, !decisions, !identifiers, !impliedRelationships, !const, !var, model, views, configuration");
                 }
 
                 break;
@@ -207,6 +211,7 @@ internal sealed partial class WorkspaceReader
             case "!docs":
             case "!adrs":
             case "!decisions":
+                throw Error(statement, Codes.UnexpectedStatement, $"{tokens[0]} is permitted in the workspace, a software system, a container or a component");
             case "!script":
             case "!plugin":
             case "!components":
@@ -283,6 +288,12 @@ internal sealed partial class WorkspaceReader
     // The statements of an element's block: its properties, its children, its relationships.
     private void ReadElement(Statement statement, Scope scope)
     {
+        if (scope.Element is IDocumentable documentable && IsDocumentation(Statement.Value(statement.First)))
+        {
+            ReadDocumentation(statement, documentable);
+            return;
+        }
+
         if (Directive(statement))
         {
             return;

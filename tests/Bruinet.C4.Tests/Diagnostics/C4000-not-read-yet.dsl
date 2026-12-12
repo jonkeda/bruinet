@@ -1,4 +1,5 @@
 // C4000 line 3
 workspace {
-    !docs docs
+    !script groovy {
+    }
 }

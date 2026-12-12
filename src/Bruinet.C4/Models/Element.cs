@@ -125,8 +125,10 @@ internal sealed class Person(Model model, string name) : StaticStructureElement(
     protected override IEnumerable<string> DefaultTags => ["Element", "Person"];
 }
 
-internal sealed class SoftwareSystem(Model model, string name) : StaticStructureElement(model, name, null)
+internal sealed class SoftwareSystem(Model model, string name) : StaticStructureElement(model, name, null), IDocumentable
 {
+    public Documentation Documentation { get; } = new();
+
     public List<Container> Containers { get; } = [];
 
     public override string CanonicalName => "SoftwareSystem://" + Format(Name);
@@ -136,8 +138,10 @@ internal sealed class SoftwareSystem(Model model, string name) : StaticStructure
     protected override IEnumerable<string> DefaultTags => ["Element", "Software System"];
 }
 
-internal sealed class Container(Model model, string name, SoftwareSystem softwareSystem) : StaticStructureElement(model, name, softwareSystem)
+internal sealed class Container(Model model, string name, SoftwareSystem softwareSystem) : StaticStructureElement(model, name, softwareSystem), IDocumentable
 {
+    public Documentation Documentation { get; } = new();
+
     public SoftwareSystem SoftwareSystem => (SoftwareSystem)Parent!;
 
     public string? Technology { get; set; } = string.Empty;
@@ -151,8 +155,10 @@ internal sealed class Container(Model model, string name, SoftwareSystem softwar
     protected override IEnumerable<string> DefaultTags => ["Element", "Container"];
 }
 
-internal sealed class Component(Model model, string name, Container container) : StaticStructureElement(model, name, container)
+internal sealed class Component(Model model, string name, Container container) : StaticStructureElement(model, name, container), IDocumentable
 {
+    public Documentation Documentation { get; } = new();
+
     public Container Container => (Container)Parent!;
 
     public string? Technology { get; set; } = string.Empty;

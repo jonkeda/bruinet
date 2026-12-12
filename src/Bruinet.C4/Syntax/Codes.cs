@@ -54,6 +54,13 @@ internal static class Codes
 
     public static readonly Code ConstantExists = new("C4034", "constant set twice", "set each !const once, or use !var for a value that changes");
 
+    public static readonly Code DocumentationNotImported = new("C4035", "documentation not imported", "check the path of !docs or !decisions, relative to this file, and the files there");
+
+    public static readonly Code CodeNotAllowed = new(
+        "C4040", "code in a model", "a model may name code only when the person reading it allows it: pass --allow-code to `bruinet c4 validate` or `bruinet c4 render`, or leave the statement out");
+
+    public static readonly Code TypeNotFound = new("C4041", "type not found", "name a .NET type, by its full name, of an assembly loaded with Bruinet.C4");
+
     public static readonly Code TooManyErrors = new("C4099", "too many errors", "mend the errors above and read the workspace again");
 
     // The inspections of a valid workspace, each named by upstream's type key, which a structurizr.inspection.<key>
@@ -98,6 +105,18 @@ internal static class Codes
 
     public static readonly Code ViewGeneratedKey = new("C4120", "views.view.key", "give the view a key after its scope, as `systemContext s \"Context\" {`");
 
+    public static readonly Code SoftwareSystemDocumentation = new(
+        "C4121", "model.softwaresystem.documentation", "add documentation to the software system: `!docs docs` in its block, with Markdown files in the docs folder");
+
+    public static readonly Code SoftwareSystemDecisions = new(
+        "C4122", "model.softwaresystem.decisions", "add decisions to the software system: `!decisions adrs` in its block, with adr-tools, MADR or Log4brains files there");
+
+    public static readonly Code EmbeddedViewMissing = new(
+        "C4123", "documentation.embeddedview", "embed a view by the key it has in the views block, as ![](embed:Key), or add a view with that key");
+
+    public static readonly Code EmbeddedViewGeneratedKey = new(
+        "C4124", "documentation.embeddedview", "give the embedded view a key of its own after its scope, and embed it by that key");
+
     // Drawing a view in Mermaid's C4.
     public static readonly Code ViewTooLarge = new(
         "C4201", "view too large", "split the view: a filtered view by tag, a group, or one view per software system; Mermaid's C4 lays shapes out in rows and has no layout engine");
@@ -119,7 +138,8 @@ internal static class Codes
         ModelEmpty, WorkspaceScope, PersonDescription, SoftwareSystemDescription, ContainerDescription, ContainerTechnology,
         ComponentDescription, ComponentTechnology, DeploymentNodeDescription, DeploymentNodeTechnology, DeploymentNodeEmpty,
         InfrastructureNodeDescription, InfrastructureNodeTechnology, ElementDisconnected, ElementNotInView, RelationshipDescription,
-        RelationshipTechnology, ViewsEmpty, ViewEmpty, ViewGeneratedKey,
+        RelationshipTechnology, ViewsEmpty, ViewEmpty, ViewGeneratedKey, SoftwareSystemDocumentation, SoftwareSystemDecisions,
+        EmbeddedViewMissing, EmbeddedViewGeneratedKey,
     ];
 
     public static IReadOnlyList<Code> Render { get; } = [ViewTooLarge, RelationshipsMerged, DynamicOrderInLabels, DrawnAsContainer, RelationshipToBoundary];
@@ -129,6 +149,6 @@ internal static class Codes
         NotReadYet, IncludeMissing, IncludeUrl, IncludeSelf, Syntax, MultipleWorkspaces, MultipleBlocks, UnexpectedStatement,
         WrongArguments, UnknownIdentifier, WrongType, IdentifierInUse, InvalidIdentifier, NameInUse, RelationshipExists,
         ParentChildRelationship, ViewKeyInUse, NotPermittedInView, NoRelationshipForStep, RemovedKeyword, NestedGroupWithoutSeparator,
-        ConstantExists, TooManyErrors,
+        ConstantExists, DocumentationNotImported, CodeNotAllowed, TypeNotFound, TooManyErrors,
     ];
 }

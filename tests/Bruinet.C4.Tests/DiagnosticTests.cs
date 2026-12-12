@@ -291,7 +291,8 @@ public sealed partial class DiagnosticTests
         var marker = Marker().Match(File.ReadLines(file).First());
         Assert.True(marker.Success && marker.Groups["code"].Value == code, $"{file}: the first line must be // {code} line <n>");
         // A render code comes from drawing the views of the workspace.
-        var (workspace, diagnostics) = DslCheck.Check(file);
+        // A code that needs code allowed says so on its first line: `// C4041 line 3 allow-code`.
+        var (workspace, diagnostics) = DslCheck.Check(file, null, new ReadOptions(AllowCode: marker.Groups["allow"].Success));
         var drawn = workspace is null ? [] : Bruinet.C4.Mermaid.MermaidWriter.Write(workspace).SelectMany(v => v.Findings);
         return (int.Parse(marker.Groups["line"].Value, System.Globalization.CultureInfo.InvariantCulture), [.. diagnostics, .. drawn]);
     }
@@ -303,7 +304,7 @@ public sealed partial class DiagnosticTests
         return DslCheck.Check(folder.Path("workspace.dsl")).Diagnostics;
     }
 
-    [GeneratedRegex(@"^// (?<code>C4\d{3}) line (?<line>\d+)$")]
+    [GeneratedRegex(@"^// (?<code>C4\d{3}) line (?<line>\d+)(?<allow> allow-code)?$")]
     private static partial Regex Marker();
 
     [GeneratedRegex(@"^\| `(?<file>[^`]+)` \| fails \| [^|]* \| line (?<line>\d+): (?<message>.*) at line \d+ of ")]

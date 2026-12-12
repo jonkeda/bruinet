@@ -21,7 +21,7 @@ internal static class CanonicalModel
             ["name"] = workspace.Name,
             ["description"] = workspace.Description,
             ["properties"] = Properties(workspace.Properties),
-            ["documentation"] = Documentation(),
+            ["documentation"] = Documentation(workspace.Documentation),
             ["elements"] = new JsonArray([.. workspace.Model.Elements.OrderBy(e => e.CanonicalName, StringComparer.Ordinal).Select(Element)]),
             ["relationships"] = new JsonArray([.. workspace.Model.Relationships.Select(Relationship).OrderBy(r => (string)r["key"]!, StringComparer.Ordinal)]),
             ["views"] = new JsonArray([.. workspace.Views.OrderBy(v => v.Key, StringComparer.Ordinal).Select(View)]),
@@ -66,9 +66,9 @@ internal static class CanonicalModel
             json["environment"] = deploymentElement.Environment;
         }
 
-        if (element is SoftwareSystem or Container or Component)
+        if (element is IDocumentable documentable)
         {
-            json["documentation"] = Documentation();
+            json["documentation"] = Documentation(documentable.Documentation);
         }
 
         return json;
@@ -134,8 +134,12 @@ internal static class CanonicalModel
     private static string Key(Relationship relationship) =>
         $"{relationship.Source.CanonicalName} -> {relationship.Destination.CanonicalName} : {relationship.Description}";
 
-    // Documentation comes with !docs and !adrs, in a later step: empty until then.
-    private static JsonObject Documentation() => new() { ["sections"] = new JsonArray(), ["decisions"] = new JsonArray() };
+    // Documentation as upstream's JSON keeps it: a section's title (always ""), and a decision's id, title and status.
+    private static JsonObject Documentation(Documentation documentation) => new()
+    {
+        ["sections"] = new JsonArray([.. documentation.Sections.Select(_ => JsonValue.Create(string.Empty))]),
+        ["decisions"] = new JsonArray([.. documentation.Decisions.OrderBy(d => d.Id, StringComparer.Ordinal).Select(d => JsonValue.Create($"{d.Id}: {d.Title} [{d.Status}]"))]),
+    };
 
     private static JsonArray Strings(IEnumerable<string> values) =>
         new([.. values.Order(StringComparer.Ordinal).Select(v => (JsonNode)JsonValue.Create(v))]);

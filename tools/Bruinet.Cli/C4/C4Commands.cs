@@ -1,5 +1,6 @@
 using System.CommandLine;
 using System.Text.Json;
+using Bruinet.C4.Dsl;
 using Bruinet.C4.Syntax;
 
 namespace Bruinet.Cli.C4;
@@ -22,19 +23,22 @@ internal static partial class C4Commands
         Arity = ArgumentArity.OneOrMore,
     };
 
+    private static Option<bool> AllowCode() => new("--allow-code") { Description = "Let a model run the code it names: an importer of its own for !docs or !decisions, a !script, a !plugin, !components. Off by default; a model cannot turn it on." };
+
     private static Option<bool> Json() => new("--json") { Description = "Write one JSON object: the diagnostics and the outputs, for a machine." };
 
     private static Command Validate(CliIo io)
     {
         var paths = Paths();
         var json = Json();
+        var allowCode = AllowCode();
         var command = new Command("validate", "Check the sources: a line per diagnostic, as file(line,column): severity code: message (hint: …). Errors stop a workspace; warnings and infos (the inspections, what Mermaid cannot draw) do not. Writes nothing. Exit 0 without errors, 1 with, 2 when a path is not there.")
         {
-            paths, json,
+            paths, json, allowCode,
         };
         command.Action(io, parsed =>
         {
-            var results = Read(io, parsed.GetValue(paths)!, beside: false);
+            var results = Read(io, parsed.GetValue(paths)!, beside: false, new ReadOptions(AllowCode: parsed.GetValue(allowCode)));
             return Report(io, results, [], parsed.GetValue(json), "validate");
         });
         return command;
@@ -45,14 +49,15 @@ internal static partial class C4Commands
         var paths = Paths();
         var json = Json();
         var check = new Option<bool>("--check") { Description = "Write nothing: say which outputs are not what render would write. Exit 1 when one is stale, for CI and a pre-commit hook." };
+        var allowCode = AllowCode();
         var beside = new Option<bool>("--beside") { Description = "Write a Markdown block's diagrams to a file of its own, doc.<block>.c4.md, instead of under the block." };
         var command = new Command("render", "Draw each view as a Mermaid C4 diagram: shop.dsl → shop.c4.md beside it; a ```structurizr block of a Markdown document → under the block, between <!-- c4:begin --> and <!-- c4:end -->. A source with an error keeps its old output. Changes only files and sections the tool wrote. Exit 0 when all is well, 1 on an error or a stale output, 2 when a path is not there.")
         {
-            paths, json, check, beside,
+            paths, json, check, beside, allowCode,
         };
         command.Action(io, parsed =>
         {
-            var results = Read(io, parsed.GetValue(paths)!, parsed.GetValue(beside));
+            var results = Read(io, parsed.GetValue(paths)!, parsed.GetValue(beside), new ReadOptions(AllowCode: parsed.GetValue(allowCode)));
             var states = Apply(results, parsed.GetValue(check));
 
             return Report(io, results, states, parsed.GetValue(json), parsed.GetValue(check) ? "check" : "render");
@@ -86,7 +91,7 @@ internal static partial class C4Commands
     }
 
     // Every source's diagnostics and outputs.
-    private static List<C4Result> Read(CliIo io, string[] paths, bool beside)
+    private static List<C4Result> Read(CliIo io, string[] paths, bool beside, ReadOptions options)
     {
         var results = new List<C4Result>();
         foreach (var file in C4Sources.Files(paths, io.CurrentDirectory))
@@ -94,9 +99,9 @@ internal static partial class C4Commands
             if (C4Sources.IsOutput(file))
                 results.Add(C4Render.Orphan(file));
             else if (file.EndsWith(".dsl", StringComparison.OrdinalIgnoreCase))
-                results.Add(C4Render.Dsl(file));
+                results.Add(C4Render.Dsl(file, options));
             else if (Mentions(file))
-                results.Add(C4Render.Markdown(file, beside));
+                results.Add(C4Render.Markdown(file, beside, options));
         }
 
         return results;

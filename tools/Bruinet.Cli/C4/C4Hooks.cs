@@ -1,5 +1,6 @@
 using System.CommandLine;
 using System.Text.Json;
+using Bruinet.C4.Dsl;
 using Bruinet.C4.Syntax;
 
 namespace Bruinet.Cli.C4;
@@ -68,7 +69,7 @@ internal static partial class C4Commands
         }
 
         var folder = Text(input, "cwd") ?? Path.GetDirectoryName(full)!;
-        var errors = Read(io with { CurrentDirectory = folder }, [.. sources], beside: false)
+        var errors = Read(io with { CurrentDirectory = folder }, [.. sources], beside: false, new ReadOptions())
             .SelectMany(r => r.Diagnostics).Where(d => d.Severity == Severity.Error).ToList();
         if (errors.Count == 0)
             return 0;
@@ -91,7 +92,7 @@ internal static partial class C4Commands
             return 0;
         var folder = Text(input, "cwd") ?? Path.GetDirectoryName(files[0])!;
         string Relative(string path) => Path.GetRelativePath(folder, path).Replace('\\', '/');
-        var results = Read(io with { CurrentDirectory = folder }, files, beside: false);
+        var results = Read(io with { CurrentDirectory = folder }, files, beside: false, new ReadOptions());
         var errors = results.SelectMany(r => r.Diagnostics).Where(d => d.Severity == Severity.Error).ToList();
 
         // Diagrams are written only for sources without an error; a file in the way is not overwritten.

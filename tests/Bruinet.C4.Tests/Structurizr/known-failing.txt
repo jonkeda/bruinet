@@ -1,13 +1,9 @@
 # Workspaces that do not read to their expected model yet, each with what stops it. ModelTests reads every
 # workspace that needs no network; this list may only shrink. Each stop is a C4000 "not read yet".
 
-big-bank-plc/internet-banking-system.dsl: !docs
 custom-view-animation.dsl: custom views
-decisions/workspace.dsl: !adrs
-docs/workspace.dsl: !docs
 image-views/workspace-via-file.dsl: image views
 image-views/workspace-via-source.dsl: image views
-include-directory.dsl: !docs
 plugin-with-parameters.dsl: !plugin
 plugin-without-parameters.dsl: !plugin
 script-external-with-parameters.dsl: !script
