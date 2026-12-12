@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
 using Bruinet.Recording;
@@ -14,7 +13,7 @@ public sealed record BddShotRequest(string ScriptPath, ISlideRenderer Renderer)
     /// <summary>The folder the script's video and kept scenes are in; null for <see cref="BddRecordings.FolderFor(string, string?, string?)"/>.</summary>
     public string? Recordings { get; init; }
 
-    /// <summary>The folder the parts are drawn in before their pictures go into the pages; null for a temporary one, removed afterwards.</summary>
+    /// <summary>The folder the parts are drawn in before their pictures are kept; null for a temporary one, removed afterwards.</summary>
     public string? WorkFolder { get; init; }
 }
 
@@ -22,38 +21,50 @@ public sealed record BddShotRequest(string ScriptPath, ISlideRenderer Renderer)
 /// <param name="Letter">The shot's letter in the video's order: <c>a</c> to <c>z</c>, then <c>za</c>, <c>zb</c>.</param>
 /// <param name="Title">The part's title.</param>
 /// <param name="Path">The page's file.</param>
-/// <param name="Picture">What the page shows: <c>slide</c>, <c>recording</c> (a kept scene's last picture), <c>card</c> (a scene not recorded yet), <c>not made</c> (the part has an error of its own, which the page says) or <c>none</c> (it could not be drawn).</param>
+/// <param name="Picture">What the page shows: <c>slide</c>, <c>recording</c> (a kept scene's last picture), <c>card</c> (a scene not recorded yet, or a slide whose <c>Still</c> is of one), <c>earlier</c> (a recording not on this machine: the picture an earlier run kept), <c>not made</c> (the part has an error of its own, which the page says) or <c>none</c> (it could not be drawn).</param>
 public sealed record BddShotPage(string Letter, string Title, string Path, string Picture);
 
-/// <summary>The shot pages that were written and the earlier pages that were removed.</summary>
+/// <summary>The shot pages that were written and the earlier pages and pictures that were removed.</summary>
 /// <param name="Written">The pages, in the video's order.</param>
-/// <param name="Removed">Generated pages of parts the script no longer has.</param>
-/// <param name="Warnings">What a drawn part warned of, and what could not be drawn.</param>
+/// <param name="Removed">Generated pages and pictures of parts the script no longer has, and pages of the older HTML form.</param>
+/// <param name="Warnings">What a drawn part warned of, what could not be drawn, and beats of the words no part says.</param>
 public sealed record BddShotsWritten(IReadOnlyList<BddShotPage> Written, IReadOnlyList<string> Removed, IReadOnlyList<string> Warnings)
 {
-    /// <summary>The page of all shots (<see cref="BddShotPages.IndexName"/>); null when none was written.</summary>
+    /// <summary>The storyboard (<see cref="BddShotPages.IndexName"/>) whose list of shots was written; null when none was.</summary>
     public string? Index { get; init; }
 }
 
 /// <summary>
-/// A page per part of a video script, beside the script: the part's picture in a frame of 16 by 9, the words heard
-/// over it, what is seen, the brief's claims it shows, its kind, its seconds and the fields it is made with, with the
-/// pages before and after it; and one page of all shots. Each page is one file with nothing fetched, written by
-/// <c>bruinet video shots</c> and never by hand.
+/// The storyboard of a video script, beside the script: in <c>030-Storyboard.md</c> the list of shots by act, each with
+/// its picture, what is seen and heard, how it is made and the claims it shows; and a Markdown page per shot with its
+/// picture full size, its seconds and the fields it is made with. The pictures are kept in <c>shots/</c>. Written by
+/// <c>bruinet video shots</c>: the pages and the list are never edited by hand, the rest of the storyboard is.
 /// </summary>
 public static partial class BddShotPages
 {
-    /// <summary>What every page's name starts with: the shots' number in a video's folder.</summary>
-    public const string Prefix = "040";
+    /// <summary>What every page's name starts with: the storyboard's number in a video's folder.</summary>
+    public const string Prefix = "030";
 
-    /// <summary>The page of all shots: each shot's picture, small, in the video's order, with a link to its page.</summary>
-    public const string IndexName = Prefix + "-shots.html";
+    /// <summary>The storyboard, which holds the list of all shots between <see cref="ListStart"/> and <see cref="ListEnd"/>.</summary>
+    public const string IndexName = Prefix + "-Storyboard.md";
+
+    /// <summary>The folder beside the script the shots' pictures are kept in; it holds nothing else.</summary>
+    public const string PicturesFolder = "shots";
 
     /// <summary>What every page starts with, and what marks a page as one to write again or remove.</summary>
     public const string Marker = "<!-- Written by 'bruinet video shots'";
 
-    /// <summary>The width of a page's picture in pixels: half a slide's, so a page stays one small file.</summary>
+    /// <summary>The line before the storyboard's list of shots.</summary>
+    public const string ListStart = Marker + ": the shots, from the maker's file. Edit that file, not these lines. -->";
+
+    /// <summary>The line after the storyboard's list of shots.</summary>
+    public const string ListEnd = "<!-- End of the shots -->";
+
+    /// <summary>The width of a shot's picture in pixels: half a slide's, so a picture stays a small file.</summary>
     public const int PictureWidth = 960;
+
+    // The fields a page shows in rows of their own, not under Made with.
+    private static readonly HashSet<string> ShownElsewhere = new(StringComparer.OrdinalIgnoreCase) { "Seen", "Claim", "Layout" };
 
     /// <summary>A shot's letter: <c>a</c> to <c>z</c>, then <c>za</c>, <c>zb</c>, so the pages' names sort in the video's order.</summary>
     /// <param name="index">The part's place in the video, from 0.</param>
@@ -63,7 +74,7 @@ public static partial class BddShotPages
         return new string('z', index / 26) + (char)('a' + (index % 26));
     }
 
-    /// <summary>A page's file name: <c>040&lt;letter&gt;-&lt;title&gt;.html</c>, the title in lower-case ASCII letters, digits and dashes.</summary>
+    /// <summary>A page's file name: <c>030&lt;letter&gt;-&lt;title&gt;.md</c>, the title in lower-case ASCII letters, digits and dashes.</summary>
     /// <param name="index">The part's place in the video, from 0.</param>
     /// <param name="title">The part's title.</param>
     public static string FileName(int index, string title)
@@ -72,13 +83,15 @@ public static partial class BddShotPages
         var plain = new string([.. title.Normalize(NormalizationForm.FormD).Where(letter => CharUnicodeInfo.GetUnicodeCategory(letter) != UnicodeCategory.NonSpacingMark)]);
         var kebab = NotWord().Replace(plain.ToLowerInvariant(), "-").Trim('-');
         kebab = kebab.Length > 60 ? kebab[..60].TrimEnd('-') : kebab;
-        return $"{Prefix}{Letter(index)}-{(kebab.Length > 0 ? kebab : "shot")}.html";
+        return $"{Prefix}{Letter(index)}-{(kebab.Length > 0 ? kebab : "shot")}.md";
     }
 
     /// <summary>
-    /// Writes a page for every part of the script beside it, and removes the generated pages of parts that are gone.
-    /// A slide is drawn as a draft draws it, with no voice asked: its picture is the slide a moment before its end. A
-    /// scene shows the last picture of its kept recording, or the draft's card when it is not recorded.
+    /// Writes a page for every part of the script beside it, its picture in <see cref="PicturesFolder"/>, and the list
+    /// of shots in the storyboard; removes the generated pages and pictures of parts that are gone. A slide is drawn as
+    /// a draft draws it, with no voice asked: its picture is the slide a moment before its end. A scene shows the last
+    /// picture of its kept recording, or the draft's card when it is not recorded. A file whose content is the same is
+    /// not written again.
     /// </summary>
     /// <param name="request">The script and what draws it.</param>
     /// <param name="cancellationToken">Stops the drawing and ffmpeg.</param>
@@ -107,13 +120,17 @@ public static partial class BddShotPages
         var lines = text.ReplaceLineEndings("\n").Split('\n');
 
         var folder = Path.GetDirectoryName(path)!;
+        var pictures = Path.Combine(folder, PicturesFolder);
         var recordings = BddRecordings.FolderFor(path, request.Recordings, check.ConfigDirectory);
         var kept = BddKeptScenes.Folder(recordings, path);
         var lengths = Lengths(script, path, recordings);
+        var words = BddVideoWords.Beside(path);
+        var placed = Place(script, words);
         var work = request.WorkFolder ?? Directory.CreateTempSubdirectory("bruinet-shots-").FullName;
         var written = new List<BddShotPage>();
         var warnings = new List<string>();
-        var cards = new List<string>();
+        var shots = new List<Shot>();
+        var keptPictures = new List<string>();
 
         // The kept recording of a scene, by its title: for the scene's own page, and for a slide that shows its Still.
         string? Recording(string title)
@@ -128,20 +145,31 @@ public static partial class BddShotPages
             for (var index = 0; index < script.Scenes.Count; index++)
             {
                 var scene = script.Scenes[index];
-                var shot = new Drawing(draft.Scenes[index], index + 1, Path.Combine(work, $"scene-{index + 1:00}"), folder, scene.Slide is null);
+                var drawing = new Drawing(draft.Scenes[index], index + 1, Path.Combine(work, $"scene-{index + 1:00}"), folder, scene.Slide is null);
                 var (picture, kind) = problems[index].Count > 0 ? (null, "not made")
-                    : await DrawAsync(request, shot, draft.Beat ?? BddRecordingSession.DefaultBeat, Recording, warnings, cancellationToken).ConfigureAwait(false);
+                    : await DrawAsync(request, drawing, draft.Beat ?? BddRecordingSession.DefaultBeat, Recording, warnings, cancellationToken).ConfigureAwait(false);
                 warnings.AddRange(problems[index].Select(problem => $"'{scene.Name}' is not made yet: {problem}"));
-                var page = Path.Combine(folder, names[index]);
+                kind = IsStillOfNoRecording(scene, kind, Recording) ? "card" : kind;
+                (var pictureName, kind) = await KeepAsync(Path.Combine(folder, names[index]), pictures, picture, kind, cancellationToken).ConfigureAwait(false);
+                if (pictureName is not null)
+                {
+                    keptPictures.Add(Path.Combine(pictures, pictureName));
+                }
+
                 var until = index + 1 < script.Scenes.Count ? script.Scenes[index + 1].Line - 1 : lines.Length;
-                var told = new Told(Written(lines, scene, until), problems[index], brief);
-                var html = Page(script, index, lengths[index], picture, kind, index > 0 ? names[index - 1] : null, index + 1 < names.Count ? names[index + 1] : null, told);
-                await File.WriteAllTextAsync(page, html, cancellationToken).ConfigureAwait(false);
-                written.Add(new BddShotPage(Letter(index), scene.Name, page, kind));
-                cards.Add(Card(script, index, lengths[index], picture, kind, names[index]));
+                var shot = new Shot(index, scene, names[index], pictureName, kind, lengths[index], placed[index], Written(lines, scene, until), problems[index], brief);
+                shots.Add(shot);
             }
 
-            await File.WriteAllTextAsync(Path.Combine(folder, IndexName), Index(script, cards, lengths), cancellationToken).ConfigureAwait(false);
+            for (var index = 0; index < shots.Count; index++)
+            {
+                var page = Path.Combine(folder, names[index]);
+                var markdown = Page(script, shots, index);
+                await WriteIfChangedAsync(page, Encoding.UTF8.GetBytes(markdown), cancellationToken).ConfigureAwait(false);
+                written.Add(new BddShotPage(Letter(index), shots[index].Scene.Name, page, shots[index].Kind));
+            }
+
+            await WriteStoryboardAsync(Path.Combine(folder, IndexName), List(shots, words), script.Title, warnings, cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -151,12 +179,76 @@ public static partial class BddShotPages
             }
         }
 
+        warnings.AddRange(Unsaid(words, placed));
+        var removed = Stale(folder, written, pictures, keptPictures);
         warnings.AddRange(GoneLinks(folder, written));
-        return new BddShotsWritten(written, Stale(folder, written), warnings) { Index = Path.Combine(folder, IndexName) };
+        return new BddShotsWritten(written, removed, warnings) { Index = Path.Combine(folder, IndexName) };
     }
 
-    // What a page says beside the picture and the words: the part's fields as written, its own errors, and the brief.
-    private sealed record Told(IReadOnlyList<(string Field, string Value)> Fields, IReadOnlyList<string> Problems, BddVideoBrief? Brief);
+    // A slide whose picture is a scene's last one, while that scene is not recorded: its picture is a card.
+    private static bool IsStillOfNoRecording(BddVideoScene scene, string kind, Func<string, string?> recording)
+        => kind == "slide" && scene.Slide is { Still: { } still, Image: null } && recording(still) is null;
+
+    // The shot's picture in the pictures' folder, and what it is a picture of; no name when there is none. A recording
+    // made on another machine is not here: its picture is kept, not drawn over with a card.
+    private static async Task<(string? Name, string Kind)> KeepAsync(string page, string pictures, byte[]? picture, string kind, CancellationToken cancellationToken)
+    {
+        var name = Path.ChangeExtension(Path.GetFileName(page), ".jpg");
+        if (kind == "card" && IsEarlierRecording(page, Path.Combine(pictures, name)))
+        {
+            return (name, "earlier");
+        }
+
+        if (picture is null)
+        {
+            return (null, kind);
+        }
+
+        Directory.CreateDirectory(pictures);
+        await WriteIfChangedAsync(Path.Combine(pictures, name), picture, cancellationToken).ConfigureAwait(false);
+        return (name, kind);
+    }
+
+    private static async Task WriteStoryboardAsync(string storyboard, string list, string title, List<string> warnings, CancellationToken cancellationToken)
+    {
+        var now = File.Exists(storyboard) ? await File.ReadAllTextAsync(storyboard, cancellationToken).ConfigureAwait(false) : null;
+        var (next, appended) = Storyboard(now, list, title);
+        if (appended)
+        {
+            warnings.Add($"{IndexName} had no list of shots; it was added at its end, between the lines that mark it.");
+        }
+
+        await WriteIfChangedAsync(storyboard, Encoding.UTF8.GetBytes(next), cancellationToken).ConfigureAwait(false);
+    }
+
+    // The beats of the words that no part says: the words and the maker's file have drifted apart.
+    private static IEnumerable<string> Unsaid(BddVideoWords? words, List<Placed> placed)
+        => words is null ? [] : words.Beats.Where(beat => !placed.Any(part => part.Beats.Contains(beat)))
+            .Select(beat => $"Beat {beat.Number} of {Path.GetFileName(words.Path)} ('{beat.Title}') is said in no part: its words differ from the maker's file.");
+
+    // Everything one shot's page and its entry in the list say.
+    private sealed record Shot(int Index, BddVideoScene Scene, string Name, string? Picture, string Kind, (TimeSpan Length, string Note) Length, Placed Placed, IReadOnlyList<(string Field, string Value)> Fields, IReadOnlyList<string> Problems, BddVideoBrief? Brief);
+
+    // The beats of the words a part says, and the act they are in.
+    private sealed record Placed(IReadOnlyList<BddVideoWords.Beat> Beats, string? Act);
+
+    // Each part's beats: those it says a sentence of, so a beat spread over two parts is in both, and a line of the
+    // words that is not said (a note of what is on screen) is passed over. A part that says no beat is in the act of
+    // the part before it.
+    private static List<Placed> Place(BddVideoScript script, BddVideoWords? words)
+    {
+        var placed = new List<Placed>();
+        string? act = null;
+        foreach (var scene in script.Scenes)
+        {
+            var said = $" {BddVideoWords.Plain(string.Join(' ', Heard(scene)))} ";
+            var beats = words is null ? [] : words.Beats.Where(beat => beat.Sentences.Any(sentence => said.Contains($" {sentence} ", StringComparison.Ordinal))).ToList();
+            act = beats.Count > 0 ? beats[0].Act : act;
+            placed.Add(new Placed(beats, act));
+        }
+
+        return placed;
+    }
 
     // Each part's own errors, by the lines the part stands on; null when an error is no part's own.
     private static List<List<string>>? Problems(BddVideoScript script, BddVideoScriptCheck check, string path)
@@ -183,7 +275,7 @@ public static partial class BddShotPages
         BddSlideCheck.NoImageCode, BddSlideCheck.BuildCode, BddSlideCheck.MissingPartCode, BddVideoScriptParser.NoScenarioCode, BddVideoScriptCheck.NoFileCode, BddVideoScriptCheck.NoScenarioCode, BddVideoScriptCheck.NoStepCode,
     };
 
-    // The part's own fields as its lines write them, without what the page shows elsewhere (Seen, Claim, the words).
+    // The part's own fields as its lines write them, without what the page shows elsewhere (Seen, Claim, Layout, the words).
     private static List<(string Field, string Value)> Written(string[] lines, BddVideoScene scene, int until)
     {
         var fields = new List<(string, string)>();
@@ -222,11 +314,11 @@ public static partial class BddShotPages
 
         return fields;
 
-        static bool IsShownElsewhere(string field) => field.Equals("Seen", StringComparison.OrdinalIgnoreCase) || field.Equals("Claim", StringComparison.OrdinalIgnoreCase);
+        static bool IsShownElsewhere(string field) => ShownElsewhere.Contains(field);
     }
 
     // Links in the folder's Markdown documents to a shot's page that was not written: a page's name holds its letter
-    // and its title, so a joined, moved or renamed shot leaves its old link behind.
+    // and its title, so a joined, moved or renamed shot leaves its old link behind; the HTML pages are gone too.
     private static IEnumerable<string> GoneLinks(string folder, List<BddShotPage> written)
     {
         var names = written.Select(page => Path.GetFileName(page.Path)).ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -274,7 +366,8 @@ public static partial class BddShotPages
         return (await File.ReadAllBytesAsync(small, cancellationToken).ConfigureAwait(false), shot.IsScene ? "card" : "slide");
     }
 
-    private static string[] Shrunk(string jpeg) => ["-frames:v", "1", "-vf", $"scale={PictureWidth}:-2", "-q:v", "4", jpeg];
+    // -bitexact: no encoder's name or version in the file, so the same picture is the same bytes on every machine.
+    private static string[] Shrunk(string jpeg) => ["-frames:v", "1", "-vf", $"scale={PictureWidth}:-2", "-q:v", "4", "-fflags", "+bitexact", "-flags:v", "+bitexact", jpeg];
 
     // Each part's seconds: the made video's when it has these parts, else the check's estimate.
     private static IReadOnlyList<(TimeSpan Length, string Note)> Lengths(BddVideoScript script, string path, string recordings)
@@ -289,14 +382,27 @@ public static partial class BddShotPages
         return [.. estimate.Select(part => (part.Length, part.AtLeast ? "at least, from its words; the steps take their own time" : "about, from its words"))];
     }
 
-    // The generated pages of the folder that no part has any more; a page a person wrote is never touched.
-    private static List<string> Stale(string folder, List<BddShotPage> written)
+    // The generated pages and the pictures of the folder that no part has any more, and the pages of the older HTML
+    // form; a page a person wrote is never touched.
+    private static List<string> Stale(string folder, List<BddShotPage> written, string pictures, List<string> keptPictures)
     {
         var current = written.Select(page => page.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var removed = new List<string>();
-        foreach (var file in Directory.EnumerateFiles(folder, Prefix + "*-*.html").Order(StringComparer.OrdinalIgnoreCase))
+        foreach (var file in Directory.EnumerateFiles(folder).Order(StringComparer.OrdinalIgnoreCase))
         {
-            if (!current.Contains(file) && PageName().IsMatch(Path.GetFileName(file)) && IsGenerated(file))
+            var name = Path.GetFileName(file);
+            if (!current.Contains(file) && (PageName().IsMatch(name) || HtmlPageName().IsMatch(name)) && IsGenerated(file))
+            {
+                File.Delete(file);
+                removed.Add(file);
+            }
+        }
+
+        // The pictures' folder is the command's own: a picture no page shows is removed.
+        if (Directory.Exists(pictures))
+        {
+            var shown = keptPictures.ToHashSet(StringComparer.OrdinalIgnoreCase);
+            foreach (var file in Directory.EnumerateFiles(pictures, "*.jpg").Where(file => !shown.Contains(file)).Order(StringComparer.OrdinalIgnoreCase))
             {
                 File.Delete(file);
                 removed.Add(file);
@@ -313,153 +419,209 @@ public static partial class BddShotPages
         return reader.ReadBlock(start, 0, start.Length) == start.Length && new string(start) == Marker;
     }
 
+    private static async Task WriteIfChangedAsync(string file, byte[] content, CancellationToken cancellationToken)
+    {
+        if (!File.Exists(file) || !(await File.ReadAllBytesAsync(file, cancellationToken).ConfigureAwait(false)).AsSpan().SequenceEqual(content))
+        {
+            await File.WriteAllBytesAsync(file, content, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    // What a page says of a picture that only stands in for a recording; a page that says it holds no recording's picture.
+    private const string StandIn = "a card stands in";
+
+    private const string Earlier = "the picture is an earlier run's, as the recording is not on this machine";
+
+    // A picture of a recording made before: one is in the pictures' folder, and its page does not say it stood in.
+    private static bool IsEarlierRecording(string page, string picture)
+        => File.Exists(picture) && (!File.Exists(page) || !File.ReadAllText(page).Contains(StandIn, StringComparison.Ordinal));
+
     private static string KindOf(BddVideoScene scene) => scene.Slide is { } slide ? slide.Layout.ToString() : "Scene";
 
-    // A shot on the page of all shots: its picture, small, and what it is, as one link to its page.
-    private static string Card(BddVideoScript script, int index, (TimeSpan Length, string Note) length, byte[]? picture, string kind, string name)
+    // Real when the part is recorded or reads what is there (a file, a run, a test's output, a scene's picture);
+    // drawn when it is made for the video.
+    private static string Made(Shot shot)
     {
-        var scene = script.Scenes[index];
-        var shown = picture is null
-            ? $"<div class=\"card\"><p class=\"muted\">{(kind == "not made" ? "Not made yet" : "Not drawn")}</p></div>"
-            : $"<img loading=\"lazy\" alt=\"{Encode(Alt(kind, scene))}\" src=\"data:image/jpeg;base64,{Convert.ToBase64String(picture)}\">";
-        return string.Create(CultureInfo.InvariantCulture,
-            $"<a class=\"shot\" href=\"{Encode(name)}\"><span class=\"frame\">{shown}</span><span class=\"name\"><strong>{Letter(index)}</strong> {Encode(scene.Name)}</span><span class=\"muted\">{Encode(KindOf(scene))}{(kind is "card" ? ", not recorded yet" : kind is "not made" ? ", not made yet" : string.Empty)} · {length.Length.TotalSeconds:0} s</span></a>\n");
+        var made = shot.Scene.Slide is not { } slide
+            ? shot.Kind switch
+            {
+                "card" => $"real, not recorded yet: {StandIn}",
+                "earlier" => $"real: the recorded scene; {Earlier}",
+                "not made" => "real, not made yet",
+                _ => "real: the recorded scene",
+            }
+            : slide.Still is { } still ? $"real: the last picture of the scene {still}{shot.Kind switch { "card" => $", not recorded yet: {StandIn}", "earlier" => $"; {Earlier}", _ => string.Empty }}"
+            : slide.Run is { } run ? $"real: run when the video is made, `{run}`"
+            : slide.Output is { } output ? $"real: the output a test writes, {output}"
+            : slide.Data is { } data ? $"real: the data a test writes, {data}"
+            : slide.Source is { } source ? $"real: read from {source}{(slide.Right is { } right ? $" and {right}" : string.Empty)}"
+            : "drawn";
+        return $"{KindOf(shot.Scene)}, {made}";
     }
 
-    private static string Index(BddVideoScript script, List<string> cards, IReadOnlyList<(TimeSpan Length, string Note)> lengths)
+    private static bool IsReal(Shot shot) => !Made(shot).EndsWith(", drawn", StringComparison.Ordinal);
+
+    private static string Beats(Placed placed)
+        => placed.Beats.Count switch
+        {
+            0 => string.Empty,
+            1 => $"beat {placed.Beats[0].Number}",
+            _ => $"beats {string.Join(", ", placed.Beats.Select(beat => beat.Number))}",
+        };
+
+    private static string Shows(Shot shot)
     {
-        var total = TimeSpan.FromSeconds(lengths.Sum(length => length.Length.TotalSeconds));
-        var html = new StringBuilder();
-        html.Append(CultureInfo.InvariantCulture, $"{Marker} from {Encode(Path.GetFileName(script.FilePath))}. Do not edit: it is written again. -->\n");
-        html.Append("<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n");
-        html.Append(CultureInfo.InvariantCulture, $"<title>All shots: {Encode(script.Title)}</title>\n<style>{Style}{IndexStyle}</style>\n</head>\n<body>\n");
-        html.Append(CultureInfo.InvariantCulture, $"<header><p class=\"place\"><strong>All {cards.Count} shots</strong> <span>{Encode(script.Title)}</span></p><p class=\"muted\">{(int)total.TotalMinutes}:{total.Seconds:00} in all</p></header>\n");
-        html.Append("<main class=\"all\">\n").Append(string.Concat(cards)).Append("</main>\n</body>\n</html>\n");
-        return html.ToString();
+        var claims = shot.Scene.Slide?.Claims ?? shot.Scene.Claims;
+        return string.Join("; ", claims.Select(number => $"claim {number}: {shot.Brief?.ClaimOf(number) ?? "which the brief does not have"}"));
     }
 
-    private static string Page(BddVideoScript script, int index, (TimeSpan Length, string Note) length, byte[]? picture, string kind, string? previous, string? next, Told told)
+    // The storyboard with its list of shots put in: between its marks, else at its end; a new storyboard when there is none.
+    private static (string Text, bool Appended) Storyboard(string? now, string list, string title)
     {
-        var scene = script.Scenes[index];
-        var count = script.Scenes.Count;
-        var html = new StringBuilder();
-        html.Append(CultureInfo.InvariantCulture, $"{Marker} from {Encode(Path.GetFileName(script.FilePath))}. Do not edit: it is written again, and removed when its part is gone. -->\n");
-        html.Append("<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n");
-        html.Append(CultureInfo.InvariantCulture, $"<title>Shot {Letter(index)}: {Encode(scene.Name)}</title>\n<style>{Style}</style>\n</head>\n<body>\n");
-        html.Append(CultureInfo.InvariantCulture, $"<header><p class=\"place\"><strong>Shot {Letter(index)} of {count}</strong> <span>{Encode(script.Title)}</span></p><nav><a href=\"{IndexName}\">All shots</a>{Link("previous", "Previous", previous)}{Link("next", "Next", next)}</nav></header>\n");
-        html.Append("<main>\n<figure class=\"frame\">");
-        html.Append(picture is null
-            ? $"<div class=\"card\"><p>{Encode(scene.Name)}</p><p class=\"muted\">{(kind == "not made" ? "Not made yet" : "This part could not be drawn: the command says why.")}</p></div>"
-            : $"<img alt=\"{Encode(Alt(kind, scene))}\" src=\"data:image/jpeg;base64,{Convert.ToBase64String(picture)}\">");
-        html.Append("</figure>\n<section class=\"text\">\n");
-        html.Append(CultureInfo.InvariantCulture, $"<h1>{Encode(scene.Name)}</h1>\n");
-        if ((scene.Slide?.Seen ?? scene.Seen) is { } seen)
+        if (now is null)
         {
-            html.Append(CultureInfo.InvariantCulture, $"<h2>Seen</h2>\n<p class=\"say\">{Encode(seen)}</p>\n");
+            return ($"# Storyboard: {title}\n\n| Field | Value |\n| --- | --- |\n| State | draft 1 |\n\n{list}", false);
         }
 
-        html.Append("<h2>Heard</h2>\n");
-        var heard = Heard(scene);
-        html.Append(heard.Count == 0 ? "<p class=\"muted\">Nothing is said.</p>\n" : string.Concat(heard.Select(line => $"<p class=\"say\">{Encode(line)}</p>\n")));
-        if (told.Problems.Count > 0)
+        var text = now.ReplaceLineEndings("\n");
+        var start = text.IndexOf(ListStart, StringComparison.Ordinal);
+        var end = start < 0 ? -1 : text.IndexOf(ListEnd, start, StringComparison.Ordinal);
+        if (start < 0 || end < 0)
         {
-            html.Append("<h2>Not made yet</h2>\n").Append(string.Concat(told.Problems.Select(problem => $"<p class=\"problem\">{Encode(problem)}</p>\n")));
+            return ($"{text.TrimEnd('\n')}\n\n{list}", true);
         }
 
-        var claims = scene.Slide?.Claims ?? scene.Claims;
-        if (claims.Count > 0)
-        {
-            html.Append("<h2>Shows</h2>\n").Append(string.Concat(claims.Select(number =>
-                $"<p class=\"say\"><strong>Claim {Encode(number)}</strong> {(told.Brief?.ClaimOf(number) is { } claim ? Encode(claim) : "<span class=\"muted\">which the brief does not have</span>")}</p>\n")));
-        }
-
-        html.Append("<h2>Made with</h2>\n<dl>\n");
-        html.Append(CultureInfo.InvariantCulture, $"<dt>Kind</dt><dd>{Encode(KindOf(scene))}{(kind == "card" ? " <span class=\"muted\">(not recorded yet: a card stands in)</span>" : string.Empty)}</dd>\n");
-        html.Append(CultureInfo.InvariantCulture, $"<dt>Seconds</dt><dd>{length.Length.TotalSeconds:0} <span class=\"muted\">({Encode(length.Note)})</span></dd>\n");
-        html.Append(string.Concat(told.Fields.Where(field => !field.Field.Equals("Layout", StringComparison.OrdinalIgnoreCase)).Select(field => $"<dt>{Encode(field.Field)}</dt><dd>{Encode(field.Value)}</dd>\n")));
-        html.Append("</dl>\n");
-        if (scene.Slide is null && scene.Lines.Count > 0)
-        {
-            html.Append("<h2>Steps</h2>\n<ol>\n").Append(string.Concat(scene.Lines.Select(line => $"<li>{Encode(line.Step)}</li>\n"))).Append("</ol>\n");
-        }
-
-        html.Append("</section>\n</main>\n");
-        html.Append(Keys).Append("\n</body>\n</html>\n");
-        return html.ToString();
-
-        static string Link(string id, string label, string? file)
-            => file is null ? $"<span class=\"off\">{label}</span>" : $"<a id=\"{id}\" href=\"{Encode(file)}\">{label}</a>";
+        var after = end + ListEnd.Length;
+        return (text[..start] + list.TrimEnd('\n') + text[after..], false);
     }
 
-    private static string Alt(string kind, BddVideoScene scene)
-        => kind == "recording" ? $"The last picture of the recorded scene {scene.Name}" : kind == "card" ? $"A card for the scene {scene.Name}, which is not recorded yet" : $"The slide {scene.Name}";
+    // The list of all shots, by act: each one's picture, what is seen and heard, how it is made, what it shows.
+    private static string List(List<Shot> shots, BddVideoWords? words)
+    {
+        var total = TimeSpan.FromSeconds(shots.Sum(shot => shot.Length.Length.TotalSeconds));
+        var made = shots.All(shot => shot.Length.Note == "in the made video") ? "in the made video" : "about, from their words";
+        var real = shots.Count(IsReal);
+        var md = new StringBuilder();
+        md.Append(ListStart).Append("\n## The shots\n\n");
+        md.Append(CultureInfo.InvariantCulture, $"{shots.Count} shots, {(int)total.TotalMinutes}:{total.Seconds:00} ({made}); {real} real, {shots.Count - real} drawn");
+        md.Append(words is null ? ". No words file (020) was found, so the shots have no acts or beats.\n" : $". The acts and beats are those of [{Path.GetFileName(words.Path)}](./{Uri.EscapeDataString(Path.GetFileName(words.Path))}).\n");
+        string? act = null;
+        foreach (var shot in shots)
+        {
+            if (shot.Placed.Act is { } now && now != act)
+            {
+                act = now;
+                md.Append(CultureInfo.InvariantCulture, $"\n### {now}\n");
+            }
+
+            var beats = Beats(shot.Placed);
+            md.Append(CultureInfo.InvariantCulture, $"\n#### [{Letter(shot.Index)}. {Inline(shot.Scene.Name)}](./{shot.Name}) · {(beats.Length > 0 ? beats + " · " : string.Empty)}{shot.Length.Length.TotalSeconds:0} s\n\n");
+            md.Append(Picture(shot)).Append("\n\n| | |\n| --- | --- |\n");
+            Rows(md, shot, withLength: false);
+        }
+
+        md.Append('\n').Append(ListEnd).Append('\n');
+        return md.ToString();
+    }
+
+    private static string Picture(Shot shot)
+        => shot.Picture is { } picture ? $"![{Letter(shot.Index)}](./{PicturesFolder}/{picture})"
+            : shot.Kind == "not made" ? "*Not made yet: see below.*" : "*This part could not be drawn: the command says why.*";
+
+    // The rows a shot has in the list and on its page.
+    private static void Rows(StringBuilder md, Shot shot, bool withLength)
+    {
+        if (withLength)
+        {
+            if (shot.Placed.Act is { } act)
+            {
+                var beats = Beats(shot.Placed);
+                md.Append(CultureInfo.InvariantCulture, $"| Act | {Cell(act)}{(beats.Length > 0 ? ", " + beats : string.Empty)} |\n");
+            }
+
+            md.Append(CultureInfo.InvariantCulture, $"| Seconds | {shot.Length.Length.TotalSeconds:0} ({shot.Length.Note}) |\n");
+        }
+
+        if ((shot.Scene.Slide?.Seen ?? shot.Scene.Seen) is { } seen)
+        {
+            md.Append(CultureInfo.InvariantCulture, $"| Seen | {Cell(seen)} |\n");
+        }
+
+        var heard = Heard(shot.Scene);
+        md.Append(CultureInfo.InvariantCulture, $"| Heard | {(heard.Count == 0 ? "*Nothing is said.*" : Cell(string.Join(' ', heard)))} |\n");
+        md.Append(CultureInfo.InvariantCulture, $"| Made | {Cell(Made(shot))} |\n");
+        if (Shows(shot) is { Length: > 0 } shows)
+        {
+            md.Append(CultureInfo.InvariantCulture, $"| Shows | {Cell(shows)} |\n");
+        }
+
+        if (shot.Problems.Count > 0)
+        {
+            md.Append(CultureInfo.InvariantCulture, $"| Not made yet | {Cell(string.Join(" ", shot.Problems))} |\n");
+        }
+    }
+
+    private static string Page(BddVideoScript script, List<Shot> shots, int index)
+    {
+        var shot = shots[index];
+        var md = new StringBuilder();
+        md.Append(CultureInfo.InvariantCulture, $"{Marker} from {Path.GetFileName(script.FilePath)}. Do not edit: it is written again, and removed when its part is gone. -->\n");
+        md.Append(CultureInfo.InvariantCulture, $"# {Letter(index)}. {Inline(shot.Scene.Name)}\n\n");
+        md.Append(CultureInfo.InvariantCulture, $"Shot {Letter(index)} of {shots.Count} · [All shots](./{IndexName})");
+        if (index > 0)
+        {
+            md.Append(CultureInfo.InvariantCulture, $" · [Previous: {Letter(index - 1)}. {Inline(shots[index - 1].Scene.Name)}](./{shots[index - 1].Name})");
+        }
+
+        if (index + 1 < shots.Count)
+        {
+            md.Append(CultureInfo.InvariantCulture, $" · [Next: {Letter(index + 1)}. {Inline(shots[index + 1].Scene.Name)}](./{shots[index + 1].Name})");
+        }
+
+        md.Append("\n\n").Append(Picture(shot)).Append("\n\n| | |\n| --- | --- |\n");
+        Rows(md, shot, withLength: true);
+        if (shot.Fields.Count > 0)
+        {
+            md.Append("\n## Made with\n\n| Field | Value |\n| --- | --- |\n");
+            foreach (var (field, value) in shot.Fields)
+            {
+                md.Append(CultureInfo.InvariantCulture, $"| {Cell(field)} | {Cell(value)} |\n");
+            }
+        }
+
+        if (shot.Scene.Slide is null && shot.Scene.Lines.Count > 0)
+        {
+            md.Append("\n## Steps\n\n");
+            var number = 1;
+            foreach (var line in shot.Scene.Lines)
+            {
+                md.Append(CultureInfo.InvariantCulture, $"{number++}. {Inline(line.Step)}\n");
+            }
+        }
+
+        return md.ToString();
+    }
 
     // The words in the order they are heard, without their markup.
     private static List<string> Heard(BddVideoScene scene)
         => [.. new[] { scene.Intro }.Concat(scene.Lines.Select(line => line.Say)).Append(scene.Outro)
             .Where(line => !string.IsNullOrWhiteSpace(line)).Select(line => SpokenLine.Parse(line!).Plain)];
 
-    private static string Encode(string text) => WebUtility.HtmlEncode(text);
+    // Text in a Markdown table's cell: a bar does not end the cell, and an angle bracket is not read as HTML.
+    private static string Cell(string text) => Inline(text).Replace("|", "\\|", StringComparison.Ordinal);
 
-    // The slides' own colours (slides.css), so a page reads as part of the video.
-    private const string Style = """
-
-        :root { --background: #0f1b2d; --foreground: #ffffff; --muted: #a9b8cc; --accent: #e4002b; --panel: #182840; }
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        body { background: var(--background); color: var(--foreground); font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; font-size: 18px; line-height: 1.45; padding: 24px 32px; }
-        header { display: flex; justify-content: space-between; align-items: center; gap: 16px; border-left: 6px solid var(--accent); padding-left: 16px; margin-bottom: 24px; }
-        .place span, .muted { color: var(--muted); }
-        .place span { margin-left: 12px; }
-        nav { display: flex; gap: 12px; }
-        nav a, nav .off { padding: 6px 18px; border-radius: 6px; background: var(--panel); color: var(--foreground); text-decoration: none; }
-        nav a:hover, nav a:focus { outline: 2px solid var(--accent); }
-        nav .off { color: var(--muted); opacity: 0.5; }
-        main { display: flex; gap: 32px; align-items: flex-start; }
-        .frame { flex: 3 1 0; min-width: 0; aspect-ratio: 16 / 9; background: var(--panel); border: 1px solid var(--panel); display: flex; }
-        .frame img { width: 100%; height: 100%; object-fit: contain; display: block; }
-        .card { margin: auto; padding: 24px; text-align: center; font-size: 28px; }
-        .text { flex: 2 1 0; min-width: 0; }
-        h1 { font-size: 30px; font-weight: 600; line-height: 1.2; margin-bottom: 20px; }
-        h2 { font-size: 14px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
-        .say { margin-bottom: 12px; }
-        h1 + h2, .say + h2, .problem + h2, dl + h2 { margin-top: 24px; }
-        .problem { margin-bottom: 12px; border-left: 4px solid var(--accent); padding-left: 12px; }
-        ol { margin-left: 22px; color: var(--muted); }
-        nav a:first-child { background: none; border: 1px solid var(--panel); }
-        dl { display: grid; grid-template-columns: max-content 1fr; gap: 8px 20px; }
-        dt { color: var(--muted); }
-        dd { overflow-wrap: anywhere; }
-        @media (max-width: 900px) { main { flex-direction: column; } .frame, .text { flex: none; width: 100%; } body { padding: 16px; } }
-
-        """;
-
-    private const string IndexStyle = """
-        main.all { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 24px; }
-        a.shot { display: flex; flex-direction: column; gap: 4px; color: var(--foreground); text-decoration: none; }
-        a.shot .frame { flex: none; width: 100%; margin-bottom: 4px; }
-        a.shot .card { font-size: 18px; }
-        a.shot:hover .frame, a.shot:focus .frame { outline: 2px solid var(--accent); }
-        .name strong { color: var(--accent); margin-right: 6px; }
-
-        """;
-
-    private const string Keys = """
-        <script>
-        document.addEventListener("keydown", function (pressed) {
-          if (pressed.altKey || pressed.ctrlKey || pressed.metaKey) { return; }
-          var link = document.getElementById(pressed.key === "ArrowLeft" ? "previous" : pressed.key === "ArrowRight" ? "next" : "");
-          if (link) { location.href = link.href; }
-        });
-        </script>
-        """;
+    private static string Inline(string text) => text.ReplaceLineEndings(" ").Replace("<", "\\<", StringComparison.Ordinal);
 
     [GeneratedRegex("[^a-z0-9]+")]
     private static partial Regex NotWord();
 
-    [GeneratedRegex("^040[a-z]+-[a-z0-9-]+\\.html$")]
+    [GeneratedRegex("^030[a-z]+-[a-z0-9-]+\\.md$")]
     private static partial Regex PageName();
 
-    [GeneratedRegex(@"\]\((?:\./)?(?<page>040[a-z]+-[a-z0-9-]+\.html)\)")]
+    [GeneratedRegex("^040[a-z]*-[a-z0-9-]+\\.html$")]
+    private static partial Regex HtmlPageName();
+
+    [GeneratedRegex(@"\]\((?:\./)?(?<page>(?:030[a-z]+-[a-z0-9-]+\.md|040[a-z]*-[a-z0-9-]+\.html))(?:#[^)]*)?\)")]
     private static partial Regex PageLink();
 
     [GeneratedRegex(@"^(?<name>Scenario|Avatar|Label|Speed|Hide|Note|Beside|Compare|Stacked|Crop|Tail|Without):\s*(?<value>.*)$", RegexOptions.IgnoreCase)]

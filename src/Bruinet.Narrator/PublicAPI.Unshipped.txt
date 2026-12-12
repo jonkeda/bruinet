@@ -1606,7 +1606,7 @@ Bruinet.Narrator.BddShotPage.Title.init -> void
 Bruinet.Narrator.BddShotPages
 const Bruinet.Narrator.BddShotPages.Marker = "<!-- Written by 'bruinet video shots'" -> string!
 const Bruinet.Narrator.BddShotPages.PictureWidth = 960 -> int
-const Bruinet.Narrator.BddShotPages.Prefix = "040" -> string!
+const Bruinet.Narrator.BddShotPages.Prefix = "030" -> string!
 static Bruinet.Narrator.BddShotPages.FileName(int index, string! title) -> string!
 static Bruinet.Narrator.BddShotPages.Letter(int index) -> string!
 static Bruinet.Narrator.BddShotPages.WriteAsync(Bruinet.Narrator.BddShotRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Bruinet.Narrator.BddShotsWritten!>!
@@ -1676,7 +1676,10 @@ Bruinet.Narrator.BddVideoBrief.Numbers.init -> void
 Bruinet.Narrator.BddVideoBrief.ClaimOf(string! number) -> string?
 Bruinet.Narrator.BddShotsWritten.Index.get -> string?
 Bruinet.Narrator.BddShotsWritten.Index.init -> void
-const Bruinet.Narrator.BddShotPages.IndexName = "040-shots.html" -> string!
+const Bruinet.Narrator.BddShotPages.IndexName = "030-Storyboard.md" -> string!
+const Bruinet.Narrator.BddShotPages.PicturesFolder = "shots" -> string!
+const Bruinet.Narrator.BddShotPages.ListStart = "<!-- Written by 'bruinet video shots': the shots, from the maker's file. Edit that file, not these lines. -->" -> string!
+const Bruinet.Narrator.BddShotPages.ListEnd = "<!-- End of the shots -->" -> string!
 static Bruinet.Narrator.BddScenePanes.DrawAsync(string! folder, Bruinet.Narrator.BddSceneTimeline! timeline, Bruinet.Recording.ISlideRenderer! renderer, Bruinet.Narrator.BddCrop? crop, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Bruinet.Narrator.BddSceneTimeline!>!
 Bruinet.Narrator.BddVideoScene.Stacked.get -> bool
 Bruinet.Narrator.BddVideoScene.Stacked.init -> void

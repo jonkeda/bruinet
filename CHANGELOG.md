@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- **`bruinet video shots` writes the storyboard, in Markdown.** The list of shots goes into `030-Storyboard.md`
+  between two comment lines (the rest of the file is kept), with a page per shot, `030<letter>-<title>.md`, and its
+  picture in `shots/`, in place of `040-shots.html` and a page of HTML per shot, which are removed. Each shot has its
+  act and beats, read from the words file (`020-*.md`) by the words it says, its seconds, what is seen and heard,
+  whether it is real or drawn, and the claims it shows. A beat of the words that no shot says is a warning, and a
+  file whose content is the same is not written again. The `video-storyboard` and `video-shots` skills write each
+  shot once, in the maker's file, and look at pictures with `video shots`, which asks no voice.
 - **`bruinet video list` finds every video, and `.videos` holds the videos of no suite.** It lists each video script,
   reel and brief without a script under a folder, with title, kind and state, under a module as its chapter (the
   brief's `Chapter`, else the folder under `.videos`, else Migrate under a migration's record and Test elsewhere);

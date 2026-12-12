@@ -1,58 +1,197 @@
 # Storyboard: The test pyramid
 
+The shots, act by act: what is seen and heard, how each is made and what it shows. Each title opens its page, with
+the picture full size and the fields it is made with. `bruinet video shots` writes the list and the pages from the
+maker's file, [test-pyramid.video.md](./test-pyramid.video.md); the rest of this document is written by hand.
+
 | Field | Value |
 | --- | --- |
-| Words | [020-Script.md](./020-Script.md), accepted 12 December 2026 |
-| State | accepted |
+| Words | [020-Script.md](./020-Script.md), accepted |
+| State | draft |
 
 ## What comes back
 
-- **The pyramid:** four layers drawn as a pyramid, unit at the bottom, manual on top. Seen at the start of act 2,
-  again at the turn with its top lit, and again at the close.
-- **The tier table:** the Todo sample's own table of its layers, one row lit at a time.
-- **TOD.02, cut into subtasks:** the "Create a todo" table of `journeys.md`, each subtask with its layer.
+- **The pyramid** (shots b, g, n): four layers, unit at the bottom; lit layer by layer, then its top, then whole.
+- **The tier table** (shots c to f): the Todo sample's table of its layers, one row lit at a time.
+- **TOD.02 in subtasks** (shots i, j): the "Create a todo" table of `journeys.md`, each subtask with its layer.
 
+<!-- Written by 'bruinet video shots': the shots, from the maker's file. Edit that file, not these lines. -->
 ## The shots
 
-| Beat | Shot | Kind | Real or drawn | Seen | Maker |
-| --- | --- | --- | --- | --- | --- |
-| 1 | An hour, nobody runs | `Statement` | drawn | "A suite that takes an hour, nobody runs." in large type | can |
-| 2 | The pyramid | `Diagram` | drawn | the pyramid builds from the bottom: unit, integration, UI, manual | can, once the drawing is made |
-| 3 | Unit | `Table`, `Source` the Todo README, `Section` "The five tiers" | real | the tier table, the Unit row lit: 113 tests; the other rows and the "What is fake" column dimmed, not named | can |
-| 4 | Integration | the same | real | the same table, the Integration row lit: "DI composition, SQLite, `HttpClient`" | can |
-| 5 | UI | the same | real | the same table, the UI hermetic row lit | can |
-| 6 | Manual | the same | real | the same table, the Manual row lit: "5 charters" | can |
-| 7 | The one idea | `Diagram` | drawn | the pyramid again, its top lit; the one idea written under it | can, once the drawing is made |
-| 8 | One scenario | `File`, `Source` the TOD.02 feature file, `Lines` 32-46 | real | the scenario "Saving a valid title…", its steps in plain words | can |
-| 9 | Subtasks | `Table`, `Source` `samples/Todo/journeys.md`, `Section` "TOD.02 Create a todo" | real | the six subtasks of "Create a todo", each with its layer | can |
-| 10 | The lowest layer | the same, `Mark` row "TOD.02.4" | real | the same table, "Title over 100 characters is refused" lit, its layer U; no key on screen: the voice says "a unit test" | can |
-| 11 | Checked | `Terminal`, `Run` the coverage test, then the TOD.02 rows of the newest report | real | the run passing, then the report's TOD.02 rows: each subtask, its layer and its tests | with a way round: the command is to be written and tried in the shots step |
-| 12 | An agent | `File`, `Source` `.github/skills/scenario-from-spec/SKILL.md`, its first lines | real | the skill: "tests from a spec … until `bruinet spec trace` reaches every rule" | can |
-| 13 | Run it | `Terminal`, `Run` the Todo sample's unit tests | real | the unit layer run: its count and its time | can; not tried from this folder |
-| 14 | Next | the `Next` card | drawn | the pyramid small, and "Next: the improved test pyramid" | can |
+14 shots, 2:08 (about, from their words); 10 real, 4 drawn. The acts and beats are those of [020-Script.md](./020-Script.md).
 
-Fourteen shots, all made as slides on 12 December 2026; the pages are `040-shots.html`.
+### The problem (0:10)
+
+#### [a. A suite that takes an hour, nobody runs.](./030a-a-suite-that-takes-an-hour-nobody-runs.md) · beat 1 · 10 s
+
+![a](./shots/030a-a-suite-that-takes-an-hour-nobody-runs.jpg)
+
+| | |
+| --- | --- |
+| Seen | "A suite that takes an hour, nobody runs." in large type |
+| Heard | A suite that takes an hour is a suite nobody runs. And one that never opens the app proves very little. |
+| Made | Statement, drawn |
+
+### The pyramid (0:45)
+
+#### [b. Tests come in layers](./030b-tests-come-in-layers.md) · beat 2 · 9 s
+
+![b](./shots/030b-tests-come-in-layers.jpg)
+
+| | |
+| --- | --- |
+| Seen | The pyramid builds from the bottom: unit, integration, UI, manual |
+| Heard | So tests come in layers: many small ones at the bottom, few large ones at the top. |
+| Made | Diagram, drawn |
+| Shows | claim 1: Tests come in layers, many small at the bottom |
+
+#### [c. Unit](./030c-unit.md) · beat 3 · 9 s
+
+![c](./shots/030c-unit.jpg)
+
+| | |
+| --- | --- |
+| Seen | The Todo sample's tier table, the Unit row lit: 113 tests; the other rows dimmed |
+| Heard | A unit test checks one rule in milliseconds, and says what broke. It cannot see the joins. |
+| Made | Table, real: read from ../../../samples/Todo/README.md |
+| Shows | claim 2: A unit test runs in milliseconds |
+
+#### [d. Integration](./030d-integration.md) · beat 4 · 10 s
+
+![d](./shots/030d-integration.jpg)
+
+| | |
+| --- | --- |
+| Seen | The same table, the Integration row lit: DI composition, SQLite, HttpClient |
+| Heard | An integration test joins real parts: database, HTTP client, wiring. It finds what units miss, but is slower to set up. |
+| Made | Table, real: read from ../../../samples/Todo/README.md |
+| Shows | claim 3: An integration test joins the real database, HTTP client and wiring |
+
+#### [e. UI](./030e-ui.md) · beat 5 · 12 s
+
+![e](./shots/030e-ui.jpg)
+
+| | |
+| --- | --- |
+| Seen | The same table, the UI hermetic row lit |
+| Heard | A UI test drives the app as a user does. It proves what users see, but is slow, and it breaks when a screen moves. |
+| Made | Table, real: read from ../../../samples/Todo/README.md |
+
+#### [f. Manual](./030f-manual.md) · beat 6 · 10 s
+
+![f](./shots/030f-manual.jpg)
+
+| | |
+| --- | --- |
+| Seen | The same table, the Manual row lit: 5 charters |
+| Heard | On top, a person explores. That finds what nobody thought to test, but it never runs the same way twice. |
+| Made | Table, real: read from ../../../samples/Todo/README.md |
+| Shows | claim 4: On top, a person explores |
+
+### The turn (0:20)
+
+#### [g. The lowest layer that can prove it](./030g-the-lowest-layer-that-can-prove-it.md) · beat 7 · 10 s
+
+![g](./shots/030g-the-lowest-layer-that-can-prove-it.jpg)
+
+| | |
+| --- | --- |
+| Seen | The pyramid again; the one idea written beside it; then its top two layers lit, "Costs the most" |
+| Heard | So test each rule at the lowest layer that can prove it. Yet the top still matters, and costs the most. |
+| Made | Diagram, drawn |
+
+#### [h. One scenario](./030h-one-scenario.md) · beat 8 · 9 s
+
+![h](./shots/030h-one-scenario.jpg)
+
+| | |
+| --- | --- |
+| Seen | The scenario "Saving a valid title returns to the list", its steps in plain words |
+| Heard | Bruinet writes the top as scenarios in plain words, bound to page objects, never to a button's id. |
+| Made | File, real: read from ../../../samples/Todo/tests/Bruinet.Samples.Todo.Uat/Features/TOD.02-create-a-todo.feature.md |
+
+### Down the pyramid (0:35)
+
+#### [i. Subtasks](./030i-subtasks.md) · beat 9 · 7 s
+
+![i](./shots/030i-subtasks.jpg)
+
+| | |
+| --- | --- |
+| Seen | The six subtasks of "Create a todo", each with its layer |
+| Heard | Each scenario is cut into small subtasks: one thing a user does, and sees. |
+| Made | Table, real: read from ../../../samples/Todo/journeys.md |
+| Shows | claim 5: Each scenario is cut into subtasks, each with its lowest layer |
+
+#### [j. The lowest layer](./030j-the-lowest-layer.md) · beat 10 · 10 s
+
+![j](./shots/030j-the-lowest-layer.jpg)
+
+| | |
+| --- | --- |
+| Seen | The same table, "Title over 100 characters is refused" lit, its layer U |
+| Heard | Each subtask gets the lowest layer that can prove it. A title over a hundred characters? That is a unit test. |
+| Made | Table, real: read from ../../../samples/Todo/journeys.md |
+| Shows | claim 5: Each scenario is cut into subtasks, each with its lowest layer |
+
+#### [k. Checked](./030k-checked.md) · beat 11 · 13 s
+
+![k](./shots/030k-checked.jpg)
+
+| | |
+| --- | --- |
+| Seen | The coverage test passing, then the report's TOD.02 rows: each subtask, its layer and how many tests cover it |
+| Heard | Each test says its layer, and a report holds them to the plan. In the Todo sample, a missing test, or a pyramid upside down, fails the run. |
+| Made | Terminal, real: run when the video is made, `pwsh -NoProfile -File journey-coverage.ps1` |
+| Shows | claim 6: A report holds the tests to that plan and fails the run |
+
+#### [l. An agent](./030l-an-agent.md) · beat 12 · 9 s
+
+![l](./shots/030l-an-agent.jpg)
+
+| | |
+| --- | --- |
+| Seen | The skill "Tests from a spec": tests that bruinet spec trace finds for every rule |
+| Heard | Where a test is missing, an AI agent can write it at that layer, and the report checks it again. |
+| Made | File, real: read from ../../../.github/skills/scenario-from-spec/SKILL.md |
+| Shows | claim 7: An agent can write a missing test at its layer |
+
+### Close (0:10)
+
+#### [m. Run it](./030m-run-it.md) · beat 13 · 5 s
+
+![m](./shots/030m-run-it.jpg)
+
+| | |
+| --- | --- |
+| Seen | The Todo sample's two lowest layers run, unit then integration: each its count and its time |
+| Heard | Run the Todo sample's layers, bottom to top. |
+| Made | Terminal, real: run when the video is made, `pwsh -NoProfile -File layers.ps1` |
+
+#### [n. Next, the improved test pyramid](./030n-next-the-improved-test-pyramid.md) · beat 14 · 7 s
+
+![n](./shots/030n-next-the-improved-test-pyramid.jpg)
+
+| | |
+| --- | --- |
+| Seen | The whole pyramid, and "Next, the improved test pyramid" |
+| Heard | Next, the improved test pyramid: how the top gets fast and steady. |
+| Made | Diagram, drawn |
+
+<!-- End of the shots -->
 
 ## What the maker lacks
 
-- **A table from a file a run writes, in a folder named by the run** (shot 11). The way round:
-  `journey-coverage.ps1`, run by the slide, prints the TOD.02 rows of the newest report. A `Source` that takes the
-  newest file of a pattern is not built.
-- **`Mark | row "3"` is taken as the third row, not the row whose first cell is "3"** (shots 3 to 6). A quoted
-  number is a position, though the guide says a row is named "by the text of its first cell or its number". The
-  way round: the rows by position (1, 2, 4, 6). To mend in the maker: a quoted value matches the first cell first.
-- **A table taller than the slide is cut off without a warning** (shots 3 to 6: the Manual row was below the
-  slide). The way round: a shorter heading in the Todo README, so the six rows fit. To mend in the maker: a
-  warning, or the table made to fit.
+- **A table from a file a run writes, in a folder named by the run** (k). The way round: a script that prints
+  the rows of the newest report. A `Source` that takes the newest file of a pattern is not built.
+- **A quoted number is taken as a row's position** (e): `row "3"` lit the third row, not the row whose first cell is
+  "3", though the guide names a row "by the text of its first cell or its number". To mend: the first cell first.
+- **A table taller than the slide is cut off without a warning** (f). To mend: a warning, or the table made to fit.
 
 ## Questions
 
-1. **Length**: with a pause of 1.2 s after each part, so the voice is never more than a few seconds without one, the
-   parts add up to about 2:08, over the 2:00 of the brief (`VID070`). Proposal: the brief's length becomes 2:10.
-   Or a pause of 0.6 s and 2:02, with the voice talking for long stretches.
+1. **Length**: the shots add up to 2:08 with a pause of 1.2 s after each part; the brief says 2:00. Make the brief 2:10 (proposed), or keep 2:00 with shorter pauses.
 
 ## Not checked
 
-- Beat 8's claim: the brief has no claim row for "bound to page objects"; the shot shows a scenario, not a page
-  object.
-- The made video: only the draft's frames and its warnings were looked at; nobody has watched it with its voice.
+- Nobody has watched the draft with its voice; only its frames and warnings were looked at.

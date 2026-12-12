@@ -1,6 +1,6 @@
 ---
 name: video-production
-description: Conduct the making of a narrated video in a folder of its own, from nothing to a reviewed video - the order of the steps (brief and words, storyboard, the maker's file and a page per shot, pictures, recording, stitching, a review by someone who did not make it, mending), the three places where the person is asked, who does each step, the commands, and what is said as not checked. Use when asked to make, continue or change a video with a brief, a storyboard and shots, to find out where a video stands, or when a video needs more than one of the other video skills.
+description: Conduct the making of a narrated video in a folder of its own, from nothing to a reviewed video - the order of the steps (brief and words, the storyboard with its list and a page per shot, the pictures, recording, stitching, a review by someone who did not make it, mending), the three places where the person is asked, who does each step, the commands, and what is said as not checked. Use when asked to make, continue or change a video with a brief, a storyboard and shots, to find out where a video stands, or when a video needs more than one of the other video skills.
 ---
 
 # Make a video, start to end
@@ -15,10 +15,11 @@ Two words, used the same everywhere: **the words** are `020-Script.md`, what the
 ## The folder
 
 A video has [a folder of its own](../../../docs/guides/narrated-recordings.md#a-videos-folder) under the suite's
-`VideoScripts`: `010-Brief.md`, `020-Script.md`, `030-Storyboard.md`, `<name>.video.md`, the shot pages
-(`040*.html`, written by a command), `pictures/`, a `README.md` that says how to make it again, and after a
-review `<name>.review.md`. What is made goes to `VideoOutput/<name>/` beside `VideoScripts`; it is not committed
-unless the repository says so. There is no command that starts a folder: make it by hand.
+`VideoScripts`: `010-Brief.md`, `020-Script.md`, `030-Storyboard.md` with the list of shots, `<name>.video.md`,
+the shot pages (`030<letter>-<title>.md` and their pictures in `shots/`, written by a command), `pictures/`, a
+`README.md` that says how to make it again, and after a review `<name>.review.md`. What is made goes to
+`VideoOutput/<name>/` beside `VideoScripts`; it is not committed unless the repository says so. There is no command
+that starts a folder: make it by hand.
 
 Which suite: the one whose scenarios the scenes run, since no other suite can record them. A video of slides
 alone belongs to no suite: its folder is under `.videos/<module>/` at the repository's root, and what it makes goes to
@@ -30,8 +31,8 @@ removed, write the index again with `bruinet video list --index` and commit `.vi
 | # | Step | Skill | Ends with |
 |---|---|---|---|
 | 1 | The brief and the words | [video-scenario](../video-scenario/SKILL.md) | **Stop 1.** The person accepts the brief, then the words |
-| 2 | The storyboard: a row per shot, in words | [video-storyboard](../video-storyboard/SKILL.md) | Its questions answered |
-| 3 | The maker's file, the pictures, a page per shot | [video-shots](../video-shots/SKILL.md) | **Stop 2.** The person walked the pages |
+| 2 | The storyboard: each shot written in the maker's file, the list and the pages written by `video shots` | [video-storyboard](../video-storyboard/SKILL.md) | Its questions answered |
+| 3 | The drawings and the pictures, looked at on the pages | [video-shots](../video-shots/SKILL.md) | **Stop 2.** The person walked the pages |
 | 4 | Record the scenes, when there are any | below; a Windows app the suite did not build: [app-video](../app-video/SKILL.md) | Every scene kept |
 | 5 | Stitch, in the video's own voice | below | A made video, its warnings fixed or said |
 | 6 | The review, by someone who did not make it | [frame-review](../frame-review/SKILL.md) | Rows in `<name>.review.md` |
@@ -104,7 +105,7 @@ dotnet test --filter "DisplayName~<the scenario's name>"
 # From the repository's root
 bruinet video stitch <folder> --png                       # scenes and slides
 bruinet video stitch <folder> --beside <second folder> --png   # with a scene on two apps
-bruinet video shots <folder>                              # the shot pages again, now with the made seconds
+bruinet video shots <folder>                              # the storyboard again, now with the made seconds
 ```
 
 - A cloud voice needs its key ([Cloud Voice](../../../docs/guides/narrated-recordings.md#cloud-voice),

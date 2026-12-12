@@ -6,7 +6,6 @@ What the viewer sees with each line of the words, as rows in words. The pictures
 | Field | Value |
 | --- | --- |
 | Script | [020-Script.md](./020-Script.md), draft 2, accepted 10 December 2026 ("Accept, page open") |
-| Shots | 17, in 120 seconds |
 | State | accepted at stop 2, 10 December 2026: the owner, on the 17 shot pages, "Accept, go record". Not checked, carried on: slides 3 and 13 speak 2.7 and 2.8 words a second; slide 1's edit form is small on a phone |
 | Voice | Azure Speech, `en-US-Harper:MAI-Voice-2.1` (question 5), from `bruinet/voice.secrets.json` |
 
@@ -23,31 +22,195 @@ What the viewer sees with each line of the words, as rows in words. The pictures
 Nothing drawn stands for a number or a fact to be believed: the ladder shows the order, and the real shots show
 each rung.
 
+<!-- Written by 'bruinet video shots': the shots, from the maker's file. Edit that file, not these lines. -->
 ## The shots
 
-Each shot's seconds are its words at 2.3 a second, plus time to look.
+17 shots, 1:42 (about, from their words); 8 real, 9 drawn. The acts and beats are those of [020-Script.md](./020-Script.md).
 
-| Beat | Shot | Kind | Real or drawn | Seen | Claim | Maker |
-| --- | --- | --- | --- | --- | --- | --- |
-| 1 The spec | A small app's spec | `Split` | real | The Todo app's edit form on the left; on the right three lines, "An intent", "Eleven rules", "An example for each", coming in with the words. Subtitle: `specs/TOD.02.spec.md` | 1 | can: the picture is taken from a run of the suite (the Reviews gate takes one of every screen) |
-|  | Bruinet takes it further | `Diagram` | drawn | The ladder, empty but for its bottom rung, "read", lit | — | can |
-| 2 The but | Kept as a document | `Diagram` | drawn | A page of the spec beside the app; a person reads the page; a line from a rule to the app is broken and turns red, and nobody looks | 2 | can |
-| 3 The count | Eighteen of nineteen | `Numbers` | real | Three numbers: 19 kinds of spec; 18 with a way a machine can check; 1 that stays with a person, intent. Subtitle: an analysis, not a run, and where to read it: `docs/spec/automated-specs.md` | 3 | can |
-| 4 The ladder, low | Each kind climbs a ladder | `Diagram` | drawn | The ladder; "checked", "traced" and "run" light one after the other, as the next three shots name them | — | can |
-|  | The form is checked | `Terminal`, `Run` | real | `bruinet spec check` on TOD.02 and the tables, run when the video is made: two lines, "follows the format" | 4 | can |
-|  | Ten of eleven | `Terminal`, `Run` | real | `bruinet spec trace` on TOD.02: only its last lines, "10 of 11 rules reached by a test" and the one rule with none | 5 | can with a way round: the trace prints about 45 lines and a slide holds 14, so the command keeps its last two |
-|  | On Windows and in the browser | scene, `Compare:` | real | TOD.02.3 with the title left empty (the outline's first row, which the recorder keeps), recorded on the Windows app (left) and on the web app (right): Save is tapped, "Title is required" shows under the title, on both. The whole edit form is in view; nothing scrolls | 6 | can: recorded 10 December 2026, `Bruinet.Samples.Todo.Uat` (Windows) and `Bruinet.Samples.Todo.Web.Uat` (browser), stitched with `--beside` |
-| 5 The ladder, high | Higher up | `Diagram` | drawn | The ladder; "generated" and "enforced" light | — | can |
-|  | A check fails | `File` | real | The coverage report's test that fails a task with no test in its tier, its failure message marked | 8 | can (question 1: the owner took the `File` slide) |
-| 6 The answers | Nobody writes the answer | `Diagram` | drawn | A question mark in the middle; three things answer it, one after the other: another app, a model, a rule | 9 | can |
-|  | The fake must answer the same | `Terminal`, `Run` | real | The contract tests, run when the video is made: one request to the real backend and to the fake one, and the line "Passed: 14" | 10 | can with a way round: `dotnet test` prints its build, so the command keeps the summary line |
-| 7 Not yet | Only planned | `Diagram` | drawn | The ladder once more: beside it, in grey, "limits", "rights", and at its top rung "a spec drafted from an app like this one" | 11 | can |
-| 8 The proof, and the action | The Overdue rule | `Table` | real | `specs/app/todo.tables.md`, section Overdue, as it is: seven rows, status kept, due date, shows | 7, 12 | can |
-|  | Twelve cases, twelve pass | `Terminal`, `Run` | real | The test run of `Display_FollowsTheOverdueTable`, one short line per case with its status, due date and what it shows, then "Passed: 12" | 12 | can with a way round: the run's test names are about 170 characters and a line over 124 is cut, so the command shortens each line. See question 3 |
-|  | Bruinet's docs | `File` | real | `docs/spec/automated-specs.md`, its table "Each kind at a glance", lines 60 to 77, with "Rule tables", the Overdue rule's kind, marked | 13 | can: 18 lines, none over 101 characters |
-|  | One step up | `Title` | drawn | "Pick the kind your app needs most, and take it one step up", with the docs page's address under it | — | can |
+#### [a. A small app's spec](./030a-a-small-app-s-spec.md) · beat 1 · 9 s
 
-The count: 13 can, 3 can with a way round, 1 to be tried.
+![a](./shots/030a-a-small-app-s-spec.jpg)
+
+| | |
+| --- | --- |
+| Seen | The Todo app's edit form on the left; on the right three lines, "An intent", "Eleven rules", "An example for each", coming in with the words |
+| Heard | This is a spec for a small app: creating a todo. An intent, eleven rules, and an example for each. |
+| Made | Split, drawn |
+| Shows | claim 1: Creating a todo: an intent, eleven rules, an example for each |
+
+#### [b. Bruinet takes it further](./030b-bruinet-takes-it-further.md) · beat 1 · 3 s
+
+![b](./shots/030b-bruinet-takes-it-further.jpg)
+
+| | |
+| --- | --- |
+| Seen | The ladder, every rung grey but the bottom one, "Read", which is lit |
+| Heard | Bruinet takes it further. |
+| Made | Diagram, drawn |
+
+#### [c. Kept as a document](./030c-kept-as-a-document.md) · beat 2 · 10 s
+
+![c](./shots/030c-kept-as-a-document.jpg)
+
+| | |
+| --- | --- |
+| Seen | A page of the spec beside the app; a person reads the page; the line from the page to the app stays grey and unchecked; a second line breaks and turns red; a question mark over the app |
+| Heard | Kept as a document, a person reads it, and nothing checks it. When the app breaks a rule, somebody has to notice. |
+| Made | Diagram, drawn |
+| Shows | claim 2: Written like this, a person reads it and nothing checks it; when the app breaks a rule, somebody has to notice |
+
+#### [d. Eighteen of nineteen](./030d-eighteen-of-nineteen.md) · beat 3 · 10 s
+
+![d](./shots/030d-eighteen-of-nineteen.jpg)
+
+| | |
+| --- | --- |
+| Seen | Three numbers: 19 kinds of spec; 18 with a way a machine can check; 1 that stays with a person, intent |
+| Heard | Of nineteen kinds of spec, eighteen have a way a machine can check. Only intent, why a rule exists, stays with a person. |
+| Made | Numbers, drawn |
+| Shows | claim 3: Of nineteen kinds, eighteen have a way a machine can check; only intent stays with a person |
+
+#### [e. Each kind climbs a ladder](./030e-each-kind-climbs-a-ladder.md) · beat 4 · 3 s
+
+![e](./shots/030e-each-kind-climbs-a-ladder.jpg)
+
+| | |
+| --- | --- |
+| Seen | The ladder; above "Read", the rungs "Checked", "Traced" and "Run" light one after the other |
+| Heard | Each kind climbs a ladder. |
+| Made | Diagram, drawn |
+
+#### [f. The form is checked](./030f-the-form-is-checked.md) · beat 4 · 3 s
+
+![f](./shots/030f-the-form-is-checked.jpg)
+
+| | |
+| --- | --- |
+| Seen | `bruinet spec check` on TOD.02 and the tables, run when the video is made: two lines, each "follows the format" |
+| Heard | First, the spec's form is checked. |
+| Made | Terminal, real: run when the video is made, `.\bruinet.cmd spec check samples/Todo/specs/TOD.02.spec.md samples/Todo/specs/app/todo.tables.md` |
+| Shows | claim 4: The spec's form is checked |
+
+#### [g. Ten of eleven](./030g-ten-of-eleven.md) · beat 4 · 5 s
+
+![g](./shots/030g-ten-of-eleven.jpg)
+
+| | |
+| --- | --- |
+| Seen | The last lines of `bruinet spec trace` on TOD.02: "10 of 11 rules reached by a test", and R11, reached by none |
+| Heard | Then each rule names its tests: ten of these eleven do. |
+| Made | Terminal, real: run when the video is made, `pwsh -NoProfile -File runs/spec-trace.ps1` |
+| Shows | claim 5: Ten of these eleven rules name the tests that hold them |
+
+#### [h. On Windows and in the browser](./030h-on-windows-and-in-the-browser.md) · beat 4 · 6 s
+
+![h](./shots/030h-on-windows-and-in-the-browser.jpg)
+
+| | |
+| --- | --- |
+| Seen | TOD.02.3, recorded on the Windows app (left) and on the web app (right): Add, the title left empty, Save, and "Title is required" under the title, on both. The whole edit form is in view |
+| Heard | Then the examples run, the same scenario on Windows and in the browser. |
+| Made | Scene, real, not recorded yet: a card stands in |
+| Shows | claim 6: The same scenario runs on Windows and in the browser |
+
+#### [i. Higher up](./030i-higher-up.md) · beat 5 · 4 s
+
+![i](./shots/030i-higher-up.jpg)
+
+| | |
+| --- | --- |
+| Seen | The ladder, lit up to "Run"; "Generated" lights |
+| Heard | Higher up, one table makes many cases. |
+| Made | Diagram, drawn |
+
+#### [j. A check fails](./030j-a-check-fails.md) · beat 5 · 7 s
+
+![j](./shots/030j-a-check-fails.jpg)
+
+| | |
+| --- | --- |
+| Seen | The coverage report's test that fails when a task has no test in its tier; its failure message is marked |
+| Heard | And a check fails when a task the user does has lost its test. |
+| Made | File, real: read from tests/Bruinet.Samples.Todo.JourneyCoverage/JourneyCoverageTests.cs |
+| Shows | claim 8: A check fails when a journey has lost its test |
+
+#### [k. Nobody writes the answer](./030k-nobody-writes-the-answer.md) · beat 6 · 9 s
+
+![k](./shots/030k-nobody-writes-the-answer.jpg)
+
+| | |
+| --- | --- |
+| Seen | "The answer" in the middle; another app, a model and a rule come in one after the other, each with a line to it |
+| Heard | For many kinds, nobody has to write the answer. Another app gives it, or a model, or a rule. |
+| Made | Diagram, drawn |
+| Shows | claim 9: For many kinds nobody writes the answer: another app, a model or a rule gives it |
+
+#### [l. The fake must answer the same](./030l-the-fake-must-answer-the-same.md) · beat 6 · 7 s
+
+![l](./shots/030l-the-fake-must-answer-the-same.jpg)
+
+| | |
+| --- | --- |
+| Seen | The contract tests, run when the video is made: the same requests to the real backend and to the fake one; one line, "Contract tests passed: 14, failed: 0" |
+| Heard | Here, the real backend answers, and the fake one the tests use must answer the same. |
+| Made | Terminal, real: run when the video is made, `pwsh -NoProfile -File runs/contract.ps1` |
+| Shows | claim 10: Here, the real backend answers, and its stand-in must answer the same |
+
+#### [m. Only planned](./030m-only-planned.md) · beat 7 · 9 s
+
+![m](./shots/030m-only-planned.jpg)
+
+| | |
+| --- | --- |
+| Seen | The ladder lit up to "Enforced"; beside it, in grey, "limits: planned" and "rights: planned"; at its top rung, "Drawn from the app", "from an app like this one: planned" |
+| Heard | Other kinds are only planned, such as limits and rights, and a spec drafted from an app like this one. |
+| Made | Diagram, drawn |
+| Shows | claim 11: Limits, rights, data rules, a model of states, and a spec drafted from an app like this, are only planned |
+
+#### [n. The Overdue rule](./030n-the-overdue-rule.md) · 5 s
+
+![n](./shots/030n-the-overdue-rule.jpg)
+
+| | |
+| --- | --- |
+| Seen | The Overdue table as it is in `specs/app/todo.tables.md`: seven rows of status kept, due date and what the status shows |
+| Heard | Here is the Overdue rule: one table of seven rows, |
+| Made | Table, real: read from specs/app/todo.tables.md |
+| Shows | claim 7: One table makes many cases; claim 12: The Overdue rule: one table of seven rows, run as twelve cases |
+
+#### [o. Twelve cases, twelve pass](./030o-twelve-cases-twelve-pass.md) · 4 s
+
+![o](./shots/030o-twelve-cases-twelve-pass.jpg)
+
+| | |
+| --- | --- |
+| Seen | The test run of the Overdue table: its twelve cases two to a line (status kept, due date, what it shows), each "passed", then "12 cases, 12 passed" |
+| Heard | run as twelve cases, and all twelve pass. |
+| Made | Terminal, real: run when the video is made, `pwsh -NoProfile -File runs/overdue.ps1` |
+| Shows | claim 12: The Overdue rule: one table of seven rows, run as twelve cases |
+
+#### [p. Bruinet's docs](./030p-bruinet-s-docs.md) · beat 8 · 4 s
+
+![p](./shots/030p-bruinet-s-docs.jpg)
+
+| | |
+| --- | --- |
+| Seen | Bruinet's docs page of the ways, its table "Each kind at a glance", with "Rule tables", the Overdue rule's kind, marked |
+| Heard | Bruinet's docs list every way, kind by kind. |
+| Made | File, real: read from docs/spec/automated-specs.md |
+| Shows | claim 13: Bruinet's docs list every way, kind by kind (the words, beat 8) |
+
+#### [q. Pick the kind your app needs most](./030q-pick-the-kind-your-app-needs-most.md) · beat 8 · 6 s
+
+![q](./shots/030q-pick-the-kind-your-app-needs-most.jpg)
+
+| | |
+| --- | --- |
+| Seen | "Pick the kind your app needs most", with the docs page's address under it |
+| Heard | Pick the kind your app needs most, and take it one step up. |
+| Made | Title, drawn |
+
+<!-- End of the shots -->
 
 ## What the maker lacks
 
@@ -100,4 +263,4 @@ All five answered: the proposals taken (Comments, row 1).
   the spec page (slide 3), the check's command was not found (slide 6, now `.\bruinet.cmd`), the Overdue run ran off
   the slide (slide 15, now two cases to a line). Left for the owner: slides 3 and 13 speak 2.7 and 2.8 words a
   second, over the 2.6 the check asks; the edit form on slide 1 is small, its field text hard to read on a phone.
-- The VID074 warning is gone now that the check reads the whole script. The 17 pages are written (`040-shots.html`).
+- The VID074 warning is gone now that the check reads the whole script. The 17 pages are written (now `030-Storyboard.md` and its pages).

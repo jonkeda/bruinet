@@ -70,10 +70,11 @@ Task workflows live in `.github/skills/` (Claude Code reads them through stubs i
 - [video-scenario](.github/skills/video-scenario/SKILL.md) - write a video's brief and its words with a person:
   the kind, the story in small steps, the claims, the words in their budget; the person decides the audience, the
   idea and the action.
-- [video-storyboard](.github/skills/video-storyboard/SKILL.md) - cut a video's words into shots: what is seen
-  with each, what comes back, real or drawn, and what the maker can make.
-- [video-shots](.github/skills/video-shots/SKILL.md) - write each shot in the maker's file, make its drawing or
-  picture, and write a page per shot for a person to walk.
+- [video-storyboard](.github/skills/video-storyboard/SKILL.md) - cut a video's words into shots, each written
+  in the maker's file with what is seen, its claims and how it is made, and let `bruinet video shots` write the
+  storyboard's list and a page per shot.
+- [video-shots](.github/skills/video-shots/SKILL.md) - make each shot's drawing or picture, look at it on its page,
+  and have a person walk the shots.
 - [frame-review](.github/skills/frame-review/SKILL.md) - look at a made video part by part: a picture of every
   part, the composer's warnings, what a phone cannot read or what an overlay covers; each finding a row of its review file.
 - [app-video](.github/skills/app-video/SKILL.md) - a narrated video of a Windows app the suite did not build:

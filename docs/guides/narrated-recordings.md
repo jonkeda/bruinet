@@ -74,7 +74,7 @@ That was the list.
 | `Stacked:` in a scene | `yes`: the second app of a `Compare:` below the first, each the picture's whole width; for a wide, low `Crop:` |
 | `Crop:` in a scene | the part of the recorded picture that is shown, as left, top, width and height in percent: `Crop: 0% 24% 100% 76%`. It is fitted as the whole picture would be, and the marks and a zoom follow it. With `Beside:` the part is cut before the pane is laid beside it ([One Scene On Two Apps In A Script](#one-scene-on-two-apps-in-a-script)) |
 | `Tail:` in a scene | the seconds its last picture stands after its end (`Tail: 1.5`, up to 10): made at the stitch, and every later part moves with it |
-| `Seen:`, `Claim:` in a scene | what the viewer sees, in a sentence, and the numbers of the brief's claims the scene shows: `Claim: 7`. For the scene's page ([A Page Per Shot](#a-page-per-shot)) and the brief's check; they change nothing in the video. Before the scene's table, as every field: after it the voice would say them, which is an error |
+| `Seen:`, `Claim:` in a scene | what the viewer sees, in a sentence, and the numbers of the brief's claims the scene shows: `Claim: 7`. For the scene's page ([The Storyboard and a Page Per Shot](#the-storyboard-and-a-page-per-shot)) and the brief's check; they change nothing in the video. Before the scene's table, as every field: after it the voice would say them, which is an error |
 | `Without:` in a scene | the ids of the parts of the drawing beside the scene that are not in this scene: `Without: new1, tick1` ([Parts That Are Not In This Shot](#parts-that-are-not-in-this-shot)) |
 | `Speed:`, `Hide:` in a scene | the speed of every step without its own, and `Hide: Background` ([For Many Steps At Once](#for-many-steps-at-once)) |
 | `Label:` in a scene | a lower third: a line along the bottom of the scene while it plays, such as who is at work ([The Look](#the-look)) |
@@ -140,7 +140,7 @@ A todo moves through three statuses.
 | `Without` | for a slide with a drawing: the ids of the parts that are not in this slide, with a comma between ([Parts That Are Not In This Shot](#parts-that-are-not-in-this-shot)) |
 | `After`, `Wipe` | for `Image` and `Split`: a second picture that wipes the first away, and the words of the line at which it does ([Before And After](#before-and-after)) |
 | `Tick` | `on`: a soft tick as each part comes in ([Ticks](#ticks)) |
-| `Seen`, `Claim` | what the viewer sees, in a sentence, and the numbers of the brief's claims the slide shows (`4, 5`). For the slide's page ([A Page Per Shot](#a-page-per-shot)) and the brief's check; they change nothing in the video |
+| `Seen`, `Claim` | what the viewer sees, in a sentence, and the numbers of the brief's claims the slide shows (`4, 5`). For the slide's page ([The Storyboard and a Page Per Shot](#the-storyboard-and-a-page-per-shot)) and the brief's check; they change nothing in the video |
 | `Answer` | for `Layout \| Question`: the answer, shown after time to think ([Practice And Questions](#practice-and-questions)) |
 | `Generate`, `From` | for `Image` and `Split` with no `Image`: what a picture an image model makes shows, and a picture it is made from ([Pictures An Image Model Makes](#pictures-an-image-model-makes)) |
 
@@ -1429,10 +1429,10 @@ Shop.UITests/
     migrate-an-app/
       010-Brief.md                 why, for whom, the one idea, the claims
       020-Script.md                the words
-      030-Storyboard.md            the overview: a row per shot with a link to its page, what must be made, the comments
+      030-Storyboard.md            the storyboard: the list of shots by act, written by `bruinet video shots`, and what is about the whole
       migrate-an-app.video.md      what the maker reads: per shot what is seen, heard, shown and how it is made
-      040-shots.html               all shots, small, written by `bruinet video shots`
-      040a-a-shop-on-web-forms.html     a page per shot, written by the same command
+      030a-a-shop-on-web-forms.md  a page per shot, written by the same command
+      shots/                       the shots' pictures, written by the same command
       pictures/
   VideoOutput/
     migrate-an-app/
@@ -1470,41 +1470,60 @@ Migrate. A video's chapter is its brief's `Chapter` field; else the first folder
 skipped. `--index` writes the same, without the states, as a table in `.videos/index.md` to commit: a state changes at
 every step, a video's place does not. `--check` exits 1 when that file is not what `--index` would write.
 
-### A Page Per Shot
+### The Storyboard and a Page Per Shot
 
-`bruinet video shots <script or folder> [--recordings <folder>]` writes a page for every part of the script beside
-it, named by a letter in the video's order and the part's title: `040a-a-shop-on-web-forms.html`,
-`040b-nobody-dares-to-switch.html`; after `z` come `za`, `zb`, so the names still sort. It also writes
-`040-shots.html`, the page of all shots. They are what a person looks at to judge a shot before the video is made:
-everything about one shot is on its page, so nothing is read in two tables.
+`bruinet video shots <script or folder> [--recordings <folder>]` writes the storyboard of a script beside it: the
+list of all shots in `030-Storyboard.md`, a page for every part, named by a letter in the video's order and the
+part's title (`030a-a-shop-on-web-forms.md`, `030b-nobody-dares-to-switch.md`; after `z` come `za`, `zb`, so the names
+still sort), and each part's picture in `shots/` (`shots/030a-a-shop-on-web-forms.jpg`). They are Markdown, so they
+read in an editor, in a pull request and on the forge, and what a person looks at to judge a shot before the video
+is made: the list for the whole, the page for one shot.
 
-| On the page | Is |
+| Where | What it holds |
 | --- | --- |
-| The picture, in a frame of 16 by 9 | a slide as a draft draws it (`slides --draft`), half a second before its end; a scene's last picture when its recording is kept, else the draft's card for it |
-| The text, beside the picture, or beneath it on a narrow screen | the part's title; **Seen**, its `Seen` sentence; **Heard**, the words (a slide's line; a scene's intro, its steps' `Say` and its outro); **Shows**, each claim its `Claim` names, with the brief's sentence; **Made with**, its kind (the slide's layout, or `Scene`), its seconds and its own fields as the script writes them; and a scene's steps |
-| The header | `Shot b of 25`, and All shots, Previous and Next; the left and right arrow keys do the last two |
-| `040-shots.html` | every shot's picture, small, in the video's order, with its letter, title, kind and seconds, each a link to its page; and the seconds added up |
+| The list, in `030-Storyboard.md` | the count of shots, their seconds added up, how many are real and drawn; then the shots by act, each with its letter, title (a link to its page), beats and seconds, its picture, and the rows below but the act and the seconds |
+| A shot's page | `Shot b of 25`, with All shots, Previous and Next; its picture, 960 wide; **Act**, its act and beats; **Seconds**; **Seen**, its `Seen` sentence; **Heard**, the words (a slide's line; a scene's intro, its steps' `Say` and its outro); **Made**, its kind and whether it is real or drawn; **Shows**, each claim its `Claim` names, with the brief's sentence; **Made with**, its own fields as the script writes them; and a scene's steps |
+
+**The acts and the beats come from the words.** The command reads the words file beside the script (`020-*.md`): a
+beat is a numbered heading (`### 7. The turn`, or `## 3a. The screen`), its words are its quoted lines (`> `), else
+its plain lines, and its act is the unnumbered `##` heading above it. A part has every beat it says a sentence of: a shot
+that joins two beats shows both (`beats 3a, 3b`), a beat spread over two shots is in both, and a line of the words
+that is not said (`On screen: …`) is passed over. A part that says no beat is in the act of the part before it. A beat
+of which no part says a sentence is a warning: the words and the maker's file have drifted apart. With no words
+file the list has no acts.
+
+**Real or drawn.** A part is real when it is recorded or reads what is there: a scene, or a slide with a `Still`, a
+`Run`, an `Output`, a `Data` or a `Source`; **Made** says which (`Table, real: read from README.md`). Any other part is
+drawn for the video (`Statement, drawn`).
+
+**The storyboard is written by hand around its list.** The list stands between two comment lines, which the command
+writes; everything outside them is the storyboard's own (what comes back, what the maker lacks, the questions) and is
+kept. A storyboard without the lines gets the list at its end, with a warning; a folder without a storyboard gets one
+with a short head.
 
 **A part that cannot be made yet still has its page.** A script is written before everything it shows is there. A
 part with an error of its own (a picture that is not there, `VID042`; a drawing's part or word, `VID041`, `VID045`;
 a scene without its scenario, or with a scenario or step that is not found, `VID004`, `VID011` to `VID013`) gets a
-page with a card, "Not made yet", the error's words, and its text; the command says so as a warning. Any other
-error stops the command, and no page is written.
+page with no picture, a **Not made yet** row with the error's words, and its text; the command says so as a warning.
+Any other error stops the command, and nothing is written.
 
 **A link to a page that is gone.** A page's name holds its letter and its title, so a shot that is joined, moved or
 renamed gets another name. The command reads the Markdown documents beside the script and warns of each link to a
 shot's page that it did not write.
 
-Each page is one file with its picture, style and script in it: nothing is fetched, so it opens from disk and can
-be sent as it is. The picture is 960 wide. The pages are written, not kept by hand: each starts with a comment that
-says so, running the command again writes them all again, and a page of a part that is gone is removed (only a
-page that carries the comment; a file of your own with such a name is left).
+The pages, the list and `shots/` are written, not kept by hand, and are committed with the script: each page starts
+with a comment that says so, running the command again writes them all again, and a page of a part that is gone is
+removed (only a page that carries the comment; a file of your own with such a name is left), with its picture: the
+command owns `shots/`. A file whose content is the same is not written again, and a picture is the same bytes when
+its part is the same, so a run changes only what changed. The pages of the older HTML form (`040*.html`, with the
+comment) are removed. A recording is on the machine it was made on: where a scene, or a slide's `Still`, has no kept
+recording here, the picture in `shots/` is kept, and **Made** says it is an earlier run's, unless its page says that
+picture was a card that stood in.
 
-No voice is asked, so the pages are made without a key and without a cost. The seconds are then the check's, from
-the words, and marked `about` (`at least` for a scene); once the video is made with the same parts they are the
-made video's. A slide that moves shows how it stands with every part in, and the first of its `Pictures`, as a
-draft does.
-
+No voice is asked, so the storyboard is made without a key and without a cost: look at the shots with this command,
+not with `video slides --draft`, which speaks every line. The seconds are then the check's, from the words, and
+marked `about` (`at least` for a scene); once the video is made with the same parts they are the made video's. A
+slide that moves shows how it stands with every part in, and the first of its `Pictures`, as a draft does.
 ### A Thumbnail
 
 `Outputs | thumbnail` writes a frame from a quarter of the way in. For a video site or a page, `bruinet video

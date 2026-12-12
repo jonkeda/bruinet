@@ -4,7 +4,7 @@ using Bruinet.Recording;
 namespace Bruinet.Cli.Tests.Scenario;
 
 // bruinet video <command> <folder>: a folder that holds one *.video.md is that script, and what a script under
-// VideoScripts makes goes to VideoOutput. bruinet video shots: a page per part beside the script.
+// VideoScripts makes goes to VideoOutput. bruinet video shots: the storyboard and a page per part beside the script.
 // The pages are drawn with ffmpeg, and other classes here set BRUINET_FFMPEG for the whole process.
 [Collection(Bruinet.Bdd.LanguageServer.Tests.FfmpegVariable.Name)]
 public sealed class VideoFolderCommandTests : IDisposable
@@ -88,7 +88,7 @@ public sealed class VideoFolderCommandTests : IDisposable
     }
 
     [Fact]
-    public async Task Shots_writes_a_page_per_part_beside_the_script_and_says_which()
+    public async Task Shots_writes_the_storyboard_and_a_page_per_part_beside_the_script_and_says_which()
     {
         var io = Io(out var output, out var errors);
 
@@ -97,12 +97,12 @@ public sealed class VideoFolderCommandTests : IDisposable
         var again = await VideoCommands.ShotsAsync(io, Path.Combine(_folder, "demo.video.md"), recordings: null, new Drawer(), CancellationToken.None);
 
         Assert.Equal((0, 0, string.Empty), (exit, again, errors.ToString()));
-        Assert.Contains($"written  {Path.Combine(_folder, "040a-a-shop.html")}", output.ToString(), StringComparison.Ordinal);
-        Assert.Contains("2 pages written, 0 removed.", output.ToString(), StringComparison.Ordinal);
-        Assert.Contains($"removed  {Path.Combine(_folder, "040b-it-stopped.html")}", output.ToString(), StringComparison.Ordinal);
-        Assert.Contains("2 pages written, 1 removed.", output.ToString(), StringComparison.Ordinal);
-        Assert.Contains($"written  {Path.Combine(_folder, "040-shots.html")}", output.ToString(), StringComparison.Ordinal);
-        Assert.Equal(["010-Brief.md", "040-shots.html", "040a-a-shop.html", "040b-it-stopped-moving.html", "demo.video.md"], Directory.GetFileSystemEntries(_folder).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+        Assert.Contains($"written  {Path.Combine(_folder, "030a-a-shop.md")}", output.ToString(), StringComparison.Ordinal);
+        Assert.Contains("2 pages written, 0 files removed.", output.ToString(), StringComparison.Ordinal);
+        Assert.Contains($"removed  {Path.Combine(_folder, "030b-it-stopped.md")}", output.ToString(), StringComparison.Ordinal);
+        Assert.Contains("2 pages written, 2 files removed.", output.ToString(), StringComparison.Ordinal);
+        Assert.Contains($"written  {Path.Combine(_folder, "030-Storyboard.md")}", output.ToString(), StringComparison.Ordinal);
+        Assert.Equal(["010-Brief.md", "030-Storyboard.md", "030a-a-shop.md", "030b-it-stopped-moving.md", "demo.video.md", "shots"], Directory.GetFileSystemEntries(_folder).Select(Path.GetFileName).Order(StringComparer.Ordinal));
         Assert.False(Directory.Exists(Path.Combine(_root, "VideoOutput")));
     }
 

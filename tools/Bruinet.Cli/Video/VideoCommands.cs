@@ -44,7 +44,7 @@ internal static class VideoCommands
     {
         var file = new Argument<string>("file") { Description = ScriptOrFolder };
         var recordings = new Option<string?>("--recordings") { Description = $"The folder the script's scenes are kept in, for a scene's last picture. Default: {WhereMade}." };
-        var command = new Command("shots", $"Write a page per part of a script beside it, {BddShotPages.Prefix}<letter>-<title>.html: the part's picture in a frame of 16 by 9, the words heard, its kind, its seconds and where it comes from, with the pages before and after. Each page is one file with nothing fetched. No voice is asked. Pages of parts that are gone are removed.") { file, recordings };
+        var command = new Command("shots", $"Write the storyboard of a script beside it: the list of shots by act in {BddShotPages.IndexName}, a page per shot, {BddShotPages.Prefix}<letter>-<title>.md, and each shot's picture in {BddShotPages.PicturesFolder}/: what is seen and heard, how it is made, the claims it shows, its seconds and its fields. No voice is asked. Pages and pictures of parts that are gone are removed.") { file, recordings };
         command.Action(io, (parsed, cancellationToken) => ScriptOf(io, parsed.GetValue(file)!) is { } path
             ? ShotsAsync(io, path, parsed.GetValue(recordings) is { } given ? Path.GetFullPath(given, io.CurrentDirectory) : null, SlideRenderers.Discover(), cancellationToken)
             : Task.FromResult(1));
@@ -84,7 +84,7 @@ internal static class VideoCommands
                 await io.Out.WriteLineAsync($"removed  {page}").ConfigureAwait(false);
             }
 
-            await io.Out.WriteLineAsync($"{shots.Written.Count} pages written, {shots.Removed.Count} removed.").ConfigureAwait(false);
+            await io.Out.WriteLineAsync($"{shots.Written.Count} pages written, {shots.Removed.Count} files removed.").ConfigureAwait(false);
             return 0;
         }
         catch (InvalidOperationException exception)
