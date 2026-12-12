@@ -75,8 +75,17 @@ show the disagreement and ask; do not change the field to fit.
    exists, `bruinet video check <folder>` prints the words, their rate and the number the length is planned at.
 9. **The beats fill the acts**: an act's time is shared over its beats, a beat a step of a few seconds, and each point
    of the act is said in one of them. The words say which beats each act holds.
-10. **Write `020-Script.md`:** the words only, per beat, with each beat's seconds and words against its budget. An
-    example in the words is real, from what the video shows, looked up before the draft.
+10. **Write `020-Script.md`** on the brief: a field table of `Length` (the words against the budget) and `Voice`
+    (how the whole video sounds, in a line) and `State`; then a `## <act> (<time>)` heading per act of the brief,
+    and under it a `### <n>. <beat> (<seconds> s, <words> of <budget> words)` per beat with three lines and the words:
+    - **Says:** what the beat is there to say, in a line: its job in the story, not its words again.
+    - **How:** how it is said: pace, the word that carries weight, where the pause is. It is for the person who
+      reads it aloud and for the voice's settings; the voice reads none of it, so a line that must sound
+      different gets other words, not another note.
+    - **Claims:** the brief's claim numbers the beat says, or why it needs none.
+    - The words, as a quote (`> `), and nothing else in it.
+    What is seen is not written here: that is the storyboard's. An example in the words is real, from what the video
+    shows, looked up before the draft. The critique is not written into the file.
 11. **Offer the critique with the draft**, unasked, also of the person's own words: at most six points, numbered,
     the strongest first, each with a rewritten version beside it. Change nothing until the person picks; a point
     they leave empty is not taken, and the answer says so. A point that cannot be taken as written, because the

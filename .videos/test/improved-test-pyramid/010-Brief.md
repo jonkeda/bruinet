@@ -6,7 +6,7 @@
 | Audience | .NET developers and leads who write tests |
 | One idea | The top of the pyramid is slow and flaky for reasons Bruinet takes away one by one |
 | Action | run one Todo scenario headless, then on Windows |
-| Length | 3:00, about 330 words |
+| Length | 3:00, about 414 words |
 | Ends on | one Todo scenario's time headless and on Windows, side by side: not yet run |
 | Product | Bruinet |
 | App | the Todo sample; SQL replay on the SQL sample, as Todo replays no database |

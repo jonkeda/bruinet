@@ -6,7 +6,7 @@
 | Audience | .NET developers and leads who write tests |
 | One idea | Test each rule at the lowest layer that can prove it |
 | Action | run the Todo sample's layers, bottom to top |
-| Length | 2:00, about 220 words |
+| Length | 2:00, about 276 words |
 | Ends on | the Todo sample's journey coverage report: each subtask of TOD.02, its layer and its tests |
 | Product | Bruinet |
 | App | the Todo sample |

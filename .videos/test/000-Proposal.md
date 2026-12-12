@@ -14,7 +14,7 @@ Bruinets capabilities for testing, but in small incremental steps".
 | Audience | a developer or a lead who writes tests and knows .NET, as for the test pyramid (the owner, 12 December 2026) |
 | App | the Todo sample, `samples/Todo/`: one MAUI app with a web head, five tiers of tests and Markdown scenarios |
 | Running example | TOD.02, "Create a todo" (`samples/Todo/tests/Bruinet.Samples.Todo.Uat/Features/TOD.02-create-a-todo.feature.md`), wherever a video can show it; another scenario only where TOD.02 has nothing to show |
-| Length | about 1:00 each, about 110 words (60 × 0.8 × 2.3); the test pyramid is 2:00 |
+| Length | about 1:00 each, about 138 words (60 × 2.3); the test pyramid is 2:00 |
 | Kind | explainer for the first video of each part, tutorial for the others |
 | Where | a folder per video under `.videos/test/`, numbered in the order below (`.videos/test/02-page-object/`); `bruinet video list` lists them under Test |
 | Look | a series card on each video: `Card \| on`, `Series \| Testing with Bruinet`, `Number \| 3 of 19`, and `Next` naming the next video (fields of the maker's file, `docs/guides/narrated-recordings.md`) |

@@ -5,8 +5,8 @@ layer. Made with the `video-production` skill (`.github/skills/video-production/
 
 ## Where it stands
 
-12 December 2026: step 1 done. The brief and the words are accepted; `020-Script.md` is draft 3, 220 words: part 11 moves tests to their lowest layer, and a bridge to the improved test pyramid closes it. No storyboard or maker's
-file yet.
+12 December 2026: step 1 done. The brief and the words are accepted: 220 words in five acts, each beat with what it says,
+how it is said and the claims it rests on. No storyboard or maker's file yet.
 
 ## Make it again
 

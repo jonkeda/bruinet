@@ -21,7 +21,8 @@ judges them. It is step 2 of [video-production](../video-production/SKILL.md).
    sees again: three or four, each a sentence. Then the shots.
 4. **Cut the words into shots.** A shot is what the maker makes as one part: one picture, or one recording, with
    the lines said over it. Two lines over one picture are one shot. Name a shot by its title; letters come later
-   and move.
+   and move. Each beat's `Says` is what its picture must make true, and its `Claims` are what the picture shows:
+   a claim the voice makes is shown, not only said.
 5. **Say what is seen**, one sentence a shot, and its kind
    ([the pictures](../../../docs/guides/writing-a-video.md#8-pictures)): a recorded scene, a `Run`, a `File`, a
    `Text`, `Table` or `Numbers` slide, a `Diagram`, an `Image`.

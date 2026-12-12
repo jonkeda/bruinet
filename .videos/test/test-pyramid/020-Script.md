@@ -1,101 +1,132 @@
 # Script: The test pyramid
 
-The words, and only the words. Read it aloud. What is seen comes in the storyboard, after this is accepted.
+The words of [the brief](./010-Brief.md), act by act. Per beat: what it is there to say, how it is said, the claims
+it rests on, and the words. What is seen is the storyboard's.
 
 | Field | Value |
 | --- | --- |
-| Brief | [010-Brief.md](./010-Brief.md) |
-| Length | 2:00; 220 words, about 96 s of voice at 2.3 words a second, a fifth of the time without words |
-| State | accepted, 12 December 2026: the owner, on draft 3, "Accept as they are". Draft 3: part 11 is how Bruinet moves a test to its lowest layer, and a bridge to the improved test pyramid closes it (the owner) |
+| Length | 2:00; 220 words of a budget of 276 (2.3 a second over the whole length), about 96 s of voice |
+| Voice | calm and plain, a colleague explaining at a whiteboard; no selling |
+| State | accepted |
 
-The beats fill the brief's acts: The problem is beat 1, the pyramid 2 to 6, the turn 7 and 8, down the pyramid 9 to 12, the close 13 and 14. A beat's budget is its seconds × 0.8 × 2.3 words, rounded; the seconds
-are rounded too, so they add up to a little over 120. The counts are mine (`awk` over each beat), not a tool's: nothing
-counts the words until the maker's file exists. To make room for part 11, beats 1 to 8 were tightened; what each says
-is unchanged.
+## The problem (0:10)
 
-## 1. The hook (9 s, budget 17)
+### 1. The hook (9 s, 16 of 21 words)
 
-A suite that takes an hour, nobody runs. One that never opens the app proves little.
+- **Says:** a suite only helps if it is fast and if it is real; most suites fail one of the two.
+- **How:** dry, a small smile; a pause after "nobody runs".
+- **Claims:** none; the viewer knows it.
 
-## 2. The pyramid (8 s, budget 15)
+> A suite that takes an hour, nobody runs. One that never opens the app proves little.
 
-So tests come in layers: many small below, few large on top.
+## The pyramid (0:45)
 
-## 3. Unit (8 s, budget 15)
+### 2. The pyramid (8 s, 15 of 18 words)
 
-A unit test checks one rule in milliseconds. It cannot say the parts fit together.
+- **Says:** the answer is old and known: layers, wide at the bottom.
+- **How:** a step back, slower; "below" and "on top" weighted.
+- **Claims:** 1.
 
-## 4. Integration (10 s, budget 18)
+> So tests come in layers: many small below, few large on top.
 
-An integration test joins real parts: database, HTTP client, wiring. It finds what units miss, but costs setup.
+### 3. Unit (8 s, 15 of 18 words)
 
-## 5. UI (11 s, budget 20)
+- **Says:** the bottom is fast and exact, and blind to how parts join.
+- **How:** brisk for the pro; "cannot" weighted.
+- **Claims:** 2.
 
-A UI test drives the app as a user does. It proves what users see, but is slow and brittle.
+> A unit test checks one rule in milliseconds. It cannot say the parts fit together.
 
-## 6. Manual (10 s, budget 18)
+### 4. Integration (10 s, 18 of 23 words)
 
-On top, a person explores and finds what nobody thought to test, but never the same way twice.
+- **Says:** one layer up you see the joins, and pay for it in setup.
+- **How:** the list of parts quick and even; a pause before "but".
+- **Claims:** 3.
 
-## 7. The but (9 s, budget 17)
+> An integration test joins real parts: database, HTTP client, wiring. It finds what units miss, but costs setup.
 
-So test each rule at the lowest layer that can prove it. Yet the top costs most.
+### 5. UI (11 s, 20 of 25 words)
 
-## 8. One scenario (9 s, budget 17)
+- **Says:** the top is the only layer that proves what a user sees, and the most costly.
+- **How:** warm on "what users see"; "slow and brittle" flat, as a known pain.
+- **Claims:** none; the common lot, worded as the problem.
 
-Bruinet writes the top as plain scenarios, bound to page objects, never to a button's id.
+> A UI test drives the app as a user does. It proves what users see, but is slow and brittle.
 
-## 9. Subtasks (7 s, budget 13)
+### 6. Manual (10 s, 18 of 23 words)
 
-Each scenario is cut into small subtasks, one thing a user does.
+- **Says:** above all of it a person explores; worth it, and not repeatable.
+- **How:** lighter, almost fond; a pause before "but".
+- **Claims:** 4.
 
-## 10. The lowest layer (10 s, budget 18)
+> On top, a person explores and finds what nobody thought to test, but never the same way twice.
 
-Each subtask gets the lowest layer that proves it. A title over a hundred characters? A unit test.
+## The turn (0:20)
 
-## 11. Checked (12 s, budget 22)
+### 7. The but (9 s, 17 of 21 words)
 
-Each test says its layer; a report holds them to the plan. A missing test, or an upside-down pyramid, fails the run.
+- **Says:** the one idea, said plainly; then the problem it leaves.
+- **How:** the first sentence slow, every word, as the line to keep; a beat of silence; the second short.
+- **Claims:** none; it is the one idea.
 
-## 12. Written by an agent (10 s, budget 18)
+> So test each rule at the lowest layer that can prove it. Yet the top costs most.
 
-Where one is missing, an AI agent can write it at that layer, and the report checks again.
+### 8. One scenario (9 s, 16 of 21 words)
 
-## 13. The action (4 s, budget 7)
+- **Says:** Bruinet's first answer: the top in plain words, not tied to the screen's insides.
+- **How:** "Bruinet" named once, plainly; "never to a button's id" with a light touch.
+- **Claims:** none in the brief; see the critique.
 
-Run the Todo sample, bottom to top.
+> Bruinet writes the top as plain scenarios, bound to page objects, never to a button's id.
 
-## 14. The bridge (6 s, budget 11)
+## Down the pyramid (0:35)
 
-Next: the improved pyramid, where the top gets fast and steady.
+### 9. Subtasks (7 s, 12 of 16 words)
 
-## Critique
+- **Says:** a scenario is not one test; it is a row of small things a user does.
+- **How:** even, a setup line; no weight.
+- **Claims:** 5.
 
-Offered with the draft. None was taken: the owner accepted draft 3 as it is (12 December 2026). Strongest first.
+> Each scenario is cut into small subtasks, one thing a user does.
 
-1. **Beat 11 holds two parts of the brief.** Part 10, "every test its layer", is in it ("each test says its layer"),
-   as the report needs it; apart, it cost 12 words the new part 11 needed. If you want it on its own
-   again, beat 11 loses its first half and the video goes 2:05.
-2. **Beat 14 promises what the next video has not settled.** The improved test pyramid's brief is draft 1, its one
-   idea open. "Fast and steady" is its draft's line A ("slow and flaky"). If that changes, so does this beat. A safer
-   bridge: "Next: the improved pyramid, and what makes the top cheap." Two words fewer.
-3. **Beat 12 says "can".** You asked for "automatically generated by AI". An agent writes the test with a skill, when
-   someone asks it to; no command writes tests by itself. "Can" keeps it true. If a run of yours does it unasked, the
-   beat can say "writes it".
-4. **Beat 11 says "fails the run".** True of the Todo sample's report, which is a test project of the sample, not a
-   Bruinet command (brief, claim 6). The voice does not name it, so nothing false is said; the slide should show the
-   sample's name.
-5. **Mike Cohn is out of beat 2 for room.** Naming him ("as Mike Cohn drew them") is four words; the video would go
-   2:02.
-6. **Beat 13 is a command a viewer cannot run from the video.** The storyboard can show the commands on screen.
+### 10. The lowest layer (10 s, 18 of 23 words)
 
-The points of draft 2 on "finds" (now in beat 11's "holds them to the plan") and on Todo's 41 scenarios (its beat is
-gone) are closed by this draft.
+- **Says:** each small thing goes as low as it can; the example makes it real.
+- **How:** the question asked, a short pause, "A unit test." as the answer, pleased.
+- **Claims:** 5.
 
-## Not checked
+> Each subtask gets the lowest layer that proves it. A title over a hundred characters? A unit test.
 
-- Beat 11 rests on the Todo sample's journey coverage report, run on 12 December 2026 (13 passed), seen as text.
-- Beat 12 rests on two skills (`migration-unit`, `scenario-from-spec`), not on a run of an agent.
-- The counts are mine.
-- Nobody has heard a word of it; `bruinet video slides <script> --draft` needs the maker's file, which comes after the
-  storyboard.
+### 11. Checked (12 s, 22 of 28 words)
+
+- **Says:** the plan is not a wish: a run fails when it is not kept.
+- **How:** firm; "fails the run" last and flat.
+- **Claims:** 6.
+
+> Each test says its layer; a report holds them to the plan. A missing test, or an upside-down pyramid, fails the run.
+
+### 12. Written by an agent (10 s, 18 of 23 words)
+
+- **Says:** a gap need not wait for a person; and what fills it is checked like any test.
+- **How:** matter of fact, not a wonder; "can" not weighted, "checks again" is.
+- **Claims:** 7.
+
+> Where one is missing, an AI agent can write it at that layer, and the report checks again.
+
+## Close (0:10)
+
+### 13. The action (4 s, 7 of 9 words)
+
+- **Says:** what to do now.
+- **How:** direct, to the viewer.
+- **Claims:** none.
+
+> Run the Todo sample, bottom to top.
+
+### 14. The bridge (6 s, 11 of 14 words)
+
+- **Says:** this is the shape; the next video makes its top cheap.
+- **How:** lifting, an invitation; ends on "steady".
+- **Claims:** none; it points to the next video.
+
+> Next: the improved pyramid, where the top gets fast and steady.
