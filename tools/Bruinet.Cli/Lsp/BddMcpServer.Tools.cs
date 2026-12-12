@@ -50,6 +50,7 @@ public sealed partial class BddMcpServer
     private static readonly Param C4Path = new("path", "string", "The .dsl file or Markdown document, where it is or will be, relative to the solution folder.", Required: true);
     private static readonly Param C4Text = new("text", "string", "A draft's whole text, read instead of the file on disk; the file is not written.");
     private static readonly Param C4Block = new("block", "string", "One block of a Markdown document, by its id= (or its number); every block when left out.");
+    private static readonly Param C4ArchitecturePath = new("path", "string", "A decided architecture state (*.arch.md), or a C4 model: a .dsl file or a Markdown document with ```structurizr blocks, relative to the solution folder.", Required: true);
 
     /// <summary>The tools, as <c>tools/list</c> gives them: the scenarios' first, then the Scraper's.</summary>
     public static IReadOnlyList<Tool> Tools { get; } =
@@ -119,6 +120,7 @@ public sealed partial class BddMcpServer
         // C4 models in the Structurizr DSL.
         Reads("c4_validate_dsl", "Checks a C4 model in the Structurizr DSL: a .dsl file, or the ```structurizr and ```dsl blocks of a Markdown document. Gives valid and each diagnostic with file, line, column (the document's own), severity, code, message and a hint saying what to write. Errors stop a workspace; warnings and infos do not. Give text to check a draft. Writes nothing.", C4Path, C4Text, C4Block),
         Reads("c4_render_mermaid", "Draws each view of a C4 model in the Structurizr DSL as a Mermaid C4 diagram (C4Context, C4Container, C4Component, C4Dynamic, C4Deployment): its key, title, kind and Mermaid text, with the diagnostics, including what Mermaid cannot draw as the view says. Writes nothing: bruinet c4 render writes the files.", C4Path, C4Text, C4Block, new("view", "string", "One view, by its key; every view when left out.")),
+        Reads("c4_check_architecture", "Holds the code to an architecture: a decided state's parts (*.arch.md) or a C4 model's elements with a \"code\" property (a project file or folder), and what each may use. Reads the projects' references (.csproj, Cargo; dev-dependencies left out). Gives clean and the findings: an error for a reference a part may not make, a project no part holds, a part whose path is not there; an info for what was not checked. A model with an error gives its diagnostics. Writes nothing.", C4ArchitecturePath, C4Block),
     ];
 
     // The instructions an agent reads once: the three families, each from its entry tool (M10).
@@ -137,7 +139,8 @@ public sealed partial class BddMcpServer
         - Controls: scrape_get_control_brief per pattern, scrape_write_file, scrape_build, scrape_check_page_objects.
         - Where the walk may not press (production): scrape_record_open, tell the person to record and press Stop, scrape_record_wait, then go on.
         C4 models (the Structurizr DSL, in .dsl files or ```structurizr blocks of Markdown): c4_validate_dsl after every change,
-          until it is valid with no warning you can fix; c4_render_mermaid to see the diagrams. Paths are relative to the solution folder.
+          until it is valid with no warning you can fix; c4_render_mermaid to see the diagrams; c4_check_architecture to hold the code to
+          an architecture state or a model whose elements have a "code" property. Paths are relative to the solution folder.
         Never invent a phrase: leave a step that has none as a marked gap.
         The Scraper never signs in: a sign-in page stops it until a person has signed in.
         """;

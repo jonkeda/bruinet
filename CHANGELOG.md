@@ -103,6 +103,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the model it just wrote, at their lines, and writes nothing; `bruinet c4 hook before-stop` sends it back once while
   an error remains, else writes the diagrams of the files it handled. The skill `c4-model` teaches the steps and the
   DSL Bruinet reads. An unknown identifier is offered only names one letter in three away from it.
+- **`bruinet architecture check` holds a decided state to the code.** In a migration, each project of the new app (a
+  `.csproj`, a crate) belongs to the part whose `Where` path holds it, and each reference between two parts must be one
+  the state's `Depends on` allows; a project no part holds and a part whose path is not there are findings too. Cargo's
+  `[dev-dependencies]` are left out, and infos say what was not checked. The MCP tool `c4_check_architecture` runs the
+  same check on a state, or on a C4 model whose elements carry a `code` property.
 - **`bruinet migrate gate` takes a capability.** Where a migration's record has a capabilities table, the name is a
   capability's id first, then a unit. The gate of a capability is what its Switched asks before the route table: it
   is Proven, no known difference due with a unit of it is open, with or without an address, and without a spec the

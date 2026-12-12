@@ -135,7 +135,7 @@ C4Container
 
 ## For Agents
 
-Bruinet's MCP server (`bruinet mcp`, see [the command line](../run/cli.md)) has two C4 tools. Both read and write
+Bruinet's MCP server (`bruinet mcp`, see [the command line](../run/cli.md)) has three C4 tools. They read and write
 nothing; paths are relative to the server's solution folder, and nothing outside it is read, an included file neither.
 
 - `c4_validate_dsl` takes `path` (a `.dsl` or a Markdown document, where it is or will be), and optionally `text`, a
@@ -143,6 +143,8 @@ nothing; paths are relative to the server's solution folder, and nothing outside
   shape of `bruinet c4 validate --json`, each with its hint.
 - `c4_render_mermaid` takes the same and optionally `view`, a view's key. It gives the same, and each view's key,
   title, kind and Mermaid text.
+- `c4_check_architecture` takes `path`, a model or a decided architecture state (`*.arch.md`), and optionally `block`.
+  It holds the code to it, as [the code](#the-code) says, and gives `clean` and the findings.
 
 An agent checks after every change until the model is valid, then runs `bruinet c4 render` to write the diagrams.
 
@@ -182,6 +184,27 @@ In a repository's `.claude/settings.json`, with `bruinet` on the path:
 
 A change made by a shell command fires no hook: `bruinet c4 render --check` in CI catches what the hooks did not
 see. `BRUINET_C4_HOOK_STOP=off` turns the stop hook off.
+
+## The Code
+
+A model says what each element is in the code with a `code` property: a project file or a folder, from the model's
+own folder.
+
+```text
+container "Orders API" "Takes orders." "ASP.NET Core" {
+    properties {
+        "code" "src/Shop.Orders.Api/Shop.Orders.Api.csproj"
+    }
+}
+```
+
+The MCP tool `c4_check_architecture` reads such a model as an architecture state: each element with `code` is a part,
+and its relationships to the others are what it may use. It reads each project's references (`ProjectReference`s,
+Cargo path dependencies) and gives as an error a reference the model has no relationship for, a project in the
+solution that no element holds, and an element whose `code` is not there. It is the check of
+[a migration's architecture states](../migrate/architecture-states.md#the-code), which a decided state's `Depends on`
+feeds instead. A relationship with no reference (a call over HTTP) is an info. References inside one project, between
+its folders, are not read yet.
 
 ## What It Does Not Do Yet
 

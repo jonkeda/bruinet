@@ -58,3 +58,4 @@ scrape_record_status
 scrape_record_wait
 c4_validate_dsl
 c4_render_mermaid
+c4_check_architecture

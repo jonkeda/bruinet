@@ -205,7 +205,7 @@ public sealed class ModulesCommandTests : IDisposable
                 "020-Target.arch.md: shop uses account (shop.route.list uses account.route.login) and no contract that account offers is for shop.",
                 "020-Target.arch.md: the table 'table.item' of the ledger has no owner.",
             ],
-            check.Output.ReplaceLineEndings("\n").Split('\n', StringSplitOptions.RemoveEmptyEntries));
+            check.Output.ReplaceLineEndings("\n").Split('\n', StringSplitOptions.RemoveEmptyEntries).Where(line => !line.StartsWith("info: ", StringComparison.Ordinal)));
 
         Write(".migration/020-architecture/095-Modules.md", Document.Replace("| account | account |", "| account | account, nothing |", StringComparison.Ordinal));
         Assert.Contains("095-Modules.md: the module account takes 'nothing'", (await Run("architecture", "check")).Output, StringComparison.Ordinal);

@@ -121,6 +121,63 @@ public sealed class McpC4Tests : IDisposable
         Assert.Contains("its blocks are shop", Text(Call("c4_validate_dsl", new JsonObject { ["path"] = "doc.md", ["block"] = "nope" })), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void Check_architecture_holds_the_code_to_a_models_code_properties_and_finds_a_reference_it_has_no_relationship_for()
+    {
+        Directory.CreateDirectory(Path.Combine(_folder, "docs", "src", "Core"));
+        Directory.CreateDirectory(Path.Combine(_folder, "docs", "src", "Web"));
+        Write("docs/App.slnx", "<Solution />");
+        Write("docs/src/Core/Core.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\" />");
+        Write("docs/src/Web/Web.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\"><ItemGroup><ProjectReference Include=\"..\\Core\\Core.csproj\" /></ItemGroup></Project>");
+        var model = """
+            workspace "App" {
+                model {
+                    s = softwareSystem "App" "Does things." {
+                        web = container "Web" "Shows things." "C#" {
+                            properties {
+                                "code" "src/Web"
+                            }
+                        }
+                        core = container "Core" "Holds the rules." "C#" {
+                            properties {
+                                "code" "src/Core/Core.csproj"
+                            }
+                        }
+                    }
+                    web -> core "Calls" "in process"
+                }
+            }
+            """;
+        Write("docs/app.dsl", model);
+
+        var clean = Answer(Call("c4_check_architecture", new JsonObject { ["path"] = "app.dsl" }));
+        Write("docs/app.dsl", model.Replace("web -> core", "core -> web", StringComparison.Ordinal));
+        var planted = Answer(Call("c4_check_architecture", new JsonObject { ["path"] = "app.dsl" }));
+
+        Assert.True((bool)clean["clean"]!);
+        Assert.Empty(clean["findings"]!.AsArray());
+        Assert.False((bool)planted["clean"]!);
+        Assert.Equal(
+            "app.dsl: src/Web/Web.csproj (web) references src/Core/Core.csproj (core), and web may not use core: Depends on says nothing.",
+            (string?)Assert.Single(planted["findings"]!.AsArray(), f => (string?)f!["severity"] == "error")!["text"]);
+    }
+
+    [Fact]
+    public void Check_architecture_of_a_model_without_code_or_with_an_error_says_why_nothing_was_held()
+    {
+        Write("docs/shop.dsl", Shop);
+        Write("docs/broken.dsl", Shop.Replace("u -> s", "u -> x", StringComparison.Ordinal));
+
+        var none = Call("c4_check_architecture", new JsonObject { ["path"] = "shop.dsl" });
+        var broken = Answer(Call("c4_check_architecture", new JsonObject { ["path"] = "broken.dsl" }));
+
+        Assert.True((bool)none["isError"]!);
+        Assert.Contains("No element of the model has a 'code' property", Text(none), StringComparison.Ordinal);
+        Assert.False((bool)broken["clean"]!);
+        Assert.Equal("C4022", (string?)broken["workspaces"]![0]!["diagnostics"]![0]!["code"]);
+    }
+
+
     private void Write(string name, string text) => File.WriteAllText(Path.Combine(_folder, name), text);
 
     private JsonObject Call(string tool, JsonObject arguments)

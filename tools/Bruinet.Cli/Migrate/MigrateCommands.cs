@@ -48,7 +48,7 @@ internal static class MigrateCommands
     private static Command ArchitectureCheck(CliIo io)
     {
         var folder = new Argument<string?>("folder") { Description = $"The folder with the states, the route and the transform rules. Default: 020-architecture of this folder's migration.", Arity = ArgumentArity.ZeroOrOne };
-        var command = new Command("check", $"Checks the form of every state (*.arch.md: header, sections in order, parts with a where, rules with an id and a check), every transform rule (its fields, both examples there) and the route (steps that name rules and steps that exist). A state may have the sections Contracts (Id, Offers, For, Holds, Held by) and Table owners (Table, Owner): then a name that is no part and no module, a use of one module's code by another that no contract covers, and a table of the ledger with no owner or two are findings. In a migration it also checks the modules' document ({Modules.Place}), and reads the transform rules of the folders its units table names in '{TickCommand.PackRulesField}' (its pack's) with its own. Exit 1 on a finding.")
+        var command = new Command("check", $"Checks the form of every state (*.arch.md: header, sections in order, parts with a where, rules with an id and a check), every transform rule (its fields, both examples there) and the route (steps that name rules and steps that exist). A state may have the sections Contracts (Id, Offers, For, Holds, Held by) and Table owners (Table, Owner): then a name that is no part and no module, a use of one module's code by another that no contract covers, and a table of the ledger with no owner or two are findings. In a migration a decided state is held to its new app's code: each reference between two parts (a .csproj ProjectReference, a Cargo path dependency; dev-dependencies left out) must be one its Depends on allows, every project held by a part, every code part's Where there; infos say what was not checked. It also checks the modules' document ({Modules.Place}), and reads the transform rules of the folders its units table names in '{TickCommand.PackRulesField}' (its pack's) with its own. Exit 1 on a finding.")
         {
             folder,
         };
@@ -89,9 +89,29 @@ internal static class MigrateCommands
                 findings.AddRange(bordered.SelectMany(state => ArchitectureFiles.CheckBorders(state.State, null, null, null)));
             }
 
+            // A decided state is held to the code of its migration: each reference between two parts is one its
+            // Depends on allows. An info is said and is no finding.
+            var notes = new List<string>();
+            var checkedCode = 0;
+            if (migration is not null)
+            {
+                foreach (var state in states.Where(state => !state.State.Observed && state.Findings.Count == 0))
+                {
+                    var code = CodeCheck.Check(state.State, Path.GetDirectoryName(migration.Root)!);
+                    findings.AddRange(code.Where(finding => finding.Error).Select(finding => finding.Text));
+                    notes.AddRange(code.Where(finding => !finding.Error).Select(finding => finding.Text));
+                    checkedCode++;
+                }
+            }
+
             foreach (var finding in findings)
             {
                 io.Out.WriteLine(finding);
+            }
+
+            foreach (var note in notes)
+            {
+                io.Out.WriteLine("info: " + note);
             }
 
             // A contract that is fixed with a module may name what is not there yet: a line, and that module is
@@ -108,7 +128,7 @@ internal static class MigrateCommands
             var borders = bordered.Count == 0 ? string.Empty
                 : $", {bordered.Sum(state => state.State.Contracts?.Count ?? 0)} contracts, {bordered.Sum(state => state.State.TableOwners?.Count ?? 0)} table owners"
                     + (migration is null ? " (no ledger beside this folder: what the modules use and the ledger's tables were not compared)" : string.Empty);
-            io.Error.WriteLine($"{states.Count} states, {rules.Count} transform rules{inPacks}{borders} in {root}; {findings.Count} findings");
+            io.Error.WriteLine($"{states.Count} states, {rules.Count} transform rules{inPacks}{borders} in {root}; {findings.Count} findings" + (checkedCode > 0 ? $" ({checkedCode} decided states held to the code, {notes.Count} infos)" : ""));
             return findings.Count == 0 ? 0 : 1;
         });
         return command;

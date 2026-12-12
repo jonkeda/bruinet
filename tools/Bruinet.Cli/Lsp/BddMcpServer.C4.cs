@@ -1,11 +1,57 @@
 using System.Text.Json.Nodes;
 using Bruinet.Cli.C4;
+using Bruinet.Migrate;
 
 namespace Bruinet.Bdd.LanguageServer;
 
 // The C4 tools: a Structurizr DSL model read and drawn in memory, as bruinet c4 does, under the solution folder only.
 public sealed partial class BddMcpServer
 {
+    // A decided architecture state (*.arch.md) or a C4 model whose elements carry a "code" property, held to the code
+    // by the check of bruinet architecture check. A model with an error is not held: its diagnostics are given.
+    private object C4CheckArchitecture(JsonObject arguments)
+    {
+        var path = InSolution(Required(arguments, "path"), "path");
+        IReadOnlyList<CodeFinding> findings;
+        if (path.EndsWith(ArchitectureFiles.StateSuffix, StringComparison.OrdinalIgnoreCase))
+        {
+            if (arguments.Select(a => a.Key).FirstOrDefault(key => key != "path") is { } other)
+                throw new ToolProblem($"c4_check_architecture takes no '{other}' for a state; it takes path.");
+            if (!File.Exists(path))
+                throw new ToolProblem($"{Required(arguments, "path")} is not there: give a path relative to {_solutionDir}.");
+            var (state, form) = ArchitectureFiles.ReadState(path);
+            if (form.Count > 0)
+                throw new ToolProblem($"The state's form is wrong, so it is not held to the code: {string.Join(" ", form)}");
+            if (state.Observed)
+                throw new ToolProblem($"{Path.GetFileName(path)} is an observed state; only a decided state is held to the code.");
+            var migration = MigrationFolder.Find(Path.GetDirectoryName(path)!);
+            findings = CodeCheck.Check(state, migration is null ? _solutionDir : Path.GetDirectoryName(migration.Root)!);
+        }
+        else
+        {
+            var answers = C4Read("c4_check_architecture", arguments);
+            if (answers.Any(a => !a.Valid))
+            {
+                return new
+                {
+                    Clean = false,
+                    Workspaces = answers.Select(a => new { a.File, a.Block, a.Valid, Diagnostics = Diagnostics(a) }),
+                    Findings = Array.Empty<object>(),
+                };
+            }
+
+            if (!answers.Any(a => a.Workspace!.Model.Elements.Any(e => e.Properties.ContainsKey(C4Architecture.Property))))
+                throw new ToolProblem($"No element of the model has a '{C4Architecture.Property}' property, so nothing is held to the code: give an element properties {{ \"{C4Architecture.Property}\" \"src/Shop.Api/Shop.Api.csproj\" }}, a project file or a folder from the model's folder.");
+            findings = [.. answers.SelectMany(a => CodeCheck.Check(C4Architecture.State(a.Workspace!, a.File, _solutionDir), _solutionDir))];
+        }
+
+        return new
+        {
+            Clean = !findings.Any(f => f.Error),
+            Findings = findings.Select(f => new { Severity = f.Error ? "error" : "info", f.Text }),
+        };
+    }
+
     private object C4Validate(JsonObject arguments)
     {
         var answers = C4Read("c4_validate_dsl", arguments);

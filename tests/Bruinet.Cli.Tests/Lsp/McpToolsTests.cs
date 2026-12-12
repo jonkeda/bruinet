@@ -141,6 +141,7 @@ public sealed class McpToolsTests : IDisposable
             ["scrape_list_events"] = new() { ["session"] = _session },
             ["c4_validate_dsl"] = new() { ["path"] = "draft.dsl", ["text"] = "workspace {\n    model {\n        a = person \"A\"\n    }\n}\n" },
             ["c4_render_mermaid"] = new() { ["path"] = "draft.dsl", ["text"] = "workspace {\n    model {\n        a = person \"A\"\n    }\n    views {\n        systemLandscape {\n            include *\n        }\n    }\n}\n" },
+            ["c4_check_architecture"] = new() { ["path"] = "draft.dsl" },
         };
         var before = Files();
 

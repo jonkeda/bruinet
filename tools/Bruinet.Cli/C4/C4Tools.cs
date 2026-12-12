@@ -15,7 +15,7 @@ internal sealed record C4Diagnostic(string File, int Line, int Column, string Se
 internal sealed record C4View(string Key, string Title, string Kind, string Mermaid);
 
 // One workspace read: a .dsl file, or a block of a Markdown document.
-internal sealed record C4Answer(string File, string? Block, bool Valid, IReadOnlyList<Diagnostic> Diagnostics, IReadOnlyList<C4View> Views);
+internal sealed record C4Answer(string File, string? Block, bool Valid, IReadOnlyList<Diagnostic> Diagnostics, IReadOnlyList<C4View> Views, Bruinet.C4.Models.Workspace? Workspace = null);
 
 // The work of the MCP tools c4_validate_dsl and c4_render_mermaid: a .dsl file or a Markdown document's blocks, as
 // they are on disk or as a draft's text, read and drawn in memory as bruinet c4 render draws them. Writes nothing.
@@ -63,7 +63,8 @@ internal static class C4Tools
         return new C4Answer(
             path, block, !DslCheck.HasErrors(diagnostics),
             [.. diagnostics, .. views.SelectMany(v => v.Findings)],
-            [.. views.Select(v => new C4View(v.View.Key, v.Title, v.Kind, v.Source))]);
+            [.. views.Select(v => new C4View(v.View.Key, v.Title, v.Kind, v.Source))],
+            workspace);
     }
 
     public static bool Inside(string path, string root)

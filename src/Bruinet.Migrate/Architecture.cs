@@ -4,9 +4,13 @@ namespace Bruinet.Migrate;
 
 // An architecture state (*.arch.md): the parts, where each is in the code, what may use what, and rules with ids.
 // The current state is observed from the code, a target state is decided. Both have one form, so they can be laid
-// side by side. A first version of the format's reader and form check; the check of code against a state is not here.
+// side by side. The format's reader and form check; CodeCheck holds a decided state to the code.
 
-internal sealed record ArchitecturePart(string Id, string Kind, string Holds, string Where);
+// WhereCell is the Where cell as written: its backticked paths outside parentheses are what the code check reads.
+internal sealed record ArchitecturePart(string Id, string Kind, string Holds, string Where)
+{
+    public string WhereCell { get; init; } = string.Empty;
+}
 
 internal sealed record ArchitectureRule(string Id, string Text, string CheckedBy);
 
@@ -212,7 +216,7 @@ internal static partial class ArchitectureFiles
         var parts = new List<ArchitecturePart>();
         foreach (var row in section?.Table() ?? [])
         {
-            var part = new ArchitecturePart(Cell(row, "Id"), Cell(row, "Kind"), Cell(row, "Holds"), Cell(row, "Where"));
+            var part = new ArchitecturePart(Cell(row, "Id"), Cell(row, "Kind"), Cell(row, "Holds"), Cell(row, "Where")) { WhereCell = row.GetValueOrDefault("Where", string.Empty).Trim() };
             if (part.Id.Length == 0)
             {
                 Finding("a part has no id.");

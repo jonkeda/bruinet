@@ -97,7 +97,7 @@ Wireframe's .NET tool was built in steps with a gate each (`Wireframes/wireframe
 ```text
 bruinet c4 validate <files or folders>... [--json]
 bruinet c4 render <files or folders>...  [--check] [--beside] [--json]
-bruinet c4 check-architecture <workspace.dsl> --solution <.sln or folder> [--json]   (step 6b)
+bruinet architecture check [folder]   (step 6b: a migration's decided states held to its code; a model through c4_check_architecture)
 ```
 
 `tools/Bruinet.Cli/C4/`; the user's guide is `docs/guides/c4-models.md`. A folder stands for the `.dsl` workspaces
@@ -118,7 +118,7 @@ removed. The inspections always run; `--inspect` was dropped. `export` waits wit
 | --- | --- | --- | --- |
 | `c4_validate_dsl` | `path` (a `.dsl` or `.md`, where it is or will be, relative to the solution folder), optional `text` (a draft that stands for the file; a document's whole text), optional `block` | `valid`, and per workspace (a file, or a block of a document) its diagnostics in the shape of `bruinet c4 validate --json`: file, line, column (the document's own), severity, code, message, hint | Reads |
 | `c4_render_mermaid` | The same, optional `view` | The same, and each view's key, title, Mermaid kind and Mermaid text | Reads: it writes nothing. `bruinet c4 render` writes the files, and the stop hook of step 7 (never after each change: the challenge of step 7). Not "Reads, or Writes": a tool has one effect, and the read-only test calls every reader (the challenge of step 6) |
-| `c4_check_architecture` | `path` to the model, `solution` | The differences: a dependency in the code the model does not have, a relationship in the model the code does not have, an element mapped to nothing | Reads |
+| `c4_check_architecture` | `path` to a model or a decided state (`*.arch.md`), optional `block` | `clean`, and the findings: an error for a reference a part may not make, a project no part holds, a part whose path is not there, two parts with one path; an info for what was not checked. A model with an error gives its diagnostics | Reads |
 
 ### `check_architecture`: how the model meets the code
 
@@ -136,10 +136,12 @@ container "Orders API" {
 }
 ```
 
-`code` names a project file, a folder or a namespace (`ns:Shop.Orders.*`). The first edges come from a new reader
-of each csproj's `ProjectReference`s; a namespace graph by Roslyn follows when a model maps components to
-namespaces. Which differences are only warnings (a call over HTTP is a relationship with no reference) is the
-step's first question.
+`code` names a project file or a folder, from the model's folder. Built in step 6b (`src/Bruinet.Migrate/CodeCheck.cs`,
+`CodeEdges.cs`; `tools/Bruinet.Cli/C4/C4Architecture.cs`): the edges are each project's references, a `.csproj`'s
+`ProjectReference`s and a crate's path dependencies, its workspace's included; Cargo's `[dev-dependencies]` are left
+out. What is an error and what an info was decided by the decider (the challenge of step 6b). References between
+folders of one project (a namespace or folder graph, by Roslyn and Razor's output) are not read: a step of their
+own, when a model maps components to folders.
 
 ### Mermaid's limits
 
@@ -193,7 +195,7 @@ other example passes before the port is done.
 | 3 | **Done.** The closed list of codes, hints, reading on past an error, and the inspections; `DslCheck` runs syntax, model and inspections in order | `DiagnosticTests`: every code but `C4099` has an example under `tests/Bruinet.C4.Tests/Diagnostics/` that gives it at the line its first line names, with file, line, column and a hint no other code has; `C4099` after 20 errors. The five failures of upstream's examples that are not syntax give Java's message at Java's line (`image-view` waits for image views, step 8). Three independent errors give three diagnostics; an error that follows from another is not given. Inspection severities follow the properties. Every example that reads is inspected, each finding with a place |
 | 4 | **Done.** Mermaid C4: every view drawn, with the `C42xx` findings of what Mermaid cannot say | `MermaidTests`, in Playwright with the pinned Mermaid (11.17.2, the SHA-256 Bruinet.Narrator pins): all 45 views of the 42 examples that read are drawn without an error, and what Mermaid's parser read is what the view holds: each element once, in the boundary of its parent and of its group, `_Ext` where it is of another system, its URL as `$link`; one line per pair with every description and technology; a `C4Dynamic`'s numbers its orders. Text, merged lines, both-way lines, dynamic orders, infrastructure nodes and links each have a test; `C4201` to `C4205` an example under `Diagnostics/`. The look: every view saved as a picture by the test and looked at; it found the overlapping labels of a request and its response (now one `BiRel`) and filtered views titled as their base view (now by their description) |
 | 5 | **Done.** The command: `c4 validate` and `c4 render`, for `.dsl` files and Markdown blocks | `C4CommandsTests`: a workspace drawn beside it and a second run changes nothing; `--check` finds an output a changed included file made stale and writes nothing; a block drawn under it in a CRLF document and stable; an error in an indented block at the document's line, keeping the old section; a removed block takes its section, a renamed one leaves no file; a file without the stamp left alone; an orphan removed; a folder skips fragments, hidden folders and `obj`; `--json`, and exit 2 for a missing path. `docs/guides/c4-models.md` holds a model of Bruinet.C4, drawn and checked in CI by `c4 render --check docs`; its two views looked at as pictures (declaring the hub first took a line through two boxes away) |
-| 6 | **Done.** The MCP tools `c4_validate_dsl` and `c4_render_mermaid` (`BddMcpServer.C4.cs`, over `tools/Bruinet.Cli/C4/C4Tools.cs`) | In `mcp-tools.txt`. `McpC4Tests`: an error at its line with a hint, the same diagnostics as `bruinet c4 validate --json`; a draft of a document checked at the document's lines and not written; each view's Mermaid and nothing written; a path or an `!include` outside the solution folder, a missing file and a document without blocks each refused with why; an unknown argument refused by name; a missing view or block names those there are. The read-only test calls both. The client trial: `c4-trial.md` |
+| 6b | **Done.** `check_architecture`: the edge readers (`.csproj`, Cargo) and one check of code against parts, in `bruinet architecture check` for a migration's decided states and in the MCP tool `c4_check_architecture` for a state or a model with `code` properties. eShop keeps `020-Target.arch.md` as the one owner: no `.dsl` | `CodeEdgesTests`, `CodeCheckTests`, `McpC4Tests`. On the examples: Flaskr, eShop and microblog clean (microblog: no new app yet, said once); a planted edge found in eShop (`Eshop.Core` → `Eshop.Data`) and in Flaskr (`web` → `store`), each exit 1. The first run found two edges eShop's state did not allow: a fault of the state, mended by D-042 |
 | 7 | **Done.** Hooks and a skill: `bruinet c4 hook after-write\|before-stop` (`tools/Bruinet.Cli/C4/C4Hooks.cs`) and `.github/skills/c4-model` with its reference; the settings in the guide | `C4HooksTests`: a Markdown file without a model says nothing and is not remembered; an error goes back with exit 2 and the file is not written; a good write is silent and the stop writes the diagrams once and tells the person; a broken fragment found through its document, the agent sent back once; a `.dsl` drawn beside it; a hook that fails exits 1. 130 ms a run for a file without a model, 204 ms with one (100 runs each). The trials, in `c4-trial.md`: the skill alone with a smaller model, and a real session with the hooks and an Edit after the stop wrote |
 | 6b | `check_architecture`: the `ProjectReference` edge reader and one check of code against parts, for `.arch.md` and `.dsl`. eShop's target written as a `.dsl`, after deciding whether it replaces `020-Target.arch.md` (one owner) | The check finds a planted edge in eShop's new app and in a second example |
 | 8 | The rest of the DSL: `!script` in C#, `!plugin` as assemblies, `!components` by Roslyn, `!docs`, `!adrs`, image and custom views (drawn, or a `C42xx` finding where Mermaid has no kind), element styles with Db and Queue shapes in Mermaid, archetypes, `workspace extends`, Structurizr's workspace JSON written and read (gated on upstream's own JSON files and the `extend-workspace-from-json*` examples), `!element` and `!elements`, `-/>`, and view expressions; the examples' scripts, plugin and importers written in C# and the documentation inspections | Every example of the manifest but the one out of scope compares equal |
@@ -300,3 +302,19 @@ A challenger that is not the builder raised five points; each is answered above:
 | 3 | Every Markdown write pays for the hook, and a written fragment makes the documents that include it stale | A file without a model, not handled before in the session, costs one read: 130 ms a run, against Wireframe's 200 ms. A written fragment is checked through the documents and workspaces of its folder that name it, and those are what the stop writes |
 | 4 | The stop's list misses shell writes, and warnings mid-way would nag | `after-write` hands back errors only; warnings stay with `c4_validate_dsl` and the skill. The stop blocks once (`stop_hook_active`) and has its own switch, `BRUINET_C4_HOOK_STOP=off`. Shell writes are caught by `render --check` in CI, as the guide says |
 | 5 | The gate has no pass rule for the hooks, and the skill no measure | Pass rules written into `c4-trial.md` before the runs; the skill tried alone by a smaller model on two tasks; its reference is one block that `c4 validate` and `skills check` pass |
+
+## The challenge of step 6b (12 December 2026)
+
+| # | Challenge | Answer |
+|---|---|---|
+| 1 | A `.dsl` of eShop would be a second owner: `020-Target.arch.md` holds contracts, table owners and rules beside its parts, and `architecture check`, `gap`, the ledger and the pack's rules read them | `020-Target.arch.md` stays the one owner; no `.dsl` of eShop is written. The `code` property is for models that are not a migration's state |
+| 2 | Project edges see three of eShop's eleven parts: `host`, `app`, `catalog` and `assets` are folders of `Eshop.Web`; a `Where` like "`Eshop.Web` (but …)" is prose | Decided: project edges only in 6b; the check says which parts share a project. `Where` is read by its backticked paths outside parentheses, the most specific path holding a file; a `store` is no code. The form does not change |
+| 3 | On the app as it is the check has findings already; "a planted edge found" passes anyway | The gate is a clean app and a planted edge found. The first run found eShop's tests using its test build and the test build using Bruinet's bridge part, neither in the state: decided a fault of the state (D-042), mended there |
+| 4 | A csproj-only reader is tuned to one pair; Flaskr is one crate per part | A Cargo reader beside the csproj one, with the workspace's dependencies and `[dev-dependencies]` left out (as Flaskr's `layers.rs` does); Flaskr is the second example |
+| 5 | `architecture check` already reads every state and checks borders; a second way in (`c4 check-architecture --solution`) would need a path the state does not | The check runs in `architecture check`; `c4_check_architecture` takes a state or a model and reads the paths from it. No `c4 check-architecture` command |
+
+The decider's severities: an error for a reference `Depends on` does not allow, a project or a reference no part
+holds, a code part with no path that is there, two parts with one path; an info for an allowed use with no reference,
+a part outside the migration's folder, and parts that hold no project of their own. A decided state with none of its
+code there yet (microblog) is said once and not checked: the decider had not weighed it, and a check that failed every
+migration before its new app would teach nothing.

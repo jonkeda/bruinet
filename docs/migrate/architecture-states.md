@@ -6,7 +6,8 @@ skills [migration-architecture](../../.github/skills/migration-architecture/SKIL
 [migration-rule](../../.github/skills/migration-rule/SKILL.md); the commands are in
 [the command line's reference](../run/cli.md).
 
-This is a first version: the form and its check. Checking code against a state is not built.
+A decided state is also held to the code: each project's references against `Depends on` ([below](#the-code)). A finer
+reader, of folders and namespaces inside one project, is not built.
 
 ## A state
 
@@ -16,7 +17,7 @@ One file per state, `<name>.arch.md`, by convention in `.migration/020-architect
 | --- | --- |
 | A title and a header table | `Product`, `State`, `Kind` (`observed` or `decided`), `Status`, and for an observed state the `Commit` it was read from |
 | `## Intent` | Two or three sentences on what this architecture is for |
-| `## Parts` | A table: `Id`, `Kind`, `Holds`, `Where`. The `Where` (folders, files, crates, a store) is what makes the rest checkable |
+| `## Parts` | A table: `Id`, `Kind`, `Holds`, `Where`. The `Where` (folders, files, crates, a store) is what makes the rest checkable: its paths in backticks outside parentheses, from the migration's folder, are what the code check reads; text in parentheses is a note |
 | `## Depends on` | A table: `Part`, `May use`. What is not listed is not allowed |
 | `## Contracts` | Optional. A table: `Id` (`C-1`), `Offers` (who offers it), `For` (who may use it, with commas), `Holds` (what it promises), `Held by` (what holds it, each name between marks: a rule of this state, a recorded exchange, a test), and optionally `Fixed with` (the module it is fixed with) |
 | `## Table owners` | Optional. A table: `Table` (the id of the table's unit, `table.user`), `Owner`. One owner may own every table |
@@ -86,3 +87,23 @@ is a finding that names it and the form's headings: its rows would otherwise be 
 
 `bruinet architecture gap <from> <to>` lists the parts a transform rule joins, the parts that stay, the parts that go
 with no rule saying where to, and the parts that come with no rule to build them. It is what the route is cut from.
+
+### The code
+
+In a migration, each decided state is held to the code of its new app. A project (a `.csproj`, a crate with a
+`[package]`) belongs to the part whose `Where` path holds it most closely; the projects read are those under the
+parts' paths and under the solution or Cargo workspace that holds one. A part of kind `store` is no code. Each
+reference between two parts (a `ProjectReference`, a Cargo path dependency, through the workspace too) must be one the
+state's `Depends on` allows; Cargo's `[dev-dependencies]` are there for tests and are not held to it. Findings, each
+failing the check:
+
+- a reference a part may not make, at its project file;
+- a project no part holds, and a reference to one;
+- a code part whose `Where` names no path that is there;
+- two parts that give one path.
+
+Infos are said and fail nothing: a part outside the migration's folder (references may go to it, its own are not
+read), parts that hold no project of their own (folders of another's project, which references do not tell apart),
+and a use `Depends on` allows that no reference makes. A state none of whose code parts is there yet (no new app) is
+not checked, and says so. The MCP tool `c4_check_architecture` runs the same check on one state, or on a
+[C4 model](../guides/c4-models.md#the-code) whose elements carry a `code` property.

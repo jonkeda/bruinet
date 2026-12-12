@@ -45,8 +45,8 @@ in the code, what may use what, rules with ids, and the aspects. The source is *
 7. **Draft the transform rules** the example used (skill `migration-rule`), each with both sides as files.
 8. **Cut the route** (`040-Route.md`): steps that each leave both apps building and the tests passing. `bruinet
    architecture gap <source> <target>` shows the parts no rule reaches yet.
-9. **Check.** `bruinet architecture check`, `bruinet migrate decisions check`, and `bruinet migrate capabilities
-   check`.
+9. **Check.** `bruinet architecture check` (it holds a decided state to the new app's code once there is one), `bruinet
+   migrate decisions check`, and `bruinet migrate capabilities check`.
 
 ## Done when
 
