@@ -70,6 +70,27 @@ parents, so the context and container views show it too.
 - In a deployment environment, `web -/> api { … }` takes out the relationship copied between the instances of `web`
   and `api` there; the relationships in its block (`web -> lb`, `lb -> api`) stand in for it.
 
+## Archetypes
+
+An `archetypes { }` block in the model names defaults for a kind, and the name is then written in place of the
+keyword:
+
+```text
+archetypes {
+    service = container {
+        technology "ASP.NET Core"
+        tag "Service"
+    }
+    https = -> {
+        technology "HTTPS"
+    }
+}
+```
+
+`orders = service "Orders"` is a container with that technology and tag; `web --https-> api "Calls"` a relationship
+over HTTPS. What the line itself says wins. An archetype without a name (`container { … }`, `-> { … }`) is the default
+for every element or relationship of its kind, and one archetype can be written as another (`api = service { … }`).
+
 ## Views
 
 | View | Scope | Shows with `include *` |

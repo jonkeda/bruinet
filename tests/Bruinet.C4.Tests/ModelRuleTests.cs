@@ -455,6 +455,70 @@ public sealed class ModelRuleTests
         Assert.Equal("The element type of \"DeploymentNode\" is not valid for this view", diagnostic.Message);
     }
 
+    // An archetype gives its defaults to the elements and relationships written as it, deployment nodes too; what is
+    // written on the line wins.
+    [Fact]
+    public void An_archetype_gives_its_defaults()
+    {
+        var workspace = Read("""
+            archetypes {
+                server = deploymentNode {
+                    technology "Linux"
+                    tag "Server"
+                }
+                lb = infrastructureNode {
+                    technology "nginx"
+                }
+                async = -> {
+                    technology "Kafka"
+                    tag "Async"
+                }
+            }
+            a = softwareSystem "A"
+            b = softwareSystem "B"
+            a --async-> b "Sends events to"
+            b --async-> a "Replies" "AMQP"
+            deploymentEnvironment "Live" {
+                web = server "Web" {
+                    proxy = lb "Proxy"
+                }
+                server "Database" "" "Windows"
+            }
+            """);
+
+        var sends = Single(workspace, "SoftwareSystem://A", "SoftwareSystem://B");
+        Assert.Equal("Kafka", sends.Technology);
+        Assert.True(sends.HasTag("Async"));
+        Assert.Equal("AMQP", Single(workspace, "SoftwareSystem://B", "SoftwareSystem://A").Technology);
+        var web = (DeploymentNode)Element(workspace, "DeploymentNode://Live/Web");
+        Assert.Equal("Linux", web.Technology);
+        Assert.True(web.HasTag("Server"));
+        Assert.Equal("nginx", ((InfrastructureNode)Element(workspace, "InfrastructureNode://Live/Web/Proxy")).Technology);
+        Assert.Equal("Windows", ((DeploymentNode)Element(workspace, "DeploymentNode://Live/Database")).Technology);
+    }
+
+    [Theory]
+    [InlineData("a --sync-> a2", "C4022", "The relationship archetype \"sync\" does not exist")]
+    [InlineData("archetypes {\n    x = view {\n    }\n}", "C4021", "Expected: [name =] <group|element|person|softwaresystem|container|component|deploymentnode|infrastructurenode|->|archetype> [{]")]
+    [InlineData("archetypes {\n    x = person {\n        technology \"Java\"\n    }\n}", "C4020", "Unexpected tokens (expected: description, tag, tags, properties, perspectives)")]
+    public void A_wrong_archetype_says_so(string statement, string code, string message)
+    {
+        var (workspace, diagnostics) = ReadText($$"""
+            workspace {
+                model {
+                    a = softwareSystem "A"
+                    a2 = softwareSystem "A2"
+            {{statement}}
+                }
+            }
+            """);
+
+        Assert.Null(workspace);
+        var diagnostic = Assert.Single(diagnostics);
+        Assert.Equal(code, diagnostic.Code);
+        Assert.Equal(message, diagnostic.Message);
+    }
+
     private static Workspace Read(string model, string views = "")
     {
         var (workspace, diagnostics) = ReadText($$"""

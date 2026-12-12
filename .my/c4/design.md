@@ -338,6 +338,10 @@ that tools only read. The owner answered four questions the same day; the rest w
 8a is done: its 8 examples compare equal, `!relationship`, `!relationships` and the removed `!ref` and `!extend` came
 with it, and `test.dsl` is measured (it stops first at archetypes, 8b).
 
+8b is done: its 6 examples compare equal (the seventh, `archetypes-from-workspace-extension-child`, needs 8c), with
+deployment and infrastructure node archetypes tested beside them; `test.dsl` now stops only at custom and image views
+(8f).
+
 Each part is its own commit. `test.dsl` joins the measured set (offline, its theme kept and not fetched); the four
 URL examples are measured by an opt-in network test. The step is done when `known-failing.txt` is empty and 8g and 8h
 hold their own gates.

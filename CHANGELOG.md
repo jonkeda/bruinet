@@ -108,6 +108,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`element.tag==`, `->a->`, `* -> b`, `&&`, `||`): eight more examples read to the model the Java Structurizr reads,
   and `test.dsl`, the largest, is measured too. A relationship written in a deployment environment between software
   systems or containers is made between their instances there, as Structurizr makes it.
+  Then archetypes: named defaults for a kind of element or relationship (description, technology, metadata, tags,
+  properties, perspectives), written in place of the keyword (`service "Orders"`, `a --https-> b`), one extending
+  another; six more examples read as Java reads them.
 - **`bruinet architecture check` holds a decided state to the code.** In a migration, each project of the new app (a
   `.csproj`, a crate) belongs to the part whose `Where` path holds it, and each reference between two parts must be one
   the state's `Depends on` allows; a project no part holds and a part whose path is not there are findings too. Cargo's

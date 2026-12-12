@@ -221,7 +221,8 @@ internal sealed partial class WorkspaceReader
         }
 
         var (identifier, tokens) = Identified(statement);
-        var head = tokens[0].ToLowerInvariant();
+        var head = Keyword(tokens[0], "element", "person", "softwaresystem", "group");
+        var archetype = ArchetypeOf(head, tokens[0]);
 
         if (IsRelationship(statement, identifier))
         {
@@ -237,13 +238,13 @@ internal sealed partial class WorkspaceReader
         switch (head)
         {
             case "person":
-                Create(statement, identifier, scope, () => Model.AddPerson(Arg(tokens, 1), Optional(tokens, 2)), tags: Optional(tokens, 3), ReadElement);
+                Create(statement, identifier, scope, () => Model.AddPerson(Arg(tokens, 1), Or(tokens, 2, archetype.Description)), tags: Optional(tokens, 3), ReadElement, archetype);
                 break;
             case "softwaresystem":
-                Create(statement, identifier, scope, () => Model.AddSoftwareSystem(Arg(tokens, 1), Optional(tokens, 2)), tags: Optional(tokens, 3), ReadElement);
+                Create(statement, identifier, scope, () => Model.AddSoftwareSystem(Arg(tokens, 1), Or(tokens, 2, archetype.Description)), tags: Optional(tokens, 3), ReadElement, archetype);
                 break;
             case "element":
-                Create(statement, identifier, scope, () => Model.AddCustomElement(Arg(tokens, 1), tokens.Count > 2 ? tokens[2] : null, Optional(tokens, 3)), tags: Optional(tokens, 4), ReadElement);
+                Create(statement, identifier, scope, () => Model.AddCustomElement(Arg(tokens, 1), tokens.Count > 2 ? tokens[2] : archetype == Archetype.None ? null : archetype.Metadata, Or(tokens, 3, archetype.Description)), tags: Optional(tokens, 4), ReadElement, archetype);
                 break;
             case "group":
                 ReadGroup(statement, identifier, tokens, scope, ReadModel);
@@ -257,9 +258,10 @@ internal sealed partial class WorkspaceReader
             case "enterprise":
                 throw Error(statement, Codes.RemovedKeyword, "The enterprise keyword was previously deprecated, and has now been removed - please use group instead (https://docs.structurizr.com/dsl/language#group)");
             case "archetypes":
-                throw NotYet(statement, "archetypes");
+                ReadArchetypes(statement);
+                break;
             default:
-                throw Unexpected(statement, "person, softwareSystem, element, group, deploymentEnvironment, ->, properties, !element, !elements, !relationship, !relationships, !identifiers, !impliedRelationships, !const, !var");
+                throw Unexpected(statement, "person, softwareSystem, element, group, deploymentEnvironment, ->, properties, archetypes, !element, !elements, !relationship, !relationships, !identifiers, !impliedRelationships, !const, !var");
         }
     }
 
@@ -284,7 +286,15 @@ internal sealed partial class WorkspaceReader
             return;
         }
 
-        switch (tokens[0].ToLowerInvariant())
+        var keyword = Keyword(tokens[0], element switch
+        {
+            SoftwareSystem => ["container", "group"],
+            Container => ["component", "group"],
+            DeploymentNode => ["deploymentnode", "infrastructurenode", "group"],
+            _ => [],
+        });
+        var archetype = ArchetypeOf(keyword, tokens[0]);
+        switch (keyword)
         {
             case "description":
                 element.Description = Arg(tokens, 1);
@@ -328,14 +338,14 @@ internal sealed partial class WorkspaceReader
                 ReadGroup(statement, identifier, tokens, scope, ReadElement);
                 return;
             case "container" when element is SoftwareSystem softwareSystem:
-                Create(statement, identifier, scope, () => Model.AddContainer(softwareSystem, Arg(tokens, 1), Optional(tokens, 2), Optional(tokens, 3)), tags: Optional(tokens, 4), ReadElement);
+                Create(statement, identifier, scope, () => Model.AddContainer(softwareSystem, Arg(tokens, 1), Or(tokens, 2, archetype.Description), Or(tokens, 3, archetype.Technology)), tags: Optional(tokens, 4), ReadElement, archetype);
                 return;
             case "component" when element is Container container:
-                Create(statement, identifier, scope, () => Model.AddComponent(container, Arg(tokens, 1), Optional(tokens, 2), Optional(tokens, 3)), tags: Optional(tokens, 4), ReadElement);
+                Create(statement, identifier, scope, () => Model.AddComponent(container, Arg(tokens, 1), Or(tokens, 2, archetype.Description), Or(tokens, 3, archetype.Technology)), tags: Optional(tokens, 4), ReadElement, archetype);
                 return;
         }
 
-        if (element is DeploymentNode parentNode && ReadDeploymentChild(statement, identifier, tokens, scope, parentNode))
+        if (element is DeploymentNode parentNode && ReadDeploymentChild(statement, identifier, keyword, tokens, scope, parentNode))
         {
             return;
         }
@@ -424,7 +434,7 @@ internal sealed partial class WorkspaceReader
             return;
         }
 
-        switch (tokens[0].ToLowerInvariant())
+        switch (Keyword(tokens[0], "deploymentnode", "group"))
         {
             case "group":
                 ReadGroup(statement, identifier, tokens, scope, ReadDeploymentEnvironmentStatement);
@@ -447,9 +457,10 @@ internal sealed partial class WorkspaceReader
     }
 
     // What a deployment node holds: nodes, infrastructure nodes, instances.
-    private bool ReadDeploymentChild(Statement statement, string? identifier, IReadOnlyList<string> tokens, Scope scope, DeploymentNode parent)
+    private bool ReadDeploymentChild(Statement statement, string? identifier, string keyword, IReadOnlyList<string> tokens, Scope scope, DeploymentNode parent)
     {
-        switch (tokens[0].ToLowerInvariant())
+        var archetype = ArchetypeOf(keyword, tokens[0]);
+        switch (keyword)
         {
             case "deploymentnode":
                 ReadDeploymentNode(statement, identifier, tokens, scope, parent);
@@ -458,7 +469,7 @@ internal sealed partial class WorkspaceReader
                 At(statement, () => parent.DeploymentGroups.UnionWith(DeploymentGroups(parent, Arg(tokens, 1))));
                 return true;
             case "infrastructurenode":
-                Create(statement, identifier, scope, () => Model.AddInfrastructureNode(parent, Arg(tokens, 1), Optional(tokens, 2), Optional(tokens, 3)), tags: Optional(tokens, 4), ReadElement);
+                Create(statement, identifier, scope, () => Model.AddInfrastructureNode(parent, Arg(tokens, 1), Or(tokens, 2, archetype.Description), Or(tokens, 3, archetype.Technology)), tags: Optional(tokens, 4), ReadElement, archetype);
                 return true;
             case "containerinstance":
             case "softwaresysteminstance":
@@ -473,13 +484,15 @@ internal sealed partial class WorkspaceReader
     private void ReadDeploymentNode(Statement statement, string? identifier, IReadOnlyList<string> tokens, Scope scope, DeploymentNode? parent)
     {
         var environment = parent?.Environment ?? scope.Environment!.Name;
+        var archetype = ArchetypeOf("deploymentnode", tokens[0]);
         Create(
             statement,
             identifier,
             scope,
-            () => Model.AddDeploymentNode(parent, environment, Arg(tokens, 1), Optional(tokens, 2), Optional(tokens, 3), tokens.Count > 5 ? tokens[5] : "1"),
+            () => Model.AddDeploymentNode(parent, environment, Arg(tokens, 1), Or(tokens, 2, archetype.Description), Or(tokens, 3, archetype.Technology), tokens.Count > 5 ? tokens[5] : "1"),
             tags: Optional(tokens, 4),
-            ReadElement);
+            ReadElement,
+            archetype);
     }
 
     // containerInstance <identifier> [deploymentGroups] [tags], softwareSystemInstance and instanceOf alike.
@@ -525,7 +538,7 @@ internal sealed partial class WorkspaceReader
     }
 
     // Makes an element, gives it its group, tags and identifier, and reads its block.
-    private void Create(Statement statement, string? identifier, Scope scope, Func<Element> make, string tags, Action<Statement, Scope> read)
+    private void Create(Statement statement, string? identifier, Scope scope, Func<Element> make, string tags, Action<Statement, Scope> read, Archetype? archetype = null)
     {
         Element element = null!;
         At(statement, () =>
@@ -538,6 +551,7 @@ internal sealed partial class WorkspaceReader
                 group.Elements.Add(element);
             }
 
+            Apply(archetype ?? Archetype.None, element);
             element.AddTags(tags);
             identifiers.Register(identifier, element, element.Parent, element is DeploymentNode { Parent: null } ? scope.Environment : null);
         });
@@ -566,9 +580,10 @@ internal sealed partial class WorkspaceReader
             return;
         }
 
-        if (arrow != "->")
+        var archetype = ArchetypeOf(Arrow, arrow);
+        if (arrow != Arrow && archetype == Archetype.None)
         {
-            throw NotYet(statement, "relationship archetypes");
+            throw Error(statement, Codes.UnknownIdentifier, $"The relationship archetype \"{arrow[2..^2]}\" does not exist");
         }
 
         var made = new List<Relationship>();
@@ -579,9 +594,11 @@ internal sealed partial class WorkspaceReader
             var sources = implicitSource
                 ? scope.Elements ?? [scope.Element ?? throw new ModelException(Codes.WrongArguments, "Expected: <identifier> -> <identifier> [description] [technology] [tags]")]
                 : Ends(scope, tokens[0]);
-            var destinations = implicitSource && scope.Elements is not null ? [Find(scope, Arg(tokens, arrowAt + 1))] : Ends(scope, Arg(tokens, arrowAt + 1));
-            var description = tokens.Count > arrowAt + 2 ? tokens[arrowAt + 2] : scope.Removed?.Description ?? string.Empty;
-            var technology = tokens.Count > arrowAt + 3 ? tokens[arrowAt + 3] : scope.Removed?.Technology ?? string.Empty;
+            var destinations = implicitSource && scope.Elements is not null ? [Find(scope, Arg(tokens, arrowAt + 1))]
+                : implicitSource && scope.Element is InfrastructureNode node ? InEnvironment(FindOrThis(scope, Arg(tokens, arrowAt + 1)), node.Environment)
+                : Ends(scope, Arg(tokens, arrowAt + 1));
+            var description = tokens.Count > arrowAt + 2 ? tokens[arrowAt + 2] : scope.Removed?.Description ?? archetype.Description;
+            var technology = tokens.Count > arrowAt + 3 ? tokens[arrowAt + 3] : scope.Removed?.Technology ?? archetype.Technology;
             foreach (var source in sources)
             {
                 foreach (var destination in destinations)
@@ -593,6 +610,7 @@ internal sealed partial class WorkspaceReader
 
                     var relationship = Model.AddRelationship(source, destination, description, technology)!;
                     relationship.Written = Span(statement);
+                    Apply(archetype, relationship);
                     relationship.AddTags(Optional(tokens, arrowAt + 4));
                     made.Add(relationship);
                 }
@@ -620,10 +638,14 @@ internal sealed partial class WorkspaceReader
 
         var element = FindOrThis(scope, identifier);
         var environment = scope.Element is DeploymentNode node ? node.Environment : scope.Element is null ? scope.Environment?.Name : null;
-        return environment is not null && element is SoftwareSystem or Container
+        return environment is null ? [element] : InEnvironment(element, environment);
+    }
+
+    // A software system or container stands for its instances in the environment; another element for itself.
+    private List<Element> InEnvironment(Element element, string environment) =>
+        element is SoftwareSystem or Container
             ? [.. Model.Elements.OfType<StaticStructureElementInstance>().Where(i => i.Element == element && i.Environment == environment)]
             : [element];
-    }
 
     // source -/> destination [description] { ... } in a deployment environment: takes out the relationships copied
     // between the instances, and reads the relationships that stand in for them (upstream's NoRelationshipParser).
