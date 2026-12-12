@@ -1,0 +1,13 @@
+1	workspace	{
+3	model	{
+4	user	=	person	User
+6	group	=	group	Group	{
+7	softwareSystem	A
+8	softwareSystem	B
+9	softwareSystem	C
+10	}
+12	!elements	group	{
+13	user	->	this	Uses
+14	}
+15	}
+17	}

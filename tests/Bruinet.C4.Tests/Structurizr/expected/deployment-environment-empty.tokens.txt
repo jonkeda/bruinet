@@ -1,0 +1,8 @@
+1	workspace	{
+2	model	{
+3	de	=	deploymentEnvironment	DeploymentEnvironment
+5	!element	de	{
+6	dn	=	deploymentNode	DeploymentNode
+7	}
+8	}
+9	}

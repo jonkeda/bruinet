@@ -1,0 +1,13 @@
+1	workspace	{
+3	!identifiers	hierarchical
+5	model	{
+6	ss	=	softwareSystem	SS
+8	live	=	deploymentEnvironment	Environment	{
+9	dn	=	deploymentNode	DN1	{
+10	ss	=	deploymentNode	DN2	{
+11	softwareSystemInstance	ss
+12	}
+13	}
+14	}
+16	}
+18	}

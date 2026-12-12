@@ -45,6 +45,9 @@ public class ExpectedModels {
         for (Path file : files) {
             String name = rel(file);
             String text = Files.readString(file, file.getFileName().toString().equals("iso-8859.dsl") ? StandardCharsets.ISO_8859_1 : StandardCharsets.UTF_8);
+            Path tokensOut = expected.resolve(name.replaceAll("\\.dsl$", ".tokens.txt"));
+            Files.createDirectories(tokensOut.getParent());
+            Files.writeString(tokensOut, tokens(text));
             boolean network = text.matches("(?s).*(!include|!extend|!ref|theme|themes|workspace\\s+extends|image)\\s+\"?https?://.*");
             String kind;
             String result;
@@ -83,6 +86,70 @@ public class ExpectedModels {
         }
 
         Files.writeString(expected.getParent().resolve("manifest.md"), manifest.toString());
+    }
+
+    // Upstream's own reading of one file, alone: its logical lines (preProcessLines) and each line's tokens
+    // (Tokenizer), as its parse loop meets them. Comment lines and /* */ blocks are left out, an inline script's
+    // lines are given raw, and a text block's placeholder is written as <text block>. One line per logical line:
+    // its number, then its tokens, separated by tabs.
+    private static final java.util.regex.Pattern COMMENT = java.util.regex.Pattern.compile("^\\s*?(//|#).*$");
+    private static final java.util.regex.Pattern TEXT_BLOCK = java.util.regex.Pattern.compile("\\$\\{[0-9a-f-]{36}\\}");
+    private static final Set<String> SCRIPT_LANGUAGES = Set.of("groovy", "kotlin", "ruby", "javascript");
+
+    @SuppressWarnings("unchecked")
+    private static String tokens(String text) throws Exception {
+        java.lang.reflect.Method preProcess = StructurizrDslParser.class.getDeclaredMethod("preProcessLines", List.class);
+        preProcess.setAccessible(true);
+        Class<?> tokenizerClass = Class.forName("com.structurizr.dsl.Tokenizer");
+        java.lang.reflect.Constructor<?> ctor = tokenizerClass.getDeclaredConstructor();
+        ctor.setAccessible(true);
+        Object tokenizer = ctor.newInstance();
+        java.lang.reflect.Method tokenize = tokenizerClass.getDeclaredMethod("tokenize", String.class);
+        tokenize.setAccessible(true);
+        java.lang.reflect.Method source = Class.forName("com.structurizr.dsl.DslLine").getDeclaredMethod("getSource");
+        source.setAccessible(true);
+        java.lang.reflect.Method number = Class.forName("com.structurizr.dsl.DslLine").getDeclaredMethod("getLineNumber");
+        number.setAccessible(true);
+
+        List<String> lines = new ArrayList<>(Arrays.asList(text.split("\\r?\\n", -1)));
+        if (!lines.isEmpty() && lines.get(lines.size() - 1).isEmpty()) lines.remove(lines.size() - 1);
+        List<Object> dslLines = (List<Object>) preProcess.invoke(new StructurizrDslParser(), lines);
+
+        StringBuilder out = new StringBuilder();
+        boolean comment = false;
+        boolean script = false;
+        for (Object dslLine : dslLines) {
+            String line = (String) source.invoke(dslLine);
+            int n = (Integer) number.invoke(dslLine);
+            if (line.startsWith("\uFEFF")) line = line.substring(1);
+            if (line.isBlank() || COMMENT.matcher(line).matches()) continue;
+            if (script) {
+                if (line.trim().equals("}")) {
+                    script = false;
+                    out.append(n).append("\t}\n");
+                } else {
+                    out.append(n).append("\tscript:").append(escape(line)).append("\n");
+                }
+                continue;
+            }
+            List<String> tokens = (List<String>) tokenize.invoke(tokenizer, line);
+            String trimmed = line.trim();
+            if (trimmed.startsWith("/*") && trimmed.endsWith("*/")) continue;
+            if (!comment && !tokens.isEmpty() && tokens.get(0).startsWith("/*")) { comment = true; continue; }
+            if (comment) { if (trimmed.endsWith("*/")) comment = false; continue; }
+            out.append(n);
+            for (String t : tokens) out.append("\t").append(escape(TEXT_BLOCK.matcher(t).replaceAll("<text block>")));
+            out.append("\n");
+            if (tokens.size() >= 3 && tokens.get(0).equalsIgnoreCase("!script") && tokens.get(tokens.size() - 1).equals("{")
+                    && SCRIPT_LANGUAGES.contains(tokens.get(1).toLowerCase())) {
+                script = true;
+            }
+        }
+        return out.toString();
+    }
+
+    private static String escape(String s) {
+        return s.replace("\\", "\\\\").replace("\t", "\\t").replace("\n", "\\n").replace("\r", "\\r");
     }
 
     private static String rel(Path p) {

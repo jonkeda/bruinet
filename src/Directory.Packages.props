@@ -45,6 +45,8 @@
     <PackageVersion Include="CommunityToolkit.Maui.MediaElement" Version="10.0.0" />
     <!-- Markdown for feature files (AD-023) -->
     <PackageVersion Include="Markdig" Version="1.3.2" />
+    <!-- The Structurizr DSL's grammar (Bruinet.C4); the same version as the root's, which Grammar/generate.ps1 reads. -->
+    <PackageVersion Include="Antlr4.Runtime.Standard" Version="4.13.1" />
     <PackageVersion Include="Microsoft.Extensions.FileSystemGlobbing" Version="10.0.12" />
     <!-- WireMock for API mocking -->
     <PackageVersion Include="WireMock.Net" Version="2.15.0" />

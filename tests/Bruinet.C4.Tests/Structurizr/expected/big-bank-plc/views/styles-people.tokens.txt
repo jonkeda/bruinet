@@ -1,0 +1,11 @@
+1	element	Person	{
+2	color	#ffffff
+3	fontSize	22
+4	shape	Person
+5	}
+6	element	Customer	{
+7	background	#08427b
+8	}
+9	element	Bank Staff	{
+10	background	#999999
+11	}

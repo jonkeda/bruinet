@@ -1,0 +1,7 @@
+1	workspace	{
+3	model	{
+7	softwareSystem	=	softwareSystem	Software System	{
+8	component	Component	//	components	not	permitted	inside	software	systems
+9	}
+10	}
+12	}

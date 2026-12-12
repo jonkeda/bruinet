@@ -1,0 +1,20 @@
+1	customer	=	person	Personal Banking Customer	A customer of the bank, with personal bank accounts.	Customer
+3	group	Big Bank plc	{
+4	supportStaff	=	person	Customer Service Staff	Customer service staff within the bank.	Bank Staff
+5	backoffice	=	person	Back Office Staff	Administration and support staff within the bank.	Bank Staff
+7	mainframe	=	softwaresystem	Mainframe Banking System	Stores all of the core banking information about customers, accounts, transactions, etc.	Existing System
+8	email	=	softwaresystem	E-mail System	The internal Microsoft Exchange e-mail system.	Existing System
+9	atm	=	softwaresystem	ATM	Allows customers to withdraw cash.	Existing System
+11	internetBankingSystem	=	softwaresystem	Internet Banking System	Allows customers to view information about their bank accounts, and make payments.	{
+12	!include	internet-banking-system/${INTERNET_BANKING_SYSTEM_INCLUDE}
+13	}
+14	}
+17	customer	->	internetBankingSystem	Views account balances, and makes payments using
+18	internetBankingSystem	->	mainframe	Gets account information from, and makes payments using
+19	internetBankingSystem	->	email	Sends e-mail using
+20	email	->	customer	Sends e-mails to
+21	customer	->	supportStaff	Asks questions to	Telephone
+22	supportStaff	->	mainframe	Uses
+23	customer	->	atm	Withdraws cash using
+24	atm	->	mainframe	Uses
+25	backoffice	->	mainframe	Uses

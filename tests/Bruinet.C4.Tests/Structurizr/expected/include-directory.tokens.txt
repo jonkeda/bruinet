@@ -1,0 +1,10 @@
+1	workspace	{
+3	model	{
+4	!var	SOFTWARE_SYSTEM_NAME	Software System 1
+5	!include	include/model/software-system/model.dsl
+7	!var	SOFTWARE_SYSTEM_NAME	Software System 2
+8	!include	include/model/software-system
+10	!var	SOFTWARE_SYSTEM_NAME	Software System 3
+11	!include	include/model
+12	}
+14	}

@@ -1,0 +1,14 @@
+1	workspace	{
+3	model	{
+4	user	=	person	User
+5	softwareSystem	=	softwareSystem	Software System
+7	user	->	softwareSystem	Uses
+8	}
+10	views	{
+11	systemContext	softwareSystem	{
+12	include	*
+13	autolayout
+14	}
+16	theme	default
+17	}
+19	}

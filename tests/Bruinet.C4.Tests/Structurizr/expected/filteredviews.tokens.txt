@@ -1,0 +1,27 @@
+1	workspace	FilteredDemo	This is an example of Filtered views	{
+5	model	{
+7	user	=	person	Customer	A description of the user.
+8	sysa	=	softwareSystem	Software System A	A description of software system A.
+10	user	->	sysa	Uses for tasks 1 and 2		Current
+12	sysb	=	softwareSystem	Software System B	A description of software system B.	Future
+14	user	->	sysa	Uses for task 1		Future
+15	user	->	sysb	Uses for task 2		Future
+17	}
+19	views	{
+21	systemLandscape	FullLandscape	System Landscape, current and future	{
+22	include	*
+23	}
+25	filtered	FullLandscape	exclude	Future	CurrentLandscape	The current system landscape.
+26	filtered	FullLandscape	exclude	Current	FutureLandscape	The future state system landscape after Software System B is live.
+28	styles	{
+29	element	Software System	{
+30	background	#91a437
+31	shape	RoundedBox
+32	}
+34	element	Person	{
+35	background	#6a7b15
+36	shape	Person
+37	}
+38	}
+40	}
+41	}

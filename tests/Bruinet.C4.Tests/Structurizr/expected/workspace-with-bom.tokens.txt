@@ -1,0 +1,20 @@
+1	workspace	Getting Started	This is a model of my software system.	{
+3	!include	workspace-with-bom-model.dsl
+5	views	{
+6	systemContext	softwareSystem	SystemContext	An example of a System Context diagram.	{
+7	include	*
+8	autoLayout
+9	}
+11	styles	{
+12	element	Software System	{
+13	background	#1168bd
+14	color	#ffffff
+15	}
+16	element	Person	{
+17	shape	person
+18	background	#08427b
+19	color	#ffffff
+20	}
+21	}
+22	}
+24	}

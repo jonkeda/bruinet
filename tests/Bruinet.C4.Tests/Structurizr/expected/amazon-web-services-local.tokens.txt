@@ -1,0 +1,55 @@
+1	workspace	Amazon Web Services Example	An example AWS deployment architecture.	{
+3	!identifiers	hierarchical
+5	model	{
+6	springPetClinic	=	softwaresystem	Spring PetClinic	Allows employees to view and manage information regarding the veterinarians, the clients, and their pets.	Spring Boot Application	{
+7	webApplication	=	container	Web Application	Allows employees to view and manage information regarding the veterinarians, the clients, and their pets.	Java and Spring Boot
+8	database	=	container	Database	Stores information regarding the veterinarians, the clients, and their pets.	Relational database schema	Database
+9	webApplication	->	database	Reads from and writes to	JDBC/SSL
+10	}
+12	live	=	deploymentEnvironment	Live	{
+13	aws	=	deploymentNode	Amazon Web Services			Amazon Web Services - Cloud	{
+14	region	=	deploymentNode	US-East-1			Amazon Web Services - Region	{
+15	route53	=	infrastructureNode	Route 53			Amazon Web Services - Route 53
+16	elb	=	infrastructureNode	Elastic Load Balancer			Amazon Web Services - Elastic Load Balancing
+18	autoscalingGroup	=	deploymentNode	Autoscaling group			Amazon Web Services - Auto Scaling	{
+19	ec2	=	deploymentNode	Amazon EC2			Amazon Web Services - EC2	{
+20	webApplicationInstance	=	containerInstance	springPetClinic.webApplication
+21	elb	->	webApplicationInstance	Forwards requests to	HTTPS
+22	}
+23	}
+25	rds	=	deploymentNode	Amazon RDS			Amazon Web Services - RDS	{
+26	mysql	=	deploymentNode	MySQL			Amazon Web Services - RDS MySQL instance	{
+27	databaseInstance	=	containerInstance	springPetClinic.database
+28	}
+29	}
+31	route53	->	elb	Forwards requests to	HTTPS
+32	}
+33	}
+34	}
+35	}
+37	views	{
+38	deployment	springPetClinic	Live	AmazonWebServicesDeployment	{
+39	include	*
+40	autolayout	lr
+42	animation	{
+43	live.aws.region.route53
+44	live.aws.region.elb
+45	live.aws.region.autoscalingGroup.ec2.webApplicationInstance
+46	live.aws.region.rds.mysql.databaseInstance
+47	}
+48	}
+50	styles	{
+51	element	Element	{
+52	shape	roundedbox
+53	background	#ffffff
+54	}
+55	element	Database	{
+56	shape	cylinder
+57	}
+58	element	Infrastructure Node	{
+59	shape	roundedbox
+60	}
+61	}
+63	themes	https://static.structurizr.com/themes/amazon-web-services-2020.04.30/theme.json
+64	}
+65	}

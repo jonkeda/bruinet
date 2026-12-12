@@ -1,0 +1,5 @@
+1	workspace	{
+3	!script	test.groovy	{
+4	name	Groovy
+5	}
+7	}

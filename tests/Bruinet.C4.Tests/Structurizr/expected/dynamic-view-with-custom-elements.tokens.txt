@@ -1,0 +1,15 @@
+1	workspace	{
+3	model	{
+4	a	=	element	A
+5	b	=	softwareSystem	B
+6	c	=	element	C
+8	a	->	b
+9	b	->	c
+10	}
+12	views	{
+13	dynamic	*	{
+14	a	->	b
+15	b	->	c
+16	}
+17	}
+19	}

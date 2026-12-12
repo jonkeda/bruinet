@@ -1,0 +1,17 @@
+1	workspace	{
+3	model	{
+4	a	=	softwareSystem	A
+5	b	=	softwareSystem	B
+7	a	->	b	Sends data to
+8	}
+10	views	{
+11	dynamic	*	{
+13	a	->	b
+14	autoLayout
+15	}
+17	dynamic	*	{
+19	a	->	b	Sends customer data to
+20	autoLayout
+21	}
+22	}
+24	}

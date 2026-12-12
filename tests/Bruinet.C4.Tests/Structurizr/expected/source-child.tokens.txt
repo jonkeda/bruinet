@@ -1,0 +1,5 @@
+1	workspace	extends	source-parent.dsl	{
+3	model	{
+4	b	=	softwareSystem	B
+5	}
+7	}

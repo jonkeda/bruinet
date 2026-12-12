@@ -1,0 +1,13 @@
+1	workspace	{
+3	model	{
+4	archetypes	{
+5	hardwareSystem	=	element	{
+6	metadata	Hardware System
+7	tag	Hardware System
+8	}
+9	}
+11	a	=	softwareSystem	A
+12	b	=	hardwareSystem	B
+14	a	->	b	Gets data from
+15	}
+17	}

@@ -1,0 +1,12 @@
+1	workspace	{
+3	views	{
+4	properties	{
+5	plantuml.url	https://plantuml.com/plantuml
+6	}
+10	!const	SOURCE	<text block>
+18	!var	STYLES	<text block>
+20	image	*	image	{
+28	plantuml	<text block>
+29	}
+30	}
+32	}

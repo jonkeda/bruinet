@@ -1,0 +1,32 @@
+1	workspace	{
+3	!script	groovy	{
+4	script:        workspace.model.addPerson("Groovy");
+5	}
+7	!script	kotlin	{
+8	script:        workspace.model.addPerson("Kotlin");
+9	}
+11	!script	ruby	{
+12	script:        workspace.model.addPerson("Ruby");
+13	}
+15	model	{
+16	user	=	person	User	{
+17	!script	groovy	{
+18	script:                element.addTags("Groovy")
+19	}
+20	}
+22	softwareSystem	Software System	{
+23	user	->	this	{
+24	!script	groovy	{
+25	script:                    relationship.addTags("Groovy")
+26	}
+27	}
+28	}
+29	}
+31	views	{
+32	systemLandscape	{
+33	!script	groovy	{
+34	script:                view.description = "Groovy"
+35	}
+36	}
+37	}
+39	}

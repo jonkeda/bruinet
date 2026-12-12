@@ -1,0 +1,5 @@
+1	workspace	{
+3	!plugin	com.example.ExampleStructurizrDslPlugin	{
+4	name	Java
+5	}
+7	}

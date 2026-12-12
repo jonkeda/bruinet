@@ -1,0 +1,8 @@
+1	workspace	{
+3	properties	{
+4	structurizr.dsl.source	false
+5	}
+7	model	{
+8	a	=	softwareSystem	A
+9	}
+11	}

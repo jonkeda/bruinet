@@ -1,0 +1,7 @@
+1	workspace	extends	3.dsl	{
+3	views	{
+4	systemLandscape	{
+5	include	user1	user2	user3
+6	}
+7	}
+9	}

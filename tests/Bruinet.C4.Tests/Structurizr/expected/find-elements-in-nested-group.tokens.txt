@@ -1,0 +1,26 @@
+1	workspace	{
+3	model	{
+4	properties	{
+5	structurizr.groupSeparator	/
+6	}
+8	user1	=	person	User 1
+9	user2	=	person	User 2
+11	department1	=	group	Department 1	{
+12	team1	=	group	Team 1	{
+13	softwareSystem	A
+14	}
+16	team2	=	group	Team 2	{
+17	softwareSystem	B
+18	}
+20	team3	=	group	Team 3	{
+21	softwareSystem	C
+22	}
+23	}
+25	!elements	department1	{
+26	user1	->	this	Uses
+27	}
+29	!elements	team1	{
+30	user2	->	this	Uses
+31	}
+32	}
+34	}

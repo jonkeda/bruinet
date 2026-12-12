@@ -1,0 +1,219 @@
+7	workspace	Big Bank plc	This is an example workspace to illustrate the key features of Structurizr, via the DSL, based around a fictional online banking system.	{
+9	model	{
+10	customer	=	person	Personal Banking Customer	A customer of the bank, with personal bank accounts.	Customer
+12	group	Big Bank plc	{
+13	supportStaff	=	person	Customer Service Staff	Customer service staff within the bank.	Bank Staff
+14	backoffice	=	person	Back Office Staff	Administration and support staff within the bank.	Bank Staff
+16	mainframe	=	softwaresystem	Mainframe Banking System	Stores all of the core banking information about customers, accounts, transactions, etc.	Existing System
+17	email	=	softwaresystem	E-mail System	The internal Microsoft Exchange e-mail system.	Existing System
+18	atm	=	softwaresystem	ATM	Allows customers to withdraw cash.	Existing System
+20	internetBankingSystem	=	softwaresystem	Internet Banking System	Allows customers to view information about their bank accounts, and make payments.	{
+21	singlePageApplication	=	container	Single-Page Application	Provides all of the Internet banking functionality to customers via their web browser.	JavaScript and Angular	Web Browser
+22	mobileApp	=	container	Mobile App	Provides a limited subset of the Internet banking functionality to customers via their mobile device.	Xamarin	Mobile App
+23	webApplication	=	container	Web Application	Delivers the static content and the Internet banking single page application.	Java and Spring MVC
+24	apiApplication	=	container	API Application	Provides Internet banking functionality via a JSON/HTTPS API.	Java and Spring MVC	{
+25	signinController	=	component	Sign In Controller	Allows users to sign in to the Internet Banking System.	Spring MVC Rest Controller
+26	accountsSummaryController	=	component	Accounts Summary Controller	Provides customers with a summary of their bank accounts.	Spring MVC Rest Controller
+27	resetPasswordController	=	component	Reset Password Controller	Allows users to reset their passwords with a single use URL.	Spring MVC Rest Controller
+28	securityComponent	=	component	Security Component	Provides functionality related to signing in, changing passwords, etc.	Spring Bean
+29	mainframeBankingSystemFacade	=	component	Mainframe Banking System Facade	A facade onto the mainframe banking system.	Spring Bean
+30	emailComponent	=	component	E-mail Component	Sends e-mails to users.	Spring Bean
+31	}
+32	database	=	container	Database	Stores user registration information, hashed authentication credentials, access logs, etc.	Oracle Database Schema	Database
+33	}
+34	}
+37	customer	->	internetBankingSystem	Views account balances, and makes payments using
+38	internetBankingSystem	->	mainframe	Gets account information from, and makes payments using
+39	internetBankingSystem	->	email	Sends e-mail using
+40	email	->	customer	Sends e-mails to
+41	customer	->	supportStaff	Asks questions to	Telephone
+42	supportStaff	->	mainframe	Uses
+43	customer	->	atm	Withdraws cash using
+44	atm	->	mainframe	Uses
+45	backoffice	->	mainframe	Uses
+48	customer	->	webApplication	Visits bigbank.com/ib using	HTTPS
+49	customer	->	singlePageApplication	Views account balances, and makes payments using
+50	customer	->	mobileApp	Views account balances, and makes payments using
+51	webApplication	->	singlePageApplication	Delivers to the customer's web browser
+54	singlePageApplication	->	signinController	Makes API calls to	JSON/HTTPS
+55	singlePageApplication	->	accountsSummaryController	Makes API calls to	JSON/HTTPS
+56	singlePageApplication	->	resetPasswordController	Makes API calls to	JSON/HTTPS
+57	mobileApp	->	signinController	Makes API calls to	JSON/HTTPS
+58	mobileApp	->	accountsSummaryController	Makes API calls to	JSON/HTTPS
+59	mobileApp	->	resetPasswordController	Makes API calls to	JSON/HTTPS
+60	signinController	->	securityComponent	Uses
+61	accountsSummaryController	->	mainframeBankingSystemFacade	Uses
+62	resetPasswordController	->	securityComponent	Uses
+63	resetPasswordController	->	emailComponent	Uses
+64	securityComponent	->	database	Reads from and writes to	JDBC
+65	mainframeBankingSystemFacade	->	mainframe	Makes API calls to	XML/HTTPS
+66	emailComponent	->	email	Sends e-mail using
+68	deploymentEnvironment	Development	{
+69	deploymentNode	Developer Laptop		Microsoft Windows 10 or Apple macOS	{
+70	deploymentNode	Web Browser		Chrome, Firefox, Safari, or Edge	{
+71	developerSinglePageApplicationInstance	=	containerInstance	singlePageApplication
+72	}
+73	deploymentNode	Docker Container - Web Server		Docker	{
+74	deploymentNode	Apache Tomcat		Apache Tomcat 8.x	{
+75	developerWebApplicationInstance	=	containerInstance	webApplication
+76	developerApiApplicationInstance	=	containerInstance	apiApplication
+77	}
+78	}
+79	deploymentNode	Docker Container - Database Server		Docker	{
+80	deploymentNode	Database Server		Oracle 12c	{
+81	developerDatabaseInstance	=	containerInstance	database
+82	}
+83	}
+84	}
+85	deploymentNode	Big Bank plc		Big Bank plc data center		{
+86	deploymentNode	bigbank-dev001				{
+87	softwareSystemInstance	mainframe
+88	}
+89	}
+91	}
+93	deploymentEnvironment	Live	{
+94	deploymentNode	Customer's mobile device		Apple iOS or Android	{
+95	liveMobileAppInstance	=	containerInstance	mobileApp
+96	}
+97	deploymentNode	Customer's computer		Microsoft Windows or Apple macOS	{
+98	deploymentNode	Web Browser		Chrome, Firefox, Safari, or Edge	{
+99	liveSinglePageApplicationInstance	=	containerInstance	singlePageApplication
+100	}
+101	}
+103	deploymentNode	Big Bank plc		Big Bank plc data center	{
+104	deploymentNode	bigbank-web***		Ubuntu 16.04 LTS		4	{
+105	deploymentNode	Apache Tomcat		Apache Tomcat 8.x	{
+106	liveWebApplicationInstance	=	containerInstance	webApplication
+107	}
+108	}
+109	deploymentNode	bigbank-api***		Ubuntu 16.04 LTS		8	{
+110	deploymentNode	Apache Tomcat		Apache Tomcat 8.x	{
+111	liveApiApplicationInstance	=	containerInstance	apiApplication
+112	}
+113	}
+115	deploymentNode	bigbank-db01		Ubuntu 16.04 LTS	{
+116	primaryDatabaseServer	=	deploymentNode	Oracle - Primary		Oracle 12c	{
+117	livePrimaryDatabaseInstance	=	containerInstance	database
+118	}
+119	}
+120	deploymentNode	bigbank-db02		Ubuntu 16.04 LTS	Failover	{
+121	secondaryDatabaseServer	=	deploymentNode	Oracle - Secondary		Oracle 12c	Failover	{
+122	liveSecondaryDatabaseInstance	=	containerInstance	database	Failover
+123	}
+124	}
+125	deploymentNode	bigbank-prod001				{
+126	softwareSystemInstance	mainframe
+127	}
+128	}
+130	primaryDatabaseServer	->	secondaryDatabaseServer	Replicates data to
+131	}
+132	}
+134	views	{
+135	systemlandscape	SystemLandscape	{
+136	include	*
+137	autoLayout
+138	}
+140	systemcontext	internetBankingSystem	SystemContext	{
+141	include	*
+142	animation	{
+143	internetBankingSystem
+144	customer
+145	mainframe
+146	email
+147	}
+148	autoLayout
+149	}
+151	container	internetBankingSystem	Containers	{
+152	include	*
+153	animation	{
+154	customer	mainframe	email
+155	webApplication
+156	singlePageApplication
+157	mobileApp
+158	apiApplication
+159	database
+160	}
+161	autoLayout
+162	}
+164	component	apiApplication	Components	{
+165	include	*
+166	animation	{
+167	singlePageApplication	mobileApp	database	email	mainframe
+168	signinController	securityComponent
+169	accountsSummaryController	mainframeBankingSystemFacade
+170	resetPasswordController	emailComponent
+171	}
+172	autoLayout
+173	}
+175	dynamic	apiApplication	SignIn	Summarises how the sign in feature works in the single-page application.	{
+176	singlePageApplication	->	signinController	Submits credentials to
+177	signinController	->	securityComponent	Validates credentials using
+178	securityComponent	->	database	select * from users where username = ?
+179	database	->	securityComponent	Returns user data to
+180	securityComponent	->	signinController	Returns true if the hashed password matches
+181	signinController	->	singlePageApplication	Sends back an authentication token to
+182	autoLayout
+183	}
+185	deployment	internetBankingSystem	Development	DevelopmentDeployment	{
+186	include	*
+187	animation	{
+188	developerSinglePageApplicationInstance
+189	developerWebApplicationInstance	developerApiApplicationInstance
+190	developerDatabaseInstance
+191	}
+192	autoLayout
+193	}
+195	deployment	internetBankingSystem	Live	LiveDeployment	{
+196	include	*
+197	animation	{
+198	liveSinglePageApplicationInstance
+199	liveMobileAppInstance
+200	liveWebApplicationInstance	liveApiApplicationInstance
+201	livePrimaryDatabaseInstance
+202	liveSecondaryDatabaseInstance
+203	}
+204	autoLayout
+205	}
+207	styles	{
+208	element	Person	{
+209	color	#ffffff
+210	fontSize	22
+211	shape	Person
+212	}
+213	element	Customer	{
+214	background	#08427b
+215	}
+216	element	Bank Staff	{
+217	background	#999999
+218	}
+219	element	Software System	{
+220	background	#1168bd
+221	color	#ffffff
+222	}
+223	element	Existing System	{
+224	background	#999999
+225	color	#ffffff
+226	}
+227	element	Container	{
+228	background	#438dd5
+229	color	#ffffff
+230	}
+231	element	Web Browser	{
+232	shape	WebBrowser
+233	}
+234	element	Mobile App	{
+235	shape	MobileDeviceLandscape
+236	}
+237	element	Database	{
+238	shape	Cylinder
+239	}
+240	element	Component	{
+241	background	#85bbf0
+242	color	#000000
+243	}
+244	element	Failover	{
+245	opacity	25
+246	}
+247	}
+248	}
+249	}

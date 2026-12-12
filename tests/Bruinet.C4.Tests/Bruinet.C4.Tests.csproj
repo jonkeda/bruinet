@@ -9,4 +9,8 @@
     <None Include="Structurizr\**" Exclude="Structurizr\tools\**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Bruinet.C4\Bruinet.C4.csproj" />
+  </ItemGroup>
+
 </Project>

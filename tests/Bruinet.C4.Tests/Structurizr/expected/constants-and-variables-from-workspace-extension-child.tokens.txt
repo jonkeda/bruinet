@@ -1,0 +1,5 @@
+1	workspace	extends	constants-and-variables-from-workspace-extension-parent.dsl	{
+3	model	{
+4	softwareSystem	${NAME}	${DESCRIPTION}
+5	}
+7	}

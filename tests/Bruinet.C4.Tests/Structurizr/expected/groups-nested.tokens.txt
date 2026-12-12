@@ -1,0 +1,42 @@
+1	workspace	{
+3	model	{
+4	properties	{
+5	structurizr.groupSeparator	/
+6	}
+8	group	Organisation	{
+9	group	Department A	{
+10	a	=	softwareSystem	A	{
+11	group	Capability 1	{
+12	group	Service A	{
+13	container	A API	{
+14	group	a-api.jar	{
+15	component	API Endpoint	{
+16	group	API Layer
+17	}
+18	component	Repository	{
+19	group	Data Layer
+20	}
+21	}
+22	}
+23	container	A Database
+24	}
+25	group	Service B	{
+26	container	B API
+27	container	B Database
+28	}
+29	}
+30	}
+31	}
+33	group	Department B	{
+34	b	=	softwareSystem	B
+35	}
+37	c	=	softwareSystem	C
+38	}
+39	}
+41	views	{
+42	systemLandscape	{
+43	include	*
+44	autolayout
+45	}
+46	}
+48	}

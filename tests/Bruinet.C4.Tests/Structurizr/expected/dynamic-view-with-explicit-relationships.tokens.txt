@@ -1,0 +1,30 @@
+1	workspace	{
+3	model	{
+4	a	=	softwareSystem	A
+5	b	=	softwareSystem	B
+7	r1	=	a	->	b	Sync	{
+8	tags	Sync
+9	}
+11	r2	=	a	->	b	Async	{
+12	tags	Async
+13	}
+14	}
+16	views	{
+17	systemLandscape	{
+18	include	*
+19	autoLayout
+20	}
+22	dynamic	*	{
+23	r2	Async
+24	autoLayout
+25	}
+27	styles	{
+28	relationship	Sync	{
+29	style	solid
+30	}
+31	relationship	Async	{
+32	style	dashed
+33	}
+34	}
+35	}
+37	}

@@ -1,0 +1,365 @@
+1	!const	ORGANISATION_NAME	Organisation
+2	!const	GROUP_NAME	Group
+4	!var	name	abc
+5	!var	name	ABC
+7	workspace	Name	Description	{
+9	name	Name
+10	description	Description
+27	model	{
+28	!impliedRelationships	false
+29	!impliedRelationships	com.structurizr.model.CreateImpliedRelationshipsUnlessSameRelationshipExistsStrategy
+30	!impliedRelationships	true
+33	properties	{
+34	Name	Value
+35	}
+37	archetypes	{
+38	application	=	container	{
+39	tag	Application
+40	perspectives	{
+41	Name	Description	Value
+42	}
+43	}
+44	datastore	=	container	{
+45	tag	Datastore
+46	perspectives	{
+47	perspective	Name	{
+48	value	Value
+49	description	Description
+50	}
+51	}
+52	}
+53	}
+55	box1	=	element	Box 1	Metadata	Description	Tag
+56	box2	=	element	Box 2	Metadata	Description	Tag
+57	box1	->	box2
+59	user	=	person	User	Description	Tag	{
+60	url	https://structurizr.com
+61	properties	{
+62	Name	Value
+63	}
+64	perspectives	{
+65	Security	A description...
+66	Technical Debt	Tech debt is high due to delivering feature X rapidly.	High
+67	}
+68	}
+70	group	${ORGANISATION_NAME} - ${GROUP_NAME}	{
+71	softwareSystem	=	softwareSystem	Software System	Description	Tag	{
+72	webApplication	=	container	Web Application	Description	Technology	Tag	{
+73	homePageController	=	component	HomePageController	Description	Spring MVC Controller	Tag	{
+74	url	https://structurizr.com
+75	properties	{
+76	Name	Value
+77	}
+78	perspectives	{
+79	Security	A description...
+80	}
+81	}
+83	url	https://structurizr.com
+84	properties	{
+85	Name	Value
+86	}
+87	perspectives	{
+88	Security	A description...
+89	}
+91	!elements	element.parent==webApplication && element.technology==Spring MVC Controller	{
+92	tag	Tag 1
+93	tags	Tag 2, Tag 3
+94	url	https://example.com
+95	properties	{
+96	type	Spring MVC Controller
+97	}
+98	perspectives	{
+99	Owner	Team A
+100	}
+101	}
+102	}
+104	url	https://structurizr.com
+105	properties	{
+106	Name	Value
+107	}
+108	perspectives	{
+109	Security	A description...
+110	perspective	Ownership	{
+111	description	Owned by team 1.
+112	value	Team 1
+113	}
+114	}
+115	}
+117	softwareSystem	E-mail System	Description	Tag
+118	}
+120	user	->	HomePageController	Visits	HTTPS	Tag
+122	developmentEnvironment	=	deploymentEnvironment	Development	{
+123	deploymentNode	Amazon Web Services	Description	Technology	Tag	{
+124	softwareSystemInstance	softwareSystem	{
+125	url	https://structurizr.com
+126	properties	{
+127	Name	Value
+128	}
+129	perspectives	{
+130	Security	A description...
+131	}
+132	healthCheck	Check 1	https://example.com/health
+133	healthCheck	Check 2	https://example.com/health	60
+134	healthCheck	Check 2	https://example.com/health	120	1000
+135	}
+136	instanceOf	softwareSystem	{
+137	url	https://structurizr.com
+138	properties	{
+139	Name	Value
+140	}
+141	perspectives	{
+142	Security	A description...
+143	}
+144	healthCheck	Check 1	https://example.com/health
+145	healthCheck	Check 2	https://example.com/health	60
+146	healthCheck	Check 2	https://example.com/health	120	1000
+147	}
+148	}
+149	}
+151	deploymentEnvironment	Live	{
+152	deploymentNode	Amazon Web Services	Description	Technology	Tag	{
+154	infrastructureNode	Elastic Load Balancer	Description	Technology	Tag	{
+155	url	https://structurizr.com
+156	properties	{
+157	Name	Value
+158	}
+159	perspectives	{
+160	Security	A description...
+161	}
+162	}
+164	deploymentNode	Amazon Web Services - EC2	Description	Technology	Tag	{
+165	containerInstance	webApplication	{
+166	url	https://structurizr.com
+167	properties	{
+168	Name	Value
+169	}
+170	perspectives	{
+171	Security	A description...
+172	}
+173	healthCheck	Check 1	https://example.com/health
+174	healthCheck	Check 2	https://example.com/health	60
+175	healthCheck	Check 2	https://example.com/health	120	1000
+176	}
+177	instanceOf	webApplication	{
+178	url	https://structurizr.com
+179	properties	{
+180	Name	Value
+181	}
+182	perspectives	{
+183	Security	A description...
+184	}
+185	healthCheck	Check 1	https://example.com/health
+186	healthCheck	Check 2	https://example.com/health	60
+187	healthCheck	Check 2	https://example.com/health	120	1000
+188	}
+189	}
+191	url	https://structurizr.com
+192	properties	{
+193	Name	Value
+194	}
+195	perspectives	{
+196	Security	A description...
+197	}
+199	}
+200	}
+202	!relationships	*->*	{
+203	tag	Tag 1
+204	tags	Tag 2, Tag 3
+205	url	https://example.com
+206	properties	{
+207	name	value
+208	}
+209	perspectives	{
+210	name	value
+211	}
+212	}
+213	}
+215	views	{
+217	custom	CustomDiagram	Title	Description	{
+218	title	Title
+219	description	Description
+221	include	box1	box2
+223	animation	{
+224	box1
+225	box2
+226	}
+228	autolayout
+230	properties	{
+231	Name	Value
+232	}
+234	default
+235	}
+237	systemLandscape	SystemLandscape	Description	{
+238	title	Title
+239	description	Description
+241	include	*
+243	properties	{
+244	Name	Value
+245	}
+247	default
+248	}
+250	systemContext	softwareSystem	SystemContext	Description	{
+251	title	Title
+252	description	Description
+254	include	*
+255	autoLayout
+257	properties	{
+258	Name	Value
+259	}
+261	default
+262	}
+264	container	softwareSystem	Containers	Description	{
+265	title	Title
+266	description	Description
+268	include	*
+269	autoLayout
+271	properties	{
+272	Name	Value
+273	}
+275	default
+276	}
+278	component	webApplication	Components	Description	{
+279	title	Title
+280	description	Description
+282	include	*
+283	autoLayout
+285	properties	{
+286	Name	Value
+287	}
+289	default
+290	}
+292	filtered	SystemLandscape	include	Element,Relationship	Filtered1
+294	filtered	SystemLandscape	include	Element,Relationship	Filtered2	{
+295	title	Filtered view
+296	description	Description
+298	properties	{
+299	Name	Value
+300	}
+302	default
+303	}
+305	dynamic	webApplication	Dynamic	Description	{
+306	title	Title
+307	description	Description
+309	user	->	homePageController	Requests via web browser
+310	homePageController	->	user	{
+311	url	https://structurizr.com
+312	properties	{
+313	Name	Value
+314	}
+315	}
+317	autoLayout
+319	properties	{
+320	Name	Value
+321	}
+323	default
+324	}
+326	deployment	*	developmentEnvironment	Deployment-Development	Description	{
+327	title	Title
+328	description	Description
+330	include	*
+331	autoLayout
+333	properties	{
+334	Name	Value
+335	}
+337	default
+338	}
+340	deployment	*	Live	Deployment-Live	Description	{
+341	title	Title
+342	description	Description
+344	include	*
+345	autoLayout
+347	properties	{
+348	Name	Value
+349	}
+351	default
+352	}
+354	image	*	{
+355	light	{
+356	image	logo.png
+357	}
+358	dark	{
+359	image	logo.png
+360	}
+361	image	logo.png
+362	}
+364	styles	{
+365	element	Element	{
+366	shape	roundedbox
+367	icon	logo.png
+368	iconPosition	left
+369	width	450
+370	height	300
+371	background	#ffffff
+372	color	#000000
+373	colour	#000000
+374	stroke	#777777
+375	fontSize	24
+376	border	solid
+377	opacity	50
+378	metadata	false
+379	description	false
+380	properties	{
+381	Name	Value
+382	}
+383	}
+385	relationship	Relationship	{
+386	thickness	2
+387	color	#777777
+388	colour	#777777
+389	dashed	true
+390	routing	curved
+391	jump	true
+392	fontSize	24
+393	width	400
+394	position	50
+395	opacity	50
+396	metadata	false
+397	description	false
+398	properties	{
+399	Name	Value
+400	}
+401	}
+403	light	{
+404	element	Element	{
+405	background	#ffffff
+406	}
+408	relationship	Relationship	{
+409	color	#777777
+410	}
+411	}
+413	dark	{
+414	element	Element	{
+415	background	#000000
+416	}
+418	relationship	Relationship	{
+419	color	#777777
+420	}
+421	}
+423	theme	https://example.com/theme1
+424	themes	https://example.com/theme2	https://example.com/theme3
+425	}
+427	theme	https://example.com/theme1
+428	themes	https://example.com/theme2	https://example.com/theme3
+430	terminology	{
+431	person	Person
+432	softwareSystem	Software System
+433	container	Container
+434	component	Component
+435	deploymentNode	Deployment Node
+436	infrastructureNode	Infrastructure Node
+437	relationship	Relationship
+438	metadata	angle
+439	}
+441	properties	{
+442	Name	Value
+443	}
+444	}
+446	configuration	{
+447	users	{
+448	user1@example.com	read
+449	user2@example.com	write
+450	}
+452	visibility	public
+453	scope	softwaresystem
+454	}
+456	}

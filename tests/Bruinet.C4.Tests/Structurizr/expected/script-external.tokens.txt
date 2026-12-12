@@ -1,0 +1,5 @@
+1	workspace	{
+3	!script	test.groovy
+4	!script	test.kts
+5	!script	test.rb
+7	}

@@ -1,0 +1,95 @@
+1	workspace	Shapes	An example of all shapes available in Structurizr.	{
+3	model	{
+4	softwareSystem	Box		Box
+5	softwareSystem	Rounded Box		RoundedBox
+6	softwareSystem	Circle		Circle
+7	softwareSystem	Ellipse		Ellipse
+8	softwareSystem	Hexagon		Hexagon
+9	softwareSystem	Diamond		Diamond
+10	softwareSystem	Component		Component
+11	softwareSystem	Cylinder		Cylinder
+12	softwareSystem	Bucket		Bucket
+13	softwareSystem	Folder		Folder
+14	softwareSystem	Pipe		Pipe
+15	softwareSystem	Web Browser		Web Browser
+16	softwareSystem	Window		Window
+17	softwareSystem	Shell		Shell
+18	softwareSystem	Terminal		Terminal
+19	softwareSystem	Mobile Device Portrait		Mobile Device Portrait
+20	softwareSystem	Mobile Device Landscape		Mobile Device Landscape
+21	person	Person
+22	softwareSystem	Robot		Robot
+23	}
+25	views	{
+26	systemLandscape	shapes	An example of all shapes available in Structurizr.	{
+27	include	*
+28	}
+30	styles	{
+31	element	Element	{
+32	color	#000000
+33	stroke	#000000
+34	strokeWidth	7
+35	fontsize	35
+36	description	false
+37	metadata	false
+38	}
+40	element	Box	{
+41	shape	Box
+42	}
+43	element	RoundedBox	{
+44	shape	RoundedBox
+45	}
+46	element	Circle	{
+47	shape	Circle
+48	}
+49	element	Ellipse	{
+50	shape	Ellipse
+51	}
+52	element	Hexagon	{
+53	shape	Hexagon
+54	}
+55	element	Diamond	{
+56	shape	Diamond
+57	}
+58	element	Component	{
+59	shape	Component
+60	}
+61	element	Cylinder	{
+62	shape	Cylinder
+63	}
+64	element	Bucket	{
+65	shape	bucket
+66	}
+67	element	Folder	{
+68	shape	Folder
+69	}
+70	element	Pipe	{
+71	shape	Pipe
+72	}
+74	element	Web Browser	{
+75	shape	WebBrowser
+76	}
+77	element	Window	{
+78	shape	Window
+79	}
+80	element	Shell	{
+81	shape	shell
+82	}
+83	element	Terminal	{
+84	shape	terminal
+85	}
+87	element	Mobile Device Portrait	{
+88	shape	MobileDevicePortrait
+89	}
+90	element	Mobile Device Landscape	{
+91	shape	MobileDeviceLandscape
+92	}
+94	element	Person	{
+95	shape	Person
+96	}
+97	element	Robot	{
+98	shape	Robot
+99	}
+100	}
+102	}
+104	}

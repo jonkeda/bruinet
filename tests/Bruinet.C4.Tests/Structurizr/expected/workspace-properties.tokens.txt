@@ -1,0 +1,5 @@
+1	workspace	{
+3	properties	{
+4	structurizr.dslEditor	false
+5	}
+7	}

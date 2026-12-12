@@ -1,0 +1,28 @@
+1	workspace	{
+3	model	{
+4	user	=	person	User
+5	softwareSystem	=	softwareSystem	Software System	{
+6	webapp	=	container	Web Application
+7	bus	=	container	Message Bus
+8	app1	=	container	App 1
+9	app2	=	container	App 2
+10	}
+12	user	->	webapp	Updates details
+13	webapp	->	bus	Sends update event
+14	bus	->	app1	Broadcasts update event
+15	bus	->	app2	Broadcasts update event
+16	}
+18	views	{
+19	dynamic	softwareSystem	{
+20	user	->	webapp
+21	webapp	->	bus
+22	{
+23	bus	->	app1
+24	}
+25	{
+26	bus	->	app2
+27	}
+29	autoLayout
+30	}
+31	}
+33	}

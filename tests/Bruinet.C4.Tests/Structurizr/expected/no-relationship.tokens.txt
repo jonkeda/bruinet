@@ -1,0 +1,70 @@
+1	workspace	{
+3	!identifiers	hierarchical
+5	model	{
+6	ss	=	softwareSystem	Software System	{
+7	ui	=	container	UI	Description	JavaScript and React
+8	backend	=	container	Backend	Description	Spring Boot
+10	ui	->	backend	Makes API requests to	JSON/HTTPS
+11	}
+14	one	=	deploymentEnvironment	One	{
+15	deploymentNode	Developer's Computer	{
+16	deploymentNode	Web Browser	{
+17	instanceOf	ss.ui
+18	}
+19	instanceOf	ss.backend
+20	}
+21	}
+25	two	=	deploymentEnvironment	Two	{
+26	deploymentNode	User's Computer	{
+27	deploymentNode	Web Browser	{
+28	instanceOf	ss.ui
+29	}
+30	}
+31	dc	=	deploymentNode	Data Center	{
+32	loadBalancer	=	infrastructureNode	Load Balancer
+33	deploymentNode	Server	{
+34	instanceOf	ss.backend
+35	}
+36	}
+38	ss.ui	-/>	ss.backend	{
+39	ss.ui	->	dc.loadBalancer
+40	dc.loadBalancer	->	ss.backend	Forwards API requests to	
+41	}
+42	}
+46	three	=	deploymentEnvironment	Three	{
+47	computer	=	deploymentNode	User's Computer	{
+48	webbrowser	=	deploymentNode	Web Browser	{
+49	ui	=	instanceOf	ss.ui
+50	}
+51	}
+52	datacenter	=	deploymentNode	Data Center	{
+53	loadbalancer	=	infrastructureNode	Load Balancer
+54	server	=	deploymentNode	Server	{
+55	backend	=	instanceOf	ss.backend
+56	}
+57	}
+59	computer.webbrowser.ui	-/>	datacenter.server.backend	{
+60	computer.webbrowser.ui	->	datacenter.loadbalancer
+61	datacenter.loadbalancer	->	datacenter.server.backend	Forwards API requests to	
+62	}
+63	}
+64	}
+66	views	{
+67	container	ss	{
+68	include	*
+69	autolayout	lr
+70	}
+72	deployment	ss	one	{
+73	include	*
+74	autolayout	lr
+75	}
+77	deployment	ss	two	{
+78	include	*
+79	autolayout	lr
+80	}
+82	deployment	ss	three	{
+83	include	*
+84	autolayout	lr
+85	}
+86	}
+88	}

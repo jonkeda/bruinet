@@ -1,0 +1,27 @@
+1	workspace	{
+3	model	{
+4	archetypes	{
+5	softwaresystem	{
+6	description	Default Description
+7	tag	Default Tag
+9	properties	{
+10	Default Property Name	Default Property Value
+11	}
+13	perspectives	{
+14	Default Perspective Name	Default Perspective Description
+15	}
+16	}
+18	->	{
+19	description	Default Description
+20	technology	Default Technology
+21	tag	Default Tag
+23	properties	{
+24	Default Property Name	Default Property Value
+25	}
+27	perspectives	{
+28	Default Perspective Name	Default Perspective Description
+29	}
+30	}
+31	}
+32	}
+34	}

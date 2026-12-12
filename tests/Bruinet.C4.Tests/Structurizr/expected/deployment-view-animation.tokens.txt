@@ -1,0 +1,56 @@
+1	workspace	{
+3	model	{
+4	ss	=	softwaresystem	Software System	{
+5	webapp	=	container	Web Application	{
+6	tag	UI
+7	}
+8	db	=	container	Database Schema	{
+9	tag	DB
+10	}
+11	}
+13	webapp	->	db
+15	live	=	deploymentEnvironment	Live	{
+16	dn	=	deploymentNode	Deployment Node	{
+17	webappInstance	=	containerInstance	webapp
+18	dbInstance	=	containerInstance	db
+19	}
+20	}
+21	}
+23	views	{
+24	deployment	ss	Live	{
+25	include	*
+28	animation	{
+29	webappInstance
+30	dbInstance
+31	}
+32	}
+34	deployment	ss	Live	{
+35	include	*
+38	animation	{
+39	webapp
+40	db
+41	}
+42	}
+44	deployment	ss	Live	{
+45	include	*
+48	animation	{
+49	webapp
+50	webapp->
+51	}
+52	}
+54	deployment	ss	Live	{
+55	include	*
+58	animation	{
+59	webappInstance
+60	webappInstance->
+61	}
+62	}
+64	deployment	ss	Live	{
+65	include	*
+68	animation	{
+69	element.tag==UI
+70	element.tag==DB
+71	}
+72	}
+73	}
+75	}

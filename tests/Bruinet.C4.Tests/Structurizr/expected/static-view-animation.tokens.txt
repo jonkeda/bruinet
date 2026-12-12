@@ -1,0 +1,23 @@
+1	workspace	{
+3	model	{
+4	a	=	softwareSystem	A
+5	b	=	softwareSystem	B
+7	a	->	b
+8	}
+10	views	{
+11	systemLandscape	{
+12	include	*
+15	animation	{
+16	a
+17	b
+18	}
+19	}
+21	systemLandscape	{
+22	include	*
+25	animation	{
+26	a
+27	a->
+28	}
+29	}
+30	}
+32	}

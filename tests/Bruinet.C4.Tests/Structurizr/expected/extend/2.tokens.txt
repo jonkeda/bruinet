@@ -1,0 +1,5 @@
+1	workspace	extends	1.dsl	{
+3	model	{
+4	user2	=	person	User 2
+5	}
+7	}

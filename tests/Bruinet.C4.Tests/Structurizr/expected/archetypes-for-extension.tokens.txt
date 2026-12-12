@@ -1,0 +1,26 @@
+1	workspace	{
+3	model	{
+4	archetypes	{
+5	softwaresystem	{
+6	tag	Default Tag
+7	}
+9	externalSoftwareSystem	=	softwareSystem	{
+10	tag	External Software System
+11	}
+13	->	{
+14	technology	Default Technology
+15	tag	Default Tag
+16	}
+18	sync	=	->	{
+19	tag	Synchronous
+20	}
+22	https	=	--sync->	{
+23	technology	HTTPS
+24	tag	HTTPS
+25	}
+26	}
+28	a	=	softwareSystem	A	Description of A.
+29	b	=	externalSoftwareSystem	B	Description of B.
+30	a	--https->	b	Makes API calls to
+31	}
+33	}

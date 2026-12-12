@@ -1,0 +1,3 @@
+1	softwareSystem	${SOFTWARE_SYSTEM_NAME}	{
+2	!docs	../../docs
+3	}

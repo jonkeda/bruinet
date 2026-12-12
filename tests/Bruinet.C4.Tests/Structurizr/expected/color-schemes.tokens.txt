@@ -1,0 +1,28 @@
+1	workspace	{
+3	views	{
+4	styles	{
+5	element	Element	{
+6	shape	roundedbox
+7	}
+8	relationship	Relationship	{
+9	style	solid
+10	}
+12	light	{
+13	element	Element	{
+14	colour	#000000
+15	}
+16	relationship	Relationship	{
+17	colour	#000000
+18	}
+19	}
+21	dark	{
+22	element	Element	{
+23	colour	#ffffff
+24	}
+25	relationship	Relationship	{
+26	colour	#ffffff
+27	}
+28	}
+29	}
+30	}
+31	}

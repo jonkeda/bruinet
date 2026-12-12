@@ -1,0 +1,7 @@
+1	workspace	{
+3	views	{
+4	image	*	Image	{
+5	image	image.png
+6	}
+7	}
+9	}

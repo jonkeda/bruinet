@@ -1,0 +1,38 @@
+1	workspace	extends	amazon-web-services.dsl	{
+3	model	{
+5	!element	DeploymentNode://Live/Amazon Web Services	{
+6	deploymentNode	New deployment node	{
+7	infrastructureNode	New infrastructure node	{
+8	->	route53
+9	}
+10	}
+11	}
+13	!element	DeploymentNode://Live/Amazon Web Services/US-East-1	{
+14	deploymentNode	New deployment node 1	{
+15	infrastructureNode	New infrastructure node 1	{
+16	->	route53
+17	}
+18	}
+19	}
+21	!element	region	{
+22	deploymentNode	New deployment node 2	{
+23	infrastructureNode	New infrastructure node 2	{
+24	->	route53
+25	}
+26	}
+27	}
+29	!element	live	{
+30	deploymentNode	New deployment node 3	{
+31	infrastructureNode	New infrastructure node 3	{
+32	->	route53
+33	}
+34	}
+35	}
+36	}
+38	views	{
+39	deployment	*	Live	{
+40	include	*
+41	autolayout	lr
+42	}
+43	}
+45	}

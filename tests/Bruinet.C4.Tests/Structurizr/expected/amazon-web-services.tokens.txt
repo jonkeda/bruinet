@@ -1,0 +1,64 @@
+1	workspace	Amazon Web Services Example	An example AWS deployment architecture.	{
+3	model	{
+4	springPetClinic	=	softwaresystem	Spring PetClinic	Allows employees to view and manage information regarding the veterinarians, the clients, and their pets.	Spring Boot Application	{
+5	webApplication	=	container	Web Application	Allows employees to view and manage information regarding the veterinarians, the clients, and their pets.	Java and Spring Boot
+6	database	=	container	Database	Stores information regarding the veterinarians, the clients, and their pets.	Relational database schema	Database
+7	}
+9	webApplication	->	database	Reads from and writes to	MySQL Protocol/SSL
+11	live	=	deploymentEnvironment	Live	{
+13	deploymentNode	Amazon Web Services	{
+14	tags	Amazon Web Services - Cloud
+16	region	=	deploymentNode	US-East-1	{
+17	tags	Amazon Web Services - Region
+19	route53	=	infrastructureNode	Route 53	{
+20	tags	Amazon Web Services - Route 53
+21	}
+23	elb	=	infrastructureNode	Elastic Load Balancer	{
+24	tags	Amazon Web Services - Elastic Load Balancing
+25	}
+27	deploymentNode	Autoscaling group	{
+28	tags	Amazon Web Services - Auto Scaling
+30	deploymentNode	Amazon EC2	{
+31	tags	Amazon Web Services - EC2
+33	webApplicationInstance	=	containerInstance	webApplication
+34	}
+35	}
+37	deploymentNode	Amazon RDS	{
+38	tags	Amazon Web Services - RDS
+40	deploymentNode	MySQL	{
+41	tags	Amazon Web Services - RDS MySQL instance
+43	databaseInstance	=	containerInstance	database
+44	}
+45	}
+47	}
+48	}
+50	route53	->	elb	Forwards requests to	HTTPS
+51	elb	->	webApplicationInstance	Forwards requests to	HTTPS
+52	}
+53	}
+55	views	{
+56	deployment	springPetClinic	Live	AmazonWebServicesDeployment	{
+57	include	*
+58	autolayout	lr
+60	animation	{
+61	route53
+62	elb
+63	webApplicationInstance
+64	databaseInstance
+65	}
+66	}
+68	styles	{
+69	element	Element	{
+70	shape	roundedbox
+71	background	#ffffff
+72	}
+73	element	Database	{
+74	shape	cylinder
+75	}
+76	element	Infrastructure Node	{
+77	shape	roundedbox
+78	}
+79	}
+81	themes	https://static.structurizr.com/themes/amazon-web-services-2020.04.30/theme.json
+82	}
+84	}

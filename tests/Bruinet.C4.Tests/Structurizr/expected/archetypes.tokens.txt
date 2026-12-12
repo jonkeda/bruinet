@@ -1,0 +1,43 @@
+1	workspace	{
+3	model	{
+4	archetypes	{
+5	application	=	container	{
+6	tag	Application
+7	}
+8	datastore	=	container	{
+9	tag	Datastore
+10	}
+12	microservice	=	group
+14	springBootApplication	=	application	{
+15	technology	Spring Boot
+16	tags	Spring Boot
+17	}
+19	restController	=	component	{
+20	technology	Spring MVC REST Controller
+21	tag	Spring MVC REST Controller
+22	}
+23	repository	=	component	{
+24	technology	Spring Data Repository
+25	tag	Spring Data Repository
+26	}
+28	https	=	->	{
+29	technology	HTTPS
+30	}
+31	}
+33	a	=	softwareSystem	A
+35	x	=	softwareSystem	X	{
+36	customerService	=	microservice	Customer Service	{
+37	db	=	datastore	Customer database
+38	api	=	springBootApplication	Customer API	{
+39	customerController	=	restController	Customer Controller	{
+40	a	--https->	this	Makes API calls using
+41	}
+42	customerRepository	=	repository	Customer Repository	{
+43	customerController	->	this
+44	this	->	db
+45	}
+46	}
+47	}
+48	}
+49	}
+51	}

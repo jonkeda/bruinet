@@ -1,0 +1,22 @@
+1	workspace	{
+3	!adrs	adrtools	com.structurizr.example.ExampleDecisionImporter	{
+4	exclude	README.md
+5	}
+7	model	{
+8	softwareSystem	=	softwareSystem	Software System	{
+9	!decisions	adrtools	{
+10	exclude	README.md
+11	}
+13	container	Container	{
+14	!decisions	madr	madr	{
+15	exclude	README.*
+16	}
+18	component	Component	{
+19	!decisions	log4brains	log4brains	{
+20	exclude	README.md
+21	}
+22	}
+23	}
+24	}
+25	}
+27	}

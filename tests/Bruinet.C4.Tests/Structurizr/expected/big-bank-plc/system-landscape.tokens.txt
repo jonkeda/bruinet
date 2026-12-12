@@ -1,0 +1,18 @@
+1	!const	INTERNET_BANKING_SYSTEM_INCLUDE	summary.dsl
+3	workspace	Big Bank plc - System Landscape	The system landscape for Big Bank plc.	{
+5	model	{
+6	!include	model/people-and-software-systems.dsl
+7	}
+9	views	{
+10	systemlandscape	SystemLandscape	{
+11	include	*
+12	}
+14	styles	{
+15	!include	views/styles-people.dsl
+17	element	Software System	{
+18	background	#999999
+19	color	#ffffff
+20	}
+21	}
+22	}
+23	}

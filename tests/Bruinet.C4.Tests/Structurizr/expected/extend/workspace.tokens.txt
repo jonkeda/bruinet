@@ -1,0 +1,12 @@
+1	workspace	{
+3	!identifiers	hierarchical
+5	model	{
+6	user	=	person	User
+8	softwareSystem1	=	softwareSystem	Software System 1
+10	softwareSystem	Software System 2
+12	softwareSystem3	=	softwareSystem	Software System 3	{
+13	webapp	=	container	Web Application
+14	db	=	container	Database
+15	}
+16	}
+18	}

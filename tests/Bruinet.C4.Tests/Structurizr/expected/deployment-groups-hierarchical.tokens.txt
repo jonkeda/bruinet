@@ -1,0 +1,59 @@
+1	workspace	{
+3	!identifiers	hierarchical
+5	model	{
+6	softwareSystem	=	softwareSystem	Software System	{
+7	database	=	container	DB
+8	api	=	container	API	{
+9	->	database	Uses
+10	}
+11	}
+13	deploymentEnvironment	WithoutDeploymentGroups	{
+14	deploymentNode	Server 1	{
+15	containerInstance	softwareSystem.api
+16	containerInstance	softwareSystem.database
+17	}
+18	deploymentNode	Server 2	{
+19	containerInstance	softwareSystem.api
+20	containerInstance	softwareSystem.database
+21	}
+22	}
+24	deploymentEnvironment	WithSpecifiedDeploymentGroups	{
+25	serviceInstance1	=	deploymentGroup	Service Instance 1
+26	serviceInstance2	=	deploymentGroup	Service Instance 2
+27	deploymentNode	Server 1	{
+28	containerInstance	softwareSystem.api	serviceInstance1
+29	containerInstance	softwareSystem.database	serviceInstance1
+30	}
+31	deploymentNode	Server 2	{
+32	containerInstance	softwareSystem.api	serviceInstance2
+33	containerInstance	softwareSystem.database	serviceInstance2
+34	}
+35	}
+37	deploymentEnvironment	WithSpecifiedDeploymentGroupsAgain	{
+38	serviceInstance1	=	deploymentGroup	Service Instance 1
+39	serviceInstance2	=	deploymentGroup	Service Instance 2
+40	deploymentNode	Server 1	{
+41	containerInstance	softwareSystem.api	serviceInstance1
+42	containerInstance	softwareSystem.database	serviceInstance1
+43	}
+44	deploymentNode	Server 2	{
+45	containerInstance	softwareSystem.api	serviceInstance2
+46	containerInstance	softwareSystem.database	serviceInstance2
+47	}
+48	}
+50	deploymentEnvironment	WithInheritedDeploymentGroups	{
+51	serviceInstance1	=	deploymentGroup	Service Instance 1
+52	serviceInstance2	=	deploymentGroup	Service Instance 2
+53	deploymentNode	Server 1	{
+54	deploymentGroup	serviceInstance1
+55	containerInstance	softwareSystem.api
+56	containerInstance	softwareSystem.database
+57	}
+58	deploymentNode	Server 2	{
+59	deploymentGroup	serviceInstance2
+60	containerInstance	softwareSystem.api
+61	containerInstance	softwareSystem.database
+62	}
+63	}
+64	}
+66	}

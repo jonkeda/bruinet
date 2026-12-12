@@ -1,0 +1,27 @@
+1	workspace	{
+3	!docs	docs/workspace	com.structurizr.example.ExampleDocumentationImporter
+5	model	{
+6	user	=	person	User
+7	softwareSystem	=	softwareSystem	Software System	{
+8	!docs	docs/softwaresystem	{
+9	exclude	README.md
+10	}
+12	container	Container	{
+13	!docs	docs/softwaresystem/container	{
+14	exclude	README.*
+15	}
+17	component	Component	{
+18	!docs	docs/softwaresystem/container/component/1.md
+19	}
+20	}
+21	}
+23	user	->	softwareSystem	Uses
+24	}
+26	views	{
+27	systemContext	softwareSystem	Diagram1	{
+28	include	*
+29	autoLayout
+30	}
+32	theme	default
+33	}
+35	}

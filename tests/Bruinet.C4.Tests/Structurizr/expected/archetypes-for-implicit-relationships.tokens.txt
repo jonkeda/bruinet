@@ -1,0 +1,14 @@
+1	workspace	{
+2	model	{
+3	archetypes	{
+4	https	=	->	{
+5	technology	HTTPS
+6	tag	HTTPS
+7	}
+8	}
+10	a	=	softwareSystem	A
+11	b	=	softwareSystem	B	{
+12	--https->	a	Makes API calls to
+13	}
+14	}
+15	}

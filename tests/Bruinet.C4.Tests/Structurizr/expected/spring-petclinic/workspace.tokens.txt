@@ -1,0 +1,85 @@
+1	workspace	Spring PetClinic	A C4 model of the Spring PetClinic sample app (https://github.com/spring-projects/spring-petclinic/)	{
+7	!identifiers	hierarchical
+9	model	{
+10	clinicEmployee	=	person	Clinic Employee	An employee of the clinic.
+11	springPetClinic	=	softwareSystem	Spring PetClinic	Allows employees to view and manage information regarding the veterinarians, the clients, and their pets.	{
+12	relationalDatabaseSchema	=	container	Relational Database Schema	{
+13	description	Stores information regarding the veterinarians, the clients, and their pets.
+14	technology	Relational Database Schema
+15	url	https://github.com/spring-projects/spring-petclinic/tree/main/src/main/resources/db
+16	tag	Relational Database Schema
+17	}
+19	webApplication	=	container	Web Application	{
+20	description	Allows employees to view and manage information regarding the veterinarians, the clients, and their pets.
+21	technology	Java and Spring
+23	!components	{
+24	classes	${SPRING_PETCLINIC_HOME}/target/spring-petclinic-3.4.0-SNAPSHOT.jar
+25	source	${SPRING_PETCLINIC_HOME}/src/main/java
+26	filter	include	fqn-regex	org.springframework.samples.petclinic..*
+27	strategy	{
+28	technology	Spring MVC Controller
+29	matcher	annotation	org.springframework.stereotype.Controller
+30	filter	exclude	fqn-regex	.*.CrashController
+31	url	prefix-src	https://github.com/spring-projects/spring-petclinic/blob/main/src/main/java
+32	forEach	{
+33	clinicEmployee	->	this	Uses
+34	tag	Spring MVC Controller
+35	group	Web Controllers
+36	}
+37	}
+38	strategy	{
+39	technology	Spring Data Repository
+40	matcher	name-suffix	Repository
+41	description	first-sentence
+42	url	prefix-src	https://github.com/spring-projects/spring-petclinic/blob/main/src/main/java
+43	forEach	{
+44	->	relationalDatabaseSchema	Reads from and writes to
+45	tag	Spring Data Repository
+46	group	Data Repositories
+47	}
+48	}
+49	}
+50	}
+51	}
+52	}
+54	views	{
+55	systemContext	springPetClinic	SystemContext	{
+56	include	*
+57	autolayout
+58	}
+60	container	springPetClinic	Containers	{
+61	include	*
+62	autolayout
+63	}
+65	component	springPetClinic.webApplication	Components	{
+66	include	*
+67	autolayout
+68	}
+70	styles	{
+71	element	Person	{
+72	shape	person
+73	background	#519823
+74	color	#FFFFFF
+75	}
+77	element	Software System	{
+78	background	#6CB33E
+79	color	#FFFFFF
+80	}
+82	element	Container	{
+83	background	#91D366
+84	color	#FFFFFF
+85	}
+87	element	Relational Database Schema	{
+88	shape	cylinder
+89	}
+91	element	Spring MVC Controller	{
+92	background	#D4F3C0
+93	color	#000000
+94	}
+96	element	Spring Data Repository	{
+97	background	#95D46C
+98	color	#000000
+99	}
+100	}
+101	}
+103	}

@@ -1,0 +1,9 @@
+1	workspace	extends	https://raw.githubusercontent.com/structurizr/structurizr/refs/heads/main/structurizr-dsl/src/test/resources/dsl/extend/workspace.dsl	{
+3	model	{
+4	!element	softwareSystem1	{
+5	webapp	=	container	Web Application
+6	}
+8	user	->	softwareSystem1	Uses
+9	softwareSystem3.webapp	->	softwareSystem3.db
+10	}
+12	}

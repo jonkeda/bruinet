@@ -1,0 +1,15 @@
+1	workspace	{
+3	!identifiers	hierarchical
+5	model	{
+6	softwareSystem	A	{
+7	container	B	{
+8	component	C
+9	}
+10	}
+12	deploymentEnvironment	Environment	{
+13	deploymentNode	Deployment Node	{
+14	infrastructureNode	Infrastructure Node
+15	}
+16	}
+18	}
+19	}

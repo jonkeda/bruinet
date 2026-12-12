@@ -1,0 +1,11 @@
+1	workspace	{
+3	!identifiers	hierarchical
+5	model	{
+6	user	=	person	User
+7	softwareSystem	=	softwareSystem	Software System	{
+8	container	=	container	Container	{
+9	rel	=	user	->	this	Uses
+10	}
+11	}
+12	}
+14	}

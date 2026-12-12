@@ -1,0 +1,14 @@
+1	singlePageApplication	=	container	Single-Page Application	Provides all of the Internet banking functionality to customers via their web browser.	JavaScript and Angular	Web Browser
+2	mobileApp	=	container	Mobile App	Provides a limited subset of the Internet banking functionality to customers via their mobile device.	Xamarin	Mobile App
+3	webApplication	=	container	Web Application	Delivers the static content and the Internet banking single page application.	Java and Spring MVC
+4	apiApplication	=	container	API Application	Provides Internet banking functionality via a JSON/HTTPS API.	Java and Spring MVC	{
+5	signinController	=	component	Sign In Controller	Allows users to sign in to the Internet Banking System.	Spring MVC Rest Controller
+6	accountsSummaryController	=	component	Accounts Summary Controller	Provides customers with a summary of their bank accounts.	Spring MVC Rest Controller
+7	resetPasswordController	=	component	Reset Password Controller	Allows users to reset their passwords with a single use URL.	Spring MVC Rest Controller
+8	securityComponent	=	component	Security Component	Provides functionality related to signing in, changing passwords, etc.	Spring Bean
+9	mainframeBankingSystemFacade	=	component	Mainframe Banking System Facade	A facade onto the mainframe banking system.	Spring Bean
+10	emailComponent	=	component	E-mail Component	Sends e-mails to users.	Spring Bean
+11	}
+12	database	=	container	Database	Stores user registration information, hashed authentication credentials, access logs, etc.	Oracle Database Schema	Database
+14	!docs	docs
+15	!adrs	adrs

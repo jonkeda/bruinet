@@ -1,0 +1,9 @@
+1	workspace	{
+3	model	{
+4	softwareSystem	Software System	{
+5	group	Name	{
+6	url	https://example.com
+7	}
+8	}
+9	}
+11	}

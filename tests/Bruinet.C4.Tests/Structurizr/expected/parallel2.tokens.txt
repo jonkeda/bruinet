@@ -1,0 +1,28 @@
+1	workspace	{
+3	model	{
+4	a	=	softwareSystem	A
+5	b	=	softwareSystem	B
+6	c	=	softwareSystem	C
+7	d	=	softwareSystem	D
+8	e	=	softwareSystem	E
+10	a	->	b
+11	b	->	c
+12	b	->	d
+13	b	->	e
+14	}
+16	views	{
+18	dynamic	*	{
+19	a	->	b	Makes a request to
+20	{
+21	{
+22	b	->	c	Gets data from
+23	}
+24	{
+25	b	->	d	Gets data from
+26	}
+27	}
+28	b	->	e	Sends data to
+30	autoLayout
+31	}
+32	}
+34	}

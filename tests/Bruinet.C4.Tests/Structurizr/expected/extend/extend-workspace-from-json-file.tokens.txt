@@ -1,0 +1,12 @@
+1	workspace	extends	workspace.json	{
+3	model	{
+5	!element	softwareSystem1	{
+6	webapp1	=	container	Web Application 1
+7	}
+10	!element	SoftwareSystem://Software System 1	{
+11	webapp2	=	container	Web Application 2
+12	}
+14	user	->	softwareSystem1	Uses
+15	softwareSystem3.webapp	->	softwareSystem3.db
+16	}
+18	}

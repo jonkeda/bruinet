@@ -1,0 +1,4 @@
+1	workspace	{
+3	!const	NAME	Name
+4	!var	DESCRIPTION	Description
+6	}

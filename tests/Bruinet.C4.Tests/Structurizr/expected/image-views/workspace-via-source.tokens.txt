@@ -1,0 +1,19 @@
+1	workspace	{
+3	views	{
+4	properties	{
+5	plantuml.url	http://localhost:7777
+6	mermaid.url	http://localhost:8888
+7	mermaid.compress	false
+8	kroki.url	http://localhost:9999
+9	}
+11	image	*	plantuml	{
+16	plantuml	<text block>
+17	}
+19	image	*	mermaid	{
+23	mermaid	<text block>
+24	}
+26	image	*	kroki	{
+30	kroki	graphviz	<text block>
+31	}
+32	}
+34	}

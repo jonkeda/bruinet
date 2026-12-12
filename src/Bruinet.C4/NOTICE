@@ -1,0 +1,11 @@
+Bruinet.C4
+Copyright (c) Bruinet Contributors
+
+This product is a port of the Structurizr DSL
+(https://github.com/structurizr/structurizr, tag v2026.10.26),
+Copyright (c) Structurizr Limited, licensed under the Apache License, Version 2.0
+(see LICENSE).
+
+Modified: rewritten in C#. The DSL is read by an ANTLR grammar (Grammar/) instead of
+upstream's line parser; Java scripting and plugins are replaced by C#. Files ported
+from upstream say so at their top.

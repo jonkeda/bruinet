@@ -1,0 +1,5 @@
+1	model	{
+2	user	=	person	User	A user of my software system.
+3	softwareSystem	=	softwareSystem	Software System	My software system, code-named \\"X\\".
+5	user	->	softwareSystem	Uses
+6	}

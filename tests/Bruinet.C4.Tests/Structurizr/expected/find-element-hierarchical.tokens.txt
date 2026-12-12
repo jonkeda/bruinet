@@ -1,0 +1,25 @@
+1	workspace	{
+3	!identifiers	hierarchical
+5	model	{
+6	a	=	softwareSystem	A	{
+7	b	=	container	B	{
+8	c	=	component	C
+10	!element	c	{
+11	properties	{
+12	Name1	Value1
+13	}
+14	}
+15	}
+17	!element	b.c	{
+18	properties	{
+19	Name2	Value2
+20	}
+21	}
+22	}
+24	!element	a.b.c	{
+25	properties	{
+26	Name3	Value3
+27	}
+28	}
+29	}
+31	}

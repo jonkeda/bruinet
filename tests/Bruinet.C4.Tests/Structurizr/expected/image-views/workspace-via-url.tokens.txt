@@ -1,0 +1,28 @@
+1	workspace	{
+3	views	{
+4	properties	{
+5	plantuml.url	http://localhost:7777
+6	plantuml.format	svg
+7	mermaid.url	http://localhost:8888
+8	mermaid.format	svg
+9	mermaid.compress	false
+10	kroki.url	http://localhost:9999
+11	kroki.format	svg
+12	}
+14	image	*	plantuml	{
+15	plantuml	https://raw.githubusercontent.com/structurizr/java/master/structurizr-dsl/src/test/resources/dsl/image-views/diagram.puml
+16	}
+18	image	*	mermaid	{
+19	mermaid	https://raw.githubusercontent.com/structurizr/java/master/structurizr-dsl/src/test/resources/dsl/image-views/diagram.mmd
+20	}
+22	image	*	kroki	{
+23	kroki	graphviz	https://raw.githubusercontent.com/structurizr/java/master/structurizr-dsl/src/test/resources/dsl/image-views/diagram.dot
+24	}
+26	image	*	png	{
+27	image	https://raw.githubusercontent.com/structurizr/java/master/structurizr-dsl/src/test/resources/dsl/image-views/image.png
+28	}
+30	image	*	svg	{
+31	image	https://raw.githubusercontent.com/structurizr/java/master/structurizr-dsl/src/test/resources/dsl/image-views/image.svg
+32	}
+33	}
+35	}

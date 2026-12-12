@@ -1,0 +1,44 @@
+1	workspace	{
+3	model	{
+4	softwareSystem	=	softwareSystem	Software System	{
+5	database	=	container	DB
+6	api	=	container	API	{
+7	->	database	Uses
+8	}
+9	}
+11	deploymentEnvironment	WithoutDeploymentGroups	{
+12	deploymentNode	Server 1	{
+13	containerInstance	api
+14	containerInstance	database
+15	}
+16	deploymentNode	Server 2	{
+17	containerInstance	api
+18	containerInstance	database
+19	}
+20	}
+22	deploymentEnvironment	WithSpecifiedDeploymentGroups	{
+23	serviceInstance1	=	deploymentGroup	Service Instance 1
+24	serviceInstance2	=	deploymentGroup	Service Instance 2
+25	deploymentNode	Server 1	{
+26	containerInstance	api	serviceInstance1
+27	containerInstance	database	serviceInstance1
+28	}
+29	deploymentNode	Server 2	{
+30	containerInstance	api	serviceInstance2
+31	containerInstance	database	serviceInstance2
+32	}
+33	}
+35	deploymentEnvironment	WithInheritedDeploymentGroups	{
+36	deploymentNode	Server 1	{
+37	deploymentGroup	serviceInstance1
+38	containerInstance	api
+39	containerInstance	database
+40	}
+41	deploymentNode	Server 2	{
+42	deploymentGroup	serviceInstance2
+43	containerInstance	api
+44	containerInstance	database
+45	}
+46	}
+47	}
+49	}

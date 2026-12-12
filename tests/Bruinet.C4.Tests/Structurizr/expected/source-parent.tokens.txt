@@ -1,0 +1,5 @@
+1	workspace	{
+3	model	{
+4	a	=	softwareSystem	A
+5	}
+7	}

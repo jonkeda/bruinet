@@ -1,0 +1,43 @@
+1	workspace	{
+3	model	{
+4	softwareSystem	=	softwareSystem	Software System	{
+5	service1	=	group	Service 1	{
+6	service1Api	=	container	Service 1 API
+7	service1Database	=	container	Service 1 Database
+9	service1Api	->	service1Database	Reads from and writes to
+10	}
+11	service2	=	group	Service 2	{
+12	service2Api	=	container	Service 2 API
+13	service2Database	=	container	Service 2 Database
+15	service2Api	->	service2Database	Reads from and writes to
+16	}
+17	}
+19	live	=	deploymentEnvironment	Live	{
+20	group	Servers	{
+21	deploymentNode	Server 1	{
+22	group	Service 1	{
+23	containerInstance	service1Api
+24	containerInstance	service1Database
+25	}
+26	}
+27	deploymentNode	Server 2	{
+28	group	Service 2	{
+29	containerInstance	service2Api
+30	containerInstance	service2Database
+31	}
+32	}
+33	}
+34	}
+36	service1Api	->	service2Api	Uses
+37	}
+39	views	{
+40	container	softwareSystem	{
+41	include	service1	service2
+42	autolayout
+43	}
+45	deployment	softwareSystem	live	{
+46	include	service1	service2
+47	autolayout
+48	}
+49	}
+51	}

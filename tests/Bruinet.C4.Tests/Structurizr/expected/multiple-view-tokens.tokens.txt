@@ -1,0 +1,15 @@
+1	workspace	{
+3	model	{
+4	person	User 1
+5	}
+7	views	{
+8	systemLandscape	{
+9	include	*
+10	}
+11	}
+13	views	{
+14	systemLandscape	{
+15	include	*
+16	}
+17	}
+19	}

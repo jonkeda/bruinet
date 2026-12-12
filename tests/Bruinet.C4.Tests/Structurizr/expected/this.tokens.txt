@@ -1,0 +1,57 @@
+1	workspace	{
+3	model	{
+4	custom	=	element	Element
+6	s	=	softwareSystem	Software System	{
+7	custom	->	this
+9	c	=	container	Container	{
+10	custom	->	this
+12	component	Component	{
+13	custom	->	this
+14	}
+15	}
+16	}
+18	live	=	deploymentEnvironment	live	{
+19	deploymentNode	Live	{
+20	in	=	infrastructureNode	Infrastructure Node	{
+21	custom	->	this
+22	}
+24	dn	=	deploymentNode	Deployment Node	{
+25	in	->	this
+27	softwareSystemInstance	s	{
+28	in	->	this
+29	}
+31	containerInstance	c	{
+32	in	->	this
+33	}
+34	}
+35	}
+36	}
+37	}
+39	views	{
+40	systemLandscape	{
+41	include	*
+42	include	custom
+43	autolayout
+44	}
+46	systemContext	s	{
+47	include	*
+48	include	custom
+49	autolayout
+50	}
+52	container	s	{
+53	include	*
+54	include	custom
+55	autolayout
+56	}
+58	component	c	{
+59	include	*
+60	include	custom
+61	autolayout
+62	}
+64	deployment	*	live	{
+65	include	*
+66	include	custom
+67	autolayout
+68	}
+69	}
+71	}
