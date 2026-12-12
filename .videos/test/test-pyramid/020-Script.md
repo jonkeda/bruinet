@@ -24,10 +24,10 @@ it rests on, and the words. What is seen is the storyboard's.
 ### 2. The pyramid (8 s, 17 of 18 words)
 
 - **Says:** the answer is old and known: layers, wide at the bottom.
-- **How:** a step back, slower; "Mike Cohn" plain, as a source; "below" and "on top" weighted.
+- **How:** a step back, slower; "bottom" and "top" weighted.
 - **Claims:** 1.
 
-> So tests come in layers, as Mike Cohn drew them: many small below, few large on top.
+> So tests come in layers: many small ones at the bottom, few large ones at the top.
 
 ### 3. Unit (8 s, 17 of 18 words)
 
