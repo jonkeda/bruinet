@@ -5,7 +5,7 @@ it rests on, and the words. What is seen is the storyboard's.
 
 | Field | Value |
 | --- | --- |
-| Length | 2:10; 263 words of a budget of 299 (2.3 a second over the whole length), about 114 s of voice; the rest is the pause after each shot |
+| Length | 2:10; 268 words of a budget of 299 (2.3 a second over the whole length), about 114 s of voice; the rest is the pause after each shot |
 | Voice | calm and plain, a colleague explaining at a whiteboard; no selling |
 | State | accepted |
 
@@ -29,13 +29,13 @@ it rests on, and the words. What is seen is the storyboard's.
 
 > So tests come in layers: many small ones at the bottom, few large ones at the top.
 
-### 3. Unit (8 s, 17 of 18 words)
+### 3. Unit (8 s, 14 of 18 words)
 
 - **Says:** the bottom is fast and exact, and blind to how parts join.
 - **How:** brisk for the pro; "cannot see" weighted.
-- **Claims:** 2.
+- **Claims:** none; the speed is shown where the layers run (13).
 
-> A unit test checks one rule in milliseconds, and says what broke. It cannot see the joins.
+> A unit test checks one rule, and says what broke. It cannot see the joins.
 
 ### 4. Integration (10 s, 21 of 23 words)
 
@@ -97,31 +97,31 @@ it rests on, and the words. What is seen is the storyboard's.
 
 > Each subtask gets the lowest layer that can prove it. A title over a hundred characters? That is a unit test.
 
-### 11. Checked (12 s, 28 of 28 words)
+### 11. Checked (12 s, 29 of 29 words)
 
-- **Says:** the plan is not a wish: a run fails when it is not kept.
-- **How:** firm; "fails the run" last and flat.
+- **Says:** the plan is not a wish: a run would fail if it were not kept; the two checks that would fail it are seen passing.
+- **How:** firm; "would fail the run" last and flat.
 - **Claims:** 6.
 
-> Each test says its layer, and a report holds them to the plan. In the Todo sample, a missing test, or a pyramid upside down, fails the run.
+> Each test says its layer, and a report holds them to the plan. In the Todo sample, a missing test, or a pyramid upside down, would fail the run.
 
 ### 12. Written by an agent (10 s, 20 of 23 words)
 
 - **Says:** a gap need not wait for a person; and what fills it is checked like any test.
-- **How:** matter of fact, not a wonder; "can" not weighted, "checks again" is.
+- **How:** matter of fact, not a wonder; "can" not weighted, a pause after "at that layer", "checks it again" weighted.
 - **Claims:** 7.
 
-> Where a test is missing, an AI agent can write it at that layer, and the report checks it again.
+> Where a test is missing, an AI agent can write it, at that layer. Then the report checks it again.
 
 ## Close (0:10)
 
-### 13. The action (4 s, 8 of 9 words)
+### 13. The action (6 s, 14 of 14 words)
 
-- **Says:** what to do now.
-- **How:** direct, to the viewer.
-- **Claims:** none.
+- **Says:** what to do now, and what the bottom costs when it runs.
+- **How:** direct, to the viewer; "milliseconds" plain, as a fact on the screen.
+- **Claims:** 2.
 
-> Run the Todo sample's layers, bottom to top.
+> Run the Todo sample's layers, bottom to top: its unit tests run in milliseconds.
 
 ### 14. The bridge (6 s, 12 of 14 words)
 

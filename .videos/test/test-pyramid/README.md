@@ -7,8 +7,8 @@ layer. Made with the `video-production` skill (`.github/skills/video-production/
 
 12 December 2026: stop 3. The shots are accepted and the video is made, 2:00 in its own voice
 (`VideoOutput/test/test-pyramid/test-pyramid.mp4`, not committed). A review by an agent that did not make it found 15
-points ([test-pyramid.review.md](./test-pyramid.review.md)); two are mended (the scenario's lines, the agent's picture),
-the rest wait for the person. Nobody has heard the voice in the made video.
+points ([test-pyramid.review.md](./test-pyramid.review.md)); all are mended, four of them in Bruinet (a table made to fit,
+the same table laid out alike, the wait mark, the sound's ceiling). Nobody has heard the voice in the made video.
 
 ## Make it again
 

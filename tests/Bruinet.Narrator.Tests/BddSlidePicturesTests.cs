@@ -368,6 +368,11 @@ public sealed class BddSlidePicturesTests : IDisposable
         Assert.Contains("<p class=\"subtitle\"><code>bruinet migrate init</code> makes it</p>", page, StringComparison.Ordinal);
         Assert.Contains("<code>010-plan</code>: the charter</li>", page, StringComparison.Ordinal);
         Assert.Contains("<td><code>asp:Button</code> becomes a form</td>", BddSlideScenes.Page(Slide("| Layout | Table |", "| Rule |\n| --- |\n| `asp:Button` becomes a form |"), _folder), StringComparison.Ordinal);
+
+        // A cell of a few letters is not broken across lines; a longer one wraps as it must.
+        var cells = BddSlideScenes.Page(Slide("| Layout | Table |", "| Tier | Why |\n| --- | --- |\n| U + H | the rule and the screen |"), _folder);
+        Assert.Contains("<td>U&#160;+&#160;H</td>", cells, StringComparison.Ordinal);
+        Assert.Contains("<td>the rule and the screen</td>", cells, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -20,4 +20,5 @@ Shot j of 14 · [All shots](./030-Storyboard.md) · [Previous: i. Subtasks](./03
 | --- | --- |
 | Source | ../../../samples/Todo/journeys.md |
 | Section | TOD.02 Create a todo |
+| Caption | U unit · I integration · H UI hermetic |
 | Mark | row "TOD.02.4" |

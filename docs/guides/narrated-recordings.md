@@ -622,7 +622,7 @@ script's folder, or in the folder `In` names relative to the script (`In | ../..
 `cmd /c` on Windows and `sh -c` elsewhere, and the slide shows what it wrote: `run.txt` in the
 slide's folder, with `run.txt.times.json` beside it, when each line came. With `Motion | on` each line comes at the
 moment it came; a wait longer than a second and a half is shortened to it and marked with how long it really was
-(`⏩ 14 s`). So a long command is shown as it ran, at a size a phone reads, without its waits. A command that fails, or
+(`⏩ 14 s later`). So a long command is shown as it ran, at a size a phone reads, without its waits. A command that fails, or
 runs longer than 15 minutes and is stopped, gives a warning, and the slide shows what it wrote until then. It runs each
 time the video is made.
 

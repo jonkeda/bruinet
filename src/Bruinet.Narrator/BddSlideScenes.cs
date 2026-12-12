@@ -661,13 +661,19 @@ public static partial class BddSlideScenes
         for (var index = 0; index < rows.Count && index < BddVideoSlide.MaxRows; index++)
         {
             var row = index;
-            html.Append("<tr>").AppendJoin(string.Empty, rows[index].Take(maxColumns).Select((cell, column) => $"<td{Class(row, column)}>{Code().Replace(Encode(cell), "<code>$1</code>")}</td>")).Append("</tr>");
+            html.Append("<tr>").AppendJoin(string.Empty, rows[index].Take(maxColumns).Select((cell, column) => $"<td{Class(row, column)}>{Whole(cell, Code().Replace(Encode(cell), "<code>$1</code>"))}</td>")).Append("</tr>");
         }
+
+        // A cell of a few letters ("U + H") is not broken across lines: its spaces do not break.
+        static string Whole(string cell, string html) => cell.Length <= ShortCell ? html.Replace(" ", "&#160;", StringComparison.Ordinal) : html;
 
         return rows.Count == 0 && columns.Count == 0 ? string.Empty : html.Append("</tbody>").ToString();
     }
 
-    private const string FilePanel = "<div class=\"file\" style=\"{{size}}\">{{file}}</div>";
+    // The most letters of a table's cell that is kept on one line.
+    private const int ShortCell = 6;
+
+    private const string FilePanel ="<div class=\"file\" style=\"{{size}}\">{{file}}</div>";
 
     // Two files side by side, each under its name and in letters that fit half the slide: a file before and after,
     // or the old app's and the new app's.
@@ -760,7 +766,7 @@ public static partial class BddSlideScenes
             var after = moments is not null && index < moments.Count ? TimeSpan.FromSeconds(moments[index].At) : index * BddSlideContent.OutputStep;
             var delay = BddSlideContent.TypingStart + typed + BddSlideContent.OutputStart + after;
             var waited = moments is not null && index < moments.Count && moments[index].Waited is { } wait
-                ? string.Create(CultureInfo.InvariantCulture, $"<span class=\"waited\">⏩ {wait:0} s</span>")
+                ? string.Create(CultureInfo.InvariantCulture, $"<span class=\"waited\">⏩ {wait:0} s later</span>")
                 : string.Empty;
             html.Append(CultureInfo.InvariantCulture, $"<div class=\"out{(marks ? slide.Mark!.Marks(line) ? " mark" : " dim" : string.Empty)}\"{(slide.Motion ? $" style=\"animation:bruinet-show 0.2s {delay.TotalSeconds:0.##}s both\"" : string.Empty)}>{waited}{Encode(BddSlideContent.Cut(line.Text))}</div>");
         }

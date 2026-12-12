@@ -135,7 +135,7 @@ public sealed class BddVideoLookTests : IDisposable
         // Two scenes, two lines, the chapters: the music is input 5, and plays again when it ends.
         Assert.Equal(["-stream_loop", "-1", "-i", @"C:\music\bed.mp3"], arguments.Skip(arguments.IndexOf("-stream_loop")).Take(4));
         Assert.Contains("amix=inputs=2:normalize=0:dropout_transition=0[voice];[voice]asplit[said][key];[5:a]volume=0.2[bed];[bed][key]sidechaincompress=", graph, StringComparison.Ordinal);
-        Assert.Contains("[said][under]amix=inputs=2:normalize=0:dropout_transition=0,atrim=0:9,afade=t=out:st=7.5:d=1.5[audio]", graph, StringComparison.Ordinal);
+        Assert.Contains("[said][under]amix=inputs=2:normalize=0:dropout_transition=0,atrim=0:9,afade=t=out:st=7.5:d=1.5,alimiter=limit=0.84:level=false[audio]", graph, StringComparison.Ordinal);
         Assert.Contains("[audio]", arguments);
     }
 

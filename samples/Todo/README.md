@@ -65,8 +65,8 @@ Two custom controls, each with a matching ControlObject on the test side:
 
 | # | Tier | `Pyramid` trait | What is real | What is fake | Tests (cases) |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Unit | `Unit` | View models, rules, the sync planner | Repository, API client, navigator, dialogs (NSubstitute); the clock | 113 (198) |
-| 2 | Integration | `Integration` | DI composition, SQLite, `HttpClient`, sync | The backend: WireMock | 44 (50) |
+| 1 | Unit | `Unit` | View models, rules, the sync planner | Repository, API client, navigator, dialogs (NSubstitute); the clock | 111 (196) |
+| 2 | Integration | `Integration` | DI composition, SQLite, `HttpClient`, sync | The backend: WireMock | 42 (48) |
 | 2b | Contract | `Contract` | The real `Todo.Api`, in process | nothing | 9 (14) |
 | 3 | UI hermetic | `UiHermetic` | The app, SQLite, HTTP | The backend: WireMock; the database is seeded; the clock is pinned | 102 (104) |
 | 4 | UI live | `UiLive` | The app and the real `Todo.Api` | nothing | 4 |

@@ -45,16 +45,15 @@ maker's file, [test-pyramid.video.md](./test-pyramid.video.md); the rest of this
 | Made | Diagram, drawn |
 | Shows | claim 1: Tests come in layers, many small at the bottom |
 
-#### [c. Unit](./030c-unit.md) · beat 3 · 9 s
+#### [c. Unit](./030c-unit.md) · beat 3 · 7 s
 
 ![c](./shots/030c-unit.jpg)
 
 | | |
 | --- | --- |
-| Seen | The Todo sample's tier table, the Unit row lit: 113 tests; the other rows dimmed |
-| Heard | A unit test checks one rule in milliseconds, and says what broke. It cannot see the joins. |
+| Seen | The Todo sample's tier table, the Unit row lit: 111 tests; the other rows dimmed |
+| Heard | A unit test checks one rule, and says what broke. It cannot see the joins. |
 | Made | Table, real: read from ../../../samples/Todo/README.md |
-| Shows | claim 2: A unit test runs in milliseconds |
 
 #### [d. Integration](./030d-integration.md) · beat 4 · 11 s
 
@@ -106,9 +105,9 @@ maker's file, [test-pyramid.video.md](./test-pyramid.video.md); the rest of this
 
 | | |
 | --- | --- |
-| Seen | The scenario "Saving a valid title returns to the list", its steps in plain words |
+| Seen | Three steps of the scenario "Saving a valid title returns to the list"; "I tap Save" joined by a line to the page object's SaveButton, which holds the button's id |
 | Heard | Bruinet writes the top as scenarios in plain words, bound to page objects, never to a button's id. |
-| Made | File, real: read from ../../../samples/Todo/tests/Bruinet.Samples.Todo.Uat/Features/TOD.02-create-a-todo.feature.md |
+| Made | File, real: read from ../../../samples/Todo/tests/Bruinet.Samples.Todo.Uat/Features/TOD.02-create-a-todo.feature.md and ../../../samples/Todo/tests/Bruinet.Samples.Todo.UITests/Pages/TodoEditPage.cs |
 
 ### Down the pyramid (0:40)
 
@@ -134,39 +133,40 @@ maker's file, [test-pyramid.video.md](./test-pyramid.video.md); the rest of this
 | Made | Table, real: read from ../../../samples/Todo/journeys.md |
 | Shows | claim 5: Each scenario is cut into subtasks, each with its lowest layer |
 
-#### [k. Checked](./030k-checked.md) · beat 11 · 11 s
+#### [k. Checked](./030k-checked.md) · beat 11 · 12 s
 
 ![k](./shots/030k-checked.jpg)
 
 | | |
 | --- | --- |
-| Seen | The coverage test passing, then the report's TOD.02 rows: each subtask, its layer and how many tests cover it |
-| Heard | Each test says its layer, and a report holds them to the plan. In the Todo sample, a missing test, or a pyramid upside down, fails the run. |
+| Seen | The coverage test passing, with the two checks that would fail it named; then the report's TOD.02 rows: each subtask, its layer and how many tests cover it |
+| Heard | Each test says its layer, and a report holds them to the plan. In the Todo sample, a missing test, or a pyramid upside down, would fail the run. |
 | Made | Terminal, real: run when the video is made, `pwsh -NoProfile -File journey-coverage.ps1` |
-| Shows | claim 6: A report holds the tests to that plan and fails the run |
+| Shows | claim 6: A report holds the tests to that plan, and would fail the run |
 
-#### [l. An agent](./030l-an-agent.md) · beat 12 · 9 s
+#### [l. An agent](./030l-an-agent.md) · beat 12 · 8 s
 
 ![l](./shots/030l-an-agent.jpg)
 
 | | |
 | --- | --- |
 | Seen | The Todo sample's recipe for a new behaviour: its subtask in journeys.md at the lowest tier that can prove it, the test with its traits, the report confirming they match |
-| Heard | Where a test is missing, an AI agent can write it at that layer, and the report checks it again. |
+| Heard | Where a test is missing, an AI agent can write it, at that layer. Then the report checks it again. |
 | Made | File, real: read from ../../../samples/Todo/README.md |
 | Shows | claim 7: An agent can write a missing test at its layer |
 
 ### Close (0:10)
 
-#### [m. Run it](./030m-run-it.md) · beat 13 · 5 s
+#### [m. Run it](./030m-run-it.md) · beat 13 · 7 s
 
 ![m](./shots/030m-run-it.jpg)
 
 | | |
 | --- | --- |
-| Seen | The Todo sample's two lowest layers run, unit then integration: each its count and its time |
-| Heard | Run the Todo sample's layers, bottom to top. |
+| Seen | The Todo sample's two lowest layers run, unit then integration: each its cases and its time, the unit tests in milliseconds |
+| Heard | Run the Todo sample's layers, bottom to top: its unit tests run in milliseconds. |
 | Made | Terminal, real: run when the video is made, `pwsh -NoProfile -File layers.ps1` |
+| Shows | claim 2: A unit test runs in milliseconds |
 
 #### [n. Next, the improved test pyramid](./030n-next-the-improved-test-pyramid.md) · beat 14 · 6 s
 

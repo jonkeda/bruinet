@@ -21,3 +21,4 @@ Shot d of 14 · [All shots](./030-Storyboard.md) · [Previous: c. Unit](./030c-u
 | Source | ../../../samples/Todo/README.md |
 | Section | The five tiers |
 | Mark | row 2 |
+| Caption | The sample has six tiers: Contract stands beside Integration, UI live beside UI hermetic |

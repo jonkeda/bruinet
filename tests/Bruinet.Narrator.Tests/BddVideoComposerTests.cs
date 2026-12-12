@@ -90,6 +90,8 @@ public sealed class BddVideoComposerTests : IDisposable
         Assert.Contains("[2:a]adelay=2000:all=1[a0]", graph, StringComparison.Ordinal);
         Assert.Contains("[3:a]adelay=6000:all=1[a1]", graph, StringComparison.Ordinal);
         Assert.Contains("amix=inputs=2", graph, StringComparison.Ordinal);
+        // The sound stays under -1.5 dB, so a player that resamples it does not clip it.
+        Assert.Contains("amix=inputs=2:normalize=0:dropout_transition=0,alimiter=limit=0.84:level=false[audio]", graph, StringComparison.Ordinal);
         Assert.Equal(["-map_metadata", "4", "-map_chapters", "4"], plan.Arguments.SkipWhile(argument => argument != "-map_metadata").Take(4));
     }
 

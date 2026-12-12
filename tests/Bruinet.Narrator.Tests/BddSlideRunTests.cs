@@ -68,6 +68,6 @@ public sealed class BddSlideRunTests : IDisposable
 
         Assert.Equal([0, 0.2, 30.2], shown.Times!.Select(time => Math.Round(time, 3)));
         var page = BddSlideScenes.Page(slide with { Output = output }, _folder);
-        Assert.Contains("⏩ 30 s", page, StringComparison.Ordinal);
+        Assert.Contains("⏩ 30 s later", page, StringComparison.Ordinal);
     }
 }

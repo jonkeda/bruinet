@@ -752,6 +752,9 @@ public static class BddVideoComposer
         return drawn;
     }
 
+    // The sound stays under -1.5 dB, so no player that resamples it clips it; its loudness is left as it is.
+    private const string Ceiling = ",alimiter=limit=0.84:level=false";
+
     // The sound: each line at its time, mixed; over music when there is any, which runs as long as the
     // video, ends with a fade, and is pressed down under a line by the line itself. Empty for a silent video.
     private static string Sound(int firstClipInput, List<(string Wav, double Start)> clips, int musicInput, BddVideoLook look, double total)
@@ -771,7 +774,7 @@ public static class BddVideoComposer
 
         if (clips.Count > 0)
         {
-            graph.Append(CultureInfo.InvariantCulture, $"amix=inputs={clips.Count}:normalize=0:dropout_transition=0[{(music ? "voice" : "audio")}]");
+            graph.Append(CultureInfo.InvariantCulture, $"amix=inputs={clips.Count}:normalize=0:dropout_transition=0{(music ? "[voice]" : Ceiling + "[audio]")}");
         }
 
         if (!music)
@@ -782,8 +785,8 @@ public static class BddVideoComposer
         var volume = look.MusicVolume.ToString("0.###", CultureInfo.InvariantCulture);
         var ending = $"atrim=0:{Seconds(total)},afade=t=out:st={Seconds(Math.Max(0, total - 1.5))}:d=1.5";
         graph.Append(clips.Count > 0
-            ? $";[voice]asplit[said][key];[{musicInput}:a]volume={volume}[bed];[bed][key]sidechaincompress=threshold=0.02:ratio=8:attack=150:release=900[under];[said][under]amix=inputs=2:normalize=0:dropout_transition=0,{ending}[audio]"
-            : $"[{musicInput}:a]volume={volume},{ending}[audio]");
+            ? $";[voice]asplit[said][key];[{musicInput}:a]volume={volume}[bed];[bed][key]sidechaincompress=threshold=0.02:ratio=8:attack=150:release=900[under];[said][under]amix=inputs=2:normalize=0:dropout_transition=0,{ending}{Ceiling}[audio]"
+            : $"[{musicInput}:a]volume={volume},{ending}{Ceiling}[audio]");
         return graph.ToString();
     }
 

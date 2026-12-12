@@ -7,7 +7,7 @@
 | One idea | Test each rule at the lowest layer that can prove it |
 | Action | run the Todo sample's layers, bottom to top |
 | Length | 2:10, about 299 words |
-| Ends on | the Todo sample's journey coverage report: each subtask of TOD.02, its layer and its tests |
+| Ends on | the whole pyramid again, with the name of the next video (the storyboard, accepted 12 December 2026) |
 | Product | Bruinet |
 | App | the Todo sample |
 | Voice | `azure-speech-service:en-US-Harper:MAI-Voice-2.1` |
@@ -35,11 +35,11 @@ proves each one at the lowest layer it can.
 | # | Claim | True because | Where it is shown |
 | --- | --- | --- | --- |
 | 1 | Tests come in layers, many small at the bottom | the well-known test pyramid; read at its source 12 December 2026 | |
-| 2 | A unit test runs in milliseconds | `samples/Todo/README.md`, the tier table | |
+| 2 | A unit test runs in milliseconds | the Todo sample's unit tests, run when the video is made: 196 cases in under a second | |
 | 3 | An integration test joins the real database, HTTP client and wiring | `samples/Todo/README.md`, the tier table | |
 | 4 | On top, a person explores | `samples/Todo/manual/charters.md` | |
 | 5 | Each scenario is cut into subtasks, each with its lowest layer | `samples/Todo/journeys.md` | |
-| 6 | A report holds the tests to that plan and fails the run | the Todo sample's `JourneyCoverage` project, run 12 December 2026: 13 passed | |
+| 6 | A report holds the tests to that plan, and would fail the run | the Todo sample's `JourneyCoverage` project, run 12 December 2026: 13 passed, among them `EveryAutomatedAssignment_HasATestInItsTier` (a missing test) and `TheCaseCounts_HaveThePyramidsShape` (a pyramid upside down) | |
 | 7 | An agent can write a missing test at its layer | the `migration-unit` and `scenario-from-spec` skills | |
 
 ## Built and planned

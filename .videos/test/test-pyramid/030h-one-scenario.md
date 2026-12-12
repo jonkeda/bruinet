@@ -9,13 +9,18 @@ Shot h of 14 · [All shots](./030-Storyboard.md) · [Previous: g. The lowest lay
 | --- | --- |
 | Act | The turn (0:20), beat 8 |
 | Seconds | 8 (in the made video) |
-| Seen | The scenario "Saving a valid title returns to the list", its steps in plain words |
+| Seen | Three steps of the scenario "Saving a valid title returns to the list"; "I tap Save" joined by a line to the page object's SaveButton, which holds the button's id |
 | Heard | Bruinet writes the top as scenarios in plain words, bound to page objects, never to a button's id. |
-| Made | File, real: read from ../../../samples/Todo/tests/Bruinet.Samples.Todo.Uat/Features/TOD.02-create-a-todo.feature.md |
+| Made | File, real: read from ../../../samples/Todo/tests/Bruinet.Samples.Todo.Uat/Features/TOD.02-create-a-todo.feature.md and ../../../samples/Todo/tests/Bruinet.Samples.Todo.UITests/Pages/TodoEditPage.cs |
 
 ## Made with
 
 | Field | Value |
 | --- | --- |
 | Source | ../../../samples/Todo/tests/Bruinet.Samples.Todo.Uat/Features/TOD.02-create-a-todo.feature.md |
-| Lines | 31-44 |
+| Lines | 35-37 |
+| Mark | line 36 |
+| Right | ../../../samples/Todo/tests/Bruinet.Samples.Todo.UITests/Pages/TodoEditPage.cs |
+| RightLines | 22-23 |
+| RightMark | line 23 |
+| Pair | 36 = 23 |

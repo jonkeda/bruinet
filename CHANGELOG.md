@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **A video's slides and sound, after a review of the test pyramid.** A marked table row is lit and outlined but no
+  longer bolder, so the same table is laid out alike whichever row is marked; a cell of six letters or fewer
+  (`U + H`) is not broken across lines; a Terminal slide's shortened wait reads `⏩ 13 s later`; and the video's
+  sound ends in a limiter at -1.5 dB (`alimiter`, its loudness left as it is), so a player that resamples it does not
+  clip it.
 - **A `Table` slide taller than the slide is no longer cut without a word.** Its table is drawn smaller until it
   fits, measured in the page, not below the 22 pixels a phone reads; one that still does not fit warns with how
   many of its rows are seen. The slide and frame renderers answer what a page leaves out

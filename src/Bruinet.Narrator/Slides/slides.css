@@ -123,7 +123,8 @@ table.dense:has(tbody tr) :is(th, td) { padding: 6px 20px; }
 /* Mark: what is marked stays as it is, with a line round it; the rest dims. */
 .dim { opacity: 0.4; }
 td.mark, th.mark { color: var(--slide-foreground); }
-td.mark { outline: 4px solid var(--slide-accent); outline-offset: -4px; font-weight: 600; }
+/* Not bolder: the same table is laid out the same whichever row is marked. */
+td.mark { outline: 4px solid var(--slide-accent); outline-offset: -4px; }
 .line.mark, .out.mark { background: var(--slide-panel); box-shadow: -10px 0 0 var(--slide-accent); }
 
 /* File: lines of a text file, with their numbers. Terminal: a command and its output. */
