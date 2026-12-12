@@ -69,7 +69,7 @@ room now for points 2 and 3 without going over.
    against the real server." Within beat 10's budget now.
 3. **Beat 2 names nobody.** For a lead, the source gives weight. Rewrite: "So tests come in layers, as Mike Cohn drew
    them: many small ones at the bottom, few at the top." Within budget now.
-4. **"Cheap" is no longer shown.** The one idea says Bruinet "makes the top cheap enough to keep"; the heads were what
+4. **"Cheap" is no longer shown.** Settled: the owner dropped it from the one idea, 12 December 2026 ("Drop it"). Was: The one idea says Bruinet "makes the top cheap enough to keep"; the heads were what
    showed it. Either the one idea drops that half ("Test each rule at the lowest layer that can prove it"), or beat 8
    says one thing about cost, such as "so a changed screen is mended in one place, not in every test" (+12 words).
 5. **Beat 11 is a command a viewer cannot run from the video.** The storyboard can show the commands on screen; the

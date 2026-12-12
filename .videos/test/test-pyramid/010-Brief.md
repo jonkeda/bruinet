@@ -10,7 +10,7 @@ different layers. Pros and Cons of each layer 2. Show what bruinet can do. Shoul
 | --- | --- |
 | Kind | explainer, of slides alone (the draft's value, with the owner's 2:00) |
 | Audience | a developer or a lead who writes tests and knows .NET (the owner, 12 December 2026) |
-| One idea | Test each rule at the lowest layer that can prove it; Bruinet makes the top cheap enough to keep (the owner, 12 December 2026) |
+| One idea | Test each rule at the lowest layer that can prove it (the owner, 12 December 2026; "Bruinet makes the top cheap enough to keep" dropped by the owner the same day, with "Many heads") |
 | Action | open the Todo sample and run its layers, bottom to top (the draft's proposal, accepted with the brief, 12 December 2026) |
 | Length | 2:00 → about 220 words: 120 × 0.8 × 2.3 = 221 (the owner, 12 December 2026) |
 | Mocking | left out (the owner, 12 December 2026, to "Should we also discuss mocking?") |
@@ -99,6 +99,8 @@ None open: the action was accepted with the brief.
 - 12 December 2026, the owner: "remove step 9 Many heads from test-pyramid". Part 9 and its claims 8 and 9 are out,
   the line no longer names lighter heads, and the words lose beat 9. The one idea still says Bruinet "makes the top
   cheap enough to keep"; with the heads gone, no part shows "cheap" any more: asked of the owner.
+- 12 December 2026, the owner, to "Drop cheap enough to keep from the one idea?": "Drop it". The one idea is its
+  first half; the cost side is the improved test pyramid's.
 
 ## Not checked
 
