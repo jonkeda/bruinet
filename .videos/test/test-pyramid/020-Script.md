@@ -7,7 +7,7 @@ it rests on, and the words. What is seen is the storyboard's.
 | --- | --- |
 | Length | 2:00; 263 words of a budget of 276 (2.3 a second over the whole length), about 114 s of voice |
 | Voice | calm and plain, a colleague explaining at a whiteboard; no selling |
-| State | draft 2: grown from 220 words toward the budget |
+| State | accepted |
 
 ## The problem (0:10)
 
