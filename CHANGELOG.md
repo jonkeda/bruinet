@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- **`bruinet video list` finds every video, and `.videos` holds the videos of no suite.** It lists each video script,
+  reel and brief without a script under a folder, with title, kind and state; `--index` writes `.videos/index.md`,
+  `--check` says when that file is out of date. A script under `.videos` makes its video in `VideoOutput` beside it,
+  as one under `VideoScripts` does. A folder's `010-Brief.md` is no longer the brief of every script in a folder of
+  several. The walks for scripts (`FindScene`, `voice`, the Presenter) now also skip `.git`, `node_modules`,
+  `TestResults`, `VideoOutput` and caches.
 - **The Web Forms pack's starter gives the old app a database of its own.** `webforms-starter setup` takes
   `--database old=new`: in the build copy, each connection string of `Web.config` whose `Initial Catalog` or
   `Database` is the old name gets the new one, and in each `.sql` file a line `USE [old]` becomes `USE [new]`. The

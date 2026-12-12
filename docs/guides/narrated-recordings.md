@@ -1444,15 +1444,27 @@ Shop.UITests/
   `revoice`, `review`, `images`, `settings`, `shots`) takes its folder too: a folder that holds one `*.video.md` is
   that script. A folder with none, or with more than one, is an error that names the folder and what it holds. The
   video's name stays the script's: `migrate-an-app.video.md` makes `migrate-an-app.mp4`.
-- **The brief** is `<name>.brief.md` beside the script, or `010-Brief.md` in the same folder
-  ([The Brief](#the-brief)). The other numbered documents are for people; the maker does not read them.
-- **What is made goes to its own folder.** A script anywhere under a folder named `VideoScripts` writes to
-  `VideoOutput/<the same path>` beside that `VideoScripts`: the video, the captions, the timeline, the pictures, a
+- **The brief** is `<name>.brief.md` beside the script, or `010-Brief.md` in the same folder when it holds no other
+  script ([The Brief](#the-brief)): a folder of several scripts gives none of them its `010-Brief.md`. The other
+  numbered documents are for people; the maker does not read them.
+- **A video of no suite** lives in `.videos` at the repository's root, a folder per module
+  (`.videos/test/test-pyramid/`): a video of slides alone needs no suite to record it. A scene is recorded only by the
+  suite whose scenarios it runs, so a video with scenes stays in that suite's `VideoScripts`.
+- **What is made goes to its own folder.** A script anywhere under a folder named `VideoScripts` or `.videos` writes to
+  `VideoOutput/<the same path>` beside that folder: the video, the captions, the timeline, the pictures, a
   draft, the review page and the kept scenes. Nothing made is written among the scripts, except the shot pages. A
   folder that is named still wins: `--out`, `--recordings`, `BRUINET_RECORD_DIR`, the editor's or the Presenter's
   Recordings folder. A recording by a test run and a `stitch` from the command line use the same rule, so the scenes
   one keeps are where the other looks. A reel under `VideoScripts` goes to `VideoOutput` too.
 - **A script elsewhere** writes where it did: `TestResults/recordings`.
+
+### Finding A Video
+
+`bruinet video list [<folder>]` lists every video under a folder, the repository the current folder is in when none
+is named: each `*.video.md`, each `*.reel.md` and each brief whose script is not written yet, with its title and its
+brief's kind and state. Build output, test results, `VideoOutput` and caches (`CACHEDIR.TAG`, `pyvenv.cfg`) are
+skipped. `--index` writes the same, without the states, as a table in `.videos/index.md` to commit: a state changes at
+every step, a video's place does not. `--check` exits 1 when that file is not what `--index` would write.
 
 ### A Page Per Shot
 

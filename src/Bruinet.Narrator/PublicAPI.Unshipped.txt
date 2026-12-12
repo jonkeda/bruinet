@@ -1588,6 +1588,9 @@ static Bruinet.Narrator.BddRecordings.FolderFor(string! scriptPath, string? name
 static Bruinet.Narrator.BddRecordings.OutputFolder(string! scriptPath) -> string?
 Bruinet.Narrator.BddVideoFolder
 const Bruinet.Narrator.BddVideoFolder.BriefName = "010-Brief.md" -> string!
+const Bruinet.Narrator.BddVideoFolder.VideosFolderName = ".videos" -> string!
+static Bruinet.Narrator.BddVideoFolder.BriefOf(string! scriptPath) -> string?
+static Bruinet.Narrator.BddVideoFolder.Files(string! root, string! pattern) -> System.Collections.Generic.IEnumerable<string!>!
 static Bruinet.Narrator.BddVideoFolder.Script(string! path, out string? problem) -> string?
 const Bruinet.Narrator.BddVideoBrief.NoShotCode = "VID074" -> string!
 Bruinet.Narrator.BddShotPage

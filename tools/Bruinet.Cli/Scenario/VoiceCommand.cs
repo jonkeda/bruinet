@@ -281,7 +281,5 @@ internal static class VoiceCommand
     }
 
     private static IEnumerable<string> Scripts(string folder)
-        => Directory.EnumerateFiles(folder, "*" + BddVideoScript.Extension, SearchOption.AllDirectories)
-            .Where(path => !Path.GetRelativePath(folder, path).Split(Path.DirectorySeparatorChar).Any(part => part is "bin" or "obj"))
-            .Order(StringComparer.Ordinal);
+        => BddVideoFolder.Files(folder, "*" + BddVideoScript.Extension);
 }

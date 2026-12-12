@@ -468,10 +468,7 @@ public sealed partial class PresenterShellViewModel
             return last;
         }
 
-        return Directory.EnumerateFiles(workspace, "*" + BddVideoScript.Extension, SearchOption.AllDirectories)
-            .Where(path => !Path.GetRelativePath(workspace, path).Split(Path.DirectorySeparatorChar).Any(part => part is "bin" or "obj"))
-            .Order(StringComparer.OrdinalIgnoreCase)
-            .FirstOrDefault();
+        return BddVideoFolder.Files(workspace, "*" + BddVideoScript.Extension).FirstOrDefault();
     }
 
     private void SaveLastScript(string path)

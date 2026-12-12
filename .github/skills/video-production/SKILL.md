@@ -21,8 +21,9 @@ review `<name>.review.md`. What is made goes to `VideoOutput/<name>/` beside `Vi
 unless the repository says so. There is no command that starts a folder: make it by hand.
 
 Which suite: the one whose scenarios the scenes run, since no other suite can record them. A video of slides
-alone still lives under a suite's `VideoScripts`: the suite of the app it shows most. When two suites fit, say
-which was taken and why, and ask only if the person would care.
+alone belongs to no suite: its folder is under `.videos/<module>/` at the repository's root, and what it makes goes to
+`VideoOutput/` beside `.videos`. Where every video is: `bruinet video list`. After a video folder is added, moved or
+removed, write the index again with `bruinet video list --index` and commit `.videos/index.md` with it.
 
 ## The road
 

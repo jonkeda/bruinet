@@ -22,6 +22,16 @@ public sealed class BddVideoOutputsTests
     }
 
     [Fact]
+    public void A_script_under_dot_videos_writes_to_VideoOutput_beside_it_as_one_under_VideoScripts_does()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "bruinet-where", "Repository");
+
+        Assert.Equal(Path.Combine(root, "VideoOutput", "test", "test-pyramid"), BddRecordings.OutputFolder(Path.Combine(root, ".videos", "test", "test-pyramid", "test-pyramid.video.md")));
+        // Only the folder's own name counts: one that merely ends in it is no videos folder.
+        Assert.Null(BddRecordings.OutputFolder(Path.Combine(root, "my.videos", "a.video.md")));
+    }
+
+    [Fact]
     public void A_reel_under_VideoScripts_goes_to_VideoOutput_too()
     {
         var root = Path.Combine(Path.GetTempPath(), "bruinet-where", "Suite");

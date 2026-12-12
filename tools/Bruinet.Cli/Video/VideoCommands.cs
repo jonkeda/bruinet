@@ -9,6 +9,7 @@ internal static class VideoCommands
 {
     public static Command Build(CliIo io) => new("video", "Video scripts and reels: check them, and join several suites' kept scenes into one video.")
     {
+        VideoList.Build(io),
         Check(io),
         Reel(io),
         Settings(io),

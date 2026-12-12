@@ -22,8 +22,10 @@ public static class BddRecordings
         var folder = Path.GetDirectoryName(Path.GetFullPath(scriptPath));
         for (var above = folder; above is not null; above = Path.GetDirectoryName(above))
         {
-            // The nearest VideoScripts above the script: a group of videos keeps its path under it.
-            if (string.Equals(Path.GetFileName(above), ScriptsFolderName, StringComparison.OrdinalIgnoreCase) && Path.GetDirectoryName(above) is { } beside)
+            // The nearest VideoScripts (or .videos) above the script: a group of videos keeps its path under it.
+            if (Path.GetFileName(above) is var name
+                && (string.Equals(name, ScriptsFolderName, StringComparison.OrdinalIgnoreCase) || string.Equals(name, BddVideoFolder.VideosFolderName, StringComparison.OrdinalIgnoreCase))
+                && Path.GetDirectoryName(above) is { } beside)
             {
                 return Path.GetFullPath(Path.Combine(beside, OutputFolderName, Path.GetRelativePath(above, folder!)));
             }
@@ -87,10 +89,7 @@ public static class BddRecordings
     public static (BddVideoScript Script, BddVideoScenePlan Scene)? FindScene(string configDirectory, string featureFile, string scenarioName)
     {
         var address = BddScenarioAddress.Of(Path.GetRelativePath(configDirectory, featureFile), scenarioName);
-        var scripts = Directory.EnumerateFiles(configDirectory, "*" + BddVideoScript.Extension, SearchOption.AllDirectories)
-            .Where(path => !Path.GetRelativePath(configDirectory, path).Split(Path.DirectorySeparatorChar).Any(part => part is "bin" or "obj"))
-            .Order(StringComparer.OrdinalIgnoreCase);
-        foreach (var path in scripts)
+        foreach (var path in BddVideoFolder.Files(configDirectory, "*" + BddVideoScript.Extension))
         {
             var check = BddVideoScriptCheck.Check(File.ReadAllText(path), path, configDirectory);
             var scene = check.Scenes.FirstOrDefault(plan => string.Equals(

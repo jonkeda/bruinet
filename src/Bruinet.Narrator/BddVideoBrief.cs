@@ -132,17 +132,11 @@ public sealed record BddVideoBrief(string Path, IReadOnlyDictionary<string, (str
 
     /// <summary>
     /// The brief beside a script, or null when there is none: <c>&lt;name&gt;.brief.md</c>, else the
-    /// <see cref="BddVideoFolder.BriefName"/> of a video's folder.
+    /// <see cref="BddVideoFolder.BriefName"/> of a video's folder (<see cref="BddVideoFolder.BriefOf"/>).
     /// </summary>
     /// <param name="scriptPath">The script's file.</param>
     public static BddVideoBrief? Beside(string scriptPath)
-    {
-        ArgumentNullException.ThrowIfNull(scriptPath);
-        var full = System.IO.Path.GetFullPath(scriptPath);
-        var folder = System.IO.Path.GetDirectoryName(full)!;
-        var path = new[] { System.IO.Path.Combine(folder, BddKeptScenes.NameOf(full) + Suffix), System.IO.Path.Combine(folder, BddVideoFolder.BriefName) }.FirstOrDefault(File.Exists);
-        return path is null ? null : Parse(File.ReadAllText(path), path);
-    }
+        => BddVideoFolder.BriefOf(scriptPath) is { } path ? Parse(File.ReadAllText(path), path) : null;
 
     /// <summary>
     /// Reads a brief: its first table of <c>Field | Value</c>, and a table with a column whose heading starts with

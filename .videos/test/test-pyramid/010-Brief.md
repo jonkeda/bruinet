@@ -1,0 +1,105 @@
+# Brief: The test pyramid, and what Bruinet does with it
+
+The first of the video's documents: why this video, for whom, and what is true. Draft 2, 12 December 2026, with the
+owner's four answers written in; not yet accepted as a whole.
+
+The owner's ask, 12 December 2026, in their words: "create a video about explaining the testpyramide. 1. showing the
+different layers. Pros and Cons of each layer 2. Show what bruinet can do. Should we also discuss mocking?"
+
+| Field | Value |
+| --- | --- |
+| Kind | explainer, of slides alone (the draft's value, with the owner's 2:00) |
+| Audience | a developer or a lead who writes tests and knows .NET (the owner, 12 December 2026) |
+| One idea | Test each rule at the lowest layer that can prove it; Bruinet makes the top cheap enough to keep (the owner, 12 December 2026) |
+| Action | to be asked (the draft proposes: open the Todo sample's README, "The five tiers", and run its unit and UI tiers) |
+| Length | 2:00 → about 220 words: 120 × 0.8 × 2.3 = 221 (the owner, 12 December 2026) |
+| Mocking | left out (the owner, 12 December 2026, to "Should we also discuss mocking?") |
+| Name of the product | Bruinet (the draft's value) |
+| App | the Todo sample, `samples/Todo/`: it has all five tiers and a table of what is real and what is fake in each |
+| Voice | `azure-speech-service:en-US-Harper:MAI-Voice-2.1`, as `maui-ui-tests.video.md` uses it (the draft's value) |
+| Folder | `bruinet/.videos/test/test-pyramid/`: `.videos` holds the videos that belong to no suite, by module (the owner, 12 December 2026). What is made goes to `bruinet/VideoOutput/test/test-pyramid/`, which git ignores (`.gitignore` line 482) |
+| State | draft 2, 12 December 2026: audience, one idea, length and mocking are the owner's; line A follows from the one idea; the action is open |
+
+## The story
+
+### The line
+
+**A** (follows from the owner's one idea): Tests come in layers, cheap and fast at the bottom, **and** that is where
+most of them should be, **but** the bugs a user meets show at the top, where tests are slow and break for reasons that
+are not the app, **therefore** Bruinet writes the top as plain scenarios that run on lighter heads, and every test
+says its layer.
+
+Lines B (the fake that lies) and C (the pyramid as a map) of draft 1 went with mocking left out.
+
+### The parts
+
+At 2:00, about 220 words: the contract layer and both mocking parts of draft 1 are out; the five layers keep a pro and
+a con each.
+
+| # | Part | Says | Words |
+| --- | --- | --- | --- |
+| 1 | The hook | A suite that takes an hour is a suite nobody runs. A suite that never opens the app proves little. | 19 |
+| 2 | The pyramid | So tests come in layers. Many small ones at the bottom. Few large ones at the top. | 16 |
+| 3 | Unit | A unit test checks one rule in milliseconds, and says exactly what broke. But it cannot say the parts fit together. | 21 |
+| 4 | Integration | An integration test joins real parts: the database, the HTTP client, the wiring. It finds what units miss, but it is slower to set up. | 25 |
+| 5 | UI | A UI test drives the app as a user does. It proves what the user sees. But it is slow, and it breaks when a screen moves. | 26 |
+| 6 | Manual | On top, a person explores. That finds what nobody thought to test, but it never runs the same way twice. | 20 |
+| 7 | The but | So test each rule at the lowest layer that can prove it. Yet the top still matters, and it is where tests cost most. | 24 |
+| 8 | One scenario | Bruinet writes the top as scenarios in plain words, bound to page objects, never to a button's id. | 17 |
+| 9 | Many heads | The same scenario runs in a browser, on a device, without a device, or below the screen. A Blazor suite: 2 seconds, against 39 in a browser. | 27 |
+| 10 | Every test its layer | Each test says its layer, and a check refuses one that does not. | 13 |
+| 11 | The proof | The Todo sample shows all of it: about seventy unit tests, thirty-four UI tests, three against the real server. | 19 |
+| 12 | The action | to be written with the action | ~10 |
+| | | | 237, the maker's count: over 221 by 16; to be cut in the words |
+
+The last picture (part 11): the Todo sample's tier table, rendered as a slide, with the counts read again from a run
+of its test projects before the words are written. Not yet run: the counts are the README's.
+
+## Claims
+
+Read on 12 December 2026. Paths are under `bruinet/`. Rows 4, 7, 10 and 12 of draft 1 (contract tests, fakes, WireMock
+and replay, the pyramid report) went with mocking and the cut to 2:00; the numbers are kept so the rows' history reads.
+
+| # | Claim the voice makes | True as of | Where it is shown |
+| --- | --- | --- | --- |
+| 1 | Tests come in layers: many small at the bottom, few large at the top | the test pyramid, Mike Cohn, *Succeeding with Agile* (2009): to be checked at its source | |
+| 2 | A unit test checks one rule in milliseconds | `samples/Todo/README.md` lines 79 to 81: "rule tables ... that run in milliseconds"; not timed | |
+| 3 | An integration test joins the real database, HTTP client and wiring | `samples/Todo/README.md` line 69: "DI composition, SQLite, `HttpClient`, sync" real | |
+| 5 | A UI test is slow and breaks when a screen moves | the common lot, not a fact of this repository: worded as the problem | |
+| 6 | On top, a person explores | `samples/Todo/README.md` line 73, `manual/charters.md`: 5 charters | |
+| 8 | The same scenario runs in a browser, on a device, without a device, or below the screen | `README.md` lines 4 and 58 to 75, "Where it runs: the heads" | |
+| 9 | A Blazor suite ran in 2 seconds without a browser, against 39 in one | `.docs/decisions/ad-030-a-blazor-suite-runs-without-a-browser.md` lines 16 to 17: 35 tests, a measure of the bUnit plan, not run again | |
+| 11 | Each test says its layer, and a check refuses one that does not | `src/Bruinet.Traits/TraitCheck.cs` lines 93 to 96; tiers Unit, Integration, UI, Live, Video (`BruinetTraitDiscoverer.cs` line 68) | |
+| 13 | Todo: about seventy unit tests, thirty-four UI tests, three against the real server | `samples/Todo/README.md` lines 68, 71 and 72 (70, 34, 3); not counted again: to be checked by a run | |
+
+## Built and planned
+
+| What the voice may name | State |
+| --- | --- |
+| Heads: browser, device, headless MAUI, bUnit, service | built (`README.md`, "Where it runs") |
+| Tier traits and their check | built |
+| Test selection from a change (`bruinet tests affected`) | built; not in the story |
+
+## Must not be said
+
+- That Bruinet replaces unit tests: it adds nothing at the base; the base stays the team's own tests.
+- Mocking, WireMock, replay, fakes: true, and left out for this video by the owner (12 December 2026). Part 11 says
+  "three against the real server" and no more.
+- "Hermetic UI": the old name of the UI tier (`BruinetTraitDiscoverer.cs` line 59). The video says "UI".
+
+## Questions
+
+1. **Action**: (a) open the Todo sample and run its tiers (recommended); (b) read the heads in Bruinet's README.
+
+## Comments
+
+- 12 December 2026, the owner's four answers: audience ".NET devs and leads", one idea "lowest layer that proves it",
+  length "2:00, ~220 words", mocking "leave it out". Written into the fields; the parts cut to twelve, lines B and C
+  and the contract layer dropped.
+
+## Not checked
+
+- Claim 1 at its source.
+- The Todo counts (claim 13): read from the README, not from a run.
+- The words' count (237) is the maker's own; nothing has counted them yet.
+- Nobody has heard a word of it.

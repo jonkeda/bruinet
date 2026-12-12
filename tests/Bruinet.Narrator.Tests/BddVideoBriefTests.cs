@@ -111,6 +111,18 @@ public sealed class BddVideoBriefTests : IDisposable
     }
 
     [Fact]
+    public void A_folder_of_several_scripts_gives_none_of_them_its_010_Brief()
+    {
+        File.WriteAllText(Path.Combine(_folder, "010-Brief.md"), "# Brief\n\n| Field | Value |\n| --- | --- |\n| Kind | demo |\n");
+        File.WriteAllText(Path.Combine(_folder, "a.video.md"), "# Video: A\n");
+        File.WriteAllText(Path.Combine(_folder, "b.video.md"), "# Video: B\n");
+        File.WriteAllText(Path.Combine(_folder, "b.brief.md"), "# Brief\n\n| Field | Value |\n| --- | --- |\n| Kind | teaser |\n");
+
+        Assert.Null(BddVideoBrief.Beside(Path.Combine(_folder, "a.video.md")));
+        Assert.Equal("teaser", BddVideoBrief.Beside(Path.Combine(_folder, "b.video.md"))!.Value("Kind"));
+    }
+
+    [Fact]
     public void A_brief_with_more_fields_sections_and_columns_is_read_and_a_claim_with_no_shot_yet_is_said_apart()
     {
         File.WriteAllText(Path.Combine(_folder, "010-Brief.md"), """
