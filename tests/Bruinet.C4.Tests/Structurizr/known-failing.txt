@@ -9,27 +9,19 @@ archetypes-from-workspace-extension-child.dsl: workspace extends
 archetypes-from-workspace-extension-parent.dsl: archetypes
 archetypes.dsl: archetypes
 big-bank-plc/internet-banking-system.dsl: !docs
-bulk-operations.dsl: !elements
 constants-and-variables-from-workspace-extension-child.dsl: workspace extends
 custom-view-animation.dsl: custom views
 decisions/workspace.dsl: !adrs
-deployment-environment-empty.dsl: !element
 docs/workspace.dsl: !docs
-exclude-relationships.dsl: The expression * -> element.tag==Software System
 extend/2.dsl: workspace extends
 extend/3.dsl: workspace extends
 extend/4.dsl: workspace extends
 extend/extend-workspace-from-dsl-file.dsl: workspace extends
 extend/extend-workspace-from-json-file.dsl: workspace extends
-find-element-hierarchical.dsl: !element
 find-element.dsl: workspace extends
-find-elements-in-flat-group.dsl: !elements
-find-elements-in-nested-group.dsl: !elements
 image-views/workspace-via-file.dsl: image views
 image-views/workspace-via-source.dsl: image views
 include-directory.dsl: !docs
-include-implied-relationship.dsl: The expression *->*
-no-relationship.dsl: -/>
 plugin-with-parameters.dsl: !plugin
 plugin-without-parameters.dsl: !plugin
 script-external-with-parameters.dsl: !script
@@ -37,4 +29,5 @@ script-external.dsl: !script
 script-in-dynamic-view.dsl: !script
 script-inline.dsl: !script
 source-child.dsl: workspace extends
+test.dsl: archetypes
 text-block.dsl: image views

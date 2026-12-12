@@ -262,21 +262,25 @@ public sealed class ModelRuleTests
         Assert.Equal("Calls", Single(workspace, "Container://B.API", "Container://A.API").Description);
     }
 
-    // What step 2 does not read yet stops with one C4000 at the statement, with its file and line.
+    // What is not read yet stops with one C4000 at the statement, with its file and line.
     [Fact]
     public void What_is_not_read_yet_gives_C4000_at_its_line()
     {
         var diagnostic = Fail("""
             workspace {
                 model {
-                    !elements "*" {
+                    a = softwareSystem "A" {
+                        b = container "B" {
+                            !components {
+                            }
+                        }
                     }
                 }
             }
             """);
 
         Assert.Equal("C4000", diagnostic.Code);
-        Assert.Equal(3, diagnostic.Line);
+        Assert.Equal(5, diagnostic.Line);
         Assert.Contains("not read yet", diagnostic.Message, StringComparison.Ordinal);
     }
 
@@ -299,6 +303,156 @@ public sealed class ModelRuleTests
         Assert.Equal(code, diagnostic.Code);
         Assert.Equal(4, diagnostic.Line);
         Assert.Equal(message, diagnostic.Message);
+    }
+
+    // !element reads more into an element made before, found by identifier or canonical name.
+    [Fact]
+    public void Element_reads_more_into_an_element_made_before()
+    {
+        var workspace = Read("""
+            a = softwareSystem "A"
+            !element a {
+                description "By identifier"
+            }
+            !element "SoftwareSystem://A" {
+                tags "By name"
+            }
+            """);
+
+        var a = Element(workspace, "SoftwareSystem://A");
+        Assert.Equal("By identifier", a.Description);
+        Assert.True(a.HasTag("By name"));
+    }
+
+    [Theory]
+    [InlineData("!element b {\n}", "C4022", "An element identified by \"b\" could not be found")]
+    [InlineData("!elements \"element.tag==None\" {\n}", "C4022", "No elements found for expression \"element.tag==None\"")]
+    [InlineData("a -/> a {\n}", "C4021", "Expected: <identifier> -/> <identifier> [description] { ... }, in a deployment environment")]
+    [InlineData("!relationship r {\n}", "C4022", "A relationship identified by \"r\" could not be found")]
+    [InlineData("!ref a", "C4032", "!ref was previously deprecated, and has now been removed - please use !element or !relationship instead")]
+    public void A_find_statement_that_finds_nothing_says_so(string statement, string code, string message)
+    {
+        var diagnostic = Fail($$"""
+            workspace {
+                model {
+                    a = softwareSystem "A"
+            {{statement}}
+                }
+            }
+            """);
+
+        Assert.Equal(code, diagnostic.Code);
+        Assert.Equal(4, diagnostic.Line);
+        Assert.Equal(message, diagnostic.Message);
+    }
+
+    // !elements reads its block for each element the expression finds; `this` is each of them.
+    [Fact]
+    public void Elements_reads_its_block_for_each_element_found()
+    {
+        var workspace = Read("""
+            user = person "User"
+            s = softwareSystem "S" {
+                web = container "Web" "" "" "UI"
+                api = container "API" "" "" "Service"
+                db = container "DB" "" "" "Service,Database"
+            }
+            !elements "element.type==Container && element.tag==Service" {
+                technology "Java"
+                user -> this "Uses"
+            }
+            """);
+
+        Assert.Equal("Java", ((Container)Element(workspace, "Container://S.API")).Technology);
+        Assert.Equal("Java", ((Container)Element(workspace, "Container://S.DB")).Technology);
+        Assert.Equal(string.Empty, ((Container)Element(workspace, "Container://S.Web")).Technology);
+        Assert.Equal("Uses", Single(workspace, "Person://User", "Container://S.DB").Description);
+        Assert.DoesNotContain(workspace.Model.Relationships, r => r.Destination.CanonicalName == "Container://S.Web");
+    }
+
+    // !relationship and !relationships read more into relationships made before; many take no description.
+    [Fact]
+    public void Relationships_read_more_into_relationships_made_before()
+    {
+        var workspace = Read("""
+            a = softwareSystem "A"
+            b = softwareSystem "B"
+            c = softwareSystem "C"
+            r = a -> b "Calls"
+            b -> c "Calls"
+            !relationship r {
+                technology "HTTP"
+            }
+            !relationship "Relationship://SoftwareSystem://B -> SoftwareSystem://C (Calls)" {
+                technology "gRPC"
+            }
+            !relationships "*->*" {
+                tags "All"
+            }
+            """);
+
+        Assert.Equal("HTTP", Single(workspace, "SoftwareSystem://A", "SoftwareSystem://B").Technology);
+        Assert.Equal("gRPC", Single(workspace, "SoftwareSystem://B", "SoftwareSystem://C").Technology);
+        Assert.All(workspace.Model.Relationships, r => Assert.True(r.HasTag("All")));
+
+        var diagnostic = Fail("""
+            workspace {
+                model {
+                    a = softwareSystem "A"
+                    b = softwareSystem "B"
+                    a -> b
+                    !relationships "*->*" {
+                        description "Many"
+                    }
+                }
+            }
+            """);
+        Assert.Equal("C4020", diagnostic.Code);
+        Assert.Equal(7, diagnostic.Line);
+    }
+
+    // A view's include and exclude take expressions; the element types a view does not show are an error.
+    [Fact]
+    public void A_view_takes_expressions()
+    {
+        var workspace = Read(
+            """
+            user = person "User"
+            a = softwareSystem "A" "" "Internal"
+            b = softwareSystem "B" "" "Internal"
+            c = softwareSystem "C"
+            user -> a "Uses"
+            a -> b "Calls"
+            """,
+            """
+            systemLandscape tagged {
+                include "element.tag==Internal"
+            }
+            systemLandscape around {
+                include "->a->"
+                exclude "relationship.destination==b"
+            }
+            """);
+
+        var views = workspace.Views.OfType<ModelView>().ToDictionary(v => v.Key);
+        Assert.Equal(["SoftwareSystem://A", "SoftwareSystem://B"], views["tagged"].Elements.Select(e => e.CanonicalName).Order());
+        Assert.Equal(["Person://User", "SoftwareSystem://A", "SoftwareSystem://B"], views["around"].Elements.Select(e => e.CanonicalName).Order());
+        Assert.DoesNotContain(views["around"].Relationships, r => r.Relationship.Destination.CanonicalName == "SoftwareSystem://B");
+
+        var diagnostic = Fail("""
+            workspace {
+                model {
+                    a = softwareSystem "A"
+                }
+                views {
+                    systemLandscape {
+                        include "element.type==DeploymentNode"
+                    }
+                }
+            }
+            """);
+        Assert.Equal("C4021", diagnostic.Code);
+        Assert.Equal("The element type of \"DeploymentNode\" is not valid for this view", diagnostic.Message);
     }
 
     private static Workspace Read(string model, string views = "")

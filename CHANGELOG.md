@@ -103,6 +103,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the model it just wrote, at their lines, and writes nothing; `bruinet c4 hook before-stop` sends it back once while
   an error remains, else writes the diagrams of the files it handled. The skill `c4-model` teaches the steps and the
   DSL Bruinet reads. An unknown identifier is offered only names one letter in three away from it.
+  Its eighth part reads the rest of the DSL, part by part. First `!element`, `!elements`, `!relationship`,
+  `!relationships`, `-/>` and Structurizr's expressions, in `!elements` and in a view's include and exclude
+  (`element.tag==`, `->a->`, `* -> b`, `&&`, `||`): eight more examples read to the model the Java Structurizr reads,
+  and `test.dsl`, the largest, is measured too. A relationship written in a deployment environment between software
+  systems or containers is made between their instances there, as Structurizr makes it.
 - **`bruinet architecture check` holds a decided state to the code.** In a migration, each project of the new app (a
   `.csproj`, a crate) belongs to the part whose `Where` path holds it, and each reference between two parts must be one
   the state's `Depends on` allows; a project no part holds and a part whose path is not there are findings too. Cargo's

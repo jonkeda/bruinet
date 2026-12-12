@@ -22,9 +22,12 @@ internal sealed class DeploymentGroupName(DeploymentEnvironmentName environment,
 }
 
 // A group of elements: named by an identifier, so a view can include what is in it.
-internal sealed class ElementGroup(string name, Element? parent)
+internal sealed class ElementGroup(string name, Element? parent, ElementGroup? outer = null)
 {
     public string Name { get; } = name;
+
+    // The group it is in, whose elements are its elements too.
+    public ElementGroup? Outer { get; } = outer;
 
     // The software system, container or deployment node it stands in, if any.
     public Element? Parent { get; } = parent;

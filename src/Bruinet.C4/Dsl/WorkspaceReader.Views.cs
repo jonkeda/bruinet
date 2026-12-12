@@ -208,7 +208,20 @@ internal sealed partial class WorkspaceReader
 
                 if (IsExpression(token))
                 {
-                    throw NotYet($"The expression {token}");
+                    var kind = view is DeploymentView ? ExpressionFor.DeploymentView : ExpressionFor.StaticView;
+                    foreach (var one in Expression(token, new Scope(), kind))
+                    {
+                        if (include)
+                        {
+                            Include(view, one, null);
+                        }
+                        else
+                        {
+                            Exclude(view, one);
+                        }
+                    }
+
+                    continue;
                 }
 
                 var item = FindItem(new Scope(), token) ?? throw Unknown(token, $"The element/relationship \"{token}\" does not exist");
@@ -234,14 +247,7 @@ internal sealed partial class WorkspaceReader
         });
     }
 
-    // upstream's ExpressionParser.isExpression: a relationship arrow, or a test of an element or a relationship.
-    private static bool IsExpression(string token) =>
-        token.Contains("->", StringComparison.Ordinal)
-        || token.StartsWith("element.", StringComparison.OrdinalIgnoreCase) || token.StartsWith("element==", StringComparison.OrdinalIgnoreCase)
-        || token.StartsWith("element!=", StringComparison.OrdinalIgnoreCase) || token.StartsWith("relationship.", StringComparison.OrdinalIgnoreCase)
-        || token.StartsWith("relationship==", StringComparison.OrdinalIgnoreCase) || token.StartsWith("relationship!=", StringComparison.OrdinalIgnoreCase);
-
-    private static void Include(ModelView view, object item, string identifier)
+    private static void Include(ModelView view, object item, string? identifier)
     {
         if (item is Relationship relationship)
         {
@@ -274,6 +280,9 @@ internal sealed partial class WorkspaceReader
                 case ContainerView when element is Container:
                 case ComponentView when element is Container or Component:
                     view.AddElement(element, true);
+                    break;
+                case var _ when identifier is null:
+                    // An element an expression found, and the view does not take: upstream leaves it out.
                     break;
                 default:
                     throw new ModelException(Codes.NotPermittedInView, $"The element \"{identifier}\" can not be added to this type of view");

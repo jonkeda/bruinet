@@ -44,6 +44,10 @@ internal sealed class Relationship : ModelItem
             _ => ["Relationship"],
         };
 
+    // upstream's CanonicalNameGenerator, for !relationship.
+    public string CanonicalName =>
+        "Relationship://" + Source.CanonicalName + " -> " + Destination.CanonicalName + (string.IsNullOrEmpty(Description) ? string.Empty : " (" + Description + ")");
+
     public override string ToString() => $"{Source.CanonicalName} -> {Destination.CanonicalName} : {Description}";
 }
 
@@ -174,6 +178,13 @@ internal sealed class Model
         }
 
         return relationship;
+    }
+
+    // Takes a relationship out of the model (upstream's Workspace.remove), for -/>.
+    public void RemoveRelationship(Relationship relationship)
+    {
+        relationships.Remove(relationship);
+        relationship.Source.Relationships.Remove(relationship);
     }
 
     private static bool Implies(Element element) => element is CustomElement or StaticStructureElement;

@@ -195,20 +195,23 @@ internal sealed partial class WorkspaceReader
             case "!script":
             case "!plugin":
             case "!components":
-            case "!element":
-            case "!elements":
-            case "!relationship":
-            case "!relationships":
+                throw NotYet(statement, tokens[0]);
             case "!ref":
             case "!extend":
-                throw NotYet(statement, tokens[0]);
+                throw Error(statement, Codes.RemovedKeyword, $"{tokens[0]} was previously deprecated, and has now been removed - please use !element or !relationship instead");
             default:
                 return false;
         }
     }
 
-    // What a model block is in: an element, a group, a deployment environment.
-    private sealed record Scope(Element? Element = null, ElementGroup? Group = null, DeploymentEnvironmentName? Environment = null);
+    // What a model block is in: an element, a group, a deployment environment; the elements of !elements; the
+    // relationship a -/> block stands in for.
+    private sealed record Scope(
+        Element? Element = null,
+        ElementGroup? Group = null,
+        DeploymentEnvironmentName? Environment = null,
+        IReadOnlyList<Element>? Elements = null,
+        Relationship? Removed = null);
 
     private void ReadModel(Statement statement, Scope scope)
     {
@@ -223,6 +226,11 @@ internal sealed partial class WorkspaceReader
         if (IsRelationship(statement, identifier))
         {
             ReadRelationship(statement, identifier, scope);
+            return;
+        }
+
+        if (ReadFound(statement, identifier, tokens, scope))
+        {
             return;
         }
 
@@ -251,7 +259,7 @@ internal sealed partial class WorkspaceReader
             case "archetypes":
                 throw NotYet(statement, "archetypes");
             default:
-                throw Unexpected(statement, "person, softwareSystem, element, group, deploymentEnvironment, ->, properties, !identifiers, !impliedRelationships, !const, !var");
+                throw Unexpected(statement, "person, softwareSystem, element, group, deploymentEnvironment, ->, properties, !element, !elements, !relationship, !relationships, !identifiers, !impliedRelationships, !const, !var");
         }
     }
 
@@ -268,6 +276,11 @@ internal sealed partial class WorkspaceReader
         if (IsRelationship(statement, identifier))
         {
             ReadRelationship(statement, identifier, scope);
+            return;
+        }
+
+        if (ReadFound(statement, identifier, tokens, scope))
+        {
             return;
         }
 
@@ -383,7 +396,7 @@ internal sealed partial class WorkspaceReader
             name = scope.Group.Name + separator + name;
         }
 
-        var group = new ElementGroup(name, scope.Element);
+        var group = new ElementGroup(name, scope.Element, scope.Group);
         At(statement, () => identifiers.Register(identifier, group, scope.Element));
 
         Each(statement, s => read(s, scope with { Group = group }));
@@ -422,8 +435,14 @@ internal sealed partial class WorkspaceReader
             case "deploymentnode":
                 ReadDeploymentNode(statement, identifier, tokens, scope, null);
                 return;
+            case "!relationships":
+                ReadFoundRelationships(statement, tokens, scope);
+                return;
+            case "!elements":
+                ReadFoundElements(statement, tokens, scope);
+                return;
             default:
-                throw Unexpected(statement, "deploymentNode, deploymentGroup, group, ->");
+                throw Unexpected(statement, "deploymentNode, deploymentGroup, group, !elements, !relationships, ->");
         }
     }
 
@@ -514,7 +533,11 @@ internal sealed partial class WorkspaceReader
             element = make();
             element.Written = Span(statement);
             element.Group = scope.Group?.Name;
-            scope.Group?.Elements.Add(element);
+            for (var group = scope.Group; group is not null; group = group.Outer)
+            {
+                group.Elements.Add(element);
+            }
+
             element.AddTags(tags);
             identifiers.Register(identifier, element, element.Parent, element is DeploymentNode { Parent: null } ? scope.Environment : null);
         });
@@ -539,7 +562,8 @@ internal sealed partial class WorkspaceReader
         var arrow = tokens[arrowAt];
         if (arrow == "-/>")
         {
-            throw NotYet(statement, "-/>");
+            ReadNoRelationship(statement, tokens, scope);
+            return;
         }
 
         if (arrow != "->")
@@ -547,32 +571,305 @@ internal sealed partial class WorkspaceReader
             throw NotYet(statement, "relationship archetypes");
         }
 
-        Relationship relationship = null!;
+        var made = new List<Relationship>();
         At(statement, () =>
         {
-            var source = implicitSource
-                ? scope.Element ?? throw new ModelException(Codes.WrongArguments, "Expected: <identifier> -> <identifier> [description] [technology] [tags]")
-                : FindOrThis(scope, tokens[0]);
-            var destination = FindOrThis(scope, Arg(tokens, arrowAt + 1));
-            var description = Optional(tokens, arrowAt + 2);
-            if (source.EfferentRelationshipWith(destination, description) is not null)
+            // In !elements, the source is each of them; in a -/> block, the description and technology default to
+            // those of the relationship it stands in for.
+            var sources = implicitSource
+                ? scope.Elements ?? [scope.Element ?? throw new ModelException(Codes.WrongArguments, "Expected: <identifier> -> <identifier> [description] [technology] [tags]")]
+                : Ends(scope, tokens[0]);
+            var destinations = implicitSource && scope.Elements is not null ? [Find(scope, Arg(tokens, arrowAt + 1))] : Ends(scope, Arg(tokens, arrowAt + 1));
+            var description = tokens.Count > arrowAt + 2 ? tokens[arrowAt + 2] : scope.Removed?.Description ?? string.Empty;
+            var technology = tokens.Count > arrowAt + 3 ? tokens[arrowAt + 3] : scope.Removed?.Technology ?? string.Empty;
+            foreach (var source in sources)
             {
-                throw new ModelException(Codes.RelationshipExists, $"A relationship between \"{source.CanonicalName}\" and \"{destination.CanonicalName}\" already exists");
+                foreach (var destination in destinations)
+                {
+                    if (source.EfferentRelationshipWith(destination, description) is not null)
+                    {
+                        throw new ModelException(Codes.RelationshipExists, $"A relationship between \"{source.CanonicalName}\" and \"{destination.CanonicalName}\" already exists");
+                    }
+
+                    var relationship = Model.AddRelationship(source, destination, description, technology)!;
+                    relationship.Written = Span(statement);
+                    relationship.AddTags(Optional(tokens, arrowAt + 4));
+                    made.Add(relationship);
+                }
             }
 
-            relationship = Model.AddRelationship(source, destination, description, Optional(tokens, arrowAt + 3))!;
-            relationship.Written = Span(statement);
-            relationship.AddTags(Optional(tokens, arrowAt + 4));
-            if (identifier is not null)
+            if (identifier is not null && made.Count == 1)
             {
-                identifiers.Register(identifier, relationship);
+                identifiers.Register(identifier, made[0]);
             }
         });
 
-        Each(statement, s => ReadRelationshipStatement(s, relationship));
+        Each(statement, s => made.ForEach(r => ReadRelationshipStatement(s, r, many: made.Count > 1)));
     }
 
-    private void ReadRelationshipStatement(Statement statement, Relationship relationship)
+    // The elements an end of a relationship names: in !elements, `this` is each of them; in a deployment environment
+    // or node, a software system or container stands for its instances there (upstream's ExplicitRelationshipParser).
+    private List<Element> Ends(Scope scope, string identifier)
+    {
+        if (scope.Elements is { } elements)
+        {
+            return FindItem(scope, identifier, typeof(Element)) is Element found ? [found]
+                : Is(identifier, "this") ? [.. elements]
+                : throw Unknown(identifier, $"The element \"{identifier}\" does not exist");
+        }
+
+        var element = FindOrThis(scope, identifier);
+        var environment = scope.Element is DeploymentNode node ? node.Environment : scope.Element is null ? scope.Environment?.Name : null;
+        return environment is not null && element is SoftwareSystem or Container
+            ? [.. Model.Elements.OfType<StaticStructureElementInstance>().Where(i => i.Element == element && i.Environment == environment)]
+            : [element];
+    }
+
+    // source -/> destination [description] { ... } in a deployment environment: takes out the relationships copied
+    // between the instances, and reads the relationships that stand in for them (upstream's NoRelationshipParser).
+    private void ReadNoRelationship(Statement statement, IReadOnlyList<string> tokens, Scope scope)
+    {
+        const string Grammar = "Expected: <identifier> -/> <identifier> [description] { ... }, in a deployment environment";
+        Relationship removed = null!;
+        At(statement, () =>
+        {
+            if (scope is not { Element: null, Elements: null, Environment: not null } || statement.Block is null || tokens.Count is < 3 or > 4 || tokens[1] != "-/>")
+            {
+                throw new ModelException(Codes.WrongArguments, Grammar);
+            }
+
+            var description = tokens.Count > 3 ? tokens[3] : null;
+            var taken = new List<Relationship>();
+            foreach (var source in Instances(scope, tokens[0], "source"))
+            {
+                foreach (var destination in Instances(scope, tokens[2], "destination"))
+                {
+                    while ((description is null ? source.EfferentRelationshipWith(destination) : source.EfferentRelationshipWith(destination, description))
+                        is { LinkedRelationship: not null } relationship)
+                    {
+                        Model.RemoveRelationship(relationship);
+                        taken.Add(relationship);
+                    }
+                }
+            }
+
+            if (taken.Count == 0)
+            {
+                throw new ModelException(
+                    Codes.UnknownIdentifier,
+                    $"A relationship between \"{tokens[0]}\" and \"{tokens[2]}\"{(description is null ? string.Empty : $" with description \"{description}\"")} does not exist");
+            }
+
+            removed = taken[0].LinkedRelationship!;
+        });
+
+        Each(statement, s =>
+        {
+            var (identifier, _) = Identified(s);
+            if (!IsRelationship(s, identifier))
+            {
+                throw Unexpected(s, "->");
+            }
+
+            ReadRelationship(s, identifier, scope with { Removed = removed });
+        });
+    }
+
+    // The instances in the environment that an end of -/> names.
+    private List<StaticStructureElementInstance> Instances(Scope scope, string identifier, string end)
+    {
+        var environment = scope.Environment!.Name;
+        return Find(scope, identifier) switch
+        {
+            StaticStructureElementInstance instance => [instance],
+            Element element when element is SoftwareSystem or Container => [.. Model.Elements.OfType<StaticStructureElementInstance>().Where(i => i.Element == element && i.Environment == environment)],
+            _ => throw new ModelException(
+                Codes.WrongType,
+                $"The {end} element \"{identifier}\" is not valid - expecting a software system, software system instance, container, or container instance"),
+        };
+    }
+
+    // !element, !elements, !relationship and !relationships, in the model and in an element.
+    private bool ReadFound(Statement statement, string? identifier, IReadOnlyList<string> tokens, Scope scope)
+    {
+        switch (tokens[0].ToLowerInvariant())
+        {
+            case "!element":
+                ReadFoundElement(statement, identifier, tokens, scope);
+                return true;
+            case "!elements":
+                ReadFoundElements(statement, tokens, scope);
+                return true;
+            case "!relationship":
+                ReadFoundRelationship(statement, identifier, tokens, scope);
+                return true;
+            case "!relationships":
+                ReadFoundRelationships(statement, tokens, scope);
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    // !element <identifier|canonical name> { ... }: reads more statements into an element or deployment environment
+    // made before (upstream's FindElementParser).
+    private void ReadFoundElement(Statement statement, string? identifier, IReadOnlyList<string> tokens, Scope scope)
+    {
+        object found = null!;
+        At(statement, () =>
+        {
+            if (tokens.Count != 2)
+            {
+                throw new ModelException(Codes.WrongArguments, "Expected: !element <identifier|canonical name>");
+            }
+
+            var name = tokens[1];
+            found = (name.Contains("://", StringComparison.Ordinal)
+                    ? Model.Elements.FirstOrDefault(e => e.CanonicalName == name)
+                    : FindItem(scope, name, typeof(Element)) ?? FindItem(scope, name, typeof(DeploymentEnvironmentName)))
+                ?? throw Unknown(name, $"An element identified by \"{name}\" could not be found");
+            if (found is StaticStructureElement element && scope.Group is { } group)
+            {
+                element.Group = group.Name;
+                for (var outer = group; outer is not null; outer = outer.Outer)
+                {
+                    outer.Elements.Add(element);
+                }
+            }
+
+            if (identifier is not null && found is Element named)
+            {
+                identifiers.Register(identifier, named, named.Parent);
+            }
+        });
+
+        switch (found)
+        {
+            case DeploymentEnvironmentName environment:
+                Each(statement, s => ReadDeploymentEnvironmentStatement(s, new Scope(Environment: environment)));
+                break;
+            case Element element:
+                var inEnvironment = element is DeploymentElement deployment ? new DeploymentEnvironmentName(deployment.Environment) : null;
+                Each(statement, s => ReadElement(s, new Scope(element, Environment: inEnvironment)));
+                break;
+        }
+    }
+
+    // !relationship <identifier|canonical name> { ... }: reads more statements into a relationship made before.
+    private void ReadFoundRelationship(Statement statement, string? identifier, IReadOnlyList<string> tokens, Scope scope)
+    {
+        Relationship found = null!;
+        At(statement, () =>
+        {
+            if (tokens.Count != 2)
+            {
+                throw new ModelException(Codes.WrongArguments, "Expected: !relationship <identifier|canonical name>");
+            }
+
+            var name = tokens[1];
+            found = (name.StartsWith("Relationship://", StringComparison.Ordinal)
+                    ? Model.Relationships.FirstOrDefault(r => r.CanonicalName == name)
+                    : FindItem(scope, name, typeof(Relationship)) as Relationship)
+                ?? throw Unknown(name, $"A relationship identified by \"{name}\" could not be found");
+            if (identifier is not null)
+            {
+                identifiers.Register(identifier, found);
+            }
+        });
+
+        Each(statement, s => ReadRelationshipStatement(s, found));
+    }
+
+    // !relationships <expression> { ... }: the statements of the block are read for each relationship it finds.
+    private void ReadFoundRelationships(Statement statement, IReadOnlyList<string> tokens, Scope scope)
+    {
+        List<Relationship> found = null!;
+        At(statement, () =>
+        {
+            if (tokens.Count != 2)
+            {
+                throw new ModelException(Codes.WrongArguments, "Expected: !relationships <expression>");
+            }
+
+            found = [.. Expression(tokens[1], scope, ExpressionFor.Model).OfType<Relationship>()];
+            if (found.Count == 0)
+            {
+                throw new ModelException(Codes.UnknownIdentifier, $"No relationships found for expression \"{tokens[1]}\"");
+            }
+        });
+
+        Each(statement, s => found.ForEach(r => ReadRelationshipStatement(s, r, many: true)));
+    }
+
+    // !elements <expression> { ... }: the statements of the block are read for each element the expression finds.
+    private void ReadFoundElements(Statement statement, IReadOnlyList<string> tokens, Scope scope)
+    {
+        List<Element> elements = null!;
+        At(statement, () =>
+        {
+            if (tokens.Count != 2)
+            {
+                throw new ModelException(Codes.WrongArguments, "Expected: !elements <expression>");
+            }
+
+            elements = [.. Expression(tokens[1], scope, ExpressionFor.Model).OfType<Element>()];
+            if (elements.Count == 0)
+            {
+                throw new ModelException(Codes.UnknownIdentifier, $"No elements found for expression \"{tokens[1]}\"");
+            }
+        });
+
+        Each(statement, s => ReadFoundElementsStatement(s, scope with { Elements = elements }));
+    }
+
+    private void ReadFoundElementsStatement(Statement statement, Scope scope)
+    {
+        if (Directive(statement))
+        {
+            return;
+        }
+
+        var (identifier, tokens) = Identified(statement);
+        if (IsRelationship(statement, identifier))
+        {
+            ReadRelationship(statement, identifier, scope);
+            return;
+        }
+
+        var elements = scope.Elements!;
+        switch (tokens[0].ToLowerInvariant())
+        {
+            case "description":
+                foreach (var element in elements)
+                {
+                    element.Description = Arg(tokens, 1);
+                }
+
+                return;
+            case "technology":
+                foreach (var element in elements)
+                {
+                    SetTechnology(element, Arg(tokens, 1));
+                }
+
+                return;
+            case "tags":
+            case "tag":
+            case "url":
+            case "properties":
+            case "perspectives":
+                foreach (var element in elements)
+                {
+                    ReadItemStatement(statement, tokens, element);
+                }
+
+                return;
+            default:
+                throw Unexpected(statement, "->, description, technology, tags, url, properties, perspectives");
+        }
+    }
+
+    private void ReadRelationshipStatement(Statement statement, Relationship relationship, bool many = false)
     {
         if (Directive(statement))
         {
@@ -582,7 +879,7 @@ internal sealed partial class WorkspaceReader
         var tokens = Values(statement);
         switch (tokens[0].ToLowerInvariant())
         {
-            case "description":
+            case "description" when !many:
                 relationship.Description = Arg(tokens, 1);
                 break;
             case "technology":
@@ -590,23 +887,38 @@ internal sealed partial class WorkspaceReader
                 break;
             case "tags":
             case "tag":
+            case "url":
+            case "properties":
+            case "perspectives":
+                ReadItemStatement(statement, tokens, relationship);
+                break;
+            default:
+                throw Unexpected(statement, many ? "technology, tags, url, properties, perspectives" : "description, technology, tags, url, properties, perspectives");
+        }
+    }
+
+    // The statements an element and a relationship share: tags, url, properties, perspectives.
+    private void ReadItemStatement(Statement statement, IReadOnlyList<string> tokens, ModelItem item)
+    {
+        switch (tokens[0].ToLowerInvariant())
+        {
+            case "tags":
+            case "tag":
                 foreach (var tag in tokens.Skip(1))
                 {
-                    relationship.AddTags(tag);
+                    item.AddTags(tag);
                 }
 
                 break;
             case "url":
-                relationship.Url = Arg(tokens, 1);
+                item.Url = Arg(tokens, 1);
                 break;
             case "properties":
-                ReadProperties(statement, relationship.Properties);
+                ReadProperties(statement, item.Properties);
                 break;
             case "perspectives":
-                ReadPerspectives(statement, relationship.Perspectives);
+                ReadPerspectives(statement, item.Perspectives);
                 break;
-            default:
-                throw Unexpected(statement, "description, technology, tags, url, properties, perspectives");
         }
     }
 

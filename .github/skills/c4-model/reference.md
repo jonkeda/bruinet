@@ -60,6 +60,16 @@ with it, a container is named `shop.web`. Give every element an identifier: Merm
 at that element. A relationship from a component to a container implies the same relationship between their
 parents, so the context and container views show it too.
 
+## More statements for what is made
+
+- `!element shop { … }` reads more statements into an element made before (by identifier or `"SoftwareSystem://Shop"`);
+  `!relationship id { … }` does the same for a relationship.
+- `!elements "element.parent==shop" { … }` reads its block for each element an expression finds: `technology`,
+  `tags`, `-> db "Reads"` from each, and `user -> this "Uses"` to each.
+  `!relationships "* -> db" { tags "Data" }` the same for relationships.
+- In a deployment environment, `web -/> api { … }` takes out the relationship copied between the instances of `web`
+  and `api` there; the relationships in its block (`web -> lb`, `lb -> api`) stand in for it.
+
 ## Views
 
 | View | Scope | Shows with `include *` |
@@ -73,7 +83,9 @@ parents, so the context and container views show it too.
 | `filtered "BaseKey" include "Tag1,Tag2" "Key"` | another view | its elements with those tags |
 
 Always give a view its key after the scope: a key the reader makes up is not stable (`C4120`), and the key is the
-anchor `$link` names. `include` takes `*` or identifiers; `exclude` takes identifiers or `a -> b`.
+anchor `$link` names. `include` and `exclude` take `*`, identifiers and expressions, each in quotes when it has a
+space: `"element.tag==Database"`, `"element.type==Container"`, `"element.parent==shop"`, `"->api->"` (api and what
+is next to it), `"* -> db"`, `"relationship.tag==Async"`; two joined by ` && ` or ` || `.
 
 ## What a check says, and what it does not
 

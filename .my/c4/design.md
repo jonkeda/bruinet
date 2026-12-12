@@ -28,7 +28,7 @@ to try it on, not the measure of what is ported.
 | 5 | Which upstream | `github.com/structurizr/structurizr` | Not the archived `structurizr/java` |
 | 6 | Scope | Everything. Java need not be supported: what runs Java code becomes C# script (`.csx`) or C# | The whole DSL. `!script` runs C# scripts; `!plugin` loads .NET assemblies; `!components` reads C# code. The upstream examples' Groovy, Kotlin, JavaScript and Ruby scripts and the plugin jar are rewritten in C# |
 | 7 | Java once, for the suite's expected models | Yes | Step 0 runs the Java Structurizr once to write each example's workspace JSON |
-| 8 | `!script` | Roslyn scripting | `Microsoft.CodeAnalysis.CSharp.Scripting` 5.6.0 is added to `Directory.Packages.props`, beside the `Microsoft.CodeAnalysis.CSharp` 5.6.0 Bruinet already has |
+| 8 | `!script` | Roslyn scripting | By Bruinet's own `ScriptCompiler` over the `Microsoft.CodeAnalysis.CSharp` already there: no new package (step 8's cut) |
 
 ## What exists
 
@@ -198,7 +198,7 @@ other example passes before the port is done.
 | 6b | **Done.** `check_architecture`: the edge readers (`.csproj`, Cargo) and one check of code against parts, in `bruinet architecture check` for a migration's decided states and in the MCP tool `c4_check_architecture` for a state or a model with `code` properties. eShop keeps `020-Target.arch.md` as the one owner: no `.dsl` | `CodeEdgesTests`, `CodeCheckTests`, `McpC4Tests`. On the examples: Flaskr, eShop and microblog clean (microblog: no new app yet, said once); a planted edge found in eShop (`Eshop.Core` → `Eshop.Data`) and in Flaskr (`web` → `store`), each exit 1. The first run found two edges eShop's state did not allow: a fault of the state, mended by D-042 |
 | 7 | **Done.** Hooks and a skill: `bruinet c4 hook after-write\|before-stop` (`tools/Bruinet.Cli/C4/C4Hooks.cs`) and `.github/skills/c4-model` with its reference; the settings in the guide | `C4HooksTests`: a Markdown file without a model says nothing and is not remembered; an error goes back with exit 2 and the file is not written; a good write is silent and the stop writes the diagrams once and tells the person; a broken fragment found through its document, the agent sent back once; a `.dsl` drawn beside it; a hook that fails exits 1. 130 ms a run for a file without a model, 204 ms with one (100 runs each). The trials, in `c4-trial.md`: the skill alone with a smaller model, and a real session with the hooks and an Edit after the stop wrote |
 | 6b | `check_architecture`: the `ProjectReference` edge reader and one check of code against parts, for `.arch.md` and `.dsl`. eShop's target written as a `.dsl`, after deciding whether it replaces `020-Target.arch.md` (one owner) | The check finds a planted edge in eShop's new app and in a second example |
-| 8 | The rest of the DSL: `!script` in C#, `!plugin` as assemblies, `!components` by Roslyn, `!docs`, `!adrs`, image and custom views (drawn, or a `C42xx` finding where Mermaid has no kind), element styles with Db and Queue shapes in Mermaid, archetypes, `workspace extends`, Structurizr's workspace JSON written and read (gated on upstream's own JSON files and the `extend-workspace-from-json*` examples), `!element` and `!elements`, `-/>`, and view expressions; the examples' scripts, plugin and importers written in C# and the documentation inspections | Every example of the manifest but the one out of scope compares equal |
+| 8 | The rest of the DSL: `!script` in C#, `!plugin` as assemblies, `!components` by Roslyn, `!docs`, `!adrs`, image and custom views (drawn, or a `C42xx` finding where Mermaid has no kind), element styles with Db and Queue shapes in Mermaid, archetypes, `workspace extends`, Structurizr's workspace JSON written and read (gated on upstream's own JSON files and the `extend-workspace-from-json*` examples), `!element` and `!elements`, `-/>`, and view expressions; the examples' scripts, plugin and importers written in C# and the documentation inspections | Cut into 8a to 8h ("Step 8, cut into parts"): `known-failing.txt` empty, and 8g and 8h hold their own gates |
 | 9 | ArchUnitNET tests generated from the model | Asked for again before it starts: ArchUnitNET is a new dependency |
 
 Each step is challenged before it starts, as the parent repository asks.
@@ -318,3 +318,44 @@ holds, a code part with no path that is there, two parts with one path; an info 
 a part outside the migration's folder, and parts that hold no project of their own. A decided state with none of its
 code there yet (microblog) is said once and not checked: the decider had not weighed it, and a check that failed every
 migration before its new app would teach nothing.
+
+## Step 8, cut into parts (12 December 2026)
+
+The challenge of step 8 found hidden dependencies, examples the gate does not measure, and code run from models
+that tools only read. The owner answered four questions the same day; the rest was settled by evidence.
+
+| Part | What | Its gate |
+|---|---|---|
+| 8a | `!element`, `!elements`, `-/>`, and upstream's `ExpressionParser` for `!elements` and views | Its 8 rows leave `known-failing.txt` |
+| 8b | Archetypes | Its rows leave |
+| 8c | `workspace extends`, from a DSL file and from Structurizr's workspace JSON, read as far as `extend/workspace.json` needs; `spring-petclinic/workspace.json` read as a second input | Its rows leave; the second JSON's elements, relationships and views counted against the file |
+| 8d | A type found by name (plugins, importers), then `!docs`, `!adrs` and the documentation inspections | Its rows leave; a test per format on content, format and decision links; an example per inspection |
+| 8e | `!script` in C# and `!plugin` as assemblies, behind the restricted mode | The C# twins compare equal to the same expected models; the originals give a named finding |
+| 8f | Image and custom views, drawn or a `C42xx` finding; `image-view.dsl`'s message | Its rows leave; `MermaidTests` on what is drawn |
+| 8g | Element shapes: `ContainerDb`, `ContainerQueue` and the like from `shape` | `shapes.dsl` and `big-bank-plc` drawn with them; theme shapes are not known (themes are not fetched) |
+| 8h | `!components` by Roslyn, over a C# app | Examples of our own, among them eShop's new app |
+
+8a is done: its 8 examples compare equal, `!relationship`, `!relationships` and the removed `!ref` and `!extend` came
+with it, and `test.dsl` is measured (it stops first at archetypes, 8b).
+
+Each part is its own commit. `test.dsl` joins the measured set (offline, its theme kept and not fetched); the four
+URL examples are measured by an opt-in network test. The step is done when `known-failing.txt` is empty and 8g and 8h
+hold their own gates.
+
+The owner's answers:
+
+1. **Code in models is refused unless the person gives a flag.** `!script`, `!plugin`, a custom importer and
+   `!components` give an error with a hint in the MCP tools, the hooks, `c4 validate` and `c4 render`, unless a
+   command-line flag the person passes allows them; a model can never allow itself. Extends, docs, ADR and image paths
+   are kept inside the root as includes are, and no URL is fetched there.
+2. **Workspace JSON is read now and written later**, when there is a consumer and a gate (`c4 export` with it).
+3. **The model types become public**, so a C# script or plugin uses them as upstream's scripts use Java's. They are
+   listed in `PublicAPI` when 8e makes them public.
+4. **`!components` is built in step 8** (8h), with examples of our own.
+
+Settled by evidence: the examples' Groovy, Kotlin, Ruby and JavaScript stay unchanged and give a named finding
+("not supported: decision 6"); C# twins in a folder of their own are compared to the same expected models. Scripts
+are compiled by Bruinet's own `ScriptCompiler` (`src/Bruinet.Uat.Scripts`), over the `Microsoft.CodeAnalysis.CSharp`
+already there, so `Microsoft.CodeAnalysis.CSharp.Scripting` is not added (decision 8 is corrected by this). Plugin
+and importer types are looked up first in the assemblies already loaded; `plugins/*.dll` beside a model only with the
+flag, and no built binary is committed.

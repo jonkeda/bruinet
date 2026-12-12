@@ -104,13 +104,17 @@ public sealed partial class ModelTests
         return known;
     }
 
+    // Workspaces marked for the network whose only fetch is a theme, which is kept and not fetched: they read offline.
+    private static readonly string[] ThemeOnly = ["test.dsl"];
+
     internal static List<string> Workspaces()
     {
         var files = new List<string>();
         foreach (var line in File.ReadLines(Path.Combine(Root, "manifest.md")))
         {
             var row = Row().Match(line);
-            if (row.Success && row.Groups["kind"].Value == "workspace" && row.Groups["network"].Value.Trim() != "yes")
+            if (row.Success && row.Groups["kind"].Value == "workspace"
+                && (row.Groups["network"].Value.Trim() != "yes" || ThemeOnly.Contains(row.Groups["file"].Value)))
             {
                 files.Add(row.Groups["file"].Value);
             }
