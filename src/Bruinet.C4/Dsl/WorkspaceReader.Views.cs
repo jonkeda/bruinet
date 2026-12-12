@@ -1,5 +1,6 @@
 using Bruinet.C4.Grammar;
 using Bruinet.C4.Models;
+using Bruinet.C4.Syntax;
 
 namespace Bruinet.C4.Dsl;
 
@@ -36,7 +37,12 @@ internal sealed partial class WorkspaceReader
                 ReadView(statement, () => workspace.AddView(DeploymentScope(tokens), Key(tokens, 3), "Deployment"), Description(tokens, 4));
                 break;
             case "filtered":
-                At(statement, () => workspace.AddView(Filtered(tokens), Key(tokens, 4), "Filtered").Description = Description(tokens, 5));
+                At(statement, () =>
+                {
+                    var filtered = workspace.AddView(Filtered(tokens), Key(tokens, 4), "Filtered");
+                    filtered.Description = Description(tokens, 5);
+                    filtered.Written = Span(statement);
+                });
                 break;
             case "custom":
             case "image":
@@ -52,7 +58,7 @@ internal sealed partial class WorkspaceReader
                 // fetched.
                 break;
             default:
-                throw Unexpected(statement);
+                throw Unexpected(statement, "systemLandscape, systemContext, container, component, dynamic, deployment, filtered, custom, image, styles, theme, themes, branding, terminology, properties, configuration");
         }
     }
 
@@ -67,8 +73,8 @@ internal sealed partial class WorkspaceReader
         return identifiers.Get(identifier) switch
         {
             T element => element,
-            null => throw new ModelException($"The {what} \"{identifier}\" does not exist"),
-            _ => throw new ModelException($"The element \"{identifier}\" is not a {what}"),
+            null => throw Unknown(identifier, $"The {what} \"{identifier}\" does not exist"),
+            _ => throw new ModelException(Codes.WrongType, $"The element \"{identifier}\" is not a {what}"),
         };
     }
 
@@ -78,8 +84,8 @@ internal sealed partial class WorkspaceReader
         return identifier == "*" ? null : identifiers.Get(identifier) switch
         {
             SoftwareSystem or Container => (Element)identifiers.Get(identifier)!,
-            null => throw new ModelException($"The software system or container \"{identifier}\" does not exist"),
-            _ => throw new ModelException($"The element \"{identifier}\" is not a software system or container"),
+            null => throw Unknown(identifier, $"The software system or container \"{identifier}\" does not exist"),
+            _ => throw new ModelException(Codes.WrongType, $"The element \"{identifier}\" is not a software system or container"),
         };
     }
 
@@ -93,7 +99,7 @@ internal sealed partial class WorkspaceReader
 
         if (!Model.DeploymentNodes.Any(n => n.Environment == environment))
         {
-            throw new ModelException($"The environment \"{environment}\" does not exist");
+            throw new ModelException(Codes.UnknownIdentifier, $"The environment \"{environment}\" does not exist");
         }
 
         var scope = Arg(tokens, 1);
@@ -106,12 +112,12 @@ internal sealed partial class WorkspaceReader
         {
             "include" => FilterMode.Include,
             "exclude" => FilterMode.Exclude,
-            _ => throw new ModelException("Filter mode should be include or exclude"),
+            _ => throw new ModelException(Codes.WrongArguments, "Filter mode should be include or exclude"),
         };
         var baseKey = Arg(tokens, 1);
         if (workspace.View(baseKey) is not StaticView)
         {
-            throw new ModelException($"The base view \"{baseKey}\" does not exist");
+            throw new ModelException(Codes.UnknownIdentifier, $"The base view \"{baseKey}\" does not exist");
         }
 
         return new FilteredView(baseKey, mode, [.. Arg(tokens, 3).Split(',').Select(t => t.Trim()).Where(t => t.Length > 0)]);
@@ -124,6 +130,7 @@ internal sealed partial class WorkspaceReader
         {
             view = make();
             view.Description = description;
+            view.Written = Span(statement);
         });
 
         if (view is DynamicView dynamic)
@@ -172,14 +179,14 @@ internal sealed partial class WorkspaceReader
         var include = Is(tokens[0], "include");
         if (!include && !Is(tokens[0], "exclude"))
         {
-            throw Unexpected(statement);
+            throw Unexpected(statement, "include, exclude, title, description, properties, autoLayout, default, animation");
         }
 
         At(statement, () =>
         {
             if (tokens.Count < 2)
             {
-                throw new ModelException($"Expected: {tokens[0]} <*|identifier|expression> [*|identifier|expression...]");
+                throw new ModelException(Codes.WrongArguments, $"Expected: {tokens[0]} <*|identifier|expression> [*|identifier|expression...]");
             }
 
             foreach (var token in tokens.Skip(1))
@@ -204,7 +211,7 @@ internal sealed partial class WorkspaceReader
                     throw NotYet($"The expression {token}");
                 }
 
-                var item = FindItem(new Scope(), token) ?? throw new ModelException($"The element/relationship \"{token}\" does not exist");
+                var item = FindItem(new Scope(), token) ?? throw Unknown(token, $"The element/relationship \"{token}\" does not exist");
                 // A group stands for the elements in it; a relationship also for those implied or copied from it.
                 IEnumerable<object> items = item switch
                 {
@@ -244,7 +251,7 @@ internal sealed partial class WorkspaceReader
 
         if (item is not Element element)
         {
-            throw new ModelException($"The element/relationship \"{identifier}\" does not exist");
+            throw new ModelException(Codes.UnknownIdentifier, $"The element/relationship \"{identifier}\" does not exist");
         }
 
         try
@@ -269,7 +276,7 @@ internal sealed partial class WorkspaceReader
                     view.AddElement(element, true);
                     break;
                 default:
-                    throw new ModelException($"The element \"{identifier}\" can not be added to this type of view");
+                    throw new ModelException(Codes.NotPermittedInView, $"The element \"{identifier}\" can not be added to this type of view");
             }
         }
         catch (ElementNotPermittedException)
@@ -329,7 +336,7 @@ internal sealed partial class WorkspaceReader
             {
                 if (tokens.Count > 5)
                 {
-                    throw new ModelException("Too many tokens, expected: [order:] <identifier> -> <identifier> [description] [technology]");
+                    throw new ModelException(Codes.WrongArguments, "Too many tokens, expected: [order:] <identifier> -> <identifier> [description] [technology]");
                 }
 
                 var source = Find(new Scope(), Arg(tokens, 0));
@@ -339,10 +346,10 @@ internal sealed partial class WorkspaceReader
             else
             {
                 var relationship = FindItem(new Scope(), tokens[0]) as Relationship
-                    ?? throw new ModelException($"The relationship \"{tokens[0]}\" does not exist");
+                    ?? throw Unknown(tokens[0], $"The relationship \"{tokens[0]}\" does not exist");
                 if (tokens.Count > 2)
                 {
-                    throw new ModelException("Too many tokens, expected: [order:] <identifier> [description]");
+                    throw new ModelException(Codes.WrongArguments, "Too many tokens, expected: [order:] <identifier> [description]");
                 }
 
                 step = view.AddStep(relationship, Optional(tokens, 1));

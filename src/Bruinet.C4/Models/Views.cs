@@ -1,3 +1,5 @@
+using Bruinet.C4.Syntax;
+
 namespace Bruinet.C4.Models;
 
 // Ported from com.structurizr.view (Structurizr, Apache 2.0), modified: which elements and relationships each kind of
@@ -13,7 +15,12 @@ internal abstract class View
         set => key = value.Replace("/", "_", StringComparison.Ordinal);
     }
 
+    public SourceSpan? Written { get; set; }
+
     public string? Title { get; set; }
+
+    // The key was made by the workspace, not written; it may change when a view is added before it.
+    public bool IsGeneratedKey { get; set; }
 
     public string Description { get; set; } = string.Empty;
 
@@ -98,7 +105,7 @@ internal abstract class ModelView : View
     {
         if (!CanBeRemoved(element))
         {
-            throw new ModelException($"The element named '{element.Name}' cannot be removed from this view.");
+            throw new ModelException(Codes.NotPermittedInView, $"The element named '{element.Name}' cannot be removed from this view.");
         }
 
         elements.Remove(element);
@@ -385,7 +392,7 @@ internal sealed class DynamicView : ModelView
                 : destination.Relationships.LastOrDefault(r => r.Destination == source && r.Technology == technology);
             if (reverse is null || !Contains(reverse))
             {
-                throw new ModelException(technology.Length == 0
+                throw new ModelException(Codes.NoRelationshipForStep, technology.Length == 0
                     ? $"A relationship between {source.Name} and {destination.Name} does not exist in model."
                     : $"A relationship between {source.Name} and {destination.Name} with technology {technology} does not exist in model.");
             }
@@ -453,7 +460,7 @@ internal sealed class DynamicView : ModelView
         var step = new RelationshipView(relationship, sequence.ToString(System.Globalization.CultureInfo.InvariantCulture), description, response);
         if (!Contains(relationship.Source) || !Contains(relationship.Destination))
         {
-            throw new ModelException("The specified relationship could not be added");
+            throw new ModelException(Codes.NoRelationshipForStep, "The specified relationship could not be added");
         }
 
         AddRelationshipView(step);

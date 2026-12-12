@@ -68,7 +68,7 @@ internal static partial class DslSource
             var target = Substitute(Text(line[1]), constants);
             if (target.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || target.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
             {
-                diagnostics.Add(Error(head, "C4002", $"!include of a URL is not allowed: {target}", "include a file beside the workspace, or allow URLs"));
+                diagnostics.Add(Error(head, Codes.IncludeUrl.Id, $"!include of a URL is not allowed: {target}", Codes.IncludeUrl.Hint));
                 continue;
             }
 
@@ -76,7 +76,7 @@ internal static partial class DslSource
             var files = Files(resolved);
             if (files is null)
             {
-                diagnostics.Add(Error(head, "C4001", $"{target} could not be found", "write a path relative to " + Path.GetFileName(file)));
+                diagnostics.Add(Error(head, Codes.IncludeMissing.Id, $"{target} could not be found", "write a path relative to " + Path.GetFileName(file)));
                 continue;
             }
 
@@ -84,7 +84,7 @@ internal static partial class DslSource
             {
                 if (!including.Add(included))
                 {
-                    diagnostics.Add(Error(head, "C4003", $"{target} includes itself", "remove the !include that leads back"));
+                    diagnostics.Add(Error(head, Codes.IncludeSelf.Id, $"{target} includes itself", Codes.IncludeSelf.Hint));
                     continue;
                 }
 

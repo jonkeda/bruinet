@@ -1,3 +1,4 @@
+using Bruinet.C4.Syntax;
 using System.Globalization;
 
 namespace Bruinet.C4.Models;
@@ -11,6 +12,12 @@ internal sealed class Workspace(string name, string description)
 
     public string Description { get; set; } = description;
 
+    // The workspace statement, where a finding about the whole workspace is given.
+    public SourceSpan? Written { get; set; }
+
+    // configuration { scope landscape|softwaresystem }: null when it is not set.
+    public string? Scope { get; set; }
+
     public SortedDictionary<string, string> Properties { get; } = new(StringComparer.Ordinal);
 
     public Model Model { get; } = new();
@@ -23,6 +30,7 @@ internal sealed class Workspace(string name, string description)
     {
         if (string.IsNullOrEmpty(key))
         {
+            view.IsGeneratedKey = true;
             var counter = 1;
             do
             {
@@ -33,7 +41,7 @@ internal sealed class Workspace(string name, string description)
         }
         else if (views.Any(v => v.Key == key.Replace("/", "_", StringComparison.Ordinal)))
         {
-            throw new ModelException($"A view with the key {key} already exists.");
+            throw new ModelException(Codes.ViewKeyInUse, $"A view with the key {key} already exists.");
         }
 
         view.Key = key;

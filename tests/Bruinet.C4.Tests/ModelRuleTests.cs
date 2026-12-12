@@ -280,12 +280,12 @@ public sealed class ModelRuleTests
         Assert.Contains("not read yet", diagnostic.Message, StringComparison.Ordinal);
     }
 
-    // The model's errors stop the reading at their statement: an unknown identifier, a duplicate.
+    // A model error is given at its statement, with the code of its kind.
     [Theory]
-    [InlineData("a -> nothing", "The element \"nothing\" does not exist")]
-    [InlineData("b = softwareSystem \"A\"", "A software system named \"A\" already exists.")]
-    [InlineData("a = person \"P\"", "The identifier \"a\" is already in use")]
-    public void A_model_error_gives_C4000_at_its_statement(string line, string message)
+    [InlineData("a -> nothing", "C4022", "The element \"nothing\" does not exist")]
+    [InlineData("b = softwareSystem \"A\"", "C4026", "A software system named \"A\" already exists.")]
+    [InlineData("a = person \"P\"", "C4024", "The identifier \"a\" is already in use")]
+    public void A_model_error_gives_its_code_at_its_statement(string line, string code, string message)
     {
         var diagnostic = Fail($$"""
             workspace {
@@ -296,7 +296,7 @@ public sealed class ModelRuleTests
             }
             """);
 
-        Assert.Equal("C4000", diagnostic.Code);
+        Assert.Equal(code, diagnostic.Code);
         Assert.Equal(4, diagnostic.Line);
         Assert.Equal(message, diagnostic.Message);
     }

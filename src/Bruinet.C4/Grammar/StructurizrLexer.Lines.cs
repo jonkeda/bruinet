@@ -8,6 +8,9 @@ namespace Bruinet.C4.Grammar;
 // keyword's token type here, and an arrow after it its arrow type.
 internal partial class StructurizrLexer
 {
+    // The DSL word of a keyword token, as it is written in the language reference; null for other tokens.
+    internal static string? KeywordText(int type) => Heads.FirstOrDefault(h => h.Value == type).Key;
+
     private static readonly Dictionary<string, int> Heads = new(StringComparer.OrdinalIgnoreCase)
     {
         ["workspace"] = K_WORKSPACE, ["name"] = K_NAME, ["description"] = K_DESCRIPTION, ["properties"] = K_PROPERTIES,

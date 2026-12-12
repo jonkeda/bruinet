@@ -77,7 +77,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   dependency. Its second part is the model, read with Structurizr's rules: implied relationships, the relationships of
   deployed instances, hierarchical identifiers, and what each kind of view shows. It reads 42 of the 79 examples that
   need no network to the model the Java Structurizr reads; the others stop with a "not read yet" at their line.
-  Internal for now; the checks and Mermaid follow.
+  Its third part is the checks: every error has a code from one closed list, its file, line and column, and a hint
+  that says what to write (what the block takes, the nearest known identifier); one run names every independent
+  error. A workspace that reads is inspected with Structurizr's rules, as warnings that its properties can raise or
+  turn off. Internal for now; Mermaid follows.
 - **`bruinet migrate gate` takes a capability.** Where a migration's record has a capabilities table, the name is a
   capability's id first, then a unit. The gate of a capability is what its Switched asks before the route table: it
   is Proven, no known difference due with a unit of it is open, with or without an address, and without a spec the

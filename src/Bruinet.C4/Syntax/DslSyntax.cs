@@ -35,7 +35,7 @@ internal sealed class DslSyntax
         foreach (var extra in tree.workspace().Skip(1))
         {
             all.Add(DslSource.Error(
-                extra.Start, "C4011", "Multiple workspaces are not permitted in a DSL definition", "put everything in one workspace { ... } block"));
+                extra.Start, Codes.MultipleWorkspaces.Id, "Multiple workspaces are not permitted in a DSL definition", Codes.MultipleWorkspaces.Hint));
         }
 
         return new DslSyntax(tree, tokens, all);
@@ -48,11 +48,17 @@ internal sealed class DslSyntax
             string msg, RecognitionException e)
         {
             var what = offendingSymbol.Type == TokenConstants.EOF ? "the end of the file" : $"\"{offendingSymbol.Text}\"";
-            diagnostics.Add(DslSource.Error(
-                offendingSymbol,
-                "C4010",
-                $"Unexpected tokens at {what}: {msg}",
-                "this statement is not allowed in this block; see the DSL language reference for what the block takes"));
+            diagnostics.Add(DslSource.Error(offendingSymbol, Codes.Syntax.Id, $"Unexpected tokens at {what}", Hint(recognizer)));
+        }
+
+        // The DSL words the grammar would have taken here, when there are any; else the code's hint.
+        private static string Hint(IRecognizer recognizer)
+        {
+            var expected = recognizer is Parser parser
+                ? parser.GetExpectedTokens().ToList().Select(StructurizrLexer.KeywordText).OfType<string>().Distinct(StringComparer.Ordinal).ToList()
+                : [];
+            // Where nearly every word is taken, the list says nothing.
+            return expected.Count is 0 or > 20 ? Codes.Syntax.Hint : "here the block takes: " + string.Join(", ", expected);
         }
     }
 }

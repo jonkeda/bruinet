@@ -7,6 +7,7 @@
   <ItemGroup>
     <!-- The Structurizr examples and their expected models, read by the tests from the output folder. -->
     <None Include="Structurizr\**" Exclude="Structurizr\tools\**" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Diagnostics\**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

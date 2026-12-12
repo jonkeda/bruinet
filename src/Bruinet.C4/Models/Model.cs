@@ -1,3 +1,5 @@
+using Bruinet.C4.Syntax;
+
 namespace Bruinet.C4.Models;
 
 // Ported from com.structurizr.model (Structurizr, Apache 2.0), modified.
@@ -154,7 +156,7 @@ internal sealed class Model
     {
         if ((source is not Person && destination is not Person) && (source.IsAncestorOf(destination) || destination.IsAncestorOf(source)))
         {
-            throw new ModelException("Relationships cannot be added between parents and children.");
+            throw new ModelException(Codes.ParentChildRelationship, "Relationships cannot be added between parents and children.");
         }
 
         if (source.Relationships.Any(r => r.Destination == destination && r.Description == description))
@@ -248,10 +250,18 @@ internal sealed class Model
     {
         if (siblings.Any(e => e.Name == name))
         {
-            throw new ModelException($"{what} named \"{name}\" already exists.");
+            throw new ModelException(Codes.NameInUse, $"{what} named \"{name}\" already exists.");
         }
     }
 }
 
-// What the model refuses: a duplicate name, a relationship between a parent and its child.
-internal sealed class ModelException(string message) : Exception(message);
+// What the model refuses, with the code of its kind and, where the place knows better than the code, a hint.
+internal sealed class ModelException(Code code, string message, string? hint = null) : Exception(message)
+{
+    public Code Code { get; } = code;
+
+    public string Hint { get; } = hint ?? code.Hint;
+
+    // The identifier an unknown-identifier error is about, so the reader can leave out errors that follow from another.
+    public string? Subject { get; init; }
+}

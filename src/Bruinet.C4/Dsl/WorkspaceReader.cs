@@ -11,13 +11,20 @@ namespace Bruinet.C4.Dsl;
 // Upstream stops at its first error; so does this reader. What is not read yet gives C4000.
 internal sealed partial class WorkspaceReader
 {
+    private const int MaximumErrors = 20;
+
     private readonly Identifiers identifiers = new();
+    private readonly List<Diagnostic> errors = [];
+    private readonly HashSet<string> failed = new(StringComparer.OrdinalIgnoreCase);
+    private bool modelRead;
+    private bool viewsRead;
     private readonly Dictionary<string, (string Value, bool Constant)> constants = new(StringComparer.Ordinal);
     private Workspace workspace = new("Name", "Description");
 
     private Model Model => workspace.Model;
 
-    // The workspace of a file that read without a syntax error, or the first error that stopped it.
+    // The workspace of a file that read without an error; or every error, each statement with one left out, up to
+    // MaximumErrors.
     public static (Workspace? Workspace, IReadOnlyList<Diagnostic> Diagnostics) Read(DslSyntax syntax)
     {
         if (syntax.Diagnostics.Count > 0)
@@ -30,15 +37,15 @@ internal sealed partial class WorkspaceReader
         {
             foreach (var statement in Statement.Read(syntax.Tokens))
             {
-                reader.ReadTop(statement);
+                reader.Recover(statement, () => reader.ReadTop(statement));
             }
-
-            return (reader.workspace, []);
         }
-        catch (ReadException e)
+        catch (TooManyErrorsException)
         {
-            return (null, [DslSource.Error(e.Token, "C4000", e.Message, string.Empty)]);
+            // The last error says reading stopped.
         }
+
+        return reader.errors.Count == 0 ? (reader.workspace, []) : (null, reader.errors);
     }
 
     // Before and around the workspace: directives, then the workspace itself.
@@ -60,12 +67,13 @@ internal sealed partial class WorkspaceReader
                 }
 
                 workspace = new Workspace(tokens.Count > 1 ? tokens[1] : "Name", tokens.Count > 2 ? tokens[2] : "Description");
+                workspace.Written = Span(statement);
             });
             Each(statement, ReadWorkspace);
             return;
         }
 
-        throw Unexpected(statement);
+        throw Unexpected(statement, "workspace");
     }
 
     private void ReadWorkspace(Statement statement)
@@ -83,20 +91,56 @@ internal sealed partial class WorkspaceReader
                 ReadProperties(statement, workspace.Properties);
                 break;
             case "model":
+                if (modelRead)
+                {
+                    throw Error(statement, Codes.MultipleBlocks, "Multiple models are not permitted in a DSL definition");
+                }
+
+                modelRead = true;
                 Each(statement, s => ReadModel(s, new Scope()));
                 break;
             case "views":
+                if (viewsRead)
+                {
+                    throw Error(statement, Codes.MultipleBlocks, "Multiple view sets are not permitted in a DSL definition");
+                }
+
+                viewsRead = true;
                 Each(statement, ReadViews);
                 break;
             case "configuration":
+                Each(statement, ReadConfiguration);
                 break;
             default:
                 if (!Directive(statement))
                 {
-                    throw Unexpected(statement);
+                    throw Unexpected(statement, "name, description, properties, !identifiers, !impliedRelationships, !const, !var, model, views, configuration");
                 }
 
                 break;
+        }
+    }
+
+    // The workspace's configuration: its scope is kept for the inspections; visibility and users are not kept.
+    private void ReadConfiguration(Statement statement)
+    {
+        var tokens = Values(statement);
+        switch (tokens[0].ToLowerInvariant())
+        {
+            case "scope":
+                At(statement, () => workspace.Scope = Arg(tokens, 1).ToLowerInvariant() switch
+                {
+                    "landscape" or "softwaresystem" => Arg(tokens, 1),
+                    "none" => null,
+                    _ => throw new ModelException(Codes.WrongArguments, "Expected: scope <landscape|softwaresystem|none>"),
+                });
+                break;
+            case "visibility":
+            case "users":
+            case "properties":
+                break;
+            default:
+                throw Unexpected(statement, "scope, visibility, users, properties");
         }
     }
 
@@ -114,25 +158,25 @@ internal sealed partial class WorkspaceReader
                     var constant = Is(tokens[0], "!const");
                     if (tokens.Count != 3)
                     {
-                        throw new ModelException($"Expected: {tokens[0]} <name> <value>");
+                        throw new ModelException(Codes.WrongArguments, $"Expected: {tokens[0]} <name> <value>");
                     }
 
                     if (constants.TryGetValue(tokens[1], out var existing) && (constant || existing.Constant))
                     {
-                        throw new ModelException($"A constant/variable \"{tokens[1]}\" already exists");
+                        throw new ModelException(Codes.ConstantExists, $"A constant/variable \"{tokens[1]}\" already exists");
                     }
 
                     constants[tokens[1]] = (tokens[2], constant);
                 });
                 return true;
             case "!constant":
-                throw Error(statement, "!constant was previously deprecated, and has now been removed - please use !const or !var instead");
+                throw Error(statement, Codes.RemovedKeyword, "!constant was previously deprecated, and has now been removed - please use !const or !var instead");
             case "!identifiers":
                 At(statement, () => identifiers.Scope = Arg(tokens, 1).ToLowerInvariant() switch
                 {
                     "flat" => IdentifierScope.Flat,
                     "hierarchical" => IdentifierScope.Hierarchical,
-                    _ => throw new ModelException("Expected: !identifiers <flat|hierarchical>"),
+                    _ => throw new ModelException(Codes.WrongArguments, "Expected: !identifiers <flat|hierarchical>"),
                 });
                 return true;
             case "!impliedrelationships":
@@ -142,7 +186,7 @@ internal sealed partial class WorkspaceReader
                     "false" or "com.structurizr.model.DefaultImpliedRelationshipsStrategy" => ImpliedRelationships.None,
                     "true" or "com.structurizr.model.CreateImpliedRelationshipsUnlessAnyRelationshipExistsStrategy" => ImpliedRelationships.UnlessAnyExists,
                     "com.structurizr.model.CreateImpliedRelationshipsUnlessSameRelationshipExistsStrategy" => ImpliedRelationships.UnlessSameExists,
-                    var other => throw new ModelException($"The implied relationships strategy {other} is not read yet"),
+                    var other => throw new ModelException(Codes.NotReadYet, $"The implied relationships strategy {other} is not read yet"),
                 });
                 return true;
             case "!docs":
@@ -203,11 +247,11 @@ internal sealed partial class WorkspaceReader
                 ReadProperties(statement, Model.Properties);
                 break;
             case "enterprise":
-                throw Error(statement, "The enterprise keyword was previously deprecated, and has now been removed - please use group instead (https://docs.structurizr.com/dsl/language#group)");
+                throw Error(statement, Codes.RemovedKeyword, "The enterprise keyword was previously deprecated, and has now been removed - please use group instead (https://docs.structurizr.com/dsl/language#group)");
             case "archetypes":
                 throw NotYet(statement, "archetypes");
             default:
-                throw Unexpected(statement);
+                throw Unexpected(statement, "person, softwareSystem, element, group, deploymentEnvironment, ->, properties, !identifiers, !impliedRelationships, !const, !var");
         }
     }
 
@@ -265,7 +309,7 @@ internal sealed partial class WorkspaceReader
                     ? Arg(tokens, 1)
                     : element.Group + (Model.Properties.GetValueOrDefault("structurizr.groupSeparator") is { Length: > 0 } separator
                         ? separator
-                        : throw new ModelException("To use nested groups, please define a model property named structurizr.groupSeparator")) + Arg(tokens, 1));
+                        : throw new ModelException(Codes.NestedGroupWithoutSeparator, "To use nested groups, please define a model property named structurizr.groupSeparator")) + Arg(tokens, 1));
                 return;
             case "group" when element is SoftwareSystem or Container or DeploymentNode:
                 ReadGroup(statement, identifier, tokens, scope, ReadElement);
@@ -283,8 +327,22 @@ internal sealed partial class WorkspaceReader
             return;
         }
 
-        throw Unexpected(statement);
+        throw Unexpected(statement, Takes(element));
     }
+
+    // What the block of an element takes, by its kind.
+    private static string Takes(Element element) =>
+        "description, tags, url, properties, perspectives, ->" + element switch
+        {
+            SoftwareSystem => ", group, container",
+            Container => ", technology, group, component",
+            Component => ", technology, group",
+            DeploymentNode => ", technology, instances, group, deploymentNode, deploymentGroup, infrastructureNode, softwareSystemInstance, containerInstance, instanceOf",
+            InfrastructureNode => ", technology",
+            CustomElement => ", metadata",
+            StaticStructureElementInstance => ", healthCheck",
+            _ => string.Empty,
+        };
 
     private static void SetTechnology(Element element, string technology)
     {
@@ -312,14 +370,14 @@ internal sealed partial class WorkspaceReader
         var name = Arg(tokens, 1);
         if (statement.Block is null)
         {
-            throw Error(statement, "Expected: group <name> {");
+            throw Error(statement, Codes.WrongArguments, "Expected: group <name> {");
         }
 
         if (scope.Group is not null)
         {
             if (!Model.Properties.TryGetValue("structurizr.groupSeparator", out var separator))
             {
-                throw Error(statement, "To use nested groups, please define a model property named structurizr.groupSeparator");
+                throw Error(statement, Codes.NestedGroupWithoutSeparator, "To use nested groups, please define a model property named structurizr.groupSeparator");
             }
 
             name = scope.Group.Name + separator + name;
@@ -365,7 +423,7 @@ internal sealed partial class WorkspaceReader
                 ReadDeploymentNode(statement, identifier, tokens, scope, null);
                 return;
             default:
-                throw Unexpected(statement);
+                throw Unexpected(statement, "deploymentNode, deploymentGroup, group, ->");
         }
     }
 
@@ -422,9 +480,9 @@ internal sealed partial class WorkspaceReader
             {
                 ("containerinstance" or "instanceof", Container container) => (Element)Model.AddContainerInstance(parent, container, groups),
                 ("softwaresysteminstance" or "instanceof", SoftwareSystem softwareSystem) => Model.AddSoftwareSystemInstance(parent, softwareSystem, groups),
-                ("containerinstance", _) => throw new ModelException($"The element \"{tokens[1]}\" is not a container"),
-                ("softwaresysteminstance", _) => throw new ModelException($"The element \"{tokens[1]}\" is not a software system"),
-                _ => throw new ModelException($"The element \"{tokens[1]}\" is not a software system or container"),
+                ("containerinstance", _) => throw new ModelException(Codes.WrongType, $"The element \"{tokens[1]}\" is not a container"),
+                ("softwaresysteminstance", _) => throw new ModelException(Codes.WrongType, $"The element \"{tokens[1]}\" is not a software system"),
+                _ => throw new ModelException(Codes.WrongType, $"The element \"{tokens[1]}\" is not a software system or container"),
             };
         }, tags: Optional(tokens, 3), ReadElement);
     }
@@ -454,6 +512,7 @@ internal sealed partial class WorkspaceReader
         At(statement, () =>
         {
             element = make();
+            element.Written = Span(statement);
             element.Group = scope.Group?.Name;
             scope.Group?.Elements.Add(element);
             element.AddTags(tags);
@@ -492,16 +551,17 @@ internal sealed partial class WorkspaceReader
         At(statement, () =>
         {
             var source = implicitSource
-                ? scope.Element ?? throw new ModelException("Expected: <identifier> -> <identifier> [description] [technology] [tags]")
+                ? scope.Element ?? throw new ModelException(Codes.WrongArguments, "Expected: <identifier> -> <identifier> [description] [technology] [tags]")
                 : FindOrThis(scope, tokens[0]);
             var destination = FindOrThis(scope, Arg(tokens, arrowAt + 1));
             var description = Optional(tokens, arrowAt + 2);
             if (source.EfferentRelationshipWith(destination, description) is not null)
             {
-                throw new ModelException($"A relationship between \"{source.CanonicalName}\" and \"{destination.CanonicalName}\" already exists");
+                throw new ModelException(Codes.RelationshipExists, $"A relationship between \"{source.CanonicalName}\" and \"{destination.CanonicalName}\" already exists");
             }
 
             relationship = Model.AddRelationship(source, destination, description, Optional(tokens, arrowAt + 3))!;
+            relationship.Written = Span(statement);
             relationship.AddTags(Optional(tokens, arrowAt + 4));
             if (identifier is not null)
             {
@@ -546,14 +606,27 @@ internal sealed partial class WorkspaceReader
                 ReadPerspectives(statement, relationship.Perspectives);
                 break;
             default:
-                throw Unexpected(statement);
+                throw Unexpected(statement, "description, technology, tags, url, properties, perspectives");
         }
     }
 
     // An element by its identifier, from where the statement stands (upstream's DslContext.getElement): with
     // hierarchical identifiers, first under each parent of the element whose block it is in.
-    private Element Find(Scope scope, string identifier, Type? type = null) =>
-        FindItem(scope, identifier, type ?? typeof(Element)) as Element ?? throw new ModelException($"The element \"{identifier}\" does not exist");
+    // Where upstream says an identifier of the wrong type "does not exist", this says it is of the wrong type.
+    private Element Find(Scope scope, string identifier, Type? type = null)
+    {
+        if (FindItem(scope, identifier, type ?? typeof(Element)) is Element element)
+        {
+            return element;
+        }
+
+        if (type is not null && FindItem(scope, identifier) is Element other)
+        {
+            throw new ModelException(Codes.WrongType, $"The element \"{identifier}\" is a {other.Type}, not a {type.Name}");
+        }
+
+        throw Unknown(identifier, $"The element \"{identifier}\" does not exist");
+    }
 
     private Element FindOrThis(Scope scope, string identifier) =>
         Is(identifier, "this") && scope.Element is not null ? scope.Element : Find(scope, identifier);
@@ -589,7 +662,7 @@ internal sealed partial class WorkspaceReader
             var tokens = Values(s);
             if (tokens.Count != 2)
             {
-                throw Error(s, "Expected: <name> <value>");
+                throw Error(s, Codes.WrongArguments, "Expected: <name> <value>");
             }
 
             properties[tokens[0]] = tokens[1];
@@ -622,7 +695,7 @@ internal sealed partial class WorkspaceReader
                     case "url":
                         break;
                     default:
-                        throw Unexpected(p);
+                        throw Unexpected(p, "description, value, url");
                 }
             });
             perspectives.Add(new Perspective(tokens[0], description, value));
@@ -653,43 +726,155 @@ internal sealed partial class WorkspaceReader
     }
 
     private static string Arg(IReadOnlyList<string> tokens, int index) =>
-        index < tokens.Count ? tokens[index] : throw new ModelException($"Expected: {tokens[0]} <{(index == 1 ? "value" : "argument " + index)}>");
+        index < tokens.Count ? tokens[index] : throw new ModelException(Codes.WrongArguments, $"Expected: {tokens[0]} <{(index == 1 ? "value" : "argument " + index)}>");
 
     private static string Optional(IReadOnlyList<string> tokens, int index) => index < tokens.Count ? tokens[index] : string.Empty;
 
     private static bool Is(string token, string keyword) => string.Equals(token, keyword, StringComparison.OrdinalIgnoreCase);
 
-    private static void Each(Statement statement, Action<Statement> read)
+    // Reads the statements of a block. A statement with an error is recorded and left out with its block, and reading
+    // goes on with the next one, so one run names every independent error.
+    private void Each(Statement statement, Action<Statement> read)
     {
         foreach (var child in statement.Block ?? [])
         {
-            read(child);
+            Recover(child, () => read(child));
         }
     }
 
-    // Runs a step of a statement; a model error becomes the statement's error.
+    private void Recover(Statement statement, Action read)
+    {
+        try
+        {
+            read();
+        }
+        catch (ReadException e)
+        {
+            Record(e);
+            LeftOut(statement);
+        }
+    }
+
+    // An error, unless it follows from one recorded before: an identifier whose statement was left out.
+    private void Record(ReadException e)
+    {
+        if (e.Code == Codes.UnknownIdentifier && e.Subject is { } subject
+            && (failed.Contains(subject) || failed.Contains(subject.Split('.')[0])))
+        {
+            return;
+        }
+
+        if (errors.Count == MaximumErrors)
+        {
+            errors.Add(DslSource.Error(e.Token, Codes.TooManyErrors.Id, $"More than {MaximumErrors} errors; reading stopped", Codes.TooManyErrors.Hint));
+            throw new TooManyErrorsException();
+        }
+
+        errors.Add(DslSource.Error(e.Token, e.Code.Id, e.Message, e.Hint));
+    }
+
+    // The identifiers a left-out statement and its block would have defined.
+    private void LeftOut(Statement statement)
+    {
+        if (statement.Tokens.Count >= 3 && statement.Tokens[1].Type == StructurizrLexer.ASSIGN)
+        {
+            failed.Add(Statement.Value(statement.Tokens[0]));
+        }
+
+        foreach (var child in statement.Block ?? [])
+        {
+            LeftOut(child);
+        }
+    }
+
+    // Runs a step of a statement; a model error becomes the statement's error, with its code and hint.
     private static void At(Statement statement, Action action)
     {
         try
         {
             action();
         }
-        catch (Exception e) when (e is ModelException or ElementNotPermittedException)
+        catch (ModelException e)
         {
-            throw new ReadException(statement.First, e.Message);
+            throw new ReadException(statement.First, e.Code, e.Message, Hint(e)) { Subject = e.Subject };
+        }
+        catch (ElementNotPermittedException e)
+        {
+            throw new ReadException(statement.First, Codes.NotPermittedInView, e.Message, Codes.NotPermittedInView.Hint);
         }
     }
 
-    private static ReadException Error(Statement statement, string message) => new(statement.First, message);
+    // Wrong arguments: the grammar the message gives is what to write.
+    private static string Hint(ModelException e)
+    {
+        var expected = e.Message.IndexOf("xpected: ", StringComparison.Ordinal);
+        return e.Code == Codes.WrongArguments && expected >= 0 ? "write it as: " + e.Message[(expected + "xpected: ".Length)..] : e.Hint;
+    }
 
-    private static ReadException Unexpected(Statement statement) => new(statement.First, $"Unexpected tokens: {statement.First.Text}");
+    // An identifier that is not known: the known ones nearest to it, or all of them when there are few.
+    private ModelException Unknown(string identifier, string message)
+    {
+        var known = identifiers.Names.ToList();
+        var near = known
+            .Where(k => !string.Equals(k, identifier, StringComparison.OrdinalIgnoreCase))
+            .Select(k => (Name: k, Distance: Distance(identifier.ToLowerInvariant(), k.ToLowerInvariant())))
+            .Where(k => k.Distance <= Math.Max(2, identifier.Length / 3))
+            .OrderBy(k => k.Distance)
+            .ThenBy(k => k.Name, StringComparer.Ordinal)
+            .Select(k => k.Name)
+            .Take(3)
+            .ToList();
+        var hint = near.Count > 0
+            ? "did you mean " + string.Join(" or ", near.Select(n => $"`{n}`")) + "?"
+            : known.Count is > 0 and <= 12
+                ? "the identifiers defined before this line are " + string.Join(", ", known.Select(n => $"`{n}`"))
+                : Codes.UnknownIdentifier.Hint;
+        return new ModelException(Codes.UnknownIdentifier, message, hint) { Subject = identifier };
+    }
 
-    private static ReadException NotYet(Statement statement, string what) => new(statement.First, $"{what} is not read yet by Bruinet.C4");
+    // The Levenshtein distance: how many letters to add, remove or change.
+    private static int Distance(string a, string b)
+    {
+        var previous = Enumerable.Range(0, b.Length + 1).ToArray();
+        for (var i = 1; i <= a.Length; i++)
+        {
+            var current = new int[b.Length + 1];
+            current[0] = i;
+            for (var j = 1; j <= b.Length; j++)
+            {
+                current[j] = Math.Min(Math.Min(current[j - 1] + 1, previous[j] + 1), previous[j - 1] + (a[i - 1] == b[j - 1] ? 0 : 1));
+            }
 
-    private static ModelException NotYet(string what) => new($"{what} is not read yet by Bruinet.C4");
+            previous = current;
+        }
 
-    private sealed class ReadException(IToken token, string message) : Exception(message)
+        return previous[b.Length];
+    }
+
+    private static SourceSpan Span(Statement statement) =>
+        new(statement.First.InputStream?.SourceName ?? statement.First.TokenSource?.SourceName ?? string.Empty, statement.First.Line, statement.First.Column + 1);
+
+    private static ReadException Error(Statement statement, Code code, string message) => new(statement.First, code, message, code.Hint);
+
+    // A statement the block does not take; upstream's message names what it takes.
+    private static ReadException Unexpected(Statement statement, string takes) =>
+        new(statement.First, Codes.UnexpectedStatement, $"Unexpected tokens (expected: {takes})", $"this block takes: {takes}; write `{statement.First.Text}` in a block that takes it");
+
+    private static ReadException NotYet(Statement statement, string what) =>
+        new(statement.First, Codes.NotReadYet, $"{what} is not read yet by Bruinet.C4", Codes.NotReadYet.Hint);
+
+    private static ModelException NotYet(string what) => new(Codes.NotReadYet, $"{what} is not read yet by Bruinet.C4");
+
+    private sealed class ReadException(IToken token, Code code, string message, string hint) : Exception(message)
     {
         public IToken Token { get; } = token;
+
+        public Code Code { get; } = code;
+
+        public string Hint { get; } = hint;
+
+        public string? Subject { get; init; }
     }
+
+    private sealed class TooManyErrorsException : Exception;
 }

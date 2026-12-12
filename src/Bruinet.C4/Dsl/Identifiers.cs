@@ -1,3 +1,4 @@
+using Bruinet.C4.Syntax;
 using Bruinet.C4.Models;
 
 namespace Bruinet.C4.Dsl;
@@ -62,20 +63,23 @@ internal sealed class Identifiers
         var existing = items.FirstOrDefault(p => p.Value.Equals(item)).Key;
         if (existing is not null && !string.Equals(existing, identifier, StringComparison.OrdinalIgnoreCase))
         {
-            throw new ModelException(Guid.TryParse(existing, out _)
+            throw new ModelException(Codes.IdentifierInUse, Guid.TryParse(existing, out _)
                 ? $"Please assign an identifier to \"{item}\" before using it"
                 : $"The element is already registered with an identifier of \"{existing}\"");
         }
 
         if (items.ContainsKey(identifier))
         {
-            throw new ModelException($"The identifier \"{identifier.ToLowerInvariant()}\" is already in use");
+            throw new ModelException(Codes.IdentifierInUse, $"The identifier \"{identifier.ToLowerInvariant()}\" is already in use");
         }
 
         items[identifier] = item;
     }
 
     public object? Get(string identifier) => items.GetValueOrDefault(identifier);
+
+    // The identifiers written in the DSL: not the random ones of items written without one.
+    public IEnumerable<string> Names => items.Keys.Where(k => !k.Split('.').Any(part => Guid.TryParse(part, out _)));
 
     public string? Find(object item) => items.FirstOrDefault(p => p.Value.Equals(item)).Key;
 
@@ -84,12 +88,12 @@ internal sealed class Identifiers
     {
         if (identifier.StartsWith('-'))
         {
-            throw new ModelException("Identifiers cannot start with a - character");
+            throw new ModelException(Codes.InvalidIdentifier, "Identifiers cannot start with a - character");
         }
 
         if (identifier.Length == 0 || !identifier.All(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '-'))
         {
-            throw new ModelException("Identifiers can only contain the following characters: a-zA-Z0-9_-");
+            throw new ModelException(Codes.InvalidIdentifier, "Identifiers can only contain the following characters: a-zA-Z0-9_-");
         }
     }
 }

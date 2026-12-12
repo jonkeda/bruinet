@@ -3,6 +3,9 @@ namespace Bruinet.C4.Models;
 // Ported from com.structurizr.model (Structurizr, Apache 2.0), modified: the parts of the model the DSL fills and
 // the checks read, without ids, JSON or layout.
 
+// Where an item was written: the file, and the line and column of its statement, counted from 1.
+internal sealed record SourceSpan(string File, int Line, int Column);
+
 // A perspective: a name, a description and an optional value.
 internal sealed record Perspective(string Name, string Description, string? Value);
 
@@ -11,6 +14,8 @@ internal sealed record Perspective(string Name, string Description, string? Valu
 internal abstract class ModelItem
 {
     private readonly List<string> tags = [];
+
+    public SourceSpan? Written { get; set; }
 
     public string? Url { get; set; }
 
