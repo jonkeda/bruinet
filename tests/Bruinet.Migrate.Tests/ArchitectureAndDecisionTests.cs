@@ -145,13 +145,13 @@ public sealed class ArchitectureAndDecisionTests : IDisposable
     [Fact]
     public void A_state_with_a_broken_form_gets_a_finding_for_each_break()
     {
-        var broken = Source
+        // The line endings first: the replacements below end in \n, and a checkout may give the file CRLF.
+        var broken = Source.ReplaceLineEndings("\n")
             .Replace("| Commit | abc123 |\n", string.Empty, StringComparison.Ordinal)
             .Replace("| db | module | The connection | `shop/db.py` |", "| db | module | The connection | |", StringComparison.Ordinal)
             .Replace("| db | database |", "| db | queue |", StringComparison.Ordinal)
             .Replace("| SRC.R1 | A route runs its own SQL | The inventory |", "| rule one | A route runs its own SQL | |", StringComparison.Ordinal)
-            .Replace("## Choices\n", string.Empty, StringComparison.Ordinal)
-            .ReplaceLineEndings("\n");
+            .Replace("## Choices\n", string.Empty, StringComparison.Ordinal);
 
         var (_, findings) = ArchitectureFiles.ReadState(Write("broken.arch.md", broken.Replace("| Commit | abc123 |", string.Empty, StringComparison.Ordinal)));
 
