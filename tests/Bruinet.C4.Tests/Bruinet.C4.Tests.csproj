@@ -19,6 +19,9 @@
     <ProjectReference Include="..\..\src\Bruinet.C4\Bruinet.C4.csproj" />
     <ProjectReference Include="..\..\src\Bruinet.C4.Scripts\Bruinet.C4.Scripts.csproj" />
     <PackageReference Include="Microsoft.Playwright" />
+    <!-- The tests bruinet c4 archunit wrote from Components/shop-held.dsl (Architecture/), over the built shop. -->
+    <PackageReference Include="TngTech.ArchUnitNET" />
+    <ProjectReference Include="..\Bruinet.C4.Shop\Bruinet.C4.Shop.csproj" />
   </ItemGroup>
 
 </Project>

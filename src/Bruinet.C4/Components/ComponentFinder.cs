@@ -38,6 +38,11 @@ internal static partial class ComponentFinder
     public const string TypeProperty = "component.type";
     public const string SourceProperty = "component.src";
 
+    // Bruinet's, not upstream's: a component's supporting types, and a "uses" the finder drew from the code (step 9 holds
+    // only written ones).
+    public const string TypesProperty = "component.types";
+    public const string FoundProperty = "component.found";
+
     // Adds what the strategies find to the container, a "uses" between components whose types name each other, then
     // visits each component with its strategy's forEach.
     public static List<Component> Run(Container container, IReadOnlyList<CodeType> types, IReadOnlyList<FinderStrategy> strategies)
@@ -51,6 +56,11 @@ internal static partial class ComponentFinder
             if (!string.IsNullOrEmpty(each.Primary.Source))
             {
                 component.Properties[SourceProperty] = each.Primary.Source;
+            }
+
+            if (each.Supporting.Count > 0)
+            {
+                component.Properties[TypesProperty] = string.Join(',', each.Supporting.Select(t => t.FullName));
             }
 
             component.Description = (each.Strategy.Description ?? (t => t.Description))(each.Primary) ?? string.Empty;
@@ -72,7 +82,10 @@ internal static partial class ComponentFinder
             {
                 if (other.AllTypes.Any(t => dependencies.Contains(t.FullName)))
                 {
-                    component.Model.AddRelationship(component, otherComponent, string.Empty, string.Empty);
+                    if (component.Model.AddRelationship(component, otherComponent, string.Empty, string.Empty) is { } uses)
+                    {
+                        uses.Properties[FoundProperty] = "true";
+                    }
                 }
             }
         }

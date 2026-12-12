@@ -42,13 +42,17 @@ tool checks it and draws it.
    ```
 
    A `.dsl` file gets `shop.c4.md` beside it; a block gets its diagrams under its closing fence. Then
-   `bruinet c4 render --check shop.md` says "every output is current".
+   `bruinet c4 render --check shop.md` says "every output is current". When the containers name their projects
+   (`code`) and the components their types (`component.type`), `bruinet c4 archunit` writes tests that hold the code
+   to the model; never write a relationship only to make such a test pass.
 6. **Say what you assumed**: an element's kind, a technology, a description you wrote.
    Never make up a relationship to silence a warning. When an element has none (`C4114`), ask whether it belongs
    and what talks to it; until the person answers, leave the warning and say so.
 
 ## When the tool cannot help
 
-- `C4000` "not read yet": the statement is valid Structurizr that Bruinet does not read yet (`!script`, `!docs`,
-  image views, `workspace extends`). Leave it out, or say so to the person.
+- `C4000` "not read yet": the statement is valid Structurizr that Bruinet does not read yet (a custom
+  implied-relationships strategy). Leave it out, or say so to the person.
+- `C4040`: `!script`, `!plugin`, `!components` or an importer of the model's own runs only when the person passes
+  `--allow-code`. Ask before passing it.
 - A file in the way "not written by bruinet c4": a hand-written file with the output's name. Ask before moving it.

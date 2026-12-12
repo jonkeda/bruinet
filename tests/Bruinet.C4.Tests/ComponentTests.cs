@@ -111,8 +111,7 @@ public sealed class ComponentTests
     private static void Build(string source, string dll)
     {
         var options = new CSharpParseOptions(LanguageVersion.Preview, DocumentationMode.Parse);
-        var trees = Directory.EnumerateFiles(source, "*.cs", SearchOption.AllDirectories).Select(f => CSharpSyntaxTree.ParseText(File.ReadAllText(f), options, f))
-            .Append(CSharpSyntaxTree.ParseText("namespace Shop.Data { [System.AttributeUsage(System.AttributeTargets.Class)] public sealed class PropertyAttribute(string name, string value) : System.Attribute { public string Name { get; } = name; public string Value { get; } = value; } }", options));
+        var trees = Directory.EnumerateFiles(source, "*.cs", SearchOption.AllDirectories).Select(f => CSharpSyntaxTree.ParseText(File.ReadAllText(f), options, f));
         var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator).Select(f => MetadataReference.CreateFromFile(f));
         var compilation = CSharpCompilation.Create("Shop", trees, references, new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
         using var image = File.Create(dll);

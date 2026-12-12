@@ -1,6 +1,6 @@
 # C4 models in the Structurizr DSL: design
 
-Status: steps 0 to 8 built; step 9 waits for the owner. Every open point decided. Written 12 December 2026, challenged the same day, and
+Status: steps 0 to 9 built. Every open point decided. Written 12 December 2026, challenged the same day, and
 the owner's decisions of 12 December worked in ("Decided"). Asked by the owner: a .NET port of the Structurizr
 DSL, parser first, so that agents write C4 models as text, Bruinet checks them and draws them as Mermaid C4
 diagrams.
@@ -199,9 +199,64 @@ other example passes before the port is done.
 | 7 | **Done.** Hooks and a skill: `bruinet c4 hook after-write\|before-stop` (`tools/Bruinet.Cli/C4/C4Hooks.cs`) and `.github/skills/c4-model` with its reference; the settings in the guide | `C4HooksTests`: a Markdown file without a model says nothing and is not remembered; an error goes back with exit 2 and the file is not written; a good write is silent and the stop writes the diagrams once and tells the person; a broken fragment found through its document, the agent sent back once; a `.dsl` drawn beside it; a hook that fails exits 1. 130 ms a run for a file without a model, 204 ms with one (100 runs each). The trials, in `c4-trial.md`: the skill alone with a smaller model, and a real session with the hooks and an Edit after the stop wrote |
 | 6b | `check_architecture`: the `ProjectReference` edge reader and one check of code against parts, for `.arch.md` and `.dsl`. eShop's target written as a `.dsl`, after deciding whether it replaces `020-Target.arch.md` (one owner) | The check finds a planted edge in eShop's new app and in a second example |
 | 8 | **Done.** The rest of the DSL: `!script` in C#, `!plugin` as assemblies, `!components` by Roslyn, `!docs`, `!adrs`, image and custom views (drawn, or a `C42xx` finding where Mermaid has no kind), element styles with Db and Queue shapes in Mermaid, archetypes, `workspace extends`, Structurizr's workspace JSON written and read (gated on upstream's own JSON files and the `extend-workspace-from-json*` examples), `!element` and `!elements`, `-/>`, and view expressions; the examples' scripts, plugin and importers written in C# and the documentation inspections | Cut into 8a to 8h ("Step 8, cut into parts"): `known-failing.txt` empty, and 8g and 8h hold their own gates |
-| 9 | ArchUnitNET tests generated from the model | Asked for again before it starts: ArchUnitNET is a new dependency |
+| 9 | **Done.** ArchUnitNET tests generated from the model: `bruinet c4 archunit` ("Step 9") | The shop's file compiles and passes on its built assembly and is current; planted uses (field, lambda, `async`) fail their component alone; a renamed type is named; found uses are named, not allowed |
 
 Each step is challenged before it starts, as the parent repository asks.
+
+## Step 9: ArchUnitNET tests from the model (12 December 2026)
+
+The owner said go on 12 December 2026, asked again as the step's row says. Step 6b holds projects to the parts that
+hold them; what it cannot see is a use between types inside one project. Step 9 holds the components of a container
+to the model, type by type, with ArchUnitNET, which reads the built code (IL, method bodies and lambdas included).
+
+**What is generated.** `bruinet c4 archunit <model> --out <file.cs>` writes one C# file of xUnit tests over
+ArchUnitNET's core package; `--check` writes nothing and names each test that is not what it would write, as `render
+--check` names outputs. The file starts with a stamp naming the model; a file in the way without it is left alone. It
+is committed, in the test project of the app the model is about.
+
+**Where the rules come from.** From the same reading as 6b's (`C4Architecture`): a container with a `code` property
+(a project file or a folder of them) is a part, and its assemblies are its projects' (`AssemblyName`, or the file's
+name). Inside it, each component with a `component.type` property (written, or set by `!components`) is a type-level
+part: its type, its nested and compiler-made types, and the supporting types `!components` joined to it
+(`component.types`). A component may use another of its container when the model **writes** a relationship between
+them. Relationships `!components` found are drawn, not rules (they carry `component.found`), so a model found from
+code does not make its own rules: the command names each found use that is not written ("Orders Controller → Order
+Service was found in the code and is not written"), and the person writes the ones to keep. Uses between containers
+stay 6b's, so nothing is reported twice.
+
+**The tests.** One test per component: its types depend on no type of another component of its container that it has
+no written relationship to. A test whose component's type is not in the loaded code fails, naming it (ArchUnitNET
+fails a rule with no types). A name is matched as written or as the compiler writes it (`+` for nesting, `` `1 `` for
+arity). A type in two components is an error of the command, not a test. Types in no component are free; the file's
+head says so and names the components that are not held (no `component.type`). Assemblies are loaded by name, so
+internal types need no `InternalsVisibleTo`; a wrong name fails at the first test.
+
+**What it costs in dependencies.** ArchUnitNET (Apache 2.0) brings Mono.Cecil, Newtonsoft.Json, CycleDetection and
+JetBrains.Annotations. None goes into a Bruinet package: the command writes text, and the tests assert with xUnit's
+`Assert`, so only `TngTech.ArchUnitNET` is needed, in the test project that runs the file. In Bruinet that is
+`Bruinet.C4.Tests` alone, beside a project of its own that builds the shop of step 8h.
+
+**Not for eShop.** eShop's `022-Components.md` is a picture that decides nothing; its rules are `020-Target.arch.md`'s
+(the challenge of 6b). No file is generated from it, and eShop takes no new package.
+
+**The gate.** The shop has its own project (`Bruinet.C4.Shop`) and a model written by hand beside the found one. Its
+generated file is committed in `Bruinet.C4.Tests`, compiles against the built shop and passes, and a test holds it to
+`--check`. Planted in a copy of the shop, each fails the planted component's test and no other: a use in a field, in a
+lambda, in an `async` method, and a renamed type ("not found"). The found model names its unwritten uses. A type in
+two components is refused.
+
+Found while building: ArchUnitNET keeps an architecture by its assemblies' names, so two builds of one assembly in a
+process give the first; each plant is built under a name of its own.
+
+## The challenge of step 9 (12 December 2026)
+
+| # | Challenge | Answer |
+|---|---|---|
+| 1 | A second check beside 6b's, which the design rules out; across projects it repeats 6b | One reading: the rules come from `C4Architecture`, extended to components. Step 9 checks only uses inside a container, which 6b cannot see; uses between containers stay 6b's |
+| 2 | A model found by `!components` makes its own rules, and `--check` invites writing the file again; eShop's picture decides nothing | Found relationships are drawn, not rules (`component.found`); only written relationships allow a use, and the command names each found use that is not written. `--check` names tests, not only "stale". No file from eShop's picture |
+| 3 | The finder and ArchUnitNET see different uses and names; an exact name that matches nothing passes | A rule with no types fails, naming the type. Names are matched in both forms, nested and compiler-made types with their outer type. Planted: field, lambda, `async`, a rename |
+| 4 | Open cases: a type in two components, relationships to a container, unmapped types, a component over several assemblies | A type in two components is an error of the command. Relationships to other containers are 6b's. Unmapped types are free and the file's head says so. A container's assemblies are all its projects', so a component's types are found in any of them |
+| 5 | The shop has no assembly; loading by `typeof` or path is unsaid; eShop would take three packages | The shop gets a project of its own, built and referenced by the tests; the file loads assemblies by name (internal types need nothing). eShop gets no file and no package |
 
 ## Other suggestions
 

@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The shop that Bruinet.C4's !components tests read as source (tests/Bruinet.C4.Tests/Components/shop), built, so
+       that the ArchUnitNET tests `bruinet c4 archunit` writes from its model have an assembly to read (step 9). -->
+  <PropertyGroup>
+    <IsTestProject>false</IsTestProject>
+    <RootNamespace>Shop</RootNamespace>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Remove="Microsoft.NET.Test.Sdk" />
+    <PackageReference Remove="xunit" />
+    <PackageReference Remove="xunit.runner.visualstudio" />
+    <PackageReference Remove="coverlet.collector" />
+    <Compile Include="..\Bruinet.C4.Tests\Components\shop\**\*.cs" Link="shop\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <GlobalAnalyzerConfigFiles Include="$(MSBuildThisFileDirectory)../../Quality.Tests.globalconfig" />
+  </ItemGroup>
+
+</Project>

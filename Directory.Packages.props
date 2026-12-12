@@ -109,6 +109,8 @@
     <!-- The Structurizr DSL's grammar (src/Bruinet.C4): the runtime, and the build task Grammar/generate.ps1 makes its C# with. -->
     <PackageVersion Include="Antlr4.Runtime.Standard" Version="4.13.1" />
     <PackageVersion Include="Antlr4BuildTasks" Version="13.0.0" />
+    <!-- Bruinet.C4.Tests only: runs the ArchUnitNET tests `bruinet c4 archunit` writes (step 9); no package of Bruinet takes it. -->
+    <PackageVersion Include="TngTech.ArchUnitNET" Version="0.13.5" />
     <PackageVersion Include="StreamJsonRpc" Version="2.25.29" />
     <PackageVersion Include="System.CommandLine" Version="2.0.12" />
     <!-- The Visual Studio extension (tools/Bruinet.Bdd.VisualStudio, its own .slnx): VS 2022 17.10 and later. -->

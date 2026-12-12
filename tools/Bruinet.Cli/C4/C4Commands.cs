@@ -14,6 +14,7 @@ internal static partial class C4Commands
     {
         Validate(io),
         Render(io),
+        ArchUnit(io),
         Hook(io),
     };
 

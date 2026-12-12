@@ -242,6 +242,46 @@ leaves types out; `supportingTypes` (`all-referenced`, `referenced-in-package`, 
 name and its `<summary>`. A component is related to another where its types name the other's; `[Tag("…")]` and
 `[Property("name", "value")]` on a class tag it. What is said of a found component is said at its `!components` line.
 
+## Tests From the Model
+
+`bruinet c4 archunit` writes a file of xUnit tests over ArchUnitNET that hold a model's components to the code, so a
+use the model does not have fails a build and not only a picture. A container says where its code is with a `code`
+property (a `.csproj`, or a folder of them, from the model's folder), as `bruinet architecture check` reads it; a
+component says which types are its own with `component.type` (and more with `component.types`, comma-separated).
+`!components` sets both on what it finds.
+
+```
+web = container "Web" {
+    properties {
+        "code" "src/Shop.Web/Shop.Web.csproj"
+    }
+    orders = component "Orders Controller" {
+        properties {
+            "component.type" "Shop.Web.OrdersController"
+        }
+    }
+    ...
+}
+orders -> service "Places orders with"
+```
+
+```powershell
+# from the repository's root
+bruinet c4 archunit docs/shop.dsl --out tests/Shop.Tests/ShopArchitectureTests.cs --namespace Shop.Tests --class ShopArchitectureTests
+```
+
+Each held component gets a test: its types, with their nested and compiler-made ones (lambdas, `async` methods), use
+no type of another held component of its container that the model has no written relationship to; a type of the
+model that is not in the code fails too, by name. Uses between containers are `bruinet architecture check`'s, and
+types in no component are free. A use `!components` found is drawn but is not a rule: the command names each one the
+model does not write, and the person writes the ones to keep. A type in two components is refused.
+
+The file is committed in the app's test project, which needs the package `TngTech.ArchUnitNET` (Apache 2.0; it brings
+Mono.Cecil and Newtonsoft.Json) and a reference to the app's projects; assemblies are loaded by name, so internal
+types need no `InternalsVisibleTo`. `--check` writes nothing and names each test that is not what the command would
+write; run it in CI beside `c4 render --check`. A file without the command's stamp is left alone. In one process,
+ArchUnitNET keeps an architecture by its assemblies' names.
+
 ## What It Does Not Do Yet
 
 `workspace extends` reads a DSL file or Structurizr's workspace JSON beside the model, never a URL; the MCP tools

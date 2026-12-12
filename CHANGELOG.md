@@ -140,6 +140,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (matchers by attribute, base type, interface, name or regex; supporting types; names, descriptions and URLs;
   `forEach`), read with Roslyn in `Bruinet.C4.Scripts` and only with `--allow-code`. A component uses another where
   its code names the other's types.
+  Then `bruinet c4 archunit`: a file of xUnit tests over ArchUnitNET that holds a model's components to the code. In
+  a container with a `code` property, each component with a `component.type` uses no other component of its container
+  that the model has no written relationship to; a type that is gone fails by name. A use `!components` found is
+  drawn, not a rule: the command names each one the model does not write. `--check` names each test that changed.
+  ArchUnitNET is in no Bruinet package; the app's test project takes it.
 - **`bruinet architecture check` holds a decided state to the code.** In a migration, each project of the new app (a
   `.csproj`, a crate) belongs to the part whose `Where` path holds it, and each reference between two parts must be one
   the state's `Depends on` allows; a project no part holds and a part whose path is not there are findings too. Cargo's
