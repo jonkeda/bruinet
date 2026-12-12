@@ -8,7 +8,7 @@ Shot d of 14 · [All shots](./030-Storyboard.md) · [Previous: c. Unit](./030c-u
 | | |
 | --- | --- |
 | Act | The pyramid (0:50), beat 4 |
-| Seconds | 10 (about, from its words) |
+| Seconds | 11 (in the made video) |
 | Seen | The same table, the Integration row lit: DI composition, SQLite, HttpClient |
 | Heard | An integration test joins real parts: database, HTTP client, wiring. It finds what units miss, but is slower to set up. |
 | Made | Table, real: read from ../../../samples/Todo/README.md |

@@ -8,7 +8,7 @@ Shot g of 14 · [All shots](./030-Storyboard.md) · [Previous: f. Manual](./030f
 | | |
 | --- | --- |
 | Act | The turn (0:20), beat 7 |
-| Seconds | 10 (about, from its words) |
+| Seconds | 9 (in the made video) |
 | Seen | The pyramid again; the one idea written beside it; then its top two layers lit, "Costs the most" |
 | Heard | So test each rule at the lowest layer that can prove it. Yet the top still matters, and costs the most. |
 | Made | Diagram, drawn |

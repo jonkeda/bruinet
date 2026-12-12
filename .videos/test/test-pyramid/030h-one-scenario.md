@@ -8,7 +8,7 @@ Shot h of 14 · [All shots](./030-Storyboard.md) · [Previous: g. The lowest lay
 | | |
 | --- | --- |
 | Act | The turn (0:20), beat 8 |
-| Seconds | 9 (about, from its words) |
+| Seconds | 8 (in the made video) |
 | Seen | The scenario "Saving a valid title returns to the list", its steps in plain words |
 | Heard | Bruinet writes the top as scenarios in plain words, bound to page objects, never to a button's id. |
 | Made | File, real: read from ../../../samples/Todo/tests/Bruinet.Samples.Todo.Uat/Features/TOD.02-create-a-todo.feature.md |
@@ -18,4 +18,4 @@ Shot h of 14 · [All shots](./030-Storyboard.md) · [Previous: g. The lowest lay
 | Field | Value |
 | --- | --- |
 | Source | ../../../samples/Todo/tests/Bruinet.Samples.Todo.Uat/Features/TOD.02-create-a-todo.feature.md |
-| Lines | 32-46 |
+| Lines | 31-44 |

@@ -98,7 +98,7 @@ So test each rule at the lowest layer that can prove it. Yet the top still matte
 | --- | --- |
 | Layout | File |
 | Source | ../../../samples/Todo/tests/Bruinet.Samples.Todo.Uat/Features/TOD.02-create-a-todo.feature.md |
-| Lines | 32-46 |
+| Lines | 31-44 |
 | Seen | The scenario "Saving a valid title returns to the list", its steps in plain words |
 
 Bruinet writes the top as scenarios in plain words, bound to page objects, never to a button's id.
@@ -145,10 +145,10 @@ Each test says its layer, and a report holds them to the plan. In the Todo sampl
 | --- | --- |
 | Layout | File |
 | Hold | 9 |
-| Source | ../../../.github/skills/scenario-from-spec/SKILL.md |
-| Lines | 6-9 |
-| Mark | text "bruinet spec trace" |
-| Seen | The skill "Tests from a spec": tests that bruinet spec trace finds for every rule |
+| Source | ../../../samples/Todo/README.md |
+| Lines | 449-451 |
+| Mark | lines 449-451 |
+| Seen | The Todo sample's recipe for a new behaviour: its subtask in journeys.md at the lowest tier that can prove it, the test with its traits, the report confirming they match |
 | Claim | 7 |
 
 Where a test is missing, an AI agent can write it at that layer, and the report checks it again.

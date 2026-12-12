@@ -7,7 +7,7 @@ maker's file, [test-pyramid.video.md](./test-pyramid.video.md); the rest of this
 | Field | Value |
 | --- | --- |
 | Words | [020-Script.md](./020-Script.md), accepted |
-| State | draft |
+| State | accepted at stop 2, 12 December 2026: "Accept the shots, make the video" |
 
 ## What comes back
 
@@ -18,11 +18,11 @@ maker's file, [test-pyramid.video.md](./test-pyramid.video.md); the rest of this
 <!-- Written by 'bruinet video shots': the shots, from the maker's file. Edit that file, not these lines. -->
 ## The shots
 
-14 shots, 2:08 (about, from their words); 10 real, 4 drawn. The acts and beats are those of [020-Script.md](./020-Script.md).
+14 shots, 2:00 (in the made video); 10 real, 4 drawn. The acts and beats are those of [020-Script.md](./020-Script.md).
 
 ### The problem (0:10)
 
-#### [a. A suite that takes an hour, nobody runs.](./030a-a-suite-that-takes-an-hour-nobody-runs.md) · beat 1 · 10 s
+#### [a. A suite that takes an hour, nobody runs.](./030a-a-suite-that-takes-an-hour-nobody-runs.md) · beat 1 · 8 s
 
 ![a](./shots/030a-a-suite-that-takes-an-hour-nobody-runs.jpg)
 
@@ -34,7 +34,7 @@ maker's file, [test-pyramid.video.md](./test-pyramid.video.md); the rest of this
 
 ### The pyramid (0:50)
 
-#### [b. Tests come in layers](./030b-tests-come-in-layers.md) · beat 2 · 9 s
+#### [b. Tests come in layers](./030b-tests-come-in-layers.md) · beat 2 · 8 s
 
 ![b](./shots/030b-tests-come-in-layers.jpg)
 
@@ -56,7 +56,7 @@ maker's file, [test-pyramid.video.md](./test-pyramid.video.md); the rest of this
 | Made | Table, real: read from ../../../samples/Todo/README.md |
 | Shows | claim 2: A unit test runs in milliseconds |
 
-#### [d. Integration](./030d-integration.md) · beat 4 · 10 s
+#### [d. Integration](./030d-integration.md) · beat 4 · 11 s
 
 ![d](./shots/030d-integration.jpg)
 
@@ -67,7 +67,7 @@ maker's file, [test-pyramid.video.md](./test-pyramid.video.md); the rest of this
 | Made | Table, real: read from ../../../samples/Todo/README.md |
 | Shows | claim 3: An integration test joins the real database, HTTP client and wiring |
 
-#### [e. UI](./030e-ui.md) · beat 5 · 12 s
+#### [e. UI](./030e-ui.md) · beat 5 · 10 s
 
 ![e](./shots/030e-ui.jpg)
 
@@ -77,7 +77,7 @@ maker's file, [test-pyramid.video.md](./test-pyramid.video.md); the rest of this
 | Heard | A UI test drives the app as a user does. It proves what users see, but is slow, and it breaks when a screen moves. |
 | Made | Table, real: read from ../../../samples/Todo/README.md |
 
-#### [f. Manual](./030f-manual.md) · beat 6 · 10 s
+#### [f. Manual](./030f-manual.md) · beat 6 · 9 s
 
 ![f](./shots/030f-manual.jpg)
 
@@ -90,7 +90,7 @@ maker's file, [test-pyramid.video.md](./test-pyramid.video.md); the rest of this
 
 ### The turn (0:20)
 
-#### [g. The lowest layer that can prove it](./030g-the-lowest-layer-that-can-prove-it.md) · beat 7 · 10 s
+#### [g. The lowest layer that can prove it](./030g-the-lowest-layer-that-can-prove-it.md) · beat 7 · 9 s
 
 ![g](./shots/030g-the-lowest-layer-that-can-prove-it.jpg)
 
@@ -100,7 +100,7 @@ maker's file, [test-pyramid.video.md](./test-pyramid.video.md); the rest of this
 | Heard | So test each rule at the lowest layer that can prove it. Yet the top still matters, and costs the most. |
 | Made | Diagram, drawn |
 
-#### [h. One scenario](./030h-one-scenario.md) · beat 8 · 9 s
+#### [h. One scenario](./030h-one-scenario.md) · beat 8 · 8 s
 
 ![h](./shots/030h-one-scenario.jpg)
 
@@ -134,7 +134,7 @@ maker's file, [test-pyramid.video.md](./test-pyramid.video.md); the rest of this
 | Made | Table, real: read from ../../../samples/Todo/journeys.md |
 | Shows | claim 5: Each scenario is cut into subtasks, each with its lowest layer |
 
-#### [k. Checked](./030k-checked.md) · beat 11 · 13 s
+#### [k. Checked](./030k-checked.md) · beat 11 · 11 s
 
 ![k](./shots/030k-checked.jpg)
 
@@ -151,9 +151,9 @@ maker's file, [test-pyramid.video.md](./test-pyramid.video.md); the rest of this
 
 | | |
 | --- | --- |
-| Seen | The skill "Tests from a spec": tests that bruinet spec trace finds for every rule |
+| Seen | The Todo sample's recipe for a new behaviour: its subtask in journeys.md at the lowest tier that can prove it, the test with its traits, the report confirming they match |
 | Heard | Where a test is missing, an AI agent can write it at that layer, and the report checks it again. |
-| Made | File, real: read from ../../../.github/skills/scenario-from-spec/SKILL.md |
+| Made | File, real: read from ../../../samples/Todo/README.md |
 | Shows | claim 7: An agent can write a missing test at its layer |
 
 ### Close (0:10)
@@ -168,7 +168,7 @@ maker's file, [test-pyramid.video.md](./test-pyramid.video.md); the rest of this
 | Heard | Run the Todo sample's layers, bottom to top. |
 | Made | Terminal, real: run when the video is made, `pwsh -NoProfile -File layers.ps1` |
 
-#### [n. Next, the improved test pyramid](./030n-next-the-improved-test-pyramid.md) · beat 14 · 7 s
+#### [n. Next, the improved test pyramid](./030n-next-the-improved-test-pyramid.md) · beat 14 · 6 s
 
 ![n](./shots/030n-next-the-improved-test-pyramid.jpg)
 

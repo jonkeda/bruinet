@@ -8,7 +8,7 @@ Shot i of 14 · [All shots](./030-Storyboard.md) · [Previous: h. One scenario](
 | | |
 | --- | --- |
 | Act | Down the pyramid (0:40), beat 9 |
-| Seconds | 7 (about, from its words) |
+| Seconds | 7 (in the made video) |
 | Seen | The six subtasks of "Create a todo", each with its layer |
 | Heard | Each scenario is cut into small subtasks: one thing a user does, and sees. |
 | Made | Table, real: read from ../../../samples/Todo/journeys.md |

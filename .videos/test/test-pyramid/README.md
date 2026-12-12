@@ -5,10 +5,10 @@ layer. Made with the `video-production` skill (`.github/skills/video-production/
 
 ## Where it stands
 
-12 December 2026: step 3, stop 2. The brief and the words are accepted: 263 words in five acts, each beat with what it
-says, how it is said and the claims it rests on. The storyboard ([030-Storyboard.md](./030-Storyboard.md)) holds the list
-of shots by act, each with its picture and a page; all 14 are made, and the length is 2:10. No question is open: the
-person walks the shots (stop 2).
+12 December 2026: stop 3. The shots are accepted and the video is made, 2:00 in its own voice
+(`VideoOutput/test/test-pyramid/test-pyramid.mp4`, not committed). A review by an agent that did not make it found 15
+points ([test-pyramid.review.md](./test-pyramid.review.md)); two are mended (the scenario's lines, the agent's picture),
+the rest wait for the person. Nobody has heard the voice in the made video.
 
 ## Make it again
 
@@ -18,6 +18,7 @@ A video of slides alone: no app and no recording. Two slides run the Todo sample
 ```bash
 ./bruinet video check .videos/test/test-pyramid
 ./bruinet video shots .videos/test/test-pyramid    # the storyboard: the list, the pages and their pictures; no voice
+./bruinet video stitch .videos/test/test-pyramid --png  # the video, in its own voice; the speech in speech/ is reused
 ```
 
 ## Friction

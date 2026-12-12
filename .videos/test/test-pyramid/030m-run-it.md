@@ -8,7 +8,7 @@ Shot m of 14 · [All shots](./030-Storyboard.md) · [Previous: l. An agent](./03
 | | |
 | --- | --- |
 | Act | Close (0:10), beat 13 |
-| Seconds | 5 (about, from its words) |
+| Seconds | 5 (in the made video) |
 | Seen | The Todo sample's two lowest layers run, unit then integration: each its count and its time |
 | Heard | Run the Todo sample's layers, bottom to top. |
 | Made | Terminal, real: run when the video is made, `pwsh -NoProfile -File layers.ps1` |

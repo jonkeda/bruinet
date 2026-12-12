@@ -8,7 +8,7 @@ Shot a of 14 · [All shots](./030-Storyboard.md) · [Next: b. Tests come in laye
 | | |
 | --- | --- |
 | Act | The problem (0:10), beat 1 |
-| Seconds | 10 (about, from its words) |
+| Seconds | 8 (in the made video) |
 | Seen | "A suite that takes an hour, nobody runs." in large type |
 | Heard | A suite that takes an hour is a suite nobody runs. And one that never opens the app proves very little. |
 | Made | Statement, drawn |

@@ -8,7 +8,7 @@ Shot f of 14 · [All shots](./030-Storyboard.md) · [Previous: e. UI](./030e-ui.
 | | |
 | --- | --- |
 | Act | The pyramid (0:50), beat 6 |
-| Seconds | 10 (about, from its words) |
+| Seconds | 9 (in the made video) |
 | Seen | The same table, the Manual row lit: 5 charters |
 | Heard | On top, a person explores. That finds what nobody thought to test, but it never runs the same way twice. |
 | Made | Table, real: read from ../../../samples/Todo/README.md |

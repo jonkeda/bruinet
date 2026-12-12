@@ -8,10 +8,10 @@ Shot l of 14 · [All shots](./030-Storyboard.md) · [Previous: k. Checked](./030
 | | |
 | --- | --- |
 | Act | Down the pyramid (0:40), beat 12 |
-| Seconds | 9 (about, from its words) |
-| Seen | The skill "Tests from a spec": tests that bruinet spec trace finds for every rule |
+| Seconds | 9 (in the made video) |
+| Seen | The Todo sample's recipe for a new behaviour: its subtask in journeys.md at the lowest tier that can prove it, the test with its traits, the report confirming they match |
 | Heard | Where a test is missing, an AI agent can write it at that layer, and the report checks it again. |
-| Made | File, real: read from ../../../.github/skills/scenario-from-spec/SKILL.md |
+| Made | File, real: read from ../../../samples/Todo/README.md |
 | Shows | claim 7: An agent can write a missing test at its layer |
 
 ## Made with
@@ -19,6 +19,6 @@ Shot l of 14 · [All shots](./030-Storyboard.md) · [Previous: k. Checked](./030
 | Field | Value |
 | --- | --- |
 | Hold | 9 |
-| Source | ../../../.github/skills/scenario-from-spec/SKILL.md |
-| Lines | 6-9 |
-| Mark | text "bruinet spec trace" |
+| Source | ../../../samples/Todo/README.md |
+| Lines | 449-451 |
+| Mark | lines 449-451 |

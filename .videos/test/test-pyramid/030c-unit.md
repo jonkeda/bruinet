@@ -8,7 +8,7 @@ Shot c of 14 · [All shots](./030-Storyboard.md) · [Previous: b. Tests come in 
 | | |
 | --- | --- |
 | Act | The pyramid (0:50), beat 3 |
-| Seconds | 9 (about, from its words) |
+| Seconds | 9 (in the made video) |
 | Seen | The Todo sample's tier table, the Unit row lit: 113 tests; the other rows dimmed |
 | Heard | A unit test checks one rule in milliseconds, and says what broke. It cannot see the joins. |
 | Made | Table, real: read from ../../../samples/Todo/README.md |

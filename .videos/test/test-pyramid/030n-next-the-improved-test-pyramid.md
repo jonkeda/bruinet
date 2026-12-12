@@ -8,7 +8,7 @@ Shot n of 14 · [All shots](./030-Storyboard.md) · [Previous: m. Run it](./030m
 | | |
 | --- | --- |
 | Act | Close (0:10), beat 14 |
-| Seconds | 7 (about, from its words) |
+| Seconds | 6 (in the made video) |
 | Seen | The whole pyramid, and "Next, the improved test pyramid" |
 | Heard | Next, the improved test pyramid: how the top gets fast and steady. |
 | Made | Diagram, drawn |
