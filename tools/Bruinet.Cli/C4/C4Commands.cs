@@ -25,9 +25,9 @@ internal static partial class C4Commands
 
     private static Option<bool> AllowCode() => new("--allow-code") { Description = "Let a model run the code it names: an importer of its own for !docs or !decisions, a !script, a !plugin, !components. Off by default; a model cannot turn it on." };
 
-    // With --allow-code, a model's C# scripts run too.
+    // With --allow-code, a model's C# scripts run and !components reads code too.
     private static ReadOptions Options(bool allowCode) =>
-        allowCode ? new ReadOptions(AllowCode: true, Scripts: new Bruinet.C4.Scripts.CSharpScripts()) : new ReadOptions();
+        allowCode ? new ReadOptions(AllowCode: true, Scripts: new Bruinet.C4.Scripts.CSharpScripts(), Code: new Bruinet.C4.Scripts.CSharpCode()) : new ReadOptions();
 
     private static Option<bool> Json() => new("--json") { Description = "Write one JSON object: the diagnostics and the outputs, for a machine." };
 

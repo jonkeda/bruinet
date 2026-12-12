@@ -143,6 +143,21 @@ public sealed class MermaidTests(MermaidPage page) : IClassFixture<MermaidPage>
         Assert.Equal(labels.Split('|'), drawing.Lines.Select(l => l.Label));
     }
 
+    // The components !components finds in the shop's code are drawn with the lines between them.
+    [Fact]
+    public async Task The_components_found_in_code_are_drawn()
+    {
+        var file = Path.Combine(AppContext.BaseDirectory, "Components", "shop.dsl");
+        var options = new ReadOptions(AllowCode: true, Code: new Bruinet.C4.Scripts.CSharpCode());
+        var workspace = WorkspaceReader.Read(Bruinet.C4.Syntax.DslSyntax.Parse(file), options).Workspace!;
+        var view = Assert.Single(MermaidWriter.Write(workspace));
+
+        var drawing = await page.DrawAsync(view.Source, Path.Combine(AppContext.BaseDirectory, "actual", "mermaid", "shop.Components.png"));
+
+        Assert.Empty(Check(workspace, view, drawing, MermaidWriter.Aliases(workspace)));
+        Assert.Equal(3, drawing.Lines.Count);
+    }
+
     // A Cylinder is drawn as Db and a Pipe as Queue, by the style of a tag the element has; the last style read wins,
     // and a dark one is not read.
     [Fact]

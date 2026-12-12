@@ -1,6 +1,6 @@
 # C4 models in the Structurizr DSL: design
 
-Status: design, nothing built; every open point decided. Written 12 December 2026, challenged the same day, and
+Status: steps 0 to 8 built; step 9 waits for the owner. Every open point decided. Written 12 December 2026, challenged the same day, and
 the owner's decisions of 12 December worked in ("Decided"). Asked by the owner: a .NET port of the Structurizr
 DSL, parser first, so that agents write C4 models as text, Bruinet checks them and draws them as Mermaid C4
 diagrams.
@@ -198,7 +198,7 @@ other example passes before the port is done.
 | 6b | **Done.** `check_architecture`: the edge readers (`.csproj`, Cargo) and one check of code against parts, in `bruinet architecture check` for a migration's decided states and in the MCP tool `c4_check_architecture` for a state or a model with `code` properties. eShop keeps `020-Target.arch.md` as the one owner: no `.dsl` | `CodeEdgesTests`, `CodeCheckTests`, `McpC4Tests`. On the examples: Flaskr, eShop and microblog clean (microblog: no new app yet, said once); a planted edge found in eShop (`Eshop.Core` → `Eshop.Data`) and in Flaskr (`web` → `store`), each exit 1. The first run found two edges eShop's state did not allow: a fault of the state, mended by D-042 |
 | 7 | **Done.** Hooks and a skill: `bruinet c4 hook after-write\|before-stop` (`tools/Bruinet.Cli/C4/C4Hooks.cs`) and `.github/skills/c4-model` with its reference; the settings in the guide | `C4HooksTests`: a Markdown file without a model says nothing and is not remembered; an error goes back with exit 2 and the file is not written; a good write is silent and the stop writes the diagrams once and tells the person; a broken fragment found through its document, the agent sent back once; a `.dsl` drawn beside it; a hook that fails exits 1. 130 ms a run for a file without a model, 204 ms with one (100 runs each). The trials, in `c4-trial.md`: the skill alone with a smaller model, and a real session with the hooks and an Edit after the stop wrote |
 | 6b | `check_architecture`: the `ProjectReference` edge reader and one check of code against parts, for `.arch.md` and `.dsl`. eShop's target written as a `.dsl`, after deciding whether it replaces `020-Target.arch.md` (one owner) | The check finds a planted edge in eShop's new app and in a second example |
-| 8 | The rest of the DSL: `!script` in C#, `!plugin` as assemblies, `!components` by Roslyn, `!docs`, `!adrs`, image and custom views (drawn, or a `C42xx` finding where Mermaid has no kind), element styles with Db and Queue shapes in Mermaid, archetypes, `workspace extends`, Structurizr's workspace JSON written and read (gated on upstream's own JSON files and the `extend-workspace-from-json*` examples), `!element` and `!elements`, `-/>`, and view expressions; the examples' scripts, plugin and importers written in C# and the documentation inspections | Cut into 8a to 8h ("Step 8, cut into parts"): `known-failing.txt` empty, and 8g and 8h hold their own gates |
+| 8 | **Done.** The rest of the DSL: `!script` in C#, `!plugin` as assemblies, `!components` by Roslyn, `!docs`, `!adrs`, image and custom views (drawn, or a `C42xx` finding where Mermaid has no kind), element styles with Db and Queue shapes in Mermaid, archetypes, `workspace extends`, Structurizr's workspace JSON written and read (gated on upstream's own JSON files and the `extend-workspace-from-json*` examples), `!element` and `!elements`, `-/>`, and view expressions; the examples' scripts, plugin and importers written in C# and the documentation inspections | Cut into 8a to 8h ("Step 8, cut into parts"): `known-failing.txt` empty, and 8g and 8h hold their own gates |
 | 9 | ArchUnitNET tests generated from the model | Asked for again before it starts: ArchUnitNET is a new dependency |
 
 Each step is challenged before it starts, as the parent repository asks.
@@ -370,6 +370,15 @@ empty; `image-view.dsl` gives Java's message at Java's line.
 not kept), and a `Cylinder` or `Pipe` draws `…Db` or `…Queue`, systems too, since Mermaid has `SystemDb`. `shapes.dsl`
 draws `SystemDb` and `SystemQueue`, `big-bank-plc` its database as `ContainerDb`. Themes are not fetched, so a theme's
 shapes are not known.
+
+8h is done: `!components` finds components in C# code. The finder is upstream's strategies in Bruinet.C4 (`CodeType`,
+`ICodeReader`, `ITypeMatcher`, all public); reading the code is Roslyn's, in Bruinet.C4.Scripts (`CSharpCode`): C#
+source, or built assemblies with their documentation file. A dependency is a type the declaration names, in its body
+too for source and in its signatures for an assembly. Found components carry `component.type` and `component.src`, as
+upstream's, and their findings point at the `!components` line. Tested on a small shop of our own
+(`tests/Bruinet.C4.Tests/Components`) as source and as an assembly, and on eShop's new app
+(`examples/eshop/.migration/020-architecture/022-Components.md` in Python2Rust). The Razor pages are not C# files
+and are not read. `C4000` stays for a custom implied-relationships strategy.
 
 Each part is its own commit. `test.dsl` joins the measured set (offline, its theme kept and not fetched); the four
 URL examples are not read: Bruinet.C4 fetches no URL, and each gives C4002 (changed in 8c). The step is done when `known-failing.txt` is empty and 8g and 8h

@@ -8,6 +8,9 @@
     <!-- The Structurizr examples and their expected models, read by the tests from the output folder. -->
     <None Include="Structurizr\**" Exclude="Structurizr\tools\**" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Diagnostics\**" CopyToOutputDirectory="PreserveNewest" />
+    <!-- A small app whose code !components reads: read as text, not compiled into the tests. -->
+    <Compile Remove="Components\**" />
+    <None Include="Components\**" CopyToOutputDirectory="PreserveNewest" />
     <!-- The Mermaid Bruinet vends, pinned by its SHA-256 in Bruinet.Narrator; the render tests draw with it. -->
     <None Include="..\..\src\Bruinet.Narrator\Slides\mermaid.min.js" Link="Mermaid\mermaid.min.js" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

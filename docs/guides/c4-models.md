@@ -206,12 +206,48 @@ solution that no element holds, and an element whose `code` is not there. It is 
 feeds instead. A relationship with no reference (a call over HTTP) is an info. References inside one project, between
 its folders, are not read yet.
 
+## Components Found in Code
+
+`!components`, in a container's block, finds the container's components in C# code rather than having them written
+by hand, as Structurizr's `structurizr-component` finds them in Java. It is code in a model, so it runs only with
+`--allow-code`. `source` names a folder of C# files (`bin` and `obj` left out), `classes` an assembly or a folder of
+them; names resolve best when the app is built. Each `strategy` finds one kind of component:
+
+```
+web = container "Web" {
+    !components {
+        source src
+        strategy {
+            technology "Controller"
+            matcher name-suffix Controller
+            description first-sentence
+        }
+        strategy {
+            technology "Repository"
+            matcher implements Shop.Data.IOrderRepository
+            supportingTypes referenced-in-package
+            forEach {
+                tag "Store"
+            }
+        }
+    }
+}
+```
+
+A matcher is `annotation` (an attribute, with or without `Attribute`), `extends`, `implements`, `name-suffix`,
+`fqn-regex`, or a .NET type of a plugin that implements `ITypeMatcher`. `filter include|exclude fqn-regex`
+leaves types out; `supportingTypes` (`all-referenced`, `referenced-in-package`, `in-package`, `under-package`,
+`implementation-prefix|suffix`) joins more types to a component; `name` (`type-name`, `fqn`, `package`),
+`description` (`first-sentence`, `truncated N`) and `url` (`prefix-src URL`) say how it is written, from the type's
+name and its `<summary>`. A component is related to another where its types name the other's; `[Tag("…")]` and
+`[Property("name", "value")]` on a class tag it. What is said of a found component is said at its `!components` line.
+
 ## What It Does Not Do Yet
 
 `workspace extends` reads a DSL file or Structurizr's workspace JSON beside the model, never a URL; the MCP tools
 read only files inside the solution folder. Writing workspace JSON comes later. `!script` runs C# only, and with `!plugin` only when the
 person passes `--allow-code`. `!docs` and
 `!decisions` read Markdown and AsciiDoc and adr-tools, MADR and Log4brains decisions into the model, but no page shows
-them yet; their images are not read. An importer of a model's own is code: it runs only with `--allow-code`. A custom view is drawn as `C4Context`; an image view's Mermaid source is drawn as written, and a PlantUML, Kroki
+them yet; their images are not read. An importer of a model's own is code: it runs only with `--allow-code`; so does `!components`, which reads C# and not Java. A custom implied-relationships strategy is not read (`C4000`). A custom view is drawn as `C4Context`; an image view's Mermaid source is drawn as written, and a PlantUML, Kroki
 or image picture is not drawn (`C4206`). Of styles Mermaid draws only shapes (`shape Cylinder` as Db, `shape Pipe` as Queue), and no
 drill-down: a view's `$link` is written but Mermaid does not follow it yet.

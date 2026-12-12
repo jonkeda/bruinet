@@ -1,11 +1,7 @@
-// C4000 line 6
+// C4000 line 3
 workspace {
+    !impliedRelationships com.example.ImpliedRelationshipsStrategy
     model {
-        a = softwareSystem "A" {
-            b = container "B" {
-                !components {
-                }
-            }
-        }
+        a = softwareSystem "A"
     }
 }

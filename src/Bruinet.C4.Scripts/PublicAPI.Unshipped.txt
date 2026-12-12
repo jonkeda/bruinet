@@ -2,3 +2,6 @@
 Bruinet.C4.Scripts.CSharpScripts
 Bruinet.C4.Scripts.CSharpScripts.CSharpScripts() -> void
 Bruinet.C4.Scripts.CSharpScripts.Run(string! code, string? path, Bruinet.C4.Scripting.StructurizrScriptContext! context) -> void
+Bruinet.C4.Scripts.CSharpCode
+Bruinet.C4.Scripts.CSharpCode.CSharpCode() -> void
+Bruinet.C4.Scripts.CSharpCode.Read(string! path, bool classes) -> System.Collections.Generic.IReadOnlyList<Bruinet.C4.Components.CodeType!>!

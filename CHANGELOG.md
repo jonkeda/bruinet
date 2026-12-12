@@ -129,6 +129,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   upstream example now reads to the model Structurizr's Java reads.
   Then shapes: an element style's `shape Cylinder` draws a database (`ContainerDb` and the like), `shape Pipe` a
   queue.
+  Then `!components`: a container's components found in C# code, source or assemblies, by upstream's strategies
+  (matchers by attribute, base type, interface, name or regex; supporting types; names, descriptions and URLs;
+  `forEach`), read with Roslyn in `Bruinet.C4.Scripts` and only with `--allow-code`. A component uses another where
+  its code names the other's types.
 - **`bruinet architecture check` holds a decided state to the code.** In a migration, each project of the new app (a
   `.csproj`, a crate) belongs to the part whose `Where` path holds it, and each reference between two parts must be one
   the state's `Depends on` allows; a project no part holds and a part whose path is not there are findings too. Cargo's

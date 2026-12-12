@@ -111,7 +111,7 @@ The packages come from this organisation's GitHub Packages feed, not nuget.org: 
 | `Bruinet.Uat` | Markdown-driven UAT scenario runtime for xUnit |
 | `Bruinet.Uat.Scripts` | C# scripts (`.csx`) against a suite's page objects: the compiler the suite runner loads; the `bruinet` tool brings it |
 | `Bruinet.C4` | C4 models in the Structurizr DSL: read, checked and drawn as Mermaid C4; its model is public for scripts and plugins (`bruinet c4`) |
-| `Bruinet.C4.Scripts` | Runs a C4 model's C# `!script`s, for a reader that allows code; the `bruinet` tool brings it |
+| `Bruinet.C4.Scripts` | Runs a C4 model's C# `!script`s and reads the C# code its `!components` names, for a reader that allows code; the `bruinet` tool brings it |
 | `Bruinet.TestData` | Typed, validated test data and test sets |
 | `Bruinet.Logging` | An app's log kept by the step that made it, for the step's result: `AddBruinetStepLog()` |
 | `Bruinet.Api.Mocking` | WireMock servers for UI tests |

@@ -396,3 +396,35 @@ Bruinet.C4.Models.ElementStyle.Shape.set -> void
 Bruinet.C4.Models.ElementStyle.Tag.get -> string!
 static Bruinet.C4.Models.ElementStyle.ShapeOf(Bruinet.C4.Models.Element! element, System.Collections.Generic.IEnumerable<Bruinet.C4.Models.ElementStyle!>! styles) -> string!
 Bruinet.C4.Models.Workspace.ElementStyles.get -> System.Collections.Generic.List<Bruinet.C4.Models.ElementStyle!>!
+Bruinet.C4.Components.CodeType
+Bruinet.C4.Components.CodeType.AllInterfaces.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Bruinet.C4.Components.CodeType.AllInterfaces.init -> void
+Bruinet.C4.Components.CodeType.Attributes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Bruinet.C4.Components.CodeType.Attributes.init -> void
+Bruinet.C4.Components.CodeType.BaseTypes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Bruinet.C4.Components.CodeType.BaseTypes.init -> void
+Bruinet.C4.Components.CodeType.CodeType(string! fullName) -> void
+Bruinet.C4.Components.CodeType.Dependencies.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Bruinet.C4.Components.CodeType.Dependencies.init -> void
+Bruinet.C4.Components.CodeType.Description.get -> string?
+Bruinet.C4.Components.CodeType.Description.init -> void
+Bruinet.C4.Components.CodeType.FullName.get -> string!
+Bruinet.C4.Components.CodeType.Interfaces.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Bruinet.C4.Components.CodeType.Interfaces.init -> void
+Bruinet.C4.Components.CodeType.IsAbstractClass.get -> bool
+Bruinet.C4.Components.CodeType.IsAbstractClass.init -> void
+Bruinet.C4.Components.CodeType.IsInterface.get -> bool
+Bruinet.C4.Components.CodeType.IsInterface.init -> void
+Bruinet.C4.Components.CodeType.Name.get -> string!
+Bruinet.C4.Components.CodeType.Namespace.get -> string!
+Bruinet.C4.Components.CodeType.Properties.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+Bruinet.C4.Components.CodeType.Properties.init -> void
+Bruinet.C4.Components.CodeType.Source.get -> string?
+Bruinet.C4.Components.CodeType.Source.init -> void
+Bruinet.C4.Components.CodeType.Tags.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Bruinet.C4.Components.CodeType.Tags.init -> void
+override Bruinet.C4.Components.CodeType.ToString() -> string!
+Bruinet.C4.Components.ICodeReader
+Bruinet.C4.Components.ICodeReader.Read(string! path, bool classes) -> System.Collections.Generic.IReadOnlyList<Bruinet.C4.Components.CodeType!>!
+Bruinet.C4.Components.ITypeMatcher
+Bruinet.C4.Components.ITypeMatcher.Matches(Bruinet.C4.Components.CodeType! type) -> bool

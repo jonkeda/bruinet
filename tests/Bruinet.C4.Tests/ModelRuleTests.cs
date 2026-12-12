@@ -269,18 +269,14 @@ public sealed class ModelRuleTests
         var diagnostic = Fail("""
             workspace {
                 model {
-                    a = softwareSystem "A" {
-                        b = container "B" {
-                            !components {
-                            }
-                        }
-                    }
+                    !impliedRelationships com.example.ImpliedRelationshipsStrategy
+                    a = softwareSystem "A"
                 }
             }
             """);
 
         Assert.Equal("C4000", diagnostic.Code);
-        Assert.Equal(5, diagnostic.Line);
+        Assert.Equal(3, diagnostic.Line);
         Assert.Contains("not read yet", diagnostic.Message, StringComparison.Ordinal);
     }
 

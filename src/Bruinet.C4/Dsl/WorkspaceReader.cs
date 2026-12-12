@@ -219,7 +219,7 @@ internal sealed partial class WorkspaceReader
                 ReadPlugin(statement);
                 return true;
             case "!components":
-                throw NotYet(statement, tokens[0]);
+                throw Error(statement, Codes.UnexpectedStatement, "!components is read in the block of a container");
             case "!ref":
             case "!extend":
                 throw Error(statement, Codes.RemovedKeyword, $"{tokens[0]} was previously deprecated, and has now been removed - please use !element or !relationship instead");
@@ -290,11 +290,29 @@ internal sealed partial class WorkspaceReader
     }
 
     // The statements of an element's block: its properties, its children, its relationships.
-    private void ReadElement(Statement statement, Scope scope)
+    // !docs and !decisions in a software system, container or component; !components in a container.
+    private bool ReadElementDirective(Statement statement, Element? element)
     {
-        if (scope.Element is IDocumentable documentable && IsDocumentation(Statement.Value(statement.First)))
+        var first = Statement.Value(statement.First);
+        if (element is IDocumentable documentable && IsDocumentation(first))
         {
             ReadDocumentation(statement, documentable);
+            return true;
+        }
+
+        if (element is Container container && Is(first, "!components"))
+        {
+            ReadComponents(statement, container);
+            return true;
+        }
+
+        return false;
+    }
+
+    private void ReadElement(Statement statement, Scope scope)
+    {
+        if (ReadElementDirective(statement, scope.Element))
+        {
             return;
         }
 

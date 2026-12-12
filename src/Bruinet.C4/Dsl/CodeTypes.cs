@@ -10,7 +10,7 @@ internal static class CodeTypes
     private static readonly HashSet<string> Loaded = new(StringComparer.OrdinalIgnoreCase);
 
     // folder: the model's folder, whose plugins/*.dll are loaded first, as upstream loads the jars beside a model.
-    public static T Create<T>(string name, ReadOptions options, string what, string? folder = null)
+    public static T Create<T>(string name, ReadOptions options, string what, string? folder = null, string? parameter = null)
         where T : class
     {
         if (!options.AllowCode)
@@ -19,7 +19,22 @@ internal static class CodeTypes
         }
 
         LoadPlugins(folder);
+        var type = Find(name);
+        if (parameter is null ? type.GetConstructor(Type.EmptyTypes) is null : type.GetConstructor([typeof(string)]) is null)
+        {
+            throw new ModelException(Codes.TypeNotFound, $"{name} has no constructor that takes {(parameter is null ? "no parameters" : "one string")}");
+        }
 
+        if (!typeof(T).IsAssignableFrom(type))
+        {
+            throw new ModelException(Codes.TypeNotFound, $"{name} is not a {typeof(T).Name}");
+        }
+
+        return (T)(parameter is null ? Activator.CreateInstance(type)! : Activator.CreateInstance(type, parameter)!);
+    }
+
+    private static Type Find(string name)
+    {
         var type = AppDomain.CurrentDomain.GetAssemblies()
             .Where(a => !a.IsDynamic)
             .Select(a => a.GetType(name, throwOnError: false))
@@ -32,12 +47,7 @@ internal static class CodeTypes
             throw new ModelException(Codes.TypeNotFound, $"{name} was not found", hint);
         }
 
-        if (!typeof(T).IsAssignableFrom(type) || type.GetConstructor(Type.EmptyTypes) is null)
-        {
-            throw new ModelException(Codes.TypeNotFound, $"{name} is not a {typeof(T).Name} with a constructor without parameters");
-        }
-
-        return (T)Activator.CreateInstance(type)!;
+        return type;
     }
 
     private static void LoadPlugins(string? folder)
