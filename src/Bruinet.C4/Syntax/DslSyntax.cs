@@ -9,13 +9,17 @@ namespace Bruinet.C4.Syntax;
 // after it may follow from it.
 internal sealed class DslSyntax
 {
-    private DslSyntax(StructurizrParser.DslFileContext tree, IReadOnlyList<Diagnostic> diagnostics)
+    private DslSyntax(StructurizrParser.DslFileContext tree, IReadOnlyList<IToken> tokens, IReadOnlyList<Diagnostic> diagnostics)
     {
         Tree = tree;
+        Tokens = tokens;
         Diagnostics = diagnostics;
     }
 
     public StructurizrParser.DslFileContext Tree { get; }
+
+    // The tokens the parser read: every file's, with its includes expanded.
+    public IReadOnlyList<IToken> Tokens { get; }
 
     public IReadOnlyList<Diagnostic> Diagnostics { get; }
 
@@ -34,7 +38,7 @@ internal sealed class DslSyntax
                 extra.Start, "C4011", "Multiple workspaces are not permitted in a DSL definition", "put everything in one workspace { ... } block"));
         }
 
-        return new DslSyntax(tree, all);
+        return new DslSyntax(tree, tokens, all);
     }
 
     private sealed class Listener(List<Diagnostic> diagnostics) : BaseErrorListener
