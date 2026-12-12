@@ -90,8 +90,8 @@ show the disagreement and ask; do not change the field to fit.
     the strongest first, each with a rewritten version beside it. Change nothing until the person picks; a point
     they leave empty is not taken, and the answer says so. A point that cannot be taken as written, because the
     check shows otherwise, is taken as far as it is true; the answer says how.
-12. **Hear it** when a voice is at hand: a draft of slides with the words alone
-    (`bruinet video slides <script> --draft`), in the video's own voice. If nobody heard it, say so.
+12. **Hear it**: read the words aloud at their pace, or have the person read them. The video's voice is not asked
+    here: it speaks when the video is made, after the shots. If nobody read it aloud, say so.
 
 ## How a loop goes
 
