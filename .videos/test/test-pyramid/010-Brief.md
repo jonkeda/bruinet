@@ -26,8 +26,8 @@ different layers. Pros and Cons of each layer 2. Show what bruinet can do. Shoul
 
 **A** (follows from the owner's one idea): Tests come in layers, cheap and fast at the bottom, **and** that is where
 most of them should be, **but** the bugs a user meets show at the top, where tests are slow and break for reasons that
-are not the app, **therefore** Bruinet writes the top as plain scenarios that run on lighter heads, and every test
-says its layer.
+are not the app, **therefore** Bruinet writes the top as plain scenarios bound to page objects, and every test says
+its layer. (Draft 2 had the scenarios "run on lighter heads"; that went with part 9, the owner, 12 December 2026.)
 
 Lines B (the fake that lies) and C (the pyramid as a map) of draft 1 went with mocking left out.
 
@@ -46,7 +46,6 @@ a con each.
 | 6 | Manual | On top, a person explores. That finds what nobody thought to test, but it never runs the same way twice. | 20 |
 | 7 | The but | So test each rule at the lowest layer that can prove it. Yet the top still matters, and it is where tests cost most. | 24 |
 | 8 | One scenario | Bruinet writes the top as scenarios in plain words, bound to page objects, never to a button's id. | 17 |
-| 9 | Many heads | The same scenario runs in a browser, on a device, without a device, or below the screen. A Blazor suite: 2 seconds, against 39 in a browser. | 27 |
 | 10 | Every test its layer | Each test says its layer, and a check refuses one that does not. | 13 |
 | 11 | The proof | The Todo sample shows all of it: about seventy unit tests, thirty-four UI tests, three against the real server. | 19 |
 | 12 | The action | to be written with the action | ~10 |
@@ -58,7 +57,8 @@ of its test projects before the words are written. Not yet run: the counts are t
 ## Claims
 
 Read on 12 December 2026. Paths are under `bruinet/`. Rows 4, 7, 10 and 12 of draft 1 (contract tests, fakes, WireMock
-and replay, the pyramid report) went with mocking and the cut to 2:00; the numbers are kept so the rows' history reads.
+and replay, the pyramid report) went with mocking and the cut to 2:00; rows 8 and 9 (the heads, the Blazor suite's
+times) went with part 9. The numbers are kept so the rows' history reads.
 
 | # | Claim the voice makes | True as of | Where it is shown |
 | --- | --- | --- | --- |
@@ -67,8 +67,6 @@ and replay, the pyramid report) went with mocking and the cut to 2:00; the numbe
 | 3 | An integration test joins the real database, HTTP client and wiring | `samples/Todo/README.md` line 69: "DI composition, SQLite, `HttpClient`, sync" real | |
 | 5 | A UI test is slow and breaks when a screen moves | the common lot, not a fact of this repository: worded as the problem | |
 | 6 | On top, a person explores | `samples/Todo/README.md` line 73, `manual/charters.md`: 5 charters | |
-| 8 | The same scenario runs in a browser, on a device, without a device, or below the screen | `README.md` lines 4 and 58 to 75, "Where it runs: the heads" | |
-| 9 | A Blazor suite ran in 2 seconds without a browser, against 39 in one | `.docs/decisions/ad-030-a-blazor-suite-runs-without-a-browser.md` lines 16 to 17: 35 tests, a measure of the bUnit plan, not run again | |
 | 11 | Each test says its layer, and a check finds any that does not ("refuses" in draft 2: `TraitCheck` reports, and stops nothing unless a suite runs it) | `src/Bruinet.Traits/TraitCheck.cs` lines 93 to 96; tiers Unit, Integration, UI, Live, Video (`BruinetTraitDiscoverer.cs` line 68) | |
 | 13 | Todo: a hundred and eleven unit tests, forty-three UI tests, three against the real server | `dotnet test --list-tests`, 12 December 2026, from `samples/Todo`: `UnitTests` 111 tests (196 cases); `UITests` 46 tests (48 cases), 3 of them in `Live`, so 43 on the app with its server faked. The README's table (lines 68, 71, 72: 70, 34, 3) is out of date. Listed, not run | |
 
@@ -76,7 +74,7 @@ and replay, the pyramid report) went with mocking and the cut to 2:00; the numbe
 
 | What the voice may name | State |
 | --- | --- |
-| Heads: browser, device, headless MAUI, bUnit, service | built (`README.md`, "Where it runs") |
+| Heads: browser, device, headless MAUI, bUnit, service | built (`README.md`, "Where it runs"); out of the story since part 9 went; the improved test pyramid takes it up |
 | Tier traits and their check | built |
 | Test selection from a change (`bruinet tests affected`) | built; not in the story |
 
@@ -98,6 +96,9 @@ None open: the action was accepted with the brief.
   and the contract layer dropped.
 - 12 December 2026, the owner: "010-Brief.md is approved". Taken as accepting the brief with the action it proposed;
   claim 1 checked at its source, claim 13 counted again (the README's counts are out of date).
+- 12 December 2026, the owner: "remove step 9 Many heads from test-pyramid". Part 9 and its claims 8 and 9 are out,
+  the line no longer names lighter heads, and the words lose beat 9. The one idea still says Bruinet "makes the top
+  cheap enough to keep"; with the heads gone, no part shows "cheap" any more: asked of the owner.
 
 ## Not checked
 
