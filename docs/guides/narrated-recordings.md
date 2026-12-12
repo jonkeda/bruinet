@@ -1463,9 +1463,10 @@ Shop.UITests/
 
 `bruinet video list [<folder>]` lists every video under a folder, the repository the current folder is in when none
 is named: each `*.video.md`, each `*.reel.md` and each brief whose script is not written yet, with its title and its
-brief's kind and state, under its chapter. A video's chapter is its brief's `Chapter` field; else its module, the
-first folder under `.videos` (`.videos/test/…` is `Test`); else its project, the nearest folder above it with a
-`*.csproj` or that holds its `VideoScripts`. Build output, test results, `VideoOutput` and caches (`CACHEDIR.TAG`, `pyvenv.cfg`) are
+brief's kind and state, under its chapter. A chapter is one of Bruinet's modules, in this order: Test, Spec, Develop,
+Migrate. A video's chapter is its brief's `Chapter` field; else the first folder under `.videos`
+(`.videos/test/…` is `Test`); else `Migrate` for a video under a migration's record (a folder above it holds
+`.migration`); else `Test`. A `Chapter` that is no module comes after the modules. Build output, test results, `VideoOutput` and caches (`CACHEDIR.TAG`, `pyvenv.cfg`) are
 skipped. `--index` writes the same, without the states, as a table in `.videos/index.md` to commit: a state changes at
 every step, a video's place does not. `--check` exits 1 when that file is not what `--index` would write.
 

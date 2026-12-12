@@ -9,8 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - **`bruinet video list` finds every video, and `.videos` holds the videos of no suite.** It lists each video script,
-  reel and brief without a script under a folder, with title, kind and state, under a chapter (the brief's
-  `Chapter`, else the module under `.videos`, else the project); `--index` writes `.videos/index.md`,
+  reel and brief without a script under a folder, with title, kind and state, under a module as its chapter (the
+  brief's `Chapter`, else the folder under `.videos`, else Migrate under a migration's record and Test elsewhere);
+  `--index` writes `.videos/index.md`,
   `--check` says when that file is out of date. A script under `.videos` makes its video in `VideoOutput` beside it,
   as one under `VideoScripts` does. A folder's `010-Brief.md` is no longer the brief of every script in a folder of
   several. The walks for scripts (`FindScene`, `voice`, the Presenter) now also skip `.git`, `node_modules`,

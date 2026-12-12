@@ -27,7 +27,7 @@ internal static class VideoList
         var folder = new Argument<string?>("folder") { Description = "The folder to list. Default: the repository the current folder is in (the nearest folder above it with .git).", Arity = ArgumentArity.ZeroOrOne };
         var index = new Option<bool>("--index") { Description = $"Write the list as a table in {BddVideoFolder.VideosFolderName}/{IndexName} of the folder, to commit." };
         var check = new Option<bool>("--check") { Description = $"Exit 1 when {BddVideoFolder.VideosFolderName}/{IndexName} is not what --index would write." };
-        var command = new Command("list", $"List every video under a folder: each video script (*{BddVideoScript.Extension}), reel (*{BddReel.Extension}) and brief without a script yet, by chapter, with its title, its brief's kind and state. A chapter is the brief's Chapter, else the module under .videos, else the project. Build output, test results, VideoOutput and caches are skipped.") { folder, index, check };
+        var command = new Command("list", $"List every video under a folder: each video script (*{BddVideoScript.Extension}), reel (*{BddReel.Extension}) and brief without a script yet, by chapter, with its title, its brief's kind and state. A chapter is a module (Test, Spec, Develop, Migrate): the brief's Chapter, else the folder under .videos, else Migrate under a migration's record (.migration above) and Test elsewhere. Build output, test results, VideoOutput and caches are skipped.") { folder, index, check };
         command.Action(io, parsed => Run(io, Root(io, parsed.GetValue(folder)), parsed.GetValue(index), parsed.GetValue(check)));
         return command;
     }
@@ -95,13 +95,13 @@ internal static class VideoList
             entries.Add(new(brief, Title(brief, "# Brief:"), Kind(Field(fields, "Kind")), State(Field(fields, "State")), NoScript: true, ChapterOf(root, brief, fields)));
         }
 
-        return [.. entries.OrderBy(entry => entry.Chapter, StringComparer.OrdinalIgnoreCase).ThenBy(entry => Relative(root, entry.Path), StringComparer.OrdinalIgnoreCase)];
+        return [.. entries.OrderBy(entry => ModuleOrder(entry.Chapter)).ThenBy(entry => entry.Chapter, StringComparer.OrdinalIgnoreCase).ThenBy(entry => Relative(root, entry.Path), StringComparer.OrdinalIgnoreCase)];
     }
 
     /// <summary>
     /// The chapter a video is listed under: its brief's <c>Chapter</c>; else its module, the first folder under
-    /// <c>.videos</c> (<c>.videos/test/…</c> is <c>Test</c>); else the project it is in, the nearest folder above it
-    /// with a <c>*.csproj</c> or that holds its <c>VideoScripts</c>; else its own folder.
+    /// <c>.videos</c> (<c>.videos/test/…</c> is <c>Test</c>); else <c>Migrate</c> for a video under a migration's
+    /// record (a folder above it holds <c>.migration</c>); else <c>Test</c>.
     /// </summary>
     internal static string ChapterOf(string root, string path, IReadOnlyDictionary<string, (string Value, int Line)>? fields)
     {
@@ -117,23 +117,25 @@ internal static class VideoList
             return char.ToUpperInvariant(parts[videos + 1][0]) + parts[videos + 1][1..];
         }
 
+        // A suite of a migration's example holds the record beside it: .migration in a folder above.
         var top = System.IO.Path.GetFullPath(root);
         for (var folder = System.IO.Path.GetDirectoryName(path); folder is not null && folder.Length >= top.Length; folder = System.IO.Path.GetDirectoryName(folder))
         {
-            if (Directory.EnumerateFiles(folder, "*.csproj").Any())
+            if (Directory.Exists(System.IO.Path.Combine(folder, ".migration")))
             {
-                return System.IO.Path.GetFileName(folder);
-            }
-
-            if (string.Equals(System.IO.Path.GetFileName(folder), BddRecordings.ScriptsFolderName, StringComparison.OrdinalIgnoreCase)
-                && System.IO.Path.GetDirectoryName(folder) is { } above && above.Length >= top.Length)
-            {
-                return System.IO.Path.GetFileName(above);
+                return "Migrate";
             }
         }
 
-        return System.IO.Path.GetFileName(System.IO.Path.GetDirectoryName(path)!);
+        return Modules[0];
     }
+
+    /// <summary>Bruinet's modules, in its README's order: the chapters, before any other a brief names.</summary>
+    internal static readonly IReadOnlyList<string> Modules = ["Test", "Spec", "Develop", "Migrate"];
+
+    // A module by its place in Modules; another chapter after them, by name.
+    private static int ModuleOrder(string chapter)
+        => Modules.ToList().FindIndex(module => string.Equals(module, chapter, StringComparison.OrdinalIgnoreCase)) is >= 0 and var at ? at : Modules.Count;
 
     // The entries are in chapter order already; a chapter keeps the first spelling it was found with.
     private static List<IGrouping<string, Entry>> Chapters(IEnumerable<Entry> entries)
@@ -147,8 +149,8 @@ internal static class VideoList
         text.Append("# Videos\n\n");
         text.Append("Every video of this repository, wherever its suite keeps it. Made by `bruinet video list --index`; do not\n");
         text.Append("edit it. `bruinet video list` prints the same with each brief's state, and `--check` says when this file is\n");
-        text.Append("no longer what the repository holds. A video's chapter is its brief's `Chapter`, else its module under\n");
-        text.Append("`.videos`, else its project.\n");
+        text.Append("no longer what the repository holds. A chapter is a module: a brief's `Chapter`, else the folder under\n");
+        text.Append("`.videos`, else Migrate under a migration's record and Test elsewhere.\n");
         var chapters = Chapters(entries);
         foreach (var chapter in chapters)
         {

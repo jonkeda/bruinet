@@ -16,8 +16,12 @@ public sealed class VideoListCommandTests : IDisposable
         Write("suite/VideoScripts/all.reel.md", "# Reel: Everything\n");
         Write("suite/suite.csproj", "<Project />\n");
         Write("suite/Features/tour.video.md", "# Video: A tour\n");
-        // A brief may name its chapter; else a video's chapter is its module under .videos, or its project.
-        Write("suite/Features/tour.brief.md", "# Brief: A tour\n\n| Field | Value |\n| --- | --- |\n| Chapter | Tours |\n");
+        // A video's chapter is a module: its brief's Chapter, else its folder under .videos, else Migrate under a
+        // migration's record and Test elsewhere.
+        Write("suite/Features/tour.brief.md", "# Brief: A tour\n\n| Field | Value |\n| --- | --- |\n| Chapter | Spec |\n");
+        Write("shop/.migration/README.md", "# The record\n");
+        Write("shop/suite/VideoScripts/move/move.video.md", "# Video: Move the shop\n");
+        Write(".videos/develop/loops/loops.video.md", "# Video: The loops\n");
         Write(".videos/test/test-pyramid/010-Brief.md", "# Brief: The test pyramid\n\n| Field | Value |\n| --- | --- |\n| Kind | explainer |\n| State | draft 2, 12 December 2026: the action is open |\n");
         // What a build, a run or another language's tools leave is never read.
         Write("suite/bin/Debug/demo.video.md", "# Video: A copy in the build\n");
@@ -37,14 +41,17 @@ public sealed class VideoListCommandTests : IDisposable
         var lines = output.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(line => line.TrimEnd()).ToArray();
         Assert.Equal(
             [
-                "suite",
-                "  suite/VideoScripts/all.reel.md  Everything  reel",
-                "  suite/VideoScripts/demo/demo.video.md  The demo  demo  accepted, 1 December 2026",
                 "Test",
                 "  .videos/test/test-pyramid  The test pyramid  explainer  draft 2, 12 December 2026  no script yet",
-                "Tours",
+                "  suite/VideoScripts/all.reel.md  Everything  reel",
+                "  suite/VideoScripts/demo/demo.video.md  The demo  demo  accepted, 1 December 2026",
+                "Spec",
                 "  suite/Features/tour.video.md  A tour",
-                "4 videos in 3 chapters.",
+                "Develop",
+                "  .videos/develop/loops/loops.video.md  The loops",
+                "Migrate",
+                "  shop/suite/VideoScripts/move/move.video.md  Move the shop",
+                "6 videos in 4 chapters.",
             ],
             lines);
     }
@@ -64,10 +71,9 @@ public sealed class VideoListCommandTests : IDisposable
         // The links are relative to the index, so they open from where it is read.
         Assert.Contains("| [The test pyramid](test/test-pyramid/010-Brief.md) | explainer | `.videos/test/test-pyramid`, no script yet |", index, StringComparison.Ordinal);
         Assert.Contains("| [The demo](../suite/VideoScripts/demo/demo.video.md) | demo | `suite/VideoScripts/demo` |", index, StringComparison.Ordinal);
-        // A chapter is a heading with its own table, in the order of the list.
-        Assert.True(index.IndexOf("## suite\n", StringComparison.Ordinal) is var suite and >= 0
-            && index.IndexOf("## Test\n", StringComparison.Ordinal) > suite
-            && index.IndexOf("## Tours\n", StringComparison.Ordinal) > index.IndexOf("## Test\n", StringComparison.Ordinal), index);
+        // A chapter is a heading with its own table, the modules in Bruinet's order.
+        var headings = index.Split('\n').Where(line => line.StartsWith("## ", StringComparison.Ordinal)).ToArray();
+        Assert.Equal(["## Test", "## Spec", "## Develop", "## Migrate"], headings);
         Assert.Contains(".videos/index.md is not what the repository holds", why, StringComparison.Ordinal);
     }
 
@@ -91,6 +97,16 @@ public sealed class VideoListCommandTests : IDisposable
         Assert.Equal(0, exit);
         Assert.Contains("3 videos in 2 chapters.", output, StringComparison.Ordinal);
         Assert.True(File.Exists(Path.Combine(_root, "suite", ".videos", "index.md")));
+    }
+
+    [Fact]
+    public async Task A_chapter_that_is_no_module_comes_after_the_modules()
+    {
+        Write("suite/Features/tour.brief.md", "# Brief: A tour\n\n| Field | Value |\n| --- | --- |\n| Chapter | Tours |\n");
+
+        var (_, output, _) = await Run("video", "list");
+
+        Assert.EndsWith("Migrate\n  shop/suite/VideoScripts/move/move.video.md  Move the shop\nTours\n  suite/Features/tour.video.md  A tour\n6 videos in 4 chapters.", output.ReplaceLineEndings("\n").TrimEnd(), StringComparison.Ordinal);
     }
 
     private void Write(string path, string text)
