@@ -47,12 +47,21 @@ a con each.
 | 7 | The but | So test each rule at the lowest layer that can prove it. Yet the top still matters, and it is where tests cost most. | 24 |
 | 8 | One scenario | Bruinet writes the top as scenarios in plain words, bound to page objects, never to a button's id. | 17 |
 | 10 | Every test its layer | Each test says its layer, and a check refuses one that does not. | 13 |
-| 11 | The proof | The Todo sample shows all of it: about seventy unit tests, thirty-four UI tests, three against the real server. | 19 |
-| 12 | The action | to be written with the action | ~10 |
-| | | | 237, the maker's count: over 221 by 16; to be cut in the words |
+| 11a | Scenarios first | It starts with the scenarios: what a user does, in plain words, cut into small subtasks. | 16 |
+| 11b | The lowest layer | Each subtask gets the lowest layer that can prove it. "A title over a hundred characters is refused" is a unit test. | 21 |
+| 11c | Checked | A report holds every test against that plan. A subtask without its test, or a pyramid upside down, fails the run. | 21 |
+| 11d | Written by an agent | Where a test is missing, an AI agent can write it at that layer, and the report checks it again. | 20 |
+| 12 | The action | Open the Todo sample and run its layers, bottom to top. | 10 |
 
-The last picture (part 11): the Todo sample's tier table, rendered as a slide, with the counts read again from a run
-of its test projects before the words are written. Not yet run: the counts are the README's.
+Parts 11a to 11d take the place of draft 2's part 11, "The proof" (the owner, 12 December 2026: "we need to explain how
+Bruinet helps in moving tests to the lowest possible"). The words of parts 1 to 10 are those of `020-Script.md`, draft 2.
+
+The last picture (part 11c): the Todo sample's journey coverage report, its rows for TOD.02, each subtask with its
+layer and the tests that cover it. **Run** on 12 December 2026 from `samples/Todo`:
+`dotnet test tests/Bruinet.Samples.Todo.JourneyCoverage`, "Passed! - Failed: 0, Passed: 13", 33 s; the report is
+`TestResults/20261212-125600-83b5e9/suites/TodoJourneyCoverage/journey-coverage.md` (git ignores it). Its TOD.02.4 row:
+"Title over 100 characters is refused", layer Unit, covered by `TodoValidationTests.ValidateTitle_AllowsAtMost100Characters`
+and `ValidateTitle_MeasuresAfterTrimming`. Seen as the report's text; the slide draws it.
 
 ## Claims
 
@@ -68,7 +77,11 @@ times) went with part 9. The numbers are kept so the rows' history reads.
 | 5 | A UI test is slow and breaks when a screen moves | the common lot, not a fact of this repository: worded as the problem | |
 | 6 | On top, a person explores | `samples/Todo/README.md` line 73, `manual/charters.md`: 5 charters | |
 | 11 | Each test says its layer, and a check finds any that does not ("refuses" in draft 2: `TraitCheck` reports, and stops nothing unless a suite runs it) | `src/Bruinet.Traits/TraitCheck.cs` lines 93 to 96; tiers Unit, Integration, UI, Live, Video (`BruinetTraitDiscoverer.cs` line 68) | |
-| 13 | Todo: a hundred and eleven unit tests, forty-three UI tests, three against the real server | `dotnet test --list-tests`, 12 December 2026, from `samples/Todo`: `UnitTests` 111 tests (196 cases); `UITests` 46 tests (48 cases), 3 of them in `Live`, so 43 on the app with its server faked. The README's table (lines 68, 71, 72: 70, 34, 3) is out of date. Listed, not run | |
+| 13 | (went with part 11, "The proof") Todo: a hundred and eleven unit tests, forty-three UI tests, three against the real server | `dotnet test --list-tests`, 12 December 2026: `UnitTests` 111 tests (196 cases); `UITests` 46 (48), 3 in `Live`. The coverage report of the same day counts per tier across projects: Unit 113 (198 cases), Integration 44, Contract 9, UiHermetic 102, UiLive 4 | |
+| 14 | The scenarios say what a user does, in plain words, cut into small subtasks | `samples/Todo/journeys.md` (each journey split into subtasks, `TOD.02.1` to `TOD.02.6`); the feature files tag each scenario with its subtask (`@TOD.02.4`) | |
+| 15 | Each subtask gets the lowest layer that can prove it; "a title over a hundred characters is refused" is a unit test | `samples/Todo/README.md` lines 85 to 96 (TOD.02.4: U); the report of 12 December 2026, TOD.02.4: Unit, `TodoValidationTests.ValidateTitle_AllowsAtMost100Characters` | |
+| 16 | A report holds every test against the plan; a subtask without its test, or a pyramid upside down, fails the run | `samples/Todo/README.md` lines 431 to 441; `tests/Bruinet.Samples.Todo.JourneyCoverage/`; the run of 12 December 2026, 13 passed. The report is the Todo sample's own test project, not a Bruinet package: Bruinet's own form of it is `bruinet migrate pyramid`, for a migration (Flaskr's of 2 December 2026: 7 of 21 rules held by a scenario only) | |
+| 17 | Where a test is missing, an AI agent can write it at that layer, and the report checks it again | the agents' skills: `.github/skills/migration-unit/SKILL.md` step 4, "Push down" (each rule gets a test below a scenario; `bruinet migrate pyramid` lists the rest); `.github/skills/scenario-from-spec/SKILL.md` (tests from a spec, one per example, until `bruinet spec trace` reaches every rule). A way agents work, by the skills; that an agent wrote Todo's tests is not checked. Worded "can" | |
 
 ## Built and planned
 
@@ -76,13 +89,17 @@ times) went with part 9. The numbers are kept so the rows' history reads.
 | --- | --- |
 | Heads: browser, device, headless MAUI, bUnit, service | built (`README.md`, "Where it runs"); out of the story since part 9 went; the improved test pyramid takes it up |
 | Tier traits and their check | built |
+| Each subtask's lowest layer, and a report against it | built in the Todo sample (`journeys.md`, the `JourneyCoverage` project); in Bruinet as `bruinet migrate pyramid` (a migration's specs) and `bruinet spec trace` (the tests of each rule, no layer) |
+| An agent that writes the missing test at its layer | the skills `migration-unit` (push down) and `scenario-from-spec`; an agent run by a person, not a command that writes tests by itself |
 | Test selection from a change (`bruinet tests affected`) | built; not in the story |
 
 ## Must not be said
 
 - That Bruinet replaces unit tests: it adds nothing at the base; the base stays the team's own tests.
-- Mocking, WireMock, replay, fakes: true, and left out for this video by the owner (12 December 2026). Part 11 says
-  "three against the real server" and no more.
+- Mocking, WireMock, replay, fakes: true, and left out for this video by the owner (12 December 2026).
+- That tests are written "automatically": an agent writes them, with a skill, when it is asked; the report checks
+  them. The words say "an AI agent can write it".
+- That the coverage report is a Bruinet command: it is the Todo sample's own test project (claim 16).
 - "Hermetic UI": the old name of the UI tier (`BruinetTraitDiscoverer.cs` line 59). The video says "UI".
 
 ## Questions
@@ -101,6 +118,10 @@ None open: the action was accepted with the brief.
   cheap enough to keep"; with the heads gone, no part shows "cheap" any more: asked of the owner.
 - 12 December 2026, the owner, to "Drop cheap enough to keep from the one idea?": "Drop it". The one idea is its
   first half; the cost side is the improved test pyramid's.
+- 12 December 2026, the owner: "instead of 11 in the brief. We need to explain how Bruinet helps in moving tests to the
+  lowest possible. So we have the scenarios. And those are proven at the lowest possible. and then tests are
+  automatically generated by ai." Part 11 becomes 11a to 11d, on the Todo sample's journey coverage report, run the
+  same day; "automatically" is worded "an AI agent can write it", as agents write tests with a skill, when asked.
 
 ## Not checked
 
