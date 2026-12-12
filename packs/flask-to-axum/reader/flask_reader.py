@@ -30,8 +30,8 @@ import sys
 from html.parser import HTMLParser
 from pathlib import Path
 
-VERSION = "flask-reader 0.8"
-FORMAT = 1
+VERSION = "flask-reader 0.9"
+FORMAT = 2
 # What is skipped, and where. A package of the app may have any of these names anywhere else.
 TOOL_FOLDERS = {".venv", "venv", "node_modules", "__pycache__", ".git", ".tox", ".mypy_cache", ".pytest_cache"}   # anywhere
 TEST_FOLDERS = {"tests", "test"}                 # at the root, or beside the app's package
@@ -210,7 +210,7 @@ class Reader:
     # ---- the units
 
     def add(self, unit_id: str, kind: str, module: str, name: str, path: Path, line: int, facts: dict | None = None) -> dict:
-        unit = {"id": unit_id, "kind": kind, "module": module, "name": name,
+        unit = {"id": unit_id, "kind": kind, "namespace": module, "name": name,
                 "file": path.relative_to(self.root).as_posix(), "line": line, "uses": [], "addresses": [], "at": [], "facts": facts or {}}
         if unit_id in self.units:
             raise SystemExit(f"Two units get the id {unit_id}: {self.units[unit_id]['file']} and {unit['file']}.")

@@ -1,6 +1,6 @@
 ---
 name: migration-inventory
-description: Take an app's inventory into a migration's record - run the pack's reader, check the inventory, open the namespaces so every unit of the old code is a row in the ledger, and say what is done. Use for the Capture stage of a migration, when asked to inventory an app that is being migrated, to open a module, to fill or refresh the ledger, or after the old code changed.
+description: Take an app's inventory into a migration's record - run the pack's reader, check the inventory, open the namespaces so every unit of the old code is a row in the ledger, and say what is done. Use for the Capture stage of a migration, when asked to inventory an app that is being migrated, to open a namespace, to fill or refresh the ledger, or after the old code changed.
 ---
 
 # From the old code to the ledger
@@ -12,10 +12,15 @@ a tick. The commands are in [the command line's reference](../../../docs/run/cli
 ## Steps
 
 1. **The record.** If the migration has no `.migration` folder yet: `bruinet migrate init <folder> --name <name>`.
-   It leaves every file that is there as it is.
+   It leaves every file that is there as it is. Every record has one layout: `030-modules/`, with a folder per
+   namespace.
 2. **Run the reader** of the migration's pack on the old code, at the baseline commit, writing
    `.migration/020-architecture/100-Inventory.json`. The pack's own skill says how (for Flask: `flask-read` in
    `packs/flask-to-axum/skills/`). Bruinet reads the inventory and never the code.
+   A reader writes format 2, where a unit's namespace is the field `namespace`. An inventory of format 1 (`module`)
+   is read the same. It is written again only when its reader runs again: the field's name, the number and the
+   reader's version change then, no ledger line does, and `open` says `0 new`
+   ([the format](../../../docs/migrate/inventory-format.md#format-1)).
 3. **Check it.** `bruinet migrate inventory check <inventory> --source <old code>`. Exit 1 is a bug in the reader.
 4. **Open the namespaces.** `bruinet migrate open --inventory <inventory>` makes a numbered folder per namespace with its
    ledger, a row per unit. Run again after the old code changed: a unit that has a row keeps its ticks, a new unit

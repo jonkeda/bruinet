@@ -50,7 +50,7 @@ internal sealed class Unit(string id, string kind, string module, string name, s
         {
             ["id"] = Id,
             ["kind"] = Kind,
-            ["module"] = Module,
+            ["namespace"] = Module,
             ["name"] = Name,
             ["file"] = File,
             ["line"] = Line,

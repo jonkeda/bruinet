@@ -1195,7 +1195,7 @@ dotnet test --filter "BddScenario~Features/TOD.01-see-my-todos.feature.md#TOD.01
 | `BRUINET_RECORD` | a video script (full, or relative to the suite's folder) records its scenes; `1` records every scenario, silently |
 | `BRUINET_RECORD_DIR` | the Recordings folder; `TestResults\<run>` when not set (the IDEs and Presenter: `TestResults\recordings`) |
 | `BRUINET_RECORD_OUT` | the scenes folder, for a host that names the video |
-| `BRUINET_RECORD_KEEP` | with a script: its scenes are kept in `<Recordings>\<script>.scenes` when the video is made, so a scene can be recorded again on its own, here or in Presenter's Narrator mode, and the video stitched again |
+| `BRUINET_RECORD_KEEP` | with a script: its scenes are kept in `<Recordings>\<script>.scenes`, so a scene can be recorded again on its own, here or in Presenter's Narrator mode. The test run makes no video: `bruinet video stitch` does, outside any test's time limit |
 | `BRUINET_RECORD_BESIDE` | the second Recordings folder, for a script's `Compare:` scenes: what `bruinet video stitch --beside` sets. A script never names it |
 | `BRUINET_VOICE`, `BRUINET_BEAT`, `BRUINET_PAUSE`, `BRUINET_TYPING` | the voice, the beat (ms), the action pause (ms) and the time a typed character takes (ms), when the script does not say |
 | `BRUINET_VOICE_INSTRUCTIONS` | a cloud voice's tone, when the script does not say |
@@ -1410,7 +1410,8 @@ In the Recordings folder (for a script under `VideoScripts`, its folder in `Vide
 | `.timeline.json` | each scene's steps (start, end, result, message), lines and interactions, on the video's clock |
 
 The video is made when the last scene of the script has run; a failed scene is recorded as it
-happened and marked in the timeline. A scenario recorded on its own is named after it.
+happened and marked in the timeline. A scenario recorded on its own is named after it. A run that keeps its
+scenes (`BRUINET_RECORD_KEEP`) makes no video: it says where the scenes are, and `bruinet video stitch` makes it.
 
 Kept scenes (Narrator mode, or `BRUINET_RECORD_KEEP`) stay in `<script>.scenes\scene-NN`: the
 scene's `video.mp4`, its spoken lines and its `timeline.json`, which holds what the scene was

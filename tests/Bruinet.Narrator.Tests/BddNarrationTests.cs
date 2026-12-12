@@ -253,7 +253,7 @@ public sealed class BddSceneRecordingTests : IDisposable
         Assert.True(File.Exists(request.TimelinePath));
     }
 
-    private sealed class FakeRecorder : IScreenRecorder
+    internal sealed class FakeRecorder : IScreenRecorder
     {
         public int Started { get; private set; }
 
@@ -395,6 +395,24 @@ public sealed class BddRecordingSessionTests : IDisposable
         Assert.Equal("You tap Sync.", scene.Clips.Says[7].Text);
         Assert.Null(scene.Clips.Says[7].WavPath);
         Assert.Null(other);
+    }
+
+    [Fact]
+    public async Task A_run_that_keeps_its_scenes_keeps_the_scene_and_makes_no_video_in_the_test()
+    {
+        var script = Path.Combine(_suite, "Features", "a.video.md");
+        var session = new BddRecordingSession(_suite, BddVideoScriptCheck.Check(File.ReadAllText(script), script), Path.Combine(_suite, "out", "a.scenes"), null, null, TimeSpan.Zero) { KeepScenes = true };
+        var request = await session.SceneForAsync(Path.Combine(_suite, "Features", "A.feature.md"), "A.1 Opens");
+        await using var recording = new BddSceneRecording(request!, () => new RecordingTarget.Window(42), new ScreenRecorders([new BddSceneRecordingTests.FakeRecorder()]));
+        await new BddScenarioRunner(new BddExecutionContext { Breaks = null, Pacer = recording }).RunAsync(Scenarios.Bind());
+
+        // The script's last scene: every scene is there, and still nothing is drawn, voiced or stitched inside the
+        // test, where a test's time limit would cut it short. The stitch makes the video.
+        var video = await session.FinishAsync(recording);
+
+        Assert.Null(video);
+        Assert.True(File.Exists(request!.TimelinePath));
+        Assert.Empty(Directory.GetFiles(Path.Combine(_suite, "out"), "*.mp4", SearchOption.AllDirectories));
     }
 
     [Fact]

@@ -687,6 +687,7 @@ public static partial class BddSlideScenes
     }
 
     // Draws a line from each paired range of the left file to the range it matches on the right, once the page is laid out.
+    // Side by side it crosses the gap between the files; one above the other it goes down the files' left edge.
     private const string PairScript = """
         <script>
         addEventListener('DOMContentLoaded', () => document.querySelectorAll('.pair[data-pairs]').forEach(pair => {
@@ -694,14 +695,16 @@ public static partial class BddSlideScenes
           svg.setAttribute('class', 'pair-lines');
           pair.appendChild(svg);
           const box = pair.getBoundingClientRect();
+          // A draft's page is drawn smaller (zoom): what is measured is the drawn size, what is drawn is the laid-out one.
+          const scale = pair.offsetWidth > 0 ? box.width / pair.offsetWidth : 1;
+          const stacked = pair.classList.contains('stacked');
           const range = (side, from, to) => {
             const rows = [...pair.querySelectorAll(`.side.${side} .line`)].filter(row => +row.dataset.no >= from && +row.dataset.no <= to);
             if (rows.length === 0) return null;
             const first = rows[0].getBoundingClientRect(), last = rows[rows.length - 1].getBoundingClientRect();
-            const text = side === 'left' ? Math.max(...rows.map(row => row.scrollWidth + row.getBoundingClientRect().left)) : first.left;
-            return { top: first.top - box.top, bottom: last.bottom - box.top, x: (side === 'left' ? Math.min(text, first.right) : first.left) - box.left };
+            const edge = side === 'left' && !stacked ? first.right : first.left;
+            return { top: (first.top - box.top) / scale, bottom: (last.bottom - box.top) / scale, x: (edge - box.left) / scale };
           };
-          const stacked = pair.classList.contains('stacked');
           for (const text of pair.dataset.pairs.split(';')) {
             const [l, r] = text.split('=').map(side => side.split('-').map(Number));
             const a = range('left', l[0], l[1]), b = range('right', r[0], r[1]);
@@ -709,10 +712,10 @@ public static partial class BddSlideScenes
             const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
             const ay = (a.top + a.bottom) / 2, by = (b.top + b.bottom) / 2;
             path.setAttribute('d', stacked
-              ? `M ${a.x} ${a.bottom} C ${a.x + 120} ${a.bottom + 60}, ${b.x + 120} ${b.top - 60}, ${b.x + 40} ${b.top}`
+              ? `M ${a.x - 7} ${a.bottom} C ${a.x - 7} ${a.bottom + 30}, ${b.x - 7} ${b.top - 30}, ${b.x - 7} ${b.top}`
               : `M ${a.x + 12} ${ay} C ${a.x + 90} ${ay}, ${b.x - 90} ${by}, ${b.x - 12} ${by}`);
             svg.appendChild(path);
-            for (const [r1, x] of [[a, a.x], [b, b.x]]) {
+            for (const [r1, x] of stacked ? [[a, a.x - 7], [b, b.x - 7]] : [[a, a.x], [b, b.x]]) {
               const bar = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
               bar.setAttribute('x', x - 3); bar.setAttribute('y', r1.top); bar.setAttribute('width', 6); bar.setAttribute('height', r1.bottom - r1.top);
               svg.appendChild(bar);

@@ -67,6 +67,11 @@ public static class BddVideoComposer
             .OrderBy(scene => scene.Item2.Number)
             .ToList();
 
+    // A line may end this long after its scene: the join's fade covers it.
+    private const double LineOverrun = 0.3;
+
+    private static string Short(string text) => text.Length <= 48 ? text : string.Concat(text.AsSpan(0, 47).TrimEnd(), "…");
+
     /// <summary>Plans the video; nothing is run.</summary>
     /// <param name="title">The video's title.</param>
     /// <param name="scenes">The scenes, in order, with their folders.</param>
@@ -108,6 +113,16 @@ public static class BddVideoComposer
         // so every part after it, and every line, mark and chapter in them, moves with it.
         var tails = recorded.Select(scene => Math.Max(0, scene.Scene.Tail ?? 0)).ToList();
         recorded = [.. recorded.Select((scene, index) => (scene.Folder, scene.Scene with { Duration = scene.Scene.Duration + tails[index], Tail = null }))];
+
+        // A line that is still said when its scene's picture ends sounds on over the next part, under that part's own
+        // line: steps hidden or cut after it took the time it was said in. The stitch says so; it does not cut the line.
+        foreach (var (_, scene) in recorded)
+        {
+            foreach (var clip in scene.Clips.Where(clip => clip.End > scene.Duration + LineOverrun))
+            {
+                warnings.Add(string.Create(CultureInfo.InvariantCulture, $"Scene {scene.Number} ({scene.Name}): the line \"{Short(clip.Text)}\" is still said {clip.End - scene.Duration:0.0} s after the scene ends, over the next part. Give the scene a Tail of that length, hide or cut less after the line, or say less."));
+            }
+        }
 
         var timeline = new List<BddSceneTimeline>();
         // When the voice said each word of each line: read before the lines lose their sound files below.

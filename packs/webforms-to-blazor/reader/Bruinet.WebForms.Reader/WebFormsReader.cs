@@ -13,7 +13,7 @@ namespace Bruinet.WebForms.Reader;
 /// </summary>
 internal sealed partial class WebFormsReader
 {
-    public const string Version = "webforms-reader 0.1";
+    public const string Version = "webforms-reader 0.2";
 
     /// <summary>The markup files and the unit kind each makes.</summary>
     private static readonly Dictionary<string, string> MarkupKinds = new(StringComparer.OrdinalIgnoreCase)
@@ -78,7 +78,7 @@ internal sealed partial class WebFormsReader
         source["framework"] = "webforms";
         return new JsonObject
         {
-            ["format"] = 1,
+            ["format"] = 2,
             ["reader"] = Version,
             ["source"] = source,
             ["facts"] = reader._facts,

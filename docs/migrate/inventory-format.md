@@ -7,14 +7,14 @@ and never the code: a reader belongs to a pack (`packs/`) and is written in what
 The commands are in [the command line's reference](../run/cli.md) (`bruinet migrate …`); the steps are the skill
 [migration-inventory](../../.github/skills/migration-inventory/SKILL.md).
 
-## The inventory (format 1)
+## The inventory (format 2)
 
 One JSON file, by convention `.migration/020-architecture/100-Inventory.json`.
 
 ```json
 {
-  "format": 1,
-  "reader": "flask-reader 0.1",
+  "format": 2,
+  "reader": "flask-reader 0.9",
   "source": { "root": "source", "commit": "22d9247", "language": "python", "framework": "flask" },
   "facts": { "migrations": { "folders": ["migrations"], "versions": 5 } },
   "warnings": ["tests/test_auth.py: skipped (a tests folder)"],
@@ -22,7 +22,7 @@ One JSON file, by convention `.migration/020-architecture/100-Inventory.json`.
     {
       "id": "auth.route.login",
       "kind": "route",
-      "module": "auth",
+      "namespace": "auth",
       "name": "login",
       "file": "flaskr/auth.py",
       "line": 85,
@@ -35,14 +35,14 @@ One JSON file, by convention `.migration/020-architecture/100-Inventory.json`.
 
 | Field | Meaning |
 | --- | --- |
-| `format` | The format's version. A bruinet reads the version it was built for and refuses another. |
+| `format` | The format's version. A reader writes 2. Bruinet reads 1 and 2 as one inventory and refuses any other: `… is an inventory of format 3; this bruinet reads formats 1 and 2.` |
 | `reader` | The reader and its version, for the record |
 | `source` | Where it was read: the folder, the commit when known, the language and the framework |
 | `facts` | What the reader saw of the whole app that is no unit, in the pack's own words (migrations, translations). May be empty or missing. Bruinet keeps it and does not read it. |
 | `warnings` | What the reader skipped or could not read, a line each, starting with the file. May be empty or missing. Bruinet keeps it and does not read it. |
 | `units[].id` | The unit's id, unique in the inventory. It is the unit's name everywhere else: in the ledger, a spec, a decision. |
 | `units[].kind` | What it is. The pack names the kinds, and Bruinet takes any: `route`, `table`, `template` and `form` are common; `class` (a plain class) and `setup` (a file's top-level statements) are the Flask pack's too. One unit kind Bruinet knows by its name: `static`, a file the app serves as it is. `bruinet migrate compare-static` takes the units of it, and such a unit is a mechanical unit and in no capability ([capabilities](capabilities.md)). |
-| `units[].module` | The namespace it is in: where the reader found it, and a folder name (letters, digits, `-`, `_`) |
+| `units[].namespace` | The namespace it is in: where the reader found it, and a folder name (letters, digits, `-`, `_`). In format 1 the field is `module` |
 | `units[].name` | Its name in the code |
 | `units[].file`, `line` | Where it is, from the source's root with forward slashes, and its first line from 1 |
 | `units[].uses` | The ids of the units it needs. An edge is traced by the reader unless the unit's facts mark it, in the pack's words: a guess by a method's name (`by_name`), an address read from a text (`by_address`). Bruinet reads no fact. |
@@ -53,6 +53,20 @@ One JSON file, by convention `.migration/020-architecture/100-Inventory.json`.
 `bruinet migrate inventory check` finds: an id used twice, a unit without a kind, a namespace, a file or a line, a
 namespace that is no folder name, a unit that uses one that is not there, an id in `addresses` that is not in `uses`,
 and with `--source` a file that is not in the old code. A finding is a bug in the reader. Nobody edits an inventory by hand.
+
+### Format 1
+
+Format 1 is format 2 with one field named otherwise: a unit's namespace is `module`. Nothing else differs, and
+Bruinet reads both as one inventory: the ledger lines, the ticks and what every command says are the same from
+either. In a file of format 1 a field `namespace` is not read, and in a file of format 2 a field `module` is not.
+A field that a unit may have is added to format 2 without a new number, as `addresses` and `at` were added to
+format 1.
+
+The readers of the packs write format 2 from `flask-reader 0.9` and `webforms-reader 0.2`. An inventory in a record
+stays as it is until its reader is run again; that run then changes the field's name in every unit, the number and
+the reader's version, and nothing else. No ledger is written again for it: `bruinet migrate open` says `0 new`. Two
+names stay as they were, and each is the namespace: `parent` in a ledger line, and the key `modules` of
+`bruinet migrate status --json`.
 
 ### A table's facts
 
@@ -77,6 +91,10 @@ to: a relation between classes is a fact of the table (`relations`), and the cod
 A fact named `class` is a class's name in the code. A unit's id is under `of`.
 
 ## The ledger
+
+`bruinet migrate init` makes the record, and every record has one layout: `.migration/030-modules/` with a folder
+per namespace. The folder keeps its name, though what it holds are the namespaces; the modules are on
+[the modules' page](ticks.md#the-modules).
 
 `bruinet migrate open` makes a numbered folder per namespace under `.migration/030-modules/` with its ledger,
 `900-Ledger.jsonl`: a line per unit, so two writers of two units do not meet.

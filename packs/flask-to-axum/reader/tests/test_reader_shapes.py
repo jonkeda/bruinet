@@ -147,8 +147,8 @@ class RouteShapeTests(unittest.TestCase):
         _, units = read({"views.py": HEAD + "one = Blueprint('one', __name__, url_prefix='/one')\ntwo = Blueprint('two', __name__, url_prefix='/two')\n"
                          "@one.route('/a')\ndef a():\n    return 'a'\n@two.route('/b')\ndef b():\n    return 'b'\n"
                          "@two.before_request\ndef check():\n    pass\ndef helper():\n    pass\n"})
-        self.assertEqual(("one", "/one/a"), (units["one.route.a"]["module"], units["one.route.a"]["facts"]["path"]))
-        self.assertEqual(("two", "/two/b"), (units["two.route.b"]["module"], units["two.route.b"]["facts"]["path"]))
+        self.assertEqual(("one", "/one/a"), (units["one.route.a"]["namespace"], units["one.route.a"]["facts"]["path"]))
+        self.assertEqual(("two", "/two/b"), (units["two.route.b"]["namespace"], units["two.route.b"]["facts"]["path"]))
         self.assertIn("two.hook.check", units)
         self.assertIn("one.function.helper", units)   # no blueprint of its own: the file's first
 
@@ -261,8 +261,8 @@ class SkipTests(unittest.TestCase):
 
     def test_two_files_of_one_name_in_two_packages_are_two_modules(self):
         _, units = read(self.FILES)
-        self.assertEqual("services_mail", units["services_mail.function.deliver"]["module"])
-        self.assertEqual("utils_mail", units["utils_mail.function.send"]["module"])
+        self.assertEqual("services_mail", units["services_mail.function.deliver"]["namespace"])
+        self.assertEqual("utils_mail", units["utils_mail.function.send"]["namespace"])
 
     def test_only_the_first_package_is_the_app(self):
         _, units = read(self.FILES)

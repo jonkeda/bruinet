@@ -254,11 +254,12 @@ public sealed class BddRecordingSession
 
     /// <summary>
     /// Finishes a scene, and composes the video once it is whole: a scenario on its own at once, a
-    /// script's scenes when the last of them has finished in this run.
+    /// script's scenes when the last of them has finished in this run. A run that keeps its scenes
+    /// (<see cref="KeepScenes"/>) makes no video: <see cref="StitchKeptAsync"/> does, outside the test.
     /// </summary>
     /// <param name="recording">The scene's recording, after its scenario ran.</param>
     /// <param name="cancellationToken">Cancels the outro and the compose.</param>
-    /// <returns>The video, when this scene made it whole; null otherwise.</returns>
+    /// <returns>The video, when this scene made it whole; null otherwise, and always for a run that keeps its scenes.</returns>
     public async Task<BddComposedVideo?> FinishAsync(BddSceneRecording recording, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(recording);
@@ -277,10 +278,11 @@ public sealed class BddRecordingSession
             }
 
             _composed = true;
-            if (KeepScenes && BesideFolder is null && Script.Script!.Scenes.FirstOrDefault(scene => scene.Compare is not null) is { } compared)
+            if (KeepScenes)
             {
-                // This run recorded one app; the video needs the other app's recording too, so the stitch makes it.
-                Console.WriteLine($"The scenes are kept in {ScenesFolder}. No video is made yet: '{compared.Name}' is shown on two apps (Compare:). Record the script on the other app into a folder of its own, then run: bruinet video stitch <script> --beside <that folder>.");
+                // A kept run records and no more: drawing and voicing a script's slides takes longer than a test's
+                // limit allows, and the stitch does it outside any test, where a scene on two apps finds the other too.
+                Console.WriteLine($"The scenes are kept in {ScenesFolder}. No video is made in a test run that keeps its scenes; run: bruinet video stitch <script>{(Script.Script!.Scenes.Any(scene => scene.Compare is not null) ? " --beside <the other app's folder>, once the script is recorded on the other app into a folder of its own" : string.Empty)}.");
                 return null;
             }
 

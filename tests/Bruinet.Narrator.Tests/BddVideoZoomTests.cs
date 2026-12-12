@@ -173,6 +173,21 @@ public sealed class BddVideoZoomTests : IDisposable
         Assert.Contains(BddVideoScriptParser.Parse("# Video: V\n\n## Scene: S\n\nScenario: a.feature.md#A.1\nTail: long\n", Path.Combine(_folder, "t.video.md")).Diagnostics, diagnostic => diagnostic.Message.Contains("Tail:", StringComparison.Ordinal));
     }
 
+    [Fact]
+    public void A_line_still_said_after_its_scene_ends_is_warned_of_and_a_tail_that_holds_it_is_not()
+    {
+        var scenes = Scenes();
+        // The first part is 5 s; its line is said until 7.4.
+        scenes[0] = (scenes[0].Folder, scenes[0].Scene with { Clips = [new BddTimedClip("Its control object presses Next until the name reads Done.", null, 3, 7.4)] });
+
+        var warning = Assert.Single(BddVideoComposer.Plan("T", scenes, "out.mp4", BddTouchMarks.Default).Warnings, warning => warning.Contains("still said", StringComparison.Ordinal));
+        Assert.Contains("is still said 2.4 s after the scene ends", warning, StringComparison.Ordinal);
+        Assert.Contains("Tail", warning, StringComparison.Ordinal);
+
+        scenes[0] = (scenes[0].Folder, scenes[0].Scene with { Tail = 2.4 });
+        Assert.DoesNotContain(BddVideoComposer.Plan("T", scenes, "out.mp4", BddTouchMarks.Default).Warnings, warning => warning.Contains("still said", StringComparison.Ordinal));
+    }
+
     private static string Graph(List<(string Folder, BddSceneTimeline Scene)> scenes, BddVideoLook look)
     {
         var arguments = BddVideoComposer.Plan("T", scenes, "out.mp4", BddTouchMarks.Default with { Look = look }).Arguments.ToList();

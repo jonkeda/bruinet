@@ -20,8 +20,9 @@ A video has [a folder of its own](../../../docs/guides/narrated-recordings.md#a-
 review `<name>.review.md`. What is made goes to `VideoOutput/<name>/` beside `VideoScripts`; it is not committed
 unless the repository says so. There is no command that starts a folder: make it by hand.
 
-Which suite: the one whose app the video shows most. A video of slides alone still lives under a suite's
-`VideoScripts`; when two suites fit, say which was taken and why, and ask only if the person would care.
+Which suite: the one whose scenarios the scenes run, since no other suite can record them. A video of slides
+alone still lives under a suite's `VideoScripts`: the suite of the app it shows most. When two suites fit, say
+which was taken and why, and ask only if the person would care.
 
 ## The road
 
@@ -48,6 +49,11 @@ output is not there, is where to go on.
 - Between the stops, go on without asking. A draft ends with at most five questions (four at a time when a
   question tool is used), each with its options, the recommended one first, and a short name, so the person can
   answer in a word.
+- A maker that cannot reach the person (an agent that was handed the video) stops all the same. It hands back to
+  whoever started it: the document with its `State` not accepted, the questions, and what was not checked. It
+  hands back first after the brief's questions, before the words are written on a guess: the audience, the one
+  idea and the action are never taken from another video. Whoever started it puts the questions to the person,
+  brings the answers back in the person's words, starts the reviewer of step 6 and its second look, and commits.
 
 ## Who does what
 
@@ -65,7 +71,10 @@ maker's file. A lack that the person chooses to live with gets a row in the stor
 
 A video of slides alone needs no app and no recording: go to step 5 with `bruinet video slides <folder> --png`.
 
-A scene is one run of the suite with the recording switched on. This form was run, in Git Bash with `export`:
+A scene is one run of the suite with the recording switched on. The run keeps the scene and makes no video: the
+slides are drawn and voiced by the stitch of step 5, outside any test's time limit. A run that ends in a failure
+or a time limit may still have kept its scene: look for the scene's `timeline.json` in the scenes folder before
+recording again. This form was run, in Git Bash with `export`:
 
 ```powershell
 # From the suite's project folder
@@ -100,6 +109,8 @@ bruinet video shots <folder>                              # the shot pages again
 - A cloud voice needs its key ([Cloud Voice](../../../docs/guides/narrated-recordings.md#cloud-voice),
   [Azure Speech](../../../docs/guides/narrated-recordings.md#azure-speech)); never print it or commit it. Without
   one, a Windows voice is a trial of the pictures only: pace, pauses and loudness are judged in the real voice.
+  A suite with no key on that path: ask where the key is. A key found elsewhere on the machine is used only on
+  the person's word, and the folder's `README.md` says where it came from.
 - After any change: [which command](../../../docs/guides/narrated-recordings.md#after-a-change). Close the video
   in its player first.
 - Read the command's warnings. Each is fixed or written down.
@@ -107,7 +118,8 @@ bruinet video shots <folder>                              # the shot pages again
 ## Step 7: mend
 
 One finding, one change at its source, the video made again, the row looked at in the made video and only then
-marked done. A measure that says "nothing" is run once where it must say something. After the mending, a second
+marked done. `Done` holds only a mend that was seen: a row that is left to the person, or that could not be
+mended, keeps an empty `Done`, with the reason in its note, or the check passes it over as dealt with. A measure that says "nothing" is run once where it must say something. After the mending, a second
 review checks every done row and looks anew ([frame-review](../frame-review/SKILL.md), step 8).
 
 ## What the person is told at stop 3

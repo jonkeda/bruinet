@@ -15,6 +15,10 @@ internal static class WindowCapture
     /// <summary>Samples per axis taken by <see cref="LooksBlank"/>.</summary>
     private const int BlankSampleGrid = 16;
 
+    private const int DwmwaExtendedFrameBounds = 9;
+
+    private static readonly nint DpiAwarenessContextPerMonitorAwareV2 = -4;
+
     /// <summary>
     /// Captures the window's own content, or null when the window cannot render itself.
     /// </summary>
@@ -28,6 +32,23 @@ internal static class WindowCapture
         if (windowHandle == 0 || !IsWindow(windowHandle) || IsIconic(windowHandle))
             return null;
 
+        // A DPI-unaware test process gets scaled-down window bounds, while PrintWindow draws
+        // physical pixels, so the capture lost the right and bottom of the window on a scaled
+        // display. Per-monitor awareness for this thread makes both use physical pixels.
+        var previousContext = SetThreadDpiAwarenessContext(DpiAwarenessContextPerMonitorAwareV2);
+        try
+        {
+            return CaptureVisibleFrame(windowHandle);
+        }
+        finally
+        {
+            if (previousContext != 0)
+                SetThreadDpiAwarenessContext(previousContext);
+        }
+    }
+
+    private static Bitmap? CaptureVisibleFrame(nint windowHandle)
+    {
         if (!GetWindowRect(windowHandle, out var bounds))
             return null;
 
@@ -55,13 +76,34 @@ internal static class WindowCapture
             }
         }
 
-        if (printed)
-            return bitmap;
+        if (!printed)
+        {
+            bitmap.Dispose();
+            return null;
+        }
 
-        bitmap.Dispose();
-        return null;
+        return CropToVisibleFrame(windowHandle, bounds, bitmap);
     }
 
+    /// <summary>
+    /// Cuts off the invisible resize border around the window, which PrintWindow paints black.
+    /// </summary>
+    private static Bitmap CropToVisibleFrame(nint windowHandle, CaptureRect bounds, Bitmap bitmap)
+    {
+        if (DwmGetWindowAttribute(windowHandle, DwmwaExtendedFrameBounds, out var frame, Marshal.SizeOf<CaptureRect>()) != 0)
+            return bitmap;
+
+        var left = Math.Clamp(frame.Left - bounds.Left, 0, bitmap.Width);
+        var top = Math.Clamp(frame.Top - bounds.Top, 0, bitmap.Height);
+        var right = Math.Clamp(frame.Right - bounds.Left, left, bitmap.Width);
+        var bottom = Math.Clamp(frame.Bottom - bounds.Top, top, bitmap.Height);
+        if (right - left <= 0 || bottom - top <= 0 || (left == 0 && top == 0 && right == bitmap.Width && bottom == bitmap.Height))
+            return bitmap;
+
+        var cropped = bitmap.Clone(Rectangle.FromLTRB(left, top, right, bottom), bitmap.PixelFormat);
+        bitmap.Dispose();
+        return cropped;
+    }
     /// <summary>
     /// Reports whether a capture came back empty, meaning the window declined to render.
     /// </summary>
@@ -102,6 +144,12 @@ internal static class WindowCapture
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool IsIconic(nint hwnd);
+
+    [DllImport("user32.dll")]
+    private static extern nint SetThreadDpiAwarenessContext(nint dpiContext);
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmGetWindowAttribute(nint hwnd, int attribute, out CaptureRect value, int size);
 
     [StructLayout(LayoutKind.Sequential)]
     private struct CaptureRect

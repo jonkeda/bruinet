@@ -50,7 +50,7 @@ class ClassAndSetupTests(unittest.TestCase):
     def test_a_plain_class_is_a_class_unit_with_its_values(self):
         _, units = read(self.FILES)
         config = units["config.class.Config"]
-        self.assertEqual(("class", "config", "Config", 4), (config["kind"], config["module"], config["name"], config["line"]))
+        self.assertEqual(("class", "config", "Config", 4), (config["kind"], config["namespace"], config["name"], config["line"]))
         self.assertEqual([
             {"name": "SECRET_KEY", "value": "{?}", "env": "SECRET_KEY"},
             {"name": "PER_PAGE", "value": 25},
@@ -66,7 +66,7 @@ class ClassAndSetupTests(unittest.TestCase):
     def test_a_files_top_level_statements_are_one_setup_unit(self):
         _, units = read(self.FILES)
         setup = units["app.setup.shop"]
-        self.assertEqual(("setup", "app", "shop", "shop/__init__.py", 5), tuple(setup[key] for key in ("kind", "module", "name", "file", "line")))
+        self.assertEqual(("setup", "app", "shop", "shop/__init__.py", 5), tuple(setup[key] for key in ("kind", "namespace", "name", "file", "line")))
         self.assertEqual(["login = LoginManager()", "login.login_view = 'auth.login'", "login.login_message = _l('Please sign in.')"], setup["facts"]["sets"])
         self.assertEqual(["load_dotenv('.env')"], units["config.setup.config"]["facts"]["sets"])
 

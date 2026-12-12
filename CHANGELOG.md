@@ -8,6 +8,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- **The Web Forms pack's starter gives the old app a database of its own.** `webforms-starter setup` takes
+  `--database old=new`: in the build copy, each connection string of `Web.config` whose `Initial Catalog` or
+  `Database` is the old name gets the new one, and in each `.sql` file a line `USE [old]` becomes `USE [new]`. The
+  source is not changed, and without the option the copy is as before. A `Web.config` in which no connection string
+  names the old database is refused. So two copies of one app on a machine keep their data apart (eShop2).
+- **`bruinet video check` prints the words.** After the lengths: the words a script says, their rate over its
+  parts, and the number of words its `Length` is planned at (2.3 a second over the whole length, the time without
+  words in it).
+- **The inventory has a format 2: a unit's `namespace` for its `module`.** The field of a unit that says where the
+  reader found it is `namespace`; nothing else differs from format 1. `bruinet migrate` reads formats 1 and 2 as one
+  inventory, so a record's inventory of format 1 gives the ledger lines and the lines of every command that it gave,
+  and any other number is refused: `… is an inventory of format 3; this bruinet reads formats 1 and 2.` The packs'
+  readers write format 2 under new versions, `flask-reader 0.9` and `webforms-reader 0.2`: an inventory in a record
+  changes when its reader is run again, in the field's name, the number and the reader's version only, and
+  `bruinet migrate open` then says `0 new`. `parent` in a ledger line and the key `modules` of `status --json` keep
+  their names; each is the namespace ([the format](docs/migrate/inventory-format.md)). The README that
+  `bruinet migrate init` writes says "namespace" where it said "module"; a README that is there is left as it is.
 - **An Azure Speech voice tells when it says each word.** The websocket asked for the visemes only; it now asks for
   the word boundaries too, and they are kept beside the clip (`<clip>.wav.words.json`) as a Windows voice's are. So
   a drawing's part comes in at its word and a cut caption's piece starts at its word, for a neural and an HD voice.
@@ -426,6 +443,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   after its controls are in the tree, and the first capture was the animation's start: the Todo sample's edit page
   without its fields, while its test had read them. The MAUI Windows head now takes a still once two captures in a
   row agree, at most a second (`DesktopApp.SettledScreenshot`, AD-068). WPF and WinForms are unchanged.
+- **A recording that keeps its scenes makes no video in the test.** With `BRUINET_RECORD_KEEP`, the test of a
+  script's last scene drew and voiced every slide and stitched the video, inside the test's time limit; a script
+  with many slides did not fit, and the run failed with its scene kept and no word of it. The run now keeps the
+  scenes and says so; `bruinet video stitch` makes the video, as it already did for a scene on two apps.
+- **A line that outruns its scene is said by the stitch.** A scene's line that is still said when the scene's picture
+  ends (steps hidden or cut after it took its time) sounds on over the next part, under that part's own line, and
+  nothing said so. The stitch now warns, with the seconds and the ways out: a `Tail`, hiding less, or fewer words.
+- **The line of a pair does not cross the lower file's name.** With one file above the other, a pair with a line
+  sets its files' names in from the edge the line goes down.
+- **The line that pairs two files is drawn where the lines are, in a draft too.** A draft's page and a shot page's
+  picture are drawn smaller with a page zoom; the line of a `Pair` was measured in the drawn size and drawn in the
+  laid-out one, so it ran through the text. With one file above the other the line now goes straight down the files'
+  left edge, from the one marked line to the other, and crosses no text.
 - **A renamed Lucide icon drew nothing** (`triangle-alert`, `trash-2`): the sprite keeps it as an alias, a `<use>`
   of the new name, which points at nothing in a slide; it now gets the shapes of the icon it names.
 - **A Statement's last word came in only when its line ended.** A cue's words that end in punctuation ("switch.")
