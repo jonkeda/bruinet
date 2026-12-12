@@ -34,7 +34,7 @@ internal static class C4Commands
         command.Action(io, parsed =>
         {
             var results = Read(io, parsed.GetValue(paths)!, beside: false);
-            return Report(io, results, [], parsed.GetValue(json));
+            return Report(io, results, [], parsed.GetValue(json), "validate");
         });
         return command;
     }
@@ -71,7 +71,7 @@ internal static class C4Commands
                 states.Add((output.Path, state));
             }
 
-            return Report(io, results, states, parsed.GetValue(json));
+            return Report(io, results, states, parsed.GetValue(json), parsed.GetValue(check) ? "check" : "render");
         });
         return command;
     }
@@ -123,7 +123,7 @@ internal static class C4Commands
             File.WriteAllText(output.Path, output.Text);
     }
 
-    private static int Report(CliIo io, List<C4Result> results, List<(string File, string State)> states, bool json)
+    private static int Report(CliIo io, List<C4Result> results, List<(string File, string State)> states, bool json, string mode)
     {
         var diagnostics = results.SelectMany(r => r.Diagnostics).ToList();
         string Relative(string path) => Path.GetRelativePath(io.CurrentDirectory, path).Replace('\\', '/');
@@ -154,7 +154,14 @@ internal static class C4Commands
 
         var errors = diagnostics.Count(d => d.Severity == Severity.Error);
         var blocking = states.Count(s => s.State is "stale" or "not-ours");
-        io.Error.WriteLine($"{results.Count} sources, {errors} errors, {diagnostics.Count - errors} warnings and infos, {states.Count(s => s.State is "written" or "deleted")} outputs changed, {blocking} stale or in the way");
+        var counts = $"{results.Count} sources, {errors} errors, {diagnostics.Count - errors} warnings and infos";
+        io.Error.WriteLine(mode switch
+        {
+            "check" when blocking == 0 => $"{counts}; every output is current",
+            "check" => $"{counts}; {blocking} outputs stale or in the way",
+            "render" => $"{counts}; {states.Count(s => s.State is "written" or "deleted")} outputs changed, {blocking} in the way",
+            _ => counts,
+        });
         return errors > 0 || blocking > 0 ? 1 : 0;
     }
 }

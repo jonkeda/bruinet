@@ -129,6 +129,22 @@ public sealed class C4CommandsTests : IDisposable
     }
 
     [Fact]
+    public async Task Check_says_in_its_summary_that_every_output_is_current_or_how_many_are_not()
+    {
+        Write("shop.dsl", Shop);
+        await Run("c4", "render", ".");
+        var current = new StringWriter();
+        await BruinetCommand.RunAsync(["c4", "render", "--check", "."], new CliIo(TextReader.Null, TextWriter.Null, current, _folder, Interactive: false));
+
+        Write("shop.dsl", Shop.Replace("Buys", "Sells", StringComparison.Ordinal));
+        var stale = new StringWriter();
+        await BruinetCommand.RunAsync(["c4", "render", "--check", "."], new CliIo(TextReader.Null, TextWriter.Null, stale, _folder, Interactive: false));
+
+        Assert.Contains("every output is current", current.ToString(), StringComparison.Ordinal);
+        Assert.Contains("1 outputs stale or in the way", stale.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_file_without_the_stamp_is_left_alone_and_said_to_be_in_the_way()
     {
         Write("shop.dsl", Shop);

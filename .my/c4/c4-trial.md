@@ -54,3 +54,21 @@ What it found, none mended here:
 | A client without a shell cannot write the diagrams: no tool writes | Decision 3 names three tools. The hooks of step 7 write after each change |
 | The database is drawn as a plain container, with no word on `ContainerDb` | Step 8: Db and Queue shapes from element styles |
 | Nothing says what the context view's `$link="#Containers"` is | It is the drill-down of decision 4, which Mermaid does not draw yet; the guide says so |
+
+## 12 December 2026, a real client: passed
+
+The route a user takes: a fresh Claude Code session in a folder whose `.mcp.json` starts `bruinet.cmd mcp --solution .`,
+the same seed as the second run, and the same task. Its report stays with the scratch folder; what matters is here.
+
+| # | Tried | Seen | Result |
+|---|---|---|---|
+| 1 | The session's start | `bruinet` listed as still connecting; the first ToolSearch waited for it and gave `mcp__bruinet__c4_validate_dsl` and `mcp__bruinet__c4_render_mermaid`, deferred like the server's other tools. No approval was asked | Pass |
+| 2 | `c4_validate_dsl` `{path: shop.md}` | `C4022`, hint "did you mean `customer`?" | Pass: fixed from the hint |
+| 3 | The fix and the `Containers` view, then `c4_validate_dsl` | `C4103` in `people.dsl`, the person's missing description | Pass: fixed from the hint |
+| 4 | `c4_render_mermaid`, then `bruinet.cmd c4 render shop.md` and `--check` | The answer named the command; both views written under the block. The builder's `validate` and `--check`: clean | Pass |
+
+| Finding | Done |
+|---|---|
+| `--check` said "0 outputs changed", not that the outputs are current | Its summary now says "every output is current", or how many are stale or in the way; `C4CommandsTests` reads it |
+| The descriptions do not say how to write a view; the session knew the DSL | For the skill of step 7, `c4-model` |
+| Restarting the server under a live session after a new build (`mcp-host`) was not tried: `bruinet.cmd mcp` runs from a copy and needs no restart to stay unlocked | Not needed for this gate |
