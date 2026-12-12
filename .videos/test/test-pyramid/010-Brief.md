@@ -1,7 +1,7 @@
 # Brief: The test pyramid, and what Bruinet does with it
 
 The first of the video's documents: why this video, for whom, and what is true. Draft 2, 12 December 2026, with the
-owner's four answers written in; not yet accepted as a whole.
+owner's four answers written in; accepted by the owner on 12 December 2026.
 
 The owner's ask, 12 December 2026, in their words: "create a video about explaining the testpyramide. 1. showing the
 different layers. Pros and Cons of each layer 2. Show what bruinet can do. Should we also discuss mocking?"
@@ -11,14 +11,14 @@ different layers. Pros and Cons of each layer 2. Show what bruinet can do. Shoul
 | Kind | explainer, of slides alone (the draft's value, with the owner's 2:00) |
 | Audience | a developer or a lead who writes tests and knows .NET (the owner, 12 December 2026) |
 | One idea | Test each rule at the lowest layer that can prove it; Bruinet makes the top cheap enough to keep (the owner, 12 December 2026) |
-| Action | to be asked (the draft proposes: open the Todo sample's README, "The five tiers", and run its unit and UI tiers) |
+| Action | open the Todo sample and run its layers, bottom to top (the draft's proposal, accepted with the brief, 12 December 2026) |
 | Length | 2:00 → about 220 words: 120 × 0.8 × 2.3 = 221 (the owner, 12 December 2026) |
 | Mocking | left out (the owner, 12 December 2026, to "Should we also discuss mocking?") |
 | Name of the product | Bruinet (the draft's value) |
 | App | the Todo sample, `samples/Todo/`: it has all five tiers and a table of what is real and what is fake in each |
 | Voice | `azure-speech-service:en-US-Harper:MAI-Voice-2.1`, as `maui-ui-tests.video.md` uses it (the draft's value) |
 | Folder | `bruinet/.videos/test/test-pyramid/`: `.videos` holds the videos that belong to no suite, by module (the owner, 12 December 2026). What is made goes to `bruinet/VideoOutput/test/test-pyramid/`, which git ignores (`.gitignore` line 482) |
-| State | draft 2, 12 December 2026: audience, one idea, length and mocking are the owner's; line A follows from the one idea; the action is open |
+| State | accepted, 12 December 2026: the owner, on draft 2, "010-Brief.md is approved" |
 
 ## The story
 
@@ -62,15 +62,15 @@ and replay, the pyramid report) went with mocking and the cut to 2:00; the numbe
 
 | # | Claim the voice makes | True as of | Where it is shown |
 | --- | --- | --- | --- |
-| 1 | Tests come in layers: many small at the bottom, few large at the top | the test pyramid, Mike Cohn, *Succeeding with Agile* (2009): to be checked at its source | |
+| 1 | Tests come in layers: many small at the bottom, few large at the top | Mike Cohn, *Succeeding with Agile* (2009), as Martin Fowler's "TestPyramid" (1 May 2012, https://martinfowler.com/bliki/TestPyramid.html) credits it: "many more low-level UnitTests than high level BroadStackTests"; read 12 December 2026 | |
 | 2 | A unit test checks one rule in milliseconds | `samples/Todo/README.md` lines 79 to 81: "rule tables ... that run in milliseconds"; not timed | |
 | 3 | An integration test joins the real database, HTTP client and wiring | `samples/Todo/README.md` line 69: "DI composition, SQLite, `HttpClient`, sync" real | |
 | 5 | A UI test is slow and breaks when a screen moves | the common lot, not a fact of this repository: worded as the problem | |
 | 6 | On top, a person explores | `samples/Todo/README.md` line 73, `manual/charters.md`: 5 charters | |
 | 8 | The same scenario runs in a browser, on a device, without a device, or below the screen | `README.md` lines 4 and 58 to 75, "Where it runs: the heads" | |
 | 9 | A Blazor suite ran in 2 seconds without a browser, against 39 in one | `.docs/decisions/ad-030-a-blazor-suite-runs-without-a-browser.md` lines 16 to 17: 35 tests, a measure of the bUnit plan, not run again | |
-| 11 | Each test says its layer, and a check refuses one that does not | `src/Bruinet.Traits/TraitCheck.cs` lines 93 to 96; tiers Unit, Integration, UI, Live, Video (`BruinetTraitDiscoverer.cs` line 68) | |
-| 13 | Todo: about seventy unit tests, thirty-four UI tests, three against the real server | `samples/Todo/README.md` lines 68, 71 and 72 (70, 34, 3); not counted again: to be checked by a run | |
+| 11 | Each test says its layer, and a check finds any that does not ("refuses" in draft 2: `TraitCheck` reports, and stops nothing unless a suite runs it) | `src/Bruinet.Traits/TraitCheck.cs` lines 93 to 96; tiers Unit, Integration, UI, Live, Video (`BruinetTraitDiscoverer.cs` line 68) | |
+| 13 | Todo: a hundred and eleven unit tests, forty-three UI tests, three against the real server | `dotnet test --list-tests`, 12 December 2026, from `samples/Todo`: `UnitTests` 111 tests (196 cases); `UITests` 46 tests (48 cases), 3 of them in `Live`, so 43 on the app with its server faked. The README's table (lines 68, 71, 72: 70, 34, 3) is out of date. Listed, not run | |
 
 ## Built and planned
 
@@ -89,17 +89,19 @@ and replay, the pyramid report) went with mocking and the cut to 2:00; the numbe
 
 ## Questions
 
-1. **Action**: (a) open the Todo sample and run its tiers (recommended); (b) read the heads in Bruinet's README.
+None open: the action was accepted with the brief.
 
 ## Comments
 
 - 12 December 2026, the owner's four answers: audience ".NET devs and leads", one idea "lowest layer that proves it",
   length "2:00, ~220 words", mocking "leave it out". Written into the fields; the parts cut to twelve, lines B and C
   and the contract layer dropped.
+- 12 December 2026, the owner: "010-Brief.md is approved". Taken as accepting the brief with the action it proposed;
+  claim 1 checked at its source, claim 13 counted again (the README's counts are out of date).
 
 ## Not checked
 
-- Claim 1 at its source.
-- The Todo counts (claim 13): read from the README, not from a run.
-- The words' count (237) is the maker's own; nothing has counted them yet.
+Carried into `020-Script.md`:
+
+- Claim 13 is a listing of the tests, not a run of them.
 - Nobody has heard a word of it.
