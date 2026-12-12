@@ -37,22 +37,22 @@ internal sealed partial class WorkspaceReader
                 ReadView(statement, () => workspace.AddView(DeploymentScope(tokens), Key(tokens, 3), "Deployment"), Description(tokens, 4));
                 break;
             case "filtered":
-                At(statement, () =>
-                {
-                    var filtered = workspace.AddView(Filtered(tokens), Key(tokens, 4), "Filtered");
-                    filtered.Description = Description(tokens, 5);
-                    filtered.Written = Span(statement);
-                });
+                ReadFilteredView(statement, tokens);
                 break;
             case "custom":
+                ReadView(statement, () => NewCustomView(tokens), Description(tokens, 3));
+                break;
             case "image":
-                throw NotYet(statement, tokens[0] + " views");
+                ReadImageView(statement, tokens);
+                break;
+            case "properties":
+                ReadProperties(statement, workspace.ViewProperties);
+                break;
             case "styles":
             case "theme":
             case "themes":
             case "branding":
             case "terminology":
-            case "properties":
             case "configuration":
                 // Styles, themes and branding change how a view is drawn, not what it holds; a theme's URL is not
                 // fetched.
@@ -60,6 +60,25 @@ internal sealed partial class WorkspaceReader
             default:
                 throw Unexpected(statement, "systemLandscape, systemContext, container, component, dynamic, deployment, filtered, custom, image, styles, theme, themes, branding, terminology, properties, configuration");
         }
+    }
+
+    // filtered <baseKey> <include|exclude> <tags> [key] [description] { title, description, properties }
+    private void ReadFilteredView(Statement statement, IReadOnlyList<string> tokens)
+    {
+        FilteredView? filtered = null;
+        At(statement, () =>
+        {
+            filtered = workspace.AddView(Filtered(tokens), Key(tokens, 4), "Filtered");
+            filtered.Description = Description(tokens, 5);
+            filtered.Written = Span(statement);
+        });
+        Each(statement, s =>
+        {
+            if (filtered is not null && !ReadViewCommon(s, filtered))
+            {
+                throw Unexpected(s, "title, description, properties");
+            }
+        });
     }
 
     private static string? Key(IReadOnlyList<string> tokens, int index) => index < tokens.Count ? tokens[index] : null;
@@ -276,6 +295,13 @@ internal sealed partial class WorkspaceReader
                     }
 
                     break;
+                case CustomView when element is CustomElement:
+                    view.AddElement(element, true);
+                    break;
+                case CustomView when identifier is null:
+                    break;
+                case CustomView:
+                    throw new ModelException(Codes.NotPermittedInView, $"The element \"{identifier}\" can not be added to this type of view");
                 case StaticView when element is CustomElement or Person or SoftwareSystem:
                 case ContainerView when element is Container:
                 case ComponentView when element is Container or Component:
@@ -343,6 +369,13 @@ internal sealed partial class WorkspaceReader
             RelationshipView step;
             if (tokens.Count > 1 && tokens[1] == "->")
             {
+                // Upstream keeps a block's { among a step's tokens, where it reads as the next of description and
+                // technology (test.dsl: "Visits [{]"); the block itself, a URL and properties, changes nothing drawn.
+                if (statement.Block is not null && tokens.Count < 5)
+                {
+                    tokens.Add("{");
+                }
+
                 if (tokens.Count > 5)
                 {
                     throw new ModelException(Codes.WrongArguments, "Too many tokens, expected: [order:] <identifier> -> <identifier> [description] [technology]");

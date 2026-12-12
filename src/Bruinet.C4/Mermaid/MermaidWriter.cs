@@ -65,9 +65,15 @@ internal sealed class MermaidWriter
 
     private MermaidView? Draw(View view)
     {
+        if (view is ImageView image && workspace.View(image.ViewKey ?? string.Empty) is not ModelView)
+        {
+            return Picture(image);
+        }
+
         var (model, keep, keepRelationship) = view switch
         {
             FilteredView filtered when workspace.View(filtered.BaseViewKey) is ModelView based => (based, Filter(filtered), FilterRelationship(filtered)),
+            ImageView { ViewKey: { } key } when workspace.View(key) is ModelView shown => (shown, _ => true, _ => true),
             ModelView modelView => (modelView, (Func<Element, bool>)(_ => true), (Func<Relationship, bool>)(_ => true)),
             _ => (null, null, null),
         };
@@ -79,6 +85,23 @@ internal sealed class MermaidWriter
         var relationships = model.Relationships.Where(r => keep!(r.Relationship.Source) && keep(r.Relationship.Destination) && keepRelationship!(r.Relationship)).ToList();
         var elements = Ordered(model.Elements.Where(keep!), relationships);
         return new Drawing(this, view, model, elements, relationships).Write();
+    }
+
+    // An image view: its Mermaid source as written; a PlantUML, Kroki or image picture is not drawn, and says so.
+    private static MermaidView Picture(ImageView image)
+    {
+        var title = image.Title ?? image.Key;
+        if (image.Kind == "mermaid" && image.Source is { } source)
+        {
+            return new MermaidView(image, "mermaid", title, source.Trim('\n', '\r') + "\n", []);
+        }
+
+        var what = image.File ?? "inline source";
+        var at = image.Written ?? new SourceSpan(string.Empty, 1, 1);
+        var finding = new Diagnostic(
+            Severity.Info, Codes.PictureNotDrawn.Id, at.File, at.Line, at.Column,
+            $"The image view with key \"{image.Key}\" is a {image.Kind ?? "picture"} picture ({what}); Mermaid does not draw it.", Codes.PictureNotDrawn.Hint);
+        return new MermaidView(image, image.Kind ?? "image", title, string.Empty, [finding]);
     }
 
     // Elements in the order the view's relationships first name them, then the rest: Mermaid lays out in that order.
@@ -139,7 +162,7 @@ internal sealed class MermaidWriter
                 (DynamicView, null) => numbered ? "C4Dynamic" : "C4Context",
                 (DynamicView, Models.SoftwareSystem) => numbered ? "C4Dynamic" : "C4Container",
                 (DynamicView, _) => numbered ? "C4Dynamic" : "C4Component",
-                (SystemLandscapeView or SystemContextView, _) => "C4Context",
+                (SystemLandscapeView or SystemContextView or CustomView, _) => "C4Context",
                 (ContainerView, _) => "C4Container",
                 (ComponentView, _) => "C4Component",
                 _ => "C4Deployment",
@@ -225,6 +248,7 @@ internal sealed class MermaidWriter
             DynamicView { Element: Models.SoftwareSystem system } => "Dynamic View: " + system.Name,
             DynamicView { Element: Models.Container container } => $"Dynamic View: {container.SoftwareSystem.Name} - {container.Name}",
             DynamicView => "Dynamic View",
+            CustomView => "Custom View: " + view.Title,
             DeploymentView { SoftwareSystem: { } system } deployment => $"Deployment View: {system.Name} - {deployment.Environment}",
             DeploymentView deployment => "Deployment View: " + deployment.Environment,
             _ => view.Key,

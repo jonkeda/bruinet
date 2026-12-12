@@ -127,6 +127,8 @@ JavaScript and Ruby never (`C4042`), and a script that fails gives `C4043` at it
 | `dynamic s "Key" { a -> b "Step" … }` | a system or container | the steps in order |
 | `deployment s "Environment" "Key"` | a software system | its deployment nodes in that environment |
 | `filtered "BaseKey" include "Tag1,Tag2" "Key"` | another view | its elements with those tags |
+| `custom "Key" "Title"` | none | the custom elements (`element "Name"`), drawn as `C4Context` |
+| `image * "Key" { mermaid file.mmd }` | none, or an element | a picture: Mermaid source (inline `"""…"""` or a file) is drawn as written, `mermaid ViewKey` draws that view; `plantuml`, `kroki` and `image` are kept but not drawn (`C4206`). PlantUML, Mermaid and Kroki need `plantuml.url`, `mermaid.url` or `kroki.url` in the `properties` of `views` (`C4036`); nothing is fetched |
 
 Always give a view its key after the scope: a key the reader makes up is not stable (`C4120`), and the key is the
 anchor `$link` names. `include` and `exclude` take `*`, identifiers and expressions, each in quotes when it has a

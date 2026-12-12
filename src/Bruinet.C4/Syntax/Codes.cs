@@ -56,6 +56,9 @@ internal static class Codes
 
     public static readonly Code DocumentationNotImported = new("C4035", "documentation not imported", "check the path of !docs or !decisions, relative to this file, and the files there");
 
+    public static readonly Code ImageNotImported = new(
+        "C4036", "image view not imported", "give an image view a file beside this one, inline source or the key of a view, and set plantuml.url, mermaid.url or kroki.url in the properties of views");
+
     public static readonly Code CodeNotAllowed = new(
         "C4040", "code in a model", "a model may name code only when the person reading it allows it: pass --allow-code to `bruinet c4 validate` or `bruinet c4 render`, or leave the statement out");
 
@@ -138,6 +141,9 @@ internal static class Codes
     public static readonly Code RelationshipToBoundary = new(
         "C4205", "line to a boundary", "draw the relationship between what the deployment nodes hold, such as their container instances; Mermaid's C4 draws no line to a boundary");
 
+    public static readonly Code PictureNotDrawn = new(
+        "C4206", "picture not drawn", "Mermaid draws no PlantUML, Kroki or image file: open the picture itself, or write the view as Mermaid source or as a view of the model");
+
     public static IReadOnlyList<Code> Inspections { get; } =
     [
         ModelEmpty, WorkspaceScope, PersonDescription, SoftwareSystemDescription, ContainerDescription, ContainerTechnology,
@@ -147,14 +153,14 @@ internal static class Codes
         EmbeddedViewMissing, EmbeddedViewGeneratedKey,
     ];
 
-    public static IReadOnlyList<Code> Render { get; } = [ViewTooLarge, RelationshipsMerged, DynamicOrderInLabels, DrawnAsContainer, RelationshipToBoundary];
+    public static IReadOnlyList<Code> Render { get; } = [ViewTooLarge, RelationshipsMerged, DynamicOrderInLabels, DrawnAsContainer, RelationshipToBoundary, PictureNotDrawn];
 
     public static IReadOnlyList<Code> Errors { get; } =
     [
         NotReadYet, IncludeMissing, IncludeUrl, IncludeSelf, Syntax, MultipleWorkspaces, MultipleBlocks, UnexpectedStatement,
         WrongArguments, UnknownIdentifier, WrongType, IdentifierInUse, InvalidIdentifier, NameInUse, RelationshipExists,
         ParentChildRelationship, ViewKeyInUse, NotPermittedInView, NoRelationshipForStep, RemovedKeyword, NestedGroupWithoutSeparator,
-        ConstantExists, DocumentationNotImported, CodeNotAllowed, TypeNotFound, ScriptLanguage, CodeFailed,
+        ConstantExists, DocumentationNotImported, ImageNotImported, CodeNotAllowed, TypeNotFound, ScriptLanguage, CodeFailed,
         TooManyErrors,
     ];
 }

@@ -676,3 +676,54 @@ public sealed class FilteredView(string baseViewKey, FilterMode mode, IReadOnlyL
 
     public override string Type => "FilteredView";
 }
+
+// A view of custom elements only, drawn as its author wrote it.
+public sealed class CustomView(Model model) : StaticView(model, null)
+{
+    public override string Type => "CustomView";
+
+    public override void AddDefaultElements(bool greedy)
+    {
+        foreach (var element in Model.Elements.OfType<CustomElement>().ToList())
+        {
+            TryAddElement(element, true);
+        }
+    }
+
+    public override void AddNearestNeighbours(Element element) => AddNearestNeighbours<CustomElement>(element);
+
+    protected override void CheckElementCanBeAdded(Element element)
+    {
+        if (element is not CustomElement)
+        {
+            throw new ElementNotPermittedException("Only custom elements can be added to a custom view.");
+        }
+    }
+
+    protected override bool CanBeRemoved(Element element) => true;
+}
+
+// A picture made elsewhere: PlantUML, Mermaid or Kroki source, or an image file. Upstream asks a server to draw the
+// source; Bruinet.C4 fetches nothing and keeps the source, so a Mermaid source is drawn as written.
+public sealed class ImageView(Element? element) : View
+{
+    public Element? Element { get; } = element;
+
+    // plantuml, mermaid, kroki or image: the statement that gave the content.
+    public string? Kind { get; set; }
+
+    // Kroki's diagram format (graphviz, ...).
+    public string? Format { get; set; }
+
+    // The diagram's source, inline or read from its file; null for an image.
+    public string? Source { get; set; }
+
+    // The file the content came from, or the key of the view it was made from.
+    public string? File { get; set; }
+
+    public string? ViewKey { get; set; }
+
+    public string? ContentType { get; set; }
+
+    public override string Type => "ImageView";
+}

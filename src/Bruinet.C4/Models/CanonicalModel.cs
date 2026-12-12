@@ -94,7 +94,7 @@ internal static class CanonicalModel
             ["type"] = view.Type,
             ["key"] = view.Key,
             ["title"] = view.Title,
-            ["description"] = view.Description,
+            ["description"] = view is ImageView && view.Description.Length == 0 ? null : view.Description,
             ["properties"] = Properties(view.Properties),
         };
 
@@ -120,6 +120,10 @@ internal static class CanonicalModel
                 break;
             case DeploymentView deploymentView:
                 json["environment"] = deploymentView.Environment;
+                break;
+            case ImageView imageView:
+                json["element"] = imageView.Element?.CanonicalName;
+                json["contentType"] = imageView.ContentType;
                 break;
             case FilteredView filteredView:
                 json["baseViewKey"] = filteredView.BaseViewKey;

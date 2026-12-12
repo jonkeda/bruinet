@@ -33,10 +33,17 @@ public sealed class MermaidTests(MermaidPage page) : IClassFixture<MermaidPage>
             views += workspace.Views.Count;
             foreach (var view in diagrams)
             {
+                drawn++;
+                if (view.Source.Length == 0)
+                {
+                    // A picture Mermaid does not draw has its finding instead.
+                    problems.AddRange(view.Findings.Where(f => f.Code != Bruinet.C4.Syntax.Codes.PictureNotDrawn.Id).Select(f => $"{file} {view.View.Key}: {f.Message}"));
+                    continue;
+                }
+
                 var picture = Path.Combine(pages, $"{file.Replace('/', '_')}.{view.View.Key}.png");
                 var drawing = await page.DrawAsync(view.Source, picture);
                 problems.AddRange(Check(workspace, view, drawing, aliases).Select(p => $"{file} {view.View.Key}: {p}"));
-                drawn++;
             }
 
             await File.WriteAllTextAsync(Path.Combine(pages, Path.ChangeExtension(file.Replace('/', '_'), ".html")), Page(file, diagrams));
@@ -223,6 +230,12 @@ public sealed class MermaidTests(MermaidPage page) : IClassFixture<MermaidPage>
             return ["Mermaid: " + drawing.Error];
         }
 
+        if (view.View is ImageView { ViewKey: null })
+        {
+            // Mermaid source, drawn as written.
+            return [];
+        }
+
         var (model, elements, relationships) = Held(workspace, view.View);
         return Elements(model, elements, drawing, aliases).Concat(Lines(model, view, relationships, drawing, aliases));
     }
@@ -330,6 +343,11 @@ public sealed class MermaidTests(MermaidPage page) : IClassFixture<MermaidPage>
     // A view's elements and relationships; a filtered view's are its base view's, kept or left out by their tags.
     private static (ModelView Model, List<Element> Elements, List<RelationshipView> Relationships) Held(Workspace workspace, View view)
     {
+        if (view is ImageView { ViewKey: { } key })
+        {
+            view = workspace.View(key)!;
+        }
+
         if (view is not FilteredView filtered)
         {
             var modelView = (ModelView)view;

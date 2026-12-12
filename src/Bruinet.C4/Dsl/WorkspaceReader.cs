@@ -1043,7 +1043,7 @@ internal sealed partial class WorkspaceReader
             var tokens = Values(s);
             if (s.Block is null)
             {
-                perspectives.Add(new Perspective(tokens[0], Optional(tokens, 1), tokens.Count > 2 ? tokens[2] : null));
+                perspectives.Add(new Perspective(tokens[0], Optional(tokens, 1), tokens.Count > 2 ? tokens[2] : string.Empty));
                 return;
             }
 
@@ -1066,7 +1066,8 @@ internal sealed partial class WorkspaceReader
                         throw Unexpected(p, "description, value, url");
                 }
             });
-            perspectives.Add(new Perspective(tokens[0], description, value));
+            // name { … } or perspective name { … }.
+            perspectives.Add(new Perspective(Is(tokens[0], "perspective") ? Arg(tokens, 1) : tokens[0], description, value));
         });
 
     // The statement's values, with ${name} replaced by the constants and variables set before it, then \" and \n read

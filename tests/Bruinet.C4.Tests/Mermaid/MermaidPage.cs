@@ -34,7 +34,8 @@ public sealed class MermaidPage : IAsyncDisposable
                     await mermaid.parse(source);
                     const db = (await mermaid.mermaidAPI.getDiagramFromText(source)).db;
                     const t = v => v && typeof v === 'object' ? (v.text ?? '') : (v ?? '');
-                    const parsed = {
+                    // A diagram that is not C4 (an image view's own Mermaid source) has no shapes to read.
+                    const parsed = typeof db.getC4ShapeArray !== 'function' ? { shapes: [], boundaries: [], rels: [] } : {
                       shapes: db.getC4ShapeArray().map(s => ({ alias: s.alias, label: t(s.label), type: t(s.typeC4Shape), techn: t(s.techn), descr: t(s.descr), link: s.link ?? null, parent: s.parentBoundary ?? '' })),
                       boundaries: db.getBoundaries().filter(b => b.alias !== 'global').map(b => ({ alias: b.alias, label: t(b.label), type: t(b.type), parent: b.parentBoundary ?? '' })),
                       rels: db.getRels().map(r => ({ from: r.from, to: r.to, label: t(r.label), techn: t(r.techn) })),

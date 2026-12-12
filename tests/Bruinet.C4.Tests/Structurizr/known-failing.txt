@@ -1,8 +1,3 @@
 # Workspaces that do not read to their expected model yet, each with what stops it. ModelTests reads every
 # workspace that needs no network; this list may only shrink. Each stop is a C4000 "not read yet".
 
-custom-view-animation.dsl: custom views
-image-views/workspace-via-file.dsl: image views
-image-views/workspace-via-source.dsl: image views
-test.dsl: custom views, image views
-text-block.dsl: image views

@@ -366,3 +366,25 @@ Bruinet.C4.Scripting.StructurizrScriptContext.Relationship.get -> Bruinet.C4.Mod
 Bruinet.C4.Scripting.StructurizrScriptContext.StructurizrScriptContext(Bruinet.C4.Models.Workspace! workspace, Bruinet.C4.Models.Element? element, Bruinet.C4.Models.Relationship? relationship, Bruinet.C4.Models.View? view, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! parameters, string! dslFile) -> void
 Bruinet.C4.Scripting.StructurizrScriptContext.View.get -> Bruinet.C4.Models.View?
 Bruinet.C4.Scripting.StructurizrScriptContext.Workspace.get -> Bruinet.C4.Models.Workspace!
+Bruinet.C4.Models.CustomView
+Bruinet.C4.Models.CustomView.CustomView(Bruinet.C4.Models.Model! model) -> void
+override Bruinet.C4.Models.CustomView.AddDefaultElements(bool greedy) -> void
+override Bruinet.C4.Models.CustomView.AddNearestNeighbours(Bruinet.C4.Models.Element! element) -> void
+override Bruinet.C4.Models.CustomView.Type.get -> string!
+Bruinet.C4.Models.ImageView
+Bruinet.C4.Models.ImageView.ImageView(Bruinet.C4.Models.Element? element) -> void
+Bruinet.C4.Models.ImageView.Element.get -> Bruinet.C4.Models.Element?
+Bruinet.C4.Models.ImageView.Kind.get -> string?
+Bruinet.C4.Models.ImageView.Kind.set -> void
+Bruinet.C4.Models.ImageView.Format.get -> string?
+Bruinet.C4.Models.ImageView.Format.set -> void
+Bruinet.C4.Models.ImageView.Source.get -> string?
+Bruinet.C4.Models.ImageView.Source.set -> void
+Bruinet.C4.Models.ImageView.File.get -> string?
+Bruinet.C4.Models.ImageView.File.set -> void
+Bruinet.C4.Models.ImageView.ViewKey.get -> string?
+Bruinet.C4.Models.ImageView.ViewKey.set -> void
+Bruinet.C4.Models.ImageView.ContentType.get -> string?
+Bruinet.C4.Models.ImageView.ContentType.set -> void
+override Bruinet.C4.Models.ImageView.Type.get -> string!
+Bruinet.C4.Models.Workspace.ViewProperties.get -> System.Collections.Generic.SortedDictionary<string!, string!>!

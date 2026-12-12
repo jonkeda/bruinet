@@ -85,6 +85,13 @@ internal static class C4Document
             text.Append(view.View.Description.ReplaceLineEndings(" ")).Append("\n\n");
         }
 
+        if (view.Source.Length == 0)
+        {
+            // A picture Mermaid does not draw: the finding says what it is.
+            text.Append('*').Append(view.Findings[0].Message).Append("*\n");
+            return;
+        }
+
         text.Append("```mermaid\n").Append(view.Source).Append("```\n");
     }
 

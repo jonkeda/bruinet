@@ -61,6 +61,7 @@ public sealed partial class DiagnosticTests
     [Theory]
     [InlineData("constant.dsl")]
     [InlineData("enterprise.dsl")]
+    [InlineData("image-view.dsl")]
     [InlineData("multiple-model-tokens.dsl")]
     [InlineData("multiple-view-tokens.dsl")]
     [InlineData("relationship-already-exists.dsl")]
