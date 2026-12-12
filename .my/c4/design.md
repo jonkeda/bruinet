@@ -1,8 +1,9 @@
 # C4 models in the Structurizr DSL: design
 
-Status: design, nothing built. Written 12 December 2026, challenged the same day, and the owner's decisions of 12
-December worked in ("Decided"). Asked by the owner: a .NET port of the Structurizr DSL, parser first, so that
-agents write C4 models as text, Bruinet checks them and draws them as Mermaid C4 diagrams.
+Status: design, nothing built; every open point decided. Written 12 December 2026, challenged the same day, and
+the owner's decisions of 12 December worked in ("Decided"). Asked by the owner: a .NET port of the Structurizr
+DSL, parser first, so that agents write C4 models as text, Bruinet checks them and draws them as Mermaid C4
+diagrams.
 
 ## The need
 
@@ -21,7 +22,7 @@ to try it on, not the measure of what is ported.
 | # | Question | The owner's decision | What it means here |
 | --- | --- | --- | --- |
 | 1 | ANTLR or hand-written | ANTLR. The C# is generated once and committed; how to get `Antlr4BuildTasks` and generate again when the grammar changes is written down | Only `Antlr4.Runtime.Standard` is a build dependency. The grammar folder has a `README.md` with the command. A change to the `.g4` and the regenerated C# go in one commit. This is a deliberate exception to "what is made from a script is not committed" |
-| 2 | The MCP SDK | Not decided; asked again below | |
+| 2 | The MCP SDK | No SDK | The tools go into Bruinet's own server (`BddMcpServer.Tools.cs`): a catalogue entry and a `switch` arm each, with `mcp-host`'s restart and the `mcp-tools.txt` snapshot. The SDK is for a new server, or for moving all of Bruinet's tools at once |
 | 3 | Tool names | `c4_validate_dsl`, `c4_render_mermaid`, `c4_check_architecture` (the second answer, the same day) | The family word `c4_` keeps them together among the server's other tools |
 | 4 | Drill-down | Wait for Mermaid's `$link` | No link list. See "Drill-down" |
 | 5 | Which upstream | `github.com/structurizr/structurizr` | Not the archived `structurizr/java` |
@@ -40,7 +41,7 @@ to try it on, not the measure of what is ported.
 | Mermaid C4 | `mermaid.js.org/syntax/c4.html`: `C4Context`, `C4Container`, `C4Component`, `C4Dynamic`, `C4Deployment`; Person, System, Container, Component with `_Ext`, `Db`, `Queue`; four boundaries; deployment nodes; `Rel`, `BiRel`, `Rel_U/D/L/R`, `Rel_Back`; `UpdateElementStyle`, `UpdateRelStyle`, `UpdateLayoutConfig` | The target. Its list of unfinished features names **sprite, tags, link and Legend**. No click syntax |
 | Wireframe's .NET tool `wire` | `Wireframes/wireframe/dotnet` in the parent repository | The same job for another language; see "What Wireframe teaches" |
 | Bruinet's CLI | `tools/Bruinet.Cli`, System.CommandLine; one `XxxCommands.Build(io)` per group, listed in `BruinetCommand.cs`; exit codes 0 nothing found, 1 findings, 2 could not run | The command goes here as a group `c4` |
-| Bruinet's MCP server | `tools/Bruinet.Cli/Lsp/BddMcpServer*.cs`, **hand-written** JSON-RPC over stdio, protocol 2025-06-18, 58 tools; a tool is an entry in `Tools` plus an arm in `Call()`; `ToolProblem` gives `isError`; `mcp-host` restarts it on a new build; `tests/Bruinet.Cli.Tests/Lsp/mcp-tools.txt` lists every tool | The three tools go here, or into a new server; open point 1 |
+| Bruinet's MCP server | `tools/Bruinet.Cli/Lsp/BddMcpServer*.cs`, **hand-written** JSON-RPC over stdio, protocol 2025-06-18, 58 tools; a tool is an entry in `Tools` plus an arm in `Call()`; `ToolProblem` gives `isError`; `mcp-host` restarts it on a new build; `tests/Bruinet.Cli.Tests/Lsp/mcp-tools.txt` lists every tool | The three tools go here (decision 2) |
 | Fenced blocks in Markdown | Markdig `FencedCodeBlock` in `src/Bruinet.Bdd/BddMarkdownParser.cs` (gherkin blocks, with lines) | The DSL blocks are read the Markdig way |
 | Code dependencies | `Selection/Affected.cs` `References(folder)` returns a **flat list** of folders, with no edges. Roslyn 5.6.0 is in the CLI. `Bruinet.Migrate/Modules.cs` `ModuleEdge`: a migration's module edges, from its ledger | Nothing yet reads edges from code. A small reader is needed: each csproj's `ProjectReference`s as edges |
 | Architecture states | `*.arch.md`, read by `src/Bruinet.Migrate/Architecture.cs`: parts, where each is in the code (`Where`), what may use what (`MayUse`); `bruinet architecture check|gap`. Its own comment: the check of code against a state is not there yet | The same need as `check_architecture`. One check serves both |
@@ -73,7 +74,7 @@ Wireframe's .NET tool was built in steps with a gate each (`Wireframes/wireframe
 
 | Question | Choice | Why |
 | --- | --- | --- |
-| Where it lives | `src/Bruinet.C4` (grammar, model, validation, inspection, JSON, Mermaid), `tests/Bruinet.C4.Tests`; the command in `tools/Bruinet.Cli/C4/C4Commands.cs`; the MCP tools by open point 1 | Bruinet's layout; the library has no CLI or MCP code, so another tool can use it |
+| Where it lives | `src/Bruinet.C4` (grammar, model, validation, inspection, JSON, Mermaid), `tests/Bruinet.C4.Tests`; the command in `tools/Bruinet.Cli/C4/C4Commands.cs`; the MCP tools in `BddMcpServer.Tools.cs` | Bruinet's layout; the library has no CLI or MCP code, so another tool can use it |
 | Licence | `src/Bruinet.C4` carries its own `LICENSE` (Apache 2.0) and a `NOTICE`: a port of Structurizr, © Structurizr Limited, Apache 2.0, modified: rewritten in C# with an ANTLR grammar, Java scripting and plugins replaced by C#. Each ported file says it is modified. `PackageLicenseExpression` is `Apache-2.0`; the rest of Bruinet stays MIT | Apache 2.0 §4 asks for the licence and a notice of changes; upstream has no NOTICE, so ours is new. Not checked by a lawyer |
 | Lexing and parsing | An ANTLR4 grammar with lexer modes where a newline ends a statement and a keyword is a keyword only in its block (`views`, `styles`, `properties`, `perspectives`, `!script` bodies). The C# is generated by `Antlr4BuildTasks` on a developer's machine and committed (decision 1) | |
 | `!include` | A preprocessor before the lexer: a file, a folder or a URL (URLs off unless asked), with a map from each line of the result back to its file and line | The grammar never sees a file boundary; every error names the right file |
@@ -181,14 +182,6 @@ Each step is challenged before it starts, as the parent repository asks.
    first example; every later example gets its model too. Not designed here.
 2. **A model from the code.** The reverse of `check_architecture`: a first `model` block from the project graph,
    for an agent to name and group. Cheaper than writing a large app's model by hand.
-
-## Open points for the owner
-
-1. **The MCP SDK.** The question was whether the official C# SDK (`ModelContextProtocol`) would be easier. For
-   these three tools it would not: in Bruinet's own server a tool is a catalogue entry and a `switch` arm, and it
-   gets `mcp-host`'s restart on a new build and the `mcp-tools.txt` snapshot for free. The SDK pays off when a
-   server is new, or when Bruinet's 58 hand-written tools move to it at once, which is a job of its own. Proposed:
-   no SDK now; the tools go into Bruinet's server. Agreed?
 
 ## The challenge (12 December 2026)
 
