@@ -3,16 +3,16 @@
 | Field | Value |
 | --- | --- |
 | Kind | explainer |
-| Audience | to be asked (proposed: .NET developers and leads who write tests) |
-| One idea | to be asked (proposed: the top of the pyramid is slow and flaky for reasons Bruinet takes away one by one) |
-| Action | to be asked (proposed: run one Todo scenario headless, then on Windows) |
-| Length | to be asked (proposed: 3:00, about 330 words) |
+| Audience | .NET developers and leads who write tests |
+| One idea | The top of the pyramid is slow and flaky for reasons Bruinet takes away one by one |
+| Action | run one Todo scenario headless, then on Windows |
+| Length | 3:00, about 330 words |
 | Ends on | one Todo scenario's time headless and on Windows, side by side: not yet run |
 | Product | Bruinet |
 | App | the Todo sample; SQL replay on the SQL sample, as Todo replays no database |
 | Voice | `azure-speech-service:en-US-Harper:MAI-Voice-2.1` |
 | Left out | mock sensors |
-| State | draft 1 |
+| State | draft 2 |
 
 ## The story
 
@@ -64,12 +64,4 @@ show at the top, **therefore** Bruinet takes away what makes the top slow and wh
 
 ## Questions
 
-1. **Audience:** (a) .NET developers and leads who write tests (recommended); (b) people who choose tools.
-2. **One idea:** (a) the top is slow and flaky for reasons Bruinet takes away one by one (recommended); (b) keep the
-   top of the pyramid, and make it cheap.
-3. **Length:** (a) 3:00 (recommended); (b) 2:00, without the clock, HTTP replay and test selection; (c) 5:00 in two
-   chapters, steady then fast.
-4. **The story:** (a) slow and flaky, two enemies (recommended); (b) a new shape: many scenarios on light heads, the
-   same ones on the device.
-5. **Action:** (a) run one Todo scenario headless, then on Windows (recommended); (b) pick the next video in the
-   series proposal.
+None open.
