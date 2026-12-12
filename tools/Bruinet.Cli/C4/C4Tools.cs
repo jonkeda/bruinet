@@ -56,7 +56,7 @@ internal static class C4Tools
         if (outside is not null)
             throw new ArgumentException($"{Path.GetFileName(path)} includes {outside}, which is outside {root}.");
 
-        var (workspace, diagnostics) = DslCheck.Check(path, text, firstLine);
+        var (workspace, diagnostics) = DslCheck.Check(path, text, firstLine, new ReadOptions(root));
         if (workspace is null)
             return new C4Answer(path, block, false, diagnostics, []);
         var views = MermaidWriter.Write(workspace);

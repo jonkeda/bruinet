@@ -140,7 +140,7 @@ internal sealed class Container(Model model, string name, SoftwareSystem softwar
 {
     public SoftwareSystem SoftwareSystem => (SoftwareSystem)Parent!;
 
-    public string Technology { get; set; } = string.Empty;
+    public string? Technology { get; set; } = string.Empty;
 
     public List<Component> Components { get; } = [];
 
@@ -155,7 +155,7 @@ internal sealed class Component(Model model, string name, Container container) :
 {
     public Container Container => (Container)Parent!;
 
-    public string Technology { get; set; } = string.Empty;
+    public string? Technology { get; set; } = string.Empty;
 
     public override string CanonicalName =>
         "Component://" + Format(Container.SoftwareSystem.Name) + "." + Format(Container.Name) + "." + Format(Name);
@@ -197,7 +197,7 @@ internal abstract class DeploymentElement(Model model, string name, Element? par
 internal sealed class DeploymentNode(Model model, string name, DeploymentNode? parent, string environment)
     : DeploymentElement(model, name, parent, environment)
 {
-    public string Technology { get; set; } = string.Empty;
+    public string? Technology { get; set; } = string.Empty;
 
     public string Instances { get; set; } = "1";
 
@@ -222,7 +222,7 @@ internal sealed class DeploymentNode(Model model, string name, DeploymentNode? p
 internal sealed class InfrastructureNode(Model model, string name, DeploymentNode parent)
     : DeploymentElement(model, name, parent, parent.Environment)
 {
-    public string Technology { get; set; } = string.Empty;
+    public string? Technology { get; set; } = string.Empty;
 
     public override string CanonicalName => "InfrastructureNode://" + NodePath((DeploymentNode)Parent!) + "/" + Format(Name);
 

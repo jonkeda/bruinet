@@ -1,18 +1,10 @@
 # Workspaces that do not read to their expected model yet, each with what stops it. ModelTests reads every
 # workspace that needs no network; this list may only shrink. Each stop is a C4000 "not read yet".
 
-archetypes-from-workspace-extension-child.dsl: workspace extends
 big-bank-plc/internet-banking-system.dsl: !docs
-constants-and-variables-from-workspace-extension-child.dsl: workspace extends
 custom-view-animation.dsl: custom views
 decisions/workspace.dsl: !adrs
 docs/workspace.dsl: !docs
-extend/2.dsl: workspace extends
-extend/3.dsl: workspace extends
-extend/4.dsl: workspace extends
-extend/extend-workspace-from-dsl-file.dsl: workspace extends
-extend/extend-workspace-from-json-file.dsl: workspace extends
-find-element.dsl: workspace extends
 image-views/workspace-via-file.dsl: image views
 image-views/workspace-via-source.dsl: image views
 include-directory.dsl: !docs
@@ -22,6 +14,5 @@ script-external-with-parameters.dsl: !script
 script-external.dsl: !script
 script-in-dynamic-view.dsl: !script
 script-inline.dsl: !script
-source-child.dsl: workspace extends
 test.dsl: custom views, image views
 text-block.dsl: image views

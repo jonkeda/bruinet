@@ -9,16 +9,16 @@ namespace Bruinet.C4.Dsl;
 // workspace; the inspections' findings do not.
 internal static class DslCheck
 {
-    public static (Workspace? Workspace, IReadOnlyList<Diagnostic> Diagnostics) Check(string path, Encoding? encoding = null) =>
-        Check(DslSyntax.Parse(path, encoding));
+    public static (Workspace? Workspace, IReadOnlyList<Diagnostic> Diagnostics) Check(string path, Encoding? encoding = null, ReadOptions? options = null) =>
+        Check(DslSyntax.Parse(path, encoding), options);
 
     // DSL text written in a document at path from its line firstLine on, such as a Markdown block.
-    public static (Workspace? Workspace, IReadOnlyList<Diagnostic> Diagnostics) Check(string path, string text, int firstLine) =>
-        Check(DslSyntax.Parse(path, text, firstLine));
+    public static (Workspace? Workspace, IReadOnlyList<Diagnostic> Diagnostics) Check(string path, string text, int firstLine, ReadOptions? options = null) =>
+        Check(DslSyntax.Parse(path, text, firstLine), options);
 
-    private static (Workspace? Workspace, IReadOnlyList<Diagnostic> Diagnostics) Check(DslSyntax syntax)
+    private static (Workspace? Workspace, IReadOnlyList<Diagnostic> Diagnostics) Check(DslSyntax syntax, ReadOptions? options)
     {
-        var (workspace, errors) = WorkspaceReader.Read(syntax);
+        var (workspace, errors) = WorkspaceReader.Read(syntax, options);
         return workspace is null ? (null, errors) : (workspace, Inspector.Inspect(workspace));
     }
 

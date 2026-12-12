@@ -208,5 +208,6 @@ its folders, are not read yet.
 
 ## What It Does Not Do Yet
 
-Structurizr's workspace JSON, `workspace extends`, `!script` and `!plugin` come later. Mermaid draws no styles and no
+`workspace extends` reads a DSL file or Structurizr's workspace JSON beside the model, never a URL; the MCP tools
+read only files inside the solution folder. Writing workspace JSON, `!script` and `!plugin` come later. Mermaid draws no styles and no
 drill-down: a view's `$link` is written but Mermaid does not follow it yet.

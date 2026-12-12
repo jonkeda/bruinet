@@ -70,6 +70,12 @@ parents, so the context and container views show it too.
 - In a deployment environment, `web -/> api { … }` takes out the relationship copied between the instances of `web`
   and `api` there; the relationships in its block (`web -> lb`, `lb -> api`) stand in for it.
 
+## A workspace that extends another
+
+`workspace extends base.dsl { … }` starts from the workspace of `base.dsl`, with its identifiers, constants and
+archetypes; `workspace extends base.json { … }` from Structurizr's workspace JSON, with the DSL identifiers it
+kept. An element written again with the name of one there is that one. A URL is not read.
+
 ## Archetypes
 
 An `archetypes { }` block in the model names defaults for a kind, and the name is then written in place of the

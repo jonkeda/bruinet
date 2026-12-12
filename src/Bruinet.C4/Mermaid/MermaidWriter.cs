@@ -374,7 +374,7 @@ internal sealed class MermaidWriter
             shapes++;
         }
 
-        private static string Kind(string kind, string technology) => string.IsNullOrEmpty(technology) ? kind : kind + ": " + technology;
+        private static string Kind(string kind, string? technology) => string.IsNullOrEmpty(technology) ? kind : kind + ": " + technology;
 
         private void AsContainer(Element element, string label, string technology)
         {

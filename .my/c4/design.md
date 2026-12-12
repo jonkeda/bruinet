@@ -342,8 +342,12 @@ with it, and `test.dsl` is measured (it stops first at archetypes, 8b).
 deployment and infrastructure node archetypes tested beside them; `test.dsl` now stops only at custom and image views
 (8f).
 
+8c is done: its 9 examples compare equal; `spring-petclinic/workspace.json` reads every element, relationship and view
+it holds (counted from the file); the JSON's dynamic, filtered, custom and image views give C4000 for now. The two
+URL examples are not read (C4002) and stay unmeasured.
+
 Each part is its own commit. `test.dsl` joins the measured set (offline, its theme kept and not fetched); the four
-URL examples are measured by an opt-in network test. The step is done when `known-failing.txt` is empty and 8g and 8h
+URL examples are not read: Bruinet.C4 fetches no URL, and each gives C4002 (changed in 8c). The step is done when `known-failing.txt` is empty and 8g and 8h
 hold their own gates.
 
 The owner's answers:

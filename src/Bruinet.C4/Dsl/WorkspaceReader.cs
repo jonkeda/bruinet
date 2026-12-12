@@ -13,7 +13,10 @@ internal sealed partial class WorkspaceReader
 {
     private const int MaximumErrors = 20;
 
-    private readonly Identifiers identifiers = new();
+    private readonly ReadOptions options;
+    private readonly IReadOnlySet<string> extended;
+    private Identifiers identifiers = new();
+    private bool extending;
     private readonly List<Diagnostic> errors = [];
     private readonly HashSet<string> failed = new(StringComparer.OrdinalIgnoreCase);
     private bool modelRead;
@@ -23,16 +26,25 @@ internal sealed partial class WorkspaceReader
 
     private Model Model => workspace.Model;
 
+    private WorkspaceReader(ReadOptions options, IReadOnlySet<string> extended)
+    {
+        this.options = options;
+        this.extended = extended;
+    }
+
     // The workspace of a file that read without an error; or every error, each statement with one left out, up to
     // MaximumErrors.
-    public static (Workspace? Workspace, IReadOnlyList<Diagnostic> Diagnostics) Read(DslSyntax syntax)
+    public static (Workspace? Workspace, IReadOnlyList<Diagnostic> Diagnostics) Read(DslSyntax syntax, ReadOptions? options = null) =>
+        new WorkspaceReader(options ?? new ReadOptions(), new HashSet<string>(StringComparer.OrdinalIgnoreCase)).ReadAll(syntax);
+
+    private (Workspace? Workspace, IReadOnlyList<Diagnostic> Diagnostics) ReadAll(DslSyntax syntax)
     {
         if (syntax.Diagnostics.Count > 0)
         {
             return (null, syntax.Diagnostics);
         }
 
-        var reader = new WorkspaceReader();
+        var reader = this;
         try
         {
             foreach (var statement in Statement.Read(syntax.Tokens))
@@ -59,16 +71,19 @@ internal sealed partial class WorkspaceReader
         var tokens = Values(statement);
         if (Is(tokens[0], "workspace"))
         {
-            At(statement, () =>
+            if (tokens.Count > 1 && Is(tokens[1], "extends"))
             {
-                if (tokens.Count > 1 && Is(tokens[1], "extends"))
+                if (!Extend(statement, tokens))
                 {
-                    throw NotYet("workspace extends");
+                    return;
                 }
-
+            }
+            else
+            {
                 workspace = new Workspace(tokens.Count > 1 ? tokens[1] : "Name", tokens.Count > 2 ? tokens[2] : "Description");
-                workspace.Written = Span(statement);
-            });
+            }
+
+            workspace.Written = Span(statement);
             Each(statement, ReadWorkspace);
             return;
         }
@@ -238,10 +253,10 @@ internal sealed partial class WorkspaceReader
         switch (head)
         {
             case "person":
-                Create(statement, identifier, scope, () => Model.AddPerson(Arg(tokens, 1), Or(tokens, 2, archetype.Description)), tags: Optional(tokens, 3), ReadElement, archetype);
+                Create(statement, identifier, scope, () => Made(Model.People, Arg(tokens, 1), () => Model.AddPerson(Arg(tokens, 1), Or(tokens, 2, archetype.Description)), Or(tokens, 2, archetype.Description)), tags: Optional(tokens, 3), ReadElement, archetype);
                 break;
             case "softwaresystem":
-                Create(statement, identifier, scope, () => Model.AddSoftwareSystem(Arg(tokens, 1), Or(tokens, 2, archetype.Description)), tags: Optional(tokens, 3), ReadElement, archetype);
+                Create(statement, identifier, scope, () => Made(Model.SoftwareSystems, Arg(tokens, 1), () => Model.AddSoftwareSystem(Arg(tokens, 1), Or(tokens, 2, archetype.Description)), Or(tokens, 2, archetype.Description)), tags: Optional(tokens, 3), ReadElement, archetype);
                 break;
             case "element":
                 Create(statement, identifier, scope, () => Model.AddCustomElement(Arg(tokens, 1), tokens.Count > 2 ? tokens[2] : archetype == Archetype.None ? null : archetype.Metadata, Or(tokens, 3, archetype.Description)), tags: Optional(tokens, 4), ReadElement, archetype);
@@ -338,10 +353,10 @@ internal sealed partial class WorkspaceReader
                 ReadGroup(statement, identifier, tokens, scope, ReadElement);
                 return;
             case "container" when element is SoftwareSystem softwareSystem:
-                Create(statement, identifier, scope, () => Model.AddContainer(softwareSystem, Arg(tokens, 1), Or(tokens, 2, archetype.Description), Or(tokens, 3, archetype.Technology)), tags: Optional(tokens, 4), ReadElement, archetype);
+                Create(statement, identifier, scope, () => Made(softwareSystem.Containers, Arg(tokens, 1), () => Model.AddContainer(softwareSystem, Arg(tokens, 1), Or(tokens, 2, archetype.Description), Or(tokens, 3, archetype.Technology)), Or(tokens, 2, archetype.Description), Or(tokens, 3, archetype.Technology)), tags: Optional(tokens, 4), ReadElement, archetype);
                 return;
             case "component" when element is Container container:
-                Create(statement, identifier, scope, () => Model.AddComponent(container, Arg(tokens, 1), Or(tokens, 2, archetype.Description), Or(tokens, 3, archetype.Technology)), tags: Optional(tokens, 4), ReadElement, archetype);
+                Create(statement, identifier, scope, () => Made(container.Components, Arg(tokens, 1), () => Model.AddComponent(container, Arg(tokens, 1), Or(tokens, 2, archetype.Description), Or(tokens, 3, archetype.Technology)), Or(tokens, 2, archetype.Description), Or(tokens, 3, archetype.Technology)), tags: Optional(tokens, 4), ReadElement, archetype);
                 return;
         }
 
@@ -553,7 +568,11 @@ internal sealed partial class WorkspaceReader
 
             Apply(archetype ?? Archetype.None, element);
             element.AddTags(tags);
-            identifiers.Register(identifier, element, element.Parent, element is DeploymentNode { Parent: null } ? scope.Environment : null);
+            // An element of the workspace extended, written again without an identifier, keeps the one it has.
+            if (identifier is not null || identifiers.Find(element) is null)
+            {
+                identifiers.Register(identifier, element, element.Parent, element is DeploymentNode { Parent: null } ? scope.Environment : null);
+            }
         });
 
         Each(statement, s => read(s, new Scope(element, Environment: scope.Environment)));

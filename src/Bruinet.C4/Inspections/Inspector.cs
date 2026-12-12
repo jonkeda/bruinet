@@ -165,7 +165,7 @@ internal sealed class Inspector
         }
     }
 
-    private void Technology(Element element, string technology, Code code)
+    private void Technology(Element element, string? technology, Code code)
     {
         if (string.IsNullOrEmpty(technology))
         {

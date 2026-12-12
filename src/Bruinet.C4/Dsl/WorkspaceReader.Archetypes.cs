@@ -13,7 +13,7 @@ internal sealed partial class WorkspaceReader
         ["group", "element", "person", "softwaresystem", "container", "component", "deploymentnode", "infrastructurenode", "->"];
 
     // By kind, then by lower case name; an archetype without a name is the kind's default, named after its keyword.
-    private readonly Dictionary<string, Dictionary<string, Archetype>> archetypes =
+    private Dictionary<string, Dictionary<string, Archetype>> archetypes =
         ArchetypeKinds.ToDictionary(k => k, _ => new Dictionary<string, Archetype>(StringComparer.Ordinal), StringComparer.Ordinal);
 
     // The keyword a statement's first token stands for among those its block takes: the keyword itself, or the name

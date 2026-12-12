@@ -111,6 +111,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Then archetypes: named defaults for a kind of element or relationship (description, technology, metadata, tags,
   properties, perspectives), written in place of the keyword (`service "Orders"`, `a --https-> b`), one extending
   another; six more examples read as Java reads them.
+  Then `workspace extends`: a DSL file, with its identifiers, constants, archetypes and identifier scope, or
+  Structurizr's workspace JSON (its model and its static and deployment views), with the DSL identifiers it kept;
+  no URL is read, and the MCP tools read no file outside the solution folder. Nine more examples read as Java reads
+  them. An element's technology may now be absent, as it is in the JSON.
 - **`bruinet architecture check` holds a decided state to the code.** In a migration, each project of the new app (a
   `.csproj`, a crate) belongs to the part whose `Where` path holds it, and each reference between two parts must be one
   the state's `Depends on` allows; a project no part holds and a part whose path is not there are findings too. Cargo's
