@@ -140,6 +140,8 @@ public sealed partial class BddMcpServer : IDisposable
                 "delete_results" => DeleteResults(arguments),
                 "record_video" => RecordVideo(arguments),
                 "write_review" => WriteReview(arguments),
+                "c4_validate_dsl" => C4Validate(arguments),
+                "c4_render_mermaid" => C4Mermaid(arguments),
                 "scrape_rename_page_object" => Scraper(() => RenamePageObject(arguments)),
                 "scraper_status" => Scraper(() => FactoryStatus(arguments)),
                 "scraper_replay" => Scraper(() => FactoryReplay(arguments)),

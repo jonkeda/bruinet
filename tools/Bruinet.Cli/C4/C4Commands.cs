@@ -7,6 +7,8 @@ namespace Bruinet.Cli.C4;
 /// <summary><c>bruinet c4</c>: C4 models in the Structurizr DSL, checked and drawn as Mermaid C4.</summary>
 internal static class C4Commands
 {
+    private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web) { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
     public static Command Build(CliIo io) => new("c4", "C4 models in the Structurizr DSL: .dsl workspaces and ```structurizr blocks in Markdown, checked and drawn as Mermaid C4 diagrams.")
     {
         Validate(io),
@@ -127,20 +129,13 @@ internal static class C4Commands
         string Relative(string path) => Path.GetRelativePath(io.CurrentDirectory, path).Replace('\\', '/');
         if (json)
         {
-            io.Out.WriteLine(JsonSerializer.Serialize(new
-            {
-                diagnostics = diagnostics.Select(d => new
+            io.Out.WriteLine(JsonSerializer.Serialize(
+                new
                 {
-                    file = Relative(d.File),
-                    line = d.Line,
-                    column = d.Column,
-                    severity = d.Severity.ToString().ToLowerInvariant(),
-                    code = d.Code,
-                    message = d.Message,
-                    hint = d.Hint,
-                }),
-                outputs = states.Select(s => new { file = Relative(s.File), state = s.State }),
-            }));
+                    diagnostics = diagnostics.Select(d => C4Diagnostic.Of(d, Relative)),
+                    outputs = states.Select(s => new { file = Relative(s.File), state = s.State }),
+                },
+                Web));
         }
         else
         {

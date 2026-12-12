@@ -133,6 +133,19 @@ C4Container
 
 <!-- c4:end -->
 
+## For Agents
+
+Bruinet's MCP server (`bruinet mcp`, see [the command line](../run/cli.md)) has two C4 tools. Both read and write
+nothing; paths are relative to the server's solution folder, and nothing outside it is read, an included file neither.
+
+- `c4_validate_dsl` takes `path` (a `.dsl` or a Markdown document, where it is or will be), and optionally `text`, a
+  draft that stands for the file, and `block`, one block of a document. It gives `valid` and the diagnostics in the
+  shape of `bruinet c4 validate --json`, each with its hint.
+- `c4_render_mermaid` takes the same and optionally `view`, a view's key. It gives the same, and each view's key,
+  title, kind and Mermaid text.
+
+An agent checks after every change until the model is valid, then runs `bruinet c4 render` to write the diagrams.
+
 ## What It Does Not Do Yet
 
 Structurizr's workspace JSON, `workspace extends`, `!script` and `!plugin` come later. Mermaid draws no styles and no

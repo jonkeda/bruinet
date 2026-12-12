@@ -47,6 +47,9 @@ public sealed partial class BddMcpServer
     private static readonly Param ScriptPath = new("path", "string", "The script's .csx file, relative to the solution; or give code.");
     private static readonly Param ScriptCode = new("code", "string", "The script's statements, instead of a file; its last expression is the result.");
     private static readonly Param StepTimeout = new("timeoutMinutes", "integer", "How long to wait, 1 to 10; 2 when left out.");
+    private static readonly Param C4Path = new("path", "string", "The .dsl file or Markdown document, where it is or will be, relative to the solution folder.", Required: true);
+    private static readonly Param C4Text = new("text", "string", "A draft's whole text, read instead of the file on disk; the file is not written.");
+    private static readonly Param C4Block = new("block", "string", "One block of a Markdown document, by its id= (or its number); every block when left out.");
 
     /// <summary>The tools, as <c>tools/list</c> gives them: the scenarios' first, then the Scraper's.</summary>
     public static IReadOnlyList<Tool> Tools { get; } =
@@ -112,11 +115,15 @@ public sealed partial class BddMcpServer
         Writes("scrape_record_stop", "Stops the recording in the open Recorder, as its button does. Gives the session and how many pages and presses it holds: seed the places from it and draft."),
         Reads("scrape_record_status", "How the open Recorder is: recording or not, its folder and address, the session, and the pages and presses so far."),
         Reads("scrape_record_wait", "Waits until the person stops a recording in the Recorder (the one that is on, or the next), then gives the session and its counts: go on with its pages. When the time runs out first, ended is false: call it again.", new Param("minutes", "number", "How long to wait at most, up to 30; 5 when left out.")),
+
+        // C4 models in the Structurizr DSL.
+        Reads("c4_validate_dsl", "Checks a C4 model in the Structurizr DSL: a .dsl file, or the ```structurizr and ```dsl blocks of a Markdown document. Gives valid and each diagnostic with file, line, column (the document's own), severity, code, message and a hint saying what to write. Errors stop a workspace; warnings and infos do not. Give text to check a draft. Writes nothing.", C4Path, C4Text, C4Block),
+        Reads("c4_render_mermaid", "Draws each view of a C4 model in the Structurizr DSL as a Mermaid C4 diagram (C4Context, C4Container, C4Component, C4Dynamic, C4Deployment): its key, title, kind and Mermaid text, with the diagnostics, including what Mermaid cannot draw as the view says. Writes nothing: bruinet c4 render writes the files.", C4Path, C4Text, C4Block, new("view", "string", "One view, by its key; every view when left out.")),
     ];
 
-    // The instructions an agent reads once: the two families, each from its entry tool (M10).
+    // The instructions an agent reads once: the three families, each from its entry tool (M10).
     private const string Instructions = """
-        Bruinet: two families of tools.
+        Bruinet: three families of tools.
         Scenarios (a suite's feature files), from list_suites:
         - list_steps before writing a step; check_scenario before proposing a feature file.
         - run_scenario runs one (build: true after changing C#); a failure comes with its why.
@@ -129,6 +136,8 @@ public sealed partial class BddMcpServer
         - Pages: scrape_explore, scrape_list_pages, scrape_get_page, scrape_detect_patterns, scrape_draft_page_objects, scrape_build.
         - Controls: scrape_get_control_brief per pattern, scrape_write_file, scrape_build, scrape_check_page_objects.
         - Where the walk may not press (production): scrape_record_open, tell the person to record and press Stop, scrape_record_wait, then go on.
+        C4 models (the Structurizr DSL, in .dsl files or ```structurizr blocks of Markdown): c4_validate_dsl after every change,
+          until it is valid with no warning you can fix; c4_render_mermaid to see the diagrams. Paths are relative to the solution folder.
         Never invent a phrase: leave a step that has none as a marked gap.
         The Scraper never signs in: a sign-in page stops it until a person has signed in.
         """;
