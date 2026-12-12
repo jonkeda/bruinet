@@ -5,16 +5,18 @@ layer. Made with the `video-production` skill (`.github/skills/video-production/
 
 ## Where it stands
 
-12 December 2026: step 1 done. The brief and the words are accepted: 263 words in five acts, each beat with what it says,
-how it is said and the claims it rests on. `030-Storyboard.md` is draft 2, no questions open. No maker's file yet.
+12 December 2026: step 3, stop 2. The brief and the words are accepted: 263 words in five acts, each beat with what it says,
+how it is said and the claims it rests on. The storyboard is accepted; the maker's file and a page per shot are made (`040-shots.html`), with one question: the length.
 
 ## Make it again
 
-Not made yet. A video of slides alone needs no app and no recording; once the maker's file exists, from Bruinet's root:
+A video of slides alone: no app and no recording. Two slides run the Todo sample's tests (`journey-coverage.ps1`,
+`layers.ps1`, with `pwsh`). From Bruinet's root:
 
 ```bash
 ./bruinet video check .videos/test/test-pyramid
-./bruinet video slides .videos/test/test-pyramid --png
+./bruinet video slides .videos/test/test-pyramid --draft --png
+./bruinet video shots .videos/test/test-pyramid
 ```
 
 ## Friction

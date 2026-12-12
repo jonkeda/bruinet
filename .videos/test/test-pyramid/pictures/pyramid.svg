@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 660" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif">
+<!-- The test pyramid: four layers, unit at the bottom, manual on top. Always there: each layer's outline in grey.
+     Parts: unit, integration, ui, manual (the layer filled and named); cost (the top two layers lit, "costs the most");
+     idea (the one idea, on the right). -->
+<g fill="none" stroke="var(--slide-muted, #a9b8cc)" stroke-width="3" opacity="0.5">
+  <polygon points="9,620 1111,620 978,480 142,480"/>
+  <polygon points="152,470 968,470 845,340 275,340"/>
+  <polygon points="285,330 835,330 712,200 408,200"/>
+  <polygon points="418,190 702,190 579,60 541,60"/>
+</g>
+<g id="unit"><polygon points="9,620 1111,620 978,480 142,480" fill="var(--slide-foreground, #ffffff)" fill-opacity="0.16" stroke="var(--slide-foreground, #ffffff)" stroke-width="3"/><text x="560" y="566" font-size="48" font-weight="600" text-anchor="middle" fill="var(--slide-foreground, #ffffff)">Unit</text></g>
+<g id="integration"><polygon points="152,470 968,470 845,340 275,340" fill="var(--slide-foreground, #ffffff)" fill-opacity="0.16" stroke="var(--slide-foreground, #ffffff)" stroke-width="3"/><text x="560" y="421" font-size="44" font-weight="600" text-anchor="middle" fill="var(--slide-foreground, #ffffff)">Integration</text></g>
+<g id="ui"><polygon points="285,330 835,330 712,200 408,200" fill="var(--slide-foreground, #ffffff)" fill-opacity="0.16" stroke="var(--slide-foreground, #ffffff)" stroke-width="3"/><text x="560" y="281" font-size="44" font-weight="600" text-anchor="middle" fill="var(--slide-foreground, #ffffff)">UI</text></g>
+<g id="manual"><polygon points="418,190 702,190 579,60 541,60" fill="var(--slide-foreground, #ffffff)" fill-opacity="0.16" stroke="var(--slide-foreground, #ffffff)" stroke-width="3"/><text x="560" y="168" font-size="34" font-weight="600" text-anchor="middle" fill="var(--slide-foreground, #ffffff)">Manual</text></g>
+<g id="cost"><polygon points="285,330 835,330 712,200 408,200" fill="var(--slide-accent, #e4002b)" fill-opacity="0.75"/><polygon points="418,190 702,190 579,60 541,60" fill="var(--slide-accent, #e4002b)" fill-opacity="0.75"/><text x="560" y="281" font-size="44" font-weight="600" text-anchor="middle" fill="var(--slide-foreground, #ffffff)">UI</text><text x="560" y="168" font-size="34" font-weight="600" text-anchor="middle" fill="var(--slide-foreground, #ffffff)">Manual</text><line x1="860" y1="200" x2="1120" y2="200" stroke="var(--slide-accent, #e4002b)" stroke-width="4"/><text x="1140" y="214" font-size="44" font-weight="600" fill="var(--slide-accent, #e4002b)">Costs the most</text></g>
+<g id="idea" font-size="44" fill="var(--slide-foreground, #ffffff)"><text x="1140" y="420">Test each rule</text><text x="1140" y="480">at the lowest layer</text><text x="1140" y="540" font-weight="600">that can prove it</text></g>
+</svg>

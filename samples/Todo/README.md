@@ -63,7 +63,7 @@ Two custom controls, each with a matching ControlObject on the test side:
 
 ## The five tiers
 
-| # | Tier | `Pyramid` trait | What is real | What is fake | Tests (cases), as the coverage report counts them |
+| # | Tier | `Pyramid` trait | What is real | What is fake | Tests (cases) |
 | --- | --- | --- | --- | --- | --- |
 | 1 | Unit | `Unit` | View models, rules, the sync planner | Repository, API client, navigator, dialogs (NSubstitute); the clock | 113 (198) |
 | 2 | Integration | `Integration` | DI composition, SQLite, `HttpClient`, sync | The backend: WireMock | 44 (50) |
@@ -76,7 +76,7 @@ Two gates run inside tier 3: **Smoke** (`Gate=Smoke`, under 30 s: the app starts
 arrives, a detail opens) and **Reviews** (`Gate=Review`: every screen once, its controls found by
 id, a screenshot each).
 
-The counts are the pyramid's shape. Most of it is rule tables (`[Theory]` over validation, the
+The counts are the pyramid's shape, as the coverage report counts them. Most of it is rule tables (`[Theory]` over validation, the
 Overdue rule, sort order, sync merge) that run in milliseconds. The UI tiers check one example
 per behaviour: that the screen shows what the rules decide.
 

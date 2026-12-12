@@ -34,7 +34,7 @@ show at the top, **therefore** Bruinet takes away what makes the top slow and wh
 
 | # | Claim | True because | Where it is shown |
 | --- | --- | --- | --- |
-| 1 | UI tests are slow and brittle | Martin Fowler's "TestPyramid", on Mike Cohn's pyramid | |
+| 1 | UI tests are slow and brittle | the well-known test pyramid, which says so; read at its source 12 December 2026 | |
 | 2 | A device is most of a UI test's cost | AD-032 | |
 | 3 | A screen's details live in one page object | `samples/Todo/tests/Bruinet.Samples.Todo.UITests/Pages/` | |
 | 4 | A control the app built is driven by name | the Todo sample's `TodoStatus` control object | |

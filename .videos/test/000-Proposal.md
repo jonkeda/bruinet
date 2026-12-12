@@ -4,14 +4,11 @@ A series of short videos about testing, each showing one thing Bruinet does. Eac
 and all of them use the same app, so a viewer who watches them in order sees one suite grow. Draft 1, 12 December
 2026; nothing in it is accepted yet.
 
-The owner's ask, 12 December 2026, in their words: "short videos to make and all about testing. So that we show of
-Bruinets capabilities for testing, but in small incremental steps".
-
 ## The series
 
 | Field | Value |
 | --- | --- |
-| Audience | a developer or a lead who writes tests and knows .NET, as for the test pyramid (the owner, 12 December 2026) |
+| Audience | a developer or a lead who writes tests and knows .NET, as for the test pyramid |
 | App | the Todo sample, `samples/Todo/`: one MAUI app with a web head, five tiers of tests and Markdown scenarios |
 | Running example | TOD.02, "Create a todo" (`samples/Todo/tests/Bruinet.Samples.Todo.Uat/Features/TOD.02-create-a-todo.feature.md`), wherever a video can show it; another scenario only where TOD.02 has nothing to show |
 | Length | about 1:00 each, about 138 words (60 × 2.3); the test pyramid is 2:00 |
@@ -59,7 +56,7 @@ from the world around the app, and part 5 is about living with a suite.
 | 7 | One scenario, two screens | The same scenario runs on Windows and in the browser | TOD.02.2 run on the Windows app and on the web head (`@maui @web`) | `TOD.02-create-a-todo.feature.md` line 31; `samples/Todo/tests/Bruinet.Samples.Todo.Web.Uat/` |
 | 8 | Without a device or a browser | The lighter heads make the loop fast; the device still judges | The same tests on the headless head, then on the device, with their times | `README.md`, "Where it runs: the heads"; AD-030 (Blazor: 2 s against 39 s), AD-032 |
 | 9 | Below the screen | A rule with nothing to see is tested on the app's services, from the same scenario | TOD.07.1, tagged `@service`, run with no screen | `TOD.07-sync-with-the-backend.feature.md` line 14; `docs/guides/features-below-the-ui.md` |
-| 10 | Several apps in one test | One scenario can drive two people on two apps | "Daan taps Save" on one app, and the other app sees it | `samples/Todo/tests/Bruinet.Samples.Todo.Mixed.Uat/Features/TOD.07-mixed.feature.md` |
+| 10 | Several apps in one test | One scenario can drive two people on two apps | one person taps Save on one app, and the other app sees it | `samples/Todo/tests/Bruinet.Samples.Todo.Mixed.Uat/Features/TOD.07-mixed.feature.md` |
 | 11 | Only the tests a change reaches | After a change, run what it touches, not the whole suite | `bruinet tests affected` after a change to one page | `docs/guides/test-selection.md` |
 
 ### Part 4: Without the world

@@ -3,7 +3,7 @@
 | Field | Value |
 | --- | --- |
 | Words | [020-Script.md](./020-Script.md), accepted 12 December 2026 |
-| State | draft 2 |
+| State | accepted |
 
 ## What comes back
 
@@ -17,7 +17,7 @@
 | Beat | Shot | Kind | Real or drawn | Seen | Maker |
 | --- | --- | --- | --- | --- | --- |
 | 1 | An hour, nobody runs | `Statement` | drawn | "A suite that takes an hour, nobody runs." in large type | can |
-| 2 | The pyramid | `Diagram` | drawn | the pyramid builds from the bottom: unit, integration, UI, manual; small under it, "after Mike Cohn, 2009" | can, once the drawing is made |
+| 2 | The pyramid | `Diagram` | drawn | the pyramid builds from the bottom: unit, integration, UI, manual | can, once the drawing is made |
 | 3 | Unit | `Table`, `Source` the Todo README, `Section` "The five tiers" | real | the tier table, the Unit row lit: 113 tests; the other rows and the "What is fake" column dimmed, not named | can |
 | 4 | Integration | the same | real | the same table, the Integration row lit: "DI composition, SQLite, `HttpClient`" | can |
 | 5 | UI | the same | real | the same table, the UI hermetic row lit | can |
@@ -31,21 +31,28 @@
 | 13 | Run it | `Terminal`, `Run` the Todo sample's unit tests | real | the unit layer run: its count and its time | can; not tried from this folder |
 | 14 | Next | the `Next` card | drawn | the pyramid small, and "Next: the improved test pyramid" | can |
 
-Fourteen shots: eleven the maker can make now, two once their drawing is made, one with a way round.
+Fourteen shots, all made as slides on 12 December 2026; the pages are `040-shots.html`.
 
 ## What the maker lacks
 
-- **A table from a file a run writes, in a folder named by the run** (shot 11). Taken: a `Run` slide that
-  runs the coverage test and prints the TOD.02 rows of the newest report, in `cmd /c` on Windows and `sh -c`
-  elsewhere. A `Source` that takes the newest file of a pattern is not built.
+- **A table from a file a run writes, in a folder named by the run** (shot 11). The way round:
+  `journey-coverage.ps1`, run by the slide, prints the TOD.02 rows of the newest report. A `Source` that takes the
+  newest file of a pattern is not built.
+- **`Mark | row "3"` is taken as the third row, not the row whose first cell is "3"** (shots 3 to 6). A quoted
+  number is a position, though the guide says a row is named "by the text of its first cell or its number". The
+  way round: the rows by position (1, 2, 4, 6). To mend in the maker: a quoted value matches the first cell first.
+- **A table taller than the slide is cut off without a warning** (shots 3 to 6: the Manual row was below the
+  slide). The way round: a shorter heading in the Todo README, so the six rows fit. To mend in the maker: a
+  warning, or the table made to fit.
 
 ## Questions
 
-None open.
+1. **Length**: with a pause of 1.2 s after each part, so the voice is never more than a few seconds without one, the
+   parts add up to about 2:08, over the 2:00 of the brief (`VID070`). Proposal: the brief's length becomes 2:10.
+   Or a pause of 0.6 s and 2:02, with the voice talking for long stretches.
 
 ## Not checked
 
-- Shots 3 to 6 and 9 to 10 rest on `Section` finding "The five tiers" and "TOD.02 Create a todo"; not made yet.
-- Shot 13's command is not run from the video's folder.
 - Beat 8's claim: the brief has no claim row for "bound to page objects"; the shot shows a scenario, not a page
   object.
+- The made video: only the draft's frames and its warnings were looked at; nobody has watched it with its voice.

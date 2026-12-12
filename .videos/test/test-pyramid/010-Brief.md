@@ -34,7 +34,7 @@ proves each one at the lowest layer it can.
 
 | # | Claim | True because | Where it is shown |
 | --- | --- | --- | --- |
-| 1 | Tests come in layers, many small at the bottom | Mike Cohn (2009), as Martin Fowler's "TestPyramid" tells it | |
+| 1 | Tests come in layers, many small at the bottom | the well-known test pyramid; read at its source 12 December 2026 | |
 | 2 | A unit test runs in milliseconds | `samples/Todo/README.md`, the tier table | |
 | 3 | An integration test joins the real database, HTTP client and wiring | `samples/Todo/README.md`, the tier table | |
 | 4 | On top, a person explores | `samples/Todo/manual/charters.md` | |

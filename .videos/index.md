@@ -18,7 +18,7 @@ no longer what the repository holds. A chapter is a module: a brief's `Chapter`,
 | [Meet Emma](../.my/AppVideos/spike/VsCode.Videos/VideoScripts/meet-emma.video.md) |  | `.my/AppVideos/spike/VsCode.Videos/VideoScripts` |
 | [Meet Finn](../.my/AppVideos/spike/VsCode.Videos/VideoScripts/meet-finn.video.md) |  | `.my/AppVideos/spike/VsCode.Videos/VideoScripts` |
 | [The improved test pyramid](test/improved-test-pyramid/010-Brief.md) | explainer | `.videos/test/improved-test-pyramid`, no script yet |
-| [The test pyramid](test/test-pyramid/010-Brief.md) | explainer | `.videos/test/test-pyramid`, no script yet |
+| [The test pyramid](test/test-pyramid/test-pyramid.video.md) | explainer | `.videos/test/test-pyramid` |
 | [How the Todo app works](../samples/Todo/tests/Bruinet.Samples.Todo.Uat/VideoScripts/how-todo-works.video.md) |  | `samples/Todo/tests/Bruinet.Samples.Todo.Uat/VideoScripts` |
 | [UI tests on MAUI](../samples/Todo/tests/Bruinet.Samples.Todo.Uat/VideoScripts/maui-ui-tests/maui-ui-tests.video.md) | demo | `samples/Todo/tests/Bruinet.Samples.Todo.Uat/VideoScripts/maui-ui-tests` |
 | [Todo in a minute, spoken by Azure Speech](../samples/Todo/tests/Bruinet.Samples.Todo.Uat/VideoScripts/todo-in-a-minute-azure-speech.video.md) |  | `samples/Todo/tests/Bruinet.Samples.Todo.Uat/VideoScripts` |
