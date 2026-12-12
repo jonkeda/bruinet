@@ -186,7 +186,8 @@ maker's file, [test-pyramid.video.md](./test-pyramid.video.md); the rest of this
   the rows of the newest report. A `Source` that takes the newest file of a pattern is not built.
 - **A quoted number is taken as a row's position** (e): `row "3"` lit the third row, not the row whose first cell is
   "3", though the guide names a row "by the text of its first cell or its number". To mend: the first cell first.
-- **A table taller than the slide is cut off without a warning** (f). To mend: a warning, or the table made to fit.
+- **A table taller than the slide was cut off without a warning** (i, j). Mended in Bruinet, 12 December 2026: such a
+  table is drawn smaller until it fits, not below the letters a phone reads, and says what it still cannot show.
 
 ## Questions
 

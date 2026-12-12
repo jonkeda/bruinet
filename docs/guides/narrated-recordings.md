@@ -164,7 +164,11 @@ The body: `- ` lines are the slide's lines; the first table after the fields is 
 | `Practice` | lines: the steps | 5 lines |
 | `Question` | lines: the choices, and `Answer` | 5 lines |
 
-A `Table` slide with a `Source` holds 8 columns; its letters get smaller from the sixth.
+A `Table` slide with a `Source` holds 8 columns; its letters get smaller from the sixth. A table taller than the slide, its
+cells wrapped, is drawn smaller until it fits, measured in the page as it is drawn, and not below 22 pixels, the
+letters a phone reads; a table that does not fit even then is cut and warns with how many of its rows are seen. The
+warning comes from the renderer (`ISlideRenderer.RenderLeftOutAsync`, `IFrameRenderer.RenderLeftOutAsync`), from
+what the page leaves in `window.bruinetLeftOut`.
 
 A slide lasts half a second, its line and the beat; with `Hold`, the longer of `Hold` and its line.
 Without a line it shows for `Hold`, or 3 seconds. Its line is said in the script's voice and has a

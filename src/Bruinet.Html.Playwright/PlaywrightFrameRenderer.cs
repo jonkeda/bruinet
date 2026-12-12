@@ -27,7 +27,11 @@ public sealed class PlaywrightFrameRenderer : IFrameRenderer
         """;
 
     /// <inheritdoc />
-    public async Task RenderAsync(FrameRequest request, CancellationToken cancellationToken = default)
+    public Task RenderAsync(FrameRequest request, CancellationToken cancellationToken = default)
+        => RenderLeftOutAsync(request, cancellationToken);
+
+    /// <inheritdoc />
+    public async Task<string?> RenderLeftOutAsync(FrameRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
         Directory.CreateDirectory(request.Folder);
@@ -51,5 +55,7 @@ public sealed class PlaywrightFrameRenderer : IFrameRenderer
             await page.EvaluateAsync(SetTime, (double)number / request.FramesPerSecond).ConfigureAwait(false);
             await page.ScreenshotAsync(new PageScreenshotOptions { Path = request.FramePath(number), FullPage = false, OmitBackground = request.Transparent }).ConfigureAwait(false);
         }
+
+        return await PlaywrightSlideRenderer.LeftOut(page).ConfigureAwait(false);
     }
 }

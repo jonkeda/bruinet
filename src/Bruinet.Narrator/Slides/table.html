@@ -10,5 +10,29 @@
 <table>{{table}}</table>
 </main>
 <footer class="caption">{{caption}}</footer>
+<script>
+// A table taller than the slide is drawn smaller until it fits, measured here since only the page knows where its
+// cells wrap; not below the letters a phone reads. What still does not fit is said in window.bruinetLeftOut, which
+// the renderer gives back as a warning. Before the cues measure: their script comes after this one.
+(() => {
+  const least = 22;
+  const fit = () => {
+    const main = document.querySelector("main"), table = main && main.querySelector("table");
+    if (!table) { return; }
+    const over = () => main.scrollHeight > main.clientHeight + 1;
+    let size = parseFloat(getComputedStyle(table).fontSize);
+    while (over() && size > least) {
+      size = Math.max(least, size - 1);
+      table.style.fontSize = `${size}px`;
+    }
+    if (over()) {
+      const bottom = main.getBoundingClientRect().bottom, rows = [...table.querySelectorAll("tbody tr")];
+      const seen = rows.filter(row => row.getBoundingClientRect().bottom <= bottom + 1).length;
+      window.bruinetLeftOut = `has a table taller than the slide even at the smallest letters a phone reads (${least} pixels): ${seen} of its ${rows.length} rows are seen. Show fewer rows, or shorter cells.`;
+    }
+  };
+  window.bruinetReady = Promise.resolve(window.bruinetReady).then(() => document.fonts.ready).then(fit);
+})();
+</script>
 </body>
 </html>

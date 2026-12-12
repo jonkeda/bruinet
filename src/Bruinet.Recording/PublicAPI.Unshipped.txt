@@ -136,3 +136,5 @@ const Bruinet.Recording.FrameRequest.FilePattern = "frame-%05d.png" -> string!
 static Bruinet.Recording.FrameRenderers.Discover() -> Bruinet.Recording.IFrameRenderer?
 const Bruinet.Recording.RecordingPackages.BesideFolder = "recorders" -> string!
 Bruinet.Recording.ISlideRenderer.RenderAddressAsync(System.Uri! address, string! pngPath, int width, int height, string? waitFor = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Bruinet.Recording.ISlideRenderer.RenderLeftOutAsync(string! htmlPath, string! pngPath, int width, int height, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<string?>!
+Bruinet.Recording.IFrameRenderer.RenderLeftOutAsync(Bruinet.Recording.FrameRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<string?>!

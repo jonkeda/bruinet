@@ -40,6 +40,16 @@ public interface IFrameRenderer
     /// <param name="request">The page, where its pictures go, and how many.</param>
     /// <param name="cancellationToken">Stops the drawing.</param>
     Task RenderAsync(FrameRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Draws the request's pictures, and answers what the page says it could not show: its
+    /// <c>window.bruinetLeftOut</c> once it has drawn itself. Null when all is shown, and from a renderer that does not ask.</summary>
+    /// <param name="request">The page, where its pictures go, and how many.</param>
+    /// <param name="cancellationToken">Stops the drawing.</param>
+    async Task<string?> RenderLeftOutAsync(FrameRequest request, CancellationToken cancellationToken = default)
+    {
+        await RenderAsync(request, cancellationToken).ConfigureAwait(false);
+        return null;
+    }
 }
 
 /// <summary>Finds the frame renderer a package declares with <see cref="FrameRendererAttribute"/>.</summary>

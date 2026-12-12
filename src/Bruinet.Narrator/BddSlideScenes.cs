@@ -485,10 +485,7 @@ public static partial class BddSlideScenes
 
         await File.WriteAllTextAsync(page, Sized(Page(slide, request.BaseFolder, data, cues), request.Small), cancellationToken).ConfigureAwait(false);
         var warnings = ran;
-        if (await DrawAsync(request, slide, page, picture, video, duration, cancellationToken).ConfigureAwait(false) is { } drawnStill)
-        {
-            warnings.Add(drawnStill);
-        }
+        await DrawAsync(request, slide, page, picture, video, duration, warnings, cancellationToken).ConfigureAwait(false);
 
         Warn(slide, shown, data, warnings);
         Unmade(slide, request.BaseFolder, unrecorded, warnings);
@@ -610,9 +607,9 @@ public static partial class BddSlideScenes
         }
     }
 
-    // The slide's video: its frames one by one when it moves, else one picture held. Answers what to
-    // say when a slide that moves had to be drawn still.
-    private static async Task<string?> DrawAsync(BddSlideRequest request, BddVideoSlide slide, string page, string picture, string video, TimeSpan duration, CancellationToken cancellationToken)
+    // The slide's video: its frames one by one when it moves, else one picture held. Warns when a slide that moves had
+    // to be drawn still, and with what the page says it could not show.
+    private static async Task DrawAsync(BddSlideRequest request, BddVideoSlide slide, string page, string picture, string video, TimeSpan duration, List<string> warnings, CancellationToken cancellationToken)
     {
         if (slide.Moves && FrameRenderers.Discover() is { } frames)
         {
@@ -623,15 +620,26 @@ public static partial class BddSlideScenes
                 Directory.Delete(folder, recursive: true);
             }
 
-            await frames.RenderAsync(new FrameRequest(page, folder, request.PictureWidth, request.PictureHeight, FramesPerSecond, duration), cancellationToken).ConfigureAwait(false);
+            LeftOut(slide, await frames.RenderLeftOutAsync(new FrameRequest(page, folder, request.PictureWidth, request.PictureHeight, FramesPerSecond, duration), cancellationToken).ConfigureAwait(false), warnings);
             await Ffmpeg.RunAsync(FrameArguments(Path.Combine(folder, FrameRequest.FilePattern), video, request.Small), cancellationToken).ConfigureAwait(false);
             Directory.Delete(folder, recursive: true);
-            return null;
+            return;
         }
 
-        await request.Renderer.RenderAsync(page, picture, request.PictureWidth, request.PictureHeight, cancellationToken).ConfigureAwait(false);
+        LeftOut(slide, await request.Renderer.RenderLeftOutAsync(page, picture, request.PictureWidth, request.PictureHeight, cancellationToken).ConfigureAwait(false), warnings);
         await Ffmpeg.RunAsync(VideoArguments(picture, video, duration, request.Small), cancellationToken).ConfigureAwait(false);
-        return slide.Moves ? $"The slide '{slide.Title}' is drawn still: {FrameRenderers.HowToGet}" : null;
+        if (slide.Moves)
+        {
+            warnings.Add($"The slide '{slide.Title}' is drawn still: {FrameRenderers.HowToGet}");
+        }
+    }
+
+    private static void LeftOut(BddVideoSlide slide, string? leftOut, List<string> warnings)
+    {
+        if (leftOut is not null)
+        {
+            warnings.Add($"The slide '{slide.Title}' {leftOut}");
+        }
     }
 
     private static string Table(IReadOnlyList<string> columns, IReadOnlyList<IReadOnlyList<string>> rows, int maxColumns, BddSlideMark? mark)

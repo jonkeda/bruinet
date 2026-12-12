@@ -13,6 +13,20 @@ public interface ISlideRenderer
     /// <param name="cancellationToken">Stops the drawing.</param>
     Task RenderAsync(string htmlPath, string pngPath, int width, int height, CancellationToken cancellationToken = default);
 
+    /// <summary>Draws the page as <see cref="RenderAsync(string, string, int, int, CancellationToken)"/> does, and answers what the page says it
+    /// could not show: its <c>window.bruinetLeftOut</c>, such as a table taller than the slide. Null when all is shown, and
+    /// from a renderer that does not ask.</summary>
+    /// <param name="htmlPath">The page, a full path.</param>
+    /// <param name="pngPath">Where the picture is written.</param>
+    /// <param name="width">The picture's width in pixels.</param>
+    /// <param name="height">The picture's height in pixels.</param>
+    /// <param name="cancellationToken">Stops the drawing.</param>
+    async Task<string?> RenderLeftOutAsync(string htmlPath, string pngPath, int width, int height, CancellationToken cancellationToken = default)
+    {
+        await RenderAsync(htmlPath, pngPath, width, height, cancellationToken).ConfigureAwait(false);
+        return null;
+    }
+
     /// <summary>Draws the page a running app answers at <paramref name="address"/> into a PNG of the given size, as it stands once it has loaded.</summary>
     /// <param name="address">The page's address.</param>
     /// <param name="pngPath">Where the picture is written.</param>

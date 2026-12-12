@@ -9,7 +9,11 @@ namespace Bruinet.Html.Playwright;
 public sealed class PlaywrightSlideRenderer : ISlideRenderer
 {
     /// <inheritdoc />
-    public async Task RenderAsync(string htmlPath, string pngPath, int width, int height, CancellationToken cancellationToken = default)
+    public Task RenderAsync(string htmlPath, string pngPath, int width, int height, CancellationToken cancellationToken = default)
+        => RenderLeftOutAsync(htmlPath, pngPath, width, height, cancellationToken);
+
+    /// <inheritdoc />
+    public async Task<string?> RenderLeftOutAsync(string htmlPath, string pngPath, int width, int height, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrEmpty(htmlPath);
         ArgumentException.ThrowIfNullOrEmpty(pngPath);
@@ -25,6 +29,7 @@ public sealed class PlaywrightSlideRenderer : ISlideRenderer
         cancellationToken.ThrowIfCancellationRequested();
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(pngPath))!);
         await page.ScreenshotAsync(new PageScreenshotOptions { Path = pngPath, FullPage = false }).ConfigureAwait(false);
+        return await LeftOut(page).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -55,4 +60,8 @@ public sealed class PlaywrightSlideRenderer : ISlideRenderer
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(pngPath))!);
         await page.ScreenshotAsync(new PageScreenshotOptions { Path = pngPath, FullPage = false }).ConfigureAwait(false);
     }
+
+    // What the page says it could not show, once it has drawn itself (a table taller than the slide); null when all is shown.
+    internal static Task<string?> LeftOut(IPage page)
+        => page.EvaluateAsync<string?>("() => window.bruinetLeftOut ?? null");
 }

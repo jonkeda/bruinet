@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **A `Table` slide taller than the slide is no longer cut without a word.** Its table is drawn smaller until it
+  fits, measured in the page, not below the 22 pixels a phone reads; one that still does not fit warns with how
+  many of its rows are seen. The slide and frame renderers answer what a page leaves out
+  (`ISlideRenderer.RenderLeftOutAsync`, `IFrameRenderer.RenderLeftOutAsync`, with default bodies).
+
 ### Changed
 - **`bruinet video shots` writes the storyboard, in Markdown.** The list of shots goes into `030-Storyboard.md`
   between two comment lines (the rest of the file is kept), with a page per shot, `030<letter>-<title>.md`, and its
