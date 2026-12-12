@@ -1,0 +1,165 @@
+using System.CommandLine;
+using System.Text.Json;
+using Bruinet.C4.Syntax;
+
+namespace Bruinet.Cli.C4;
+
+/// <summary><c>bruinet c4</c>: C4 models in the Structurizr DSL, checked and drawn as Mermaid C4.</summary>
+internal static class C4Commands
+{
+    public static Command Build(CliIo io) => new("c4", "C4 models in the Structurizr DSL: .dsl workspaces and ```structurizr blocks in Markdown, checked and drawn as Mermaid C4 diagrams.")
+    {
+        Validate(io),
+        Render(io),
+    };
+
+    private static Argument<string[]> Paths() => new("paths")
+    {
+        Description = "Files or folders. A folder stands for the .dsl workspaces and the Markdown documents under it, without hidden folders, bin and obj.",
+        Arity = ArgumentArity.OneOrMore,
+    };
+
+    private static Option<bool> Json() => new("--json") { Description = "Write one JSON object: the diagnostics and the outputs, for a machine." };
+
+    private static Command Validate(CliIo io)
+    {
+        var paths = Paths();
+        var json = Json();
+        var command = new Command("validate", "Check the sources: a line per diagnostic, as file(line,column): severity code: message (hint: …). Errors stop a workspace; warnings and infos (the inspections, what Mermaid cannot draw) do not. Writes nothing. Exit 0 without errors, 1 with, 2 when a path is not there.")
+        {
+            paths, json,
+        };
+        command.Action(io, parsed =>
+        {
+            var results = Read(io, parsed.GetValue(paths)!, beside: false);
+            return Report(io, results, [], parsed.GetValue(json));
+        });
+        return command;
+    }
+
+    private static Command Render(CliIo io)
+    {
+        var paths = Paths();
+        var json = Json();
+        var check = new Option<bool>("--check") { Description = "Write nothing: say which outputs are not what render would write. Exit 1 when one is stale, for CI and a pre-commit hook." };
+        var beside = new Option<bool>("--beside") { Description = "Write a Markdown block's diagrams to a file of its own, doc.<block>.c4.md, instead of under the block." };
+        var command = new Command("render", "Draw each view as a Mermaid C4 diagram: shop.dsl → shop.c4.md beside it; a ```structurizr block of a Markdown document → under the block, between <!-- c4:begin --> and <!-- c4:end -->. A source with an error keeps its old output. Changes only files and sections the tool wrote. Exit 0 when all is well, 1 on an error or a stale output, 2 when a path is not there.")
+        {
+            paths, json, check, beside,
+        };
+        command.Action(io, parsed =>
+        {
+            var results = Read(io, parsed.GetValue(paths)!, parsed.GetValue(beside));
+            var states = new List<(string File, string State)>();
+            foreach (var output in results.SelectMany(r => r.Outputs))
+            {
+                var state = State(output);
+                if (state is "unchanged")
+                    continue;
+                if (state is "changed" or "new" or "removed" && !parsed.GetValue(check))
+                {
+                    Write(output);
+                    state = output.Text is null ? "deleted" : "written";
+                }
+                else if (state is "changed" or "new" or "removed")
+                {
+                    state = "stale";
+                }
+
+                states.Add((output.Path, state));
+            }
+
+            return Report(io, results, states, parsed.GetValue(json));
+        });
+        return command;
+    }
+
+    // Every source's diagnostics and outputs.
+    private static List<C4Result> Read(CliIo io, string[] paths, bool beside)
+    {
+        var results = new List<C4Result>();
+        foreach (var file in C4Sources.Files(paths, io.CurrentDirectory))
+        {
+            if (C4Sources.IsOutput(file))
+                results.Add(C4Render.Orphan(file));
+            else if (file.EndsWith(".dsl", StringComparison.OrdinalIgnoreCase))
+                results.Add(C4Render.Dsl(file));
+            else if (Mentions(file))
+                results.Add(C4Render.Markdown(file, beside));
+        }
+
+        return results;
+    }
+
+    // A Markdown document with a DSL block or a section of the tool's.
+    private static bool Mentions(string file)
+    {
+        var text = File.ReadAllText(file);
+        return text.Contains("```structurizr", StringComparison.OrdinalIgnoreCase) || text.Contains("```dsl", StringComparison.OrdinalIgnoreCase)
+            || text.Contains(Bruinet.C4.Mermaid.C4Document.Begin, StringComparison.Ordinal);
+    }
+
+    // What writing the output would do: new, changed, removed or unchanged; not-ours for a file without the stamp.
+    private static string State(C4Output output)
+    {
+        if (!File.Exists(output.Path))
+            return output.Text is null ? "unchanged" : "new";
+        var now = File.ReadAllText(output.Path).Replace("\r\n", "\n", StringComparison.Ordinal);
+        if (output.Text is null)
+            return "removed";
+        if (now == output.Text.Replace("\r\n", "\n", StringComparison.Ordinal))
+            return "unchanged";
+        var own = !C4Sources.IsOutput(output.Path) || Bruinet.C4.Mermaid.C4Document.IsStamp(C4Render.FirstLine(output.Path));
+        return own ? "changed" : "not-ours";
+    }
+
+    private static void Write(C4Output output)
+    {
+        if (output.Text is null)
+            File.Delete(output.Path);
+        else
+            File.WriteAllText(output.Path, output.Text);
+    }
+
+    private static int Report(CliIo io, List<C4Result> results, List<(string File, string State)> states, bool json)
+    {
+        var diagnostics = results.SelectMany(r => r.Diagnostics).ToList();
+        string Relative(string path) => Path.GetRelativePath(io.CurrentDirectory, path).Replace('\\', '/');
+        if (json)
+        {
+            io.Out.WriteLine(JsonSerializer.Serialize(new
+            {
+                diagnostics = diagnostics.Select(d => new
+                {
+                    file = Relative(d.File),
+                    line = d.Line,
+                    column = d.Column,
+                    severity = d.Severity.ToString().ToLowerInvariant(),
+                    code = d.Code,
+                    message = d.Message,
+                    hint = d.Hint,
+                }),
+                outputs = states.Select(s => new { file = Relative(s.File), state = s.State }),
+            }));
+        }
+        else
+        {
+            foreach (var d in diagnostics)
+                io.Out.WriteLine($"{Relative(d.File)}({d.Line},{d.Column}): {d.Severity.ToString().ToLowerInvariant()} {d.Code}: {d.Message} (hint: {d.Hint})");
+            foreach (var (file, state) in states)
+            {
+                io.Out.WriteLine(state switch
+                {
+                    "stale" => $"{Relative(file)}: stale: run bruinet c4 render",
+                    "not-ours" => $"{Relative(file)}: not written by bruinet c4 (it has no stamp), so it is left alone: move it away",
+                    _ => $"{Relative(file)}: {state}",
+                });
+            }
+        }
+
+        var errors = diagnostics.Count(d => d.Severity == Severity.Error);
+        var blocking = states.Count(s => s.State is "stale" or "not-ours");
+        io.Error.WriteLine($"{results.Count} sources, {errors} errors, {diagnostics.Count - errors} warnings and infos, {states.Count(s => s.State is "written" or "deleted")} outputs changed, {blocking} stale or in the way");
+        return errors > 0 || blocking > 0 ? 1 : 0;
+    }
+}

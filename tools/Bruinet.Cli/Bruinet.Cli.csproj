@@ -42,6 +42,7 @@
     <ProjectReference Include="..\..\src\Bruinet.Spec.Http\Bruinet.Spec.Http.csproj" />
     <!-- migrate: the Migrate module -->
     <ProjectReference Include="..\..\src\Bruinet.Migrate\Bruinet.Migrate.csproj" />
+    <ProjectReference Include="..\..\src\Bruinet.C4\Bruinet.C4.csproj" />
     <ProjectReference Include="..\..\src\Bruinet.Api.OpenApi\Bruinet.Api.OpenApi.csproj" />
     <!-- bruinet script, run_script: the compiler the suite's runner loads from beside the tool (BRUINET_SCRIPTS). -->
     <ProjectReference Include="..\..\src\Bruinet.Uat.Scripts\Bruinet.Uat.Scripts.csproj" />

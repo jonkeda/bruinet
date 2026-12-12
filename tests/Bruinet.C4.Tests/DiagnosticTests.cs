@@ -117,6 +117,20 @@ public sealed partial class DiagnosticTests
         Assert.Equal("C4026", only.Code);
     }
 
+    // DSL written in a document, such as a Markdown block from line 10 on: a diagnostic names the document's line.
+    [Fact]
+    public void A_block_in_a_document_gives_the_lines_of_the_document()
+    {
+        using var folder = new Folder();
+        folder.Write("doc.md", string.Empty);
+
+        var diagnostics = DslCheck.Check(folder.Path("doc.md"), "workspace {\n    model {\n        a -> b\n    }\n}\n", 10).Diagnostics;
+
+        var error = Assert.Single(diagnostics);
+        Assert.Equal(("C4022", 12, 9), (error.Code, error.Line, error.Column));
+        Assert.EndsWith("doc.md", error.File, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Many_errors_stop_with_C4099()
     {

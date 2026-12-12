@@ -84,7 +84,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `C4Dynamic`, `C4Deployment`), with boundaries per system, container, group and deployment node; where Mermaid
   cannot say what the view says (one line per pair, its own step numbers, no shape for an infrastructure node, no
   line to a boundary, a view too large to read) a finding says so. A test reads back what Mermaid parsed from every
-  view of the examples and compares it with the view. Internal for now; the command follows.
+  view of the examples and compares it with the view. Its fifth part is the command: `bruinet c4 validate` gives
+  each diagnostic as `file(line,column): severity code: message (hint: …)`, and `bruinet c4 render` writes
+  `shop.c4.md` beside `shop.dsl`, or a ` ```structurizr ` block's diagrams under it in its Markdown document
+  (`--beside`: a file of their own). It changes only what it wrote, a second run changes nothing, and `--check` exits
+  1 when an output is stale, as CI now does for `docs/`. The guide is `docs/guides/c4-models.md`.
 - **`bruinet migrate gate` takes a capability.** Where a migration's record has a capabilities table, the name is a
   capability's id first, then a unit. The gate of a capability is what its Switched asks before the route table: it
   is Proven, no known difference due with a unit of it is open, with or without an address, and without a spec the

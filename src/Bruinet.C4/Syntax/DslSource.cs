@@ -15,10 +15,10 @@ internal static partial class DslSource
     public static IReadOnlyList<IToken> Lex(string path, Encoding? encoding = null) =>
         Lex(Read(path, encoding), path);
 
-    // The tokens of DSL text, alone, named as coming from name.
-    public static IReadOnlyList<IToken> Lex(string text, string name)
+    // The tokens of DSL text, alone, named as coming from name, its first line numbered firstLine.
+    public static IReadOnlyList<IToken> Lex(string text, string name, int firstLine = 1)
     {
-        var lexer = new StructurizrLexer(new AntlrInputStream(text) { name = name });
+        var lexer = new StructurizrLexer(new AntlrInputStream(text) { name = name }) { Line = firstLine };
         lexer.RemoveErrorListeners();
         var tokens = new List<IToken>();
         for (var token = lexer.NextToken(); ; token = lexer.NextToken())
@@ -32,12 +32,20 @@ internal static partial class DslSource
     }
 
     // The tokens of a file with every `!include` expanded, and what went wrong on the way.
-    public static (IReadOnlyList<IToken> Tokens, IReadOnlyList<Diagnostic> Diagnostics) Expand(string path, Encoding? encoding = null)
+    public static (IReadOnlyList<IToken> Tokens, IReadOnlyList<Diagnostic> Diagnostics) Expand(string path, Encoding? encoding = null) =>
+        Expand(path, Lex(path, encoding));
+
+    // The same for DSL text written in a document at path, such as a block of a Markdown file from firstLine on: its
+    // includes are found beside the document, and its lines are the document's.
+    public static (IReadOnlyList<IToken> Tokens, IReadOnlyList<Diagnostic> Diagnostics) Expand(string path, string text, int firstLine) =>
+        Expand(path, Lex(text, path, firstLine));
+
+    private static (IReadOnlyList<IToken> Tokens, IReadOnlyList<Diagnostic> Diagnostics) Expand(string path, IReadOnlyList<IToken> source)
     {
         var diagnostics = new List<Diagnostic>();
         var constants = new Dictionary<string, string>(StringComparer.Ordinal);
         var tokens = new List<IToken>();
-        Expand(Path.GetFullPath(path), Lex(path, encoding), tokens, constants, diagnostics, [Path.GetFullPath(path)]);
+        Expand(Path.GetFullPath(path), source, tokens, constants, diagnostics, [Path.GetFullPath(path)]);
         return (tokens, diagnostics);
     }
 

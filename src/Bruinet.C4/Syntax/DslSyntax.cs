@@ -24,9 +24,14 @@ internal sealed class DslSyntax
     public IReadOnlyList<Diagnostic> Diagnostics { get; }
 
     // Read a workspace file; encoding is the main file's, an included file is UTF-8.
-    public static DslSyntax Parse(string path, Encoding? encoding = null)
+    public static DslSyntax Parse(string path, Encoding? encoding = null) => Parse(DslSource.Expand(path, encoding));
+
+    // Read DSL text written in a document at path from its line firstLine on, such as a Markdown block.
+    public static DslSyntax Parse(string path, string text, int firstLine) => Parse(DslSource.Expand(path, text, firstLine));
+
+    private static DslSyntax Parse((IReadOnlyList<IToken> Tokens, IReadOnlyList<Diagnostic> Diagnostics) expanded)
     {
-        var (tokens, diagnostics) = DslSource.Expand(path, encoding);
+        var (tokens, diagnostics) = expanded;
         var all = new List<Diagnostic>(diagnostics);
         var parser = new StructurizrParser(new CommonTokenStream(new ListTokenSource(tokens.ToList())));
         parser.RemoveErrorListeners();

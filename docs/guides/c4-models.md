@@ -1,0 +1,139 @@
+# C4 Models
+
+Bruinet reads C4 models written in the [Structurizr DSL](https://docs.structurizr.com/dsl), checks them, and draws
+each view as a [Mermaid C4 diagram](https://mermaid.js.org/syntax/c4.html), so GitHub and any Markdown viewer show
+it. An agent or a person writes the DSL; `bruinet c4` says what is wrong in it, at the file, line and column, with a
+hint, and writes the diagrams.
+
+Bruinet.C4 is a port of Structurizr's DSL reader, under its Apache 2.0 licence; its `NOTICE` says what was changed.
+
+## Where A Model Lives
+
+- **A `.dsl` file** that starts with `workspace`. `bruinet c4 render shop.dsl` writes `shop.c4.md` beside it: a
+  heading per view and a ` ```mermaid ` block under it.
+- **A block in a Markdown document**, fenced as ` ```structurizr ` or ` ```dsl `, with an `id=` to name it
+  (` ```structurizr id=shop `). A block without an id is named by its number, which changes when a block is added
+  above it. `render` writes the block's views under it, between `<!-- c4:begin block=shop -->` and
+  `<!-- c4:end -->`; with `--beside`, into a file of its own, `doc.shop.c4.md`.
+
+A block may `!include` files beside its document. A diagnostic of a block names the document's line and column.
+
+## Commands
+
+```
+bruinet c4 validate <files or folders> [--json]
+bruinet c4 render <files or folders> [--check] [--beside] [--json]
+```
+
+A folder stands for the `.dsl` workspaces and the Markdown documents under it, without hidden folders, `bin` and
+`obj`. A `.dsl` that does not start with `workspace` is a fragment another file includes, and is read only there.
+
+`validate` writes one line per diagnostic:
+
+```
+docs/shop.md(12,9): error C4022: The destination element "x" does not exist (hint: …)
+```
+
+An **error** stops a workspace: it gives no diagram. A **warning** or an **info** does not: the inspections (a
+missing description, a view key made up by the reader) and what Mermaid cannot draw as it is (a view of more than 22
+shapes, two relationships between the same elements drawn as one line). The codes and their hints are listed by
+`Codes.cs` in `src/Bruinet.C4/Syntax`.
+
+`render` writes the outputs that changed and nothing else; a second run changes nothing. A source with an error keeps
+its old output. `render --check` writes nothing and says which outputs are not what `render` would write, so a
+changed included file is found too: run it in CI or a pre-commit hook. The tool changes only what it wrote: a file
+that starts with its stamp, `<!-- c4 doc=shop.dsl block=- -->`, and the part between `c4:begin` and `c4:end`. A file
+in the way without the stamp is named and left alone. An output whose source is gone is removed.
+
+The exit code is 0 when all is well, 1 when a source has an error or an output is stale or in the way, and 2 when a
+path is not there. `--json` writes one object, `{ "diagnostics": [ … ], "outputs": [ … ] }`, for a machine.
+
+## An Example
+
+The parts of Bruinet.C4, drawn by `bruinet c4 render docs` and checked in CI with `--check`:
+
+```structurizr id=bruinet-c4
+workspace "Bruinet.C4" "How a C4 model goes from DSL text to Mermaid." {
+    !identifiers hierarchical
+
+    model {
+        writer = person "Writer" "An agent or a person who writes the model."
+        c4 = softwareSystem "Bruinet.C4" "Reads, checks and draws C4 models." {
+            cli = container "bruinet c4" "Validates and renders files and Markdown blocks." "C#, System.CommandLine"
+            syntax = container "Syntax" "Lexes and parses the DSL, with its includes." "C#, ANTLR"
+            reader = container "Workspace reader" "Builds the model and its views by Structurizr's rules." "C#"
+            inspector = container "Inspector" "Finds what is allowed but unwise." "C#"
+            mermaid = container "Mermaid writer" "Draws each view in Mermaid's C4 syntax." "C#"
+        }
+        viewer = softwareSystem "Markdown viewer" "GitHub or an editor: draws the Mermaid blocks."
+
+        writer -> c4.cli "Runs" "command line"
+        c4.cli -> c4.syntax "Reads the sources with" "in process"
+        c4.syntax -> c4.reader "Gives the parse tree to" "in process"
+        c4.reader -> c4.inspector "Gives the model to" "in process"
+        c4.cli -> c4.mermaid "Draws the views with" "in process"
+        c4.cli -> viewer "Writes Markdown for" "files"
+    }
+
+    views {
+        systemContext c4 "Context" {
+            include *
+        }
+
+        container c4 "Containers" {
+            include *
+        }
+    }
+
+    configuration {
+        scope softwaresystem
+    }
+}
+```
+
+<!-- c4:begin block=bruinet-c4 -->
+
+<a id="Context"></a>
+
+**System Context View: Bruinet.C4**
+
+```mermaid
+C4Context
+  title System Context View: Bruinet.C4
+  Person(writer, "Writer", "An agent or a person who writes the model.")
+  System(c4, "Bruinet.C4", "Reads, checks and draws C4 models.", $link="#Containers")
+  System_Ext(viewer, "Markdown viewer", "GitHub or an editor: draws the Mermaid blocks.")
+  Rel(writer, c4, "Runs", "command line")
+  Rel(c4, viewer, "Writes Markdown for", "files")
+```
+
+<a id="Containers"></a>
+
+**Container View: Bruinet.C4**
+
+```mermaid
+C4Container
+  title Container View: Bruinet.C4
+  Person(writer, "Writer", "An agent or a person who writes the model.")
+  System_Ext(viewer, "Markdown viewer", "GitHub or an editor: draws the Mermaid blocks.")
+  System_Boundary(c4, "Bruinet.C4") {
+    Container(c4.cli, "bruinet c4", "C#, System.CommandLine", "Validates and renders files and Markdown blocks.")
+    Container(c4.syntax, "Syntax", "C#, ANTLR", "Lexes and parses the DSL, with its includes.")
+    Container(c4.reader, "Workspace reader", "C#", "Builds the model and its views by Structurizr's rules.")
+    Container(c4.inspector, "Inspector", "C#", "Finds what is allowed but unwise.")
+    Container(c4.mermaid, "Mermaid writer", "C#", "Draws each view in Mermaid's C4 syntax.")
+  }
+  Rel(writer, c4.cli, "Runs", "command line")
+  Rel(c4.cli, viewer, "Writes Markdown for", "files")
+  Rel(c4.cli, c4.syntax, "Reads the sources with", "in process")
+  Rel(c4.syntax, c4.reader, "Gives the parse tree to", "in process")
+  Rel(c4.reader, c4.inspector, "Gives the model to", "in process")
+  Rel(c4.cli, c4.mermaid, "Draws the views with", "in process")
+```
+
+<!-- c4:end -->
+
+## What It Does Not Do Yet
+
+Structurizr's workspace JSON, `workspace extends`, `!script` and `!plugin` come later. Mermaid draws no styles and no
+drill-down: a view's `$link` is written but Mermaid does not follow it yet.

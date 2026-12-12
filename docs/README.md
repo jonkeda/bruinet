@@ -84,6 +84,8 @@ invariants behind it - what must stay true when *changing* Bruinet - are in
   the brief, the story in one line, the words budget, training
 - [Narrated Recordings](guides/narrated-recordings.md) - record scenarios on video with a voice-over:
   video scripts (`*.video.md`), Record in the IDEs and Presenter, `BRUINET_RECORD`
+- [C4 Models](guides/c4-models.md) - check C4 models written in the Structurizr DSL and draw them as Mermaid
+  diagrams, from `.dsl` files and Markdown blocks.
 - [The Scraper](guides/scraper.md) - record or explore an app's pages into a UI test project,
   draft page objects from them, and have an agent make controls; from VS Code, Visual Studio, the
   command line or MCP, and unattended with the loop
