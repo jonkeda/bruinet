@@ -213,5 +213,5 @@ read only files inside the solution folder. Writing workspace JSON comes later. 
 person passes `--allow-code`. `!docs` and
 `!decisions` read Markdown and AsciiDoc and adr-tools, MADR and Log4brains decisions into the model, but no page shows
 them yet; their images are not read. An importer of a model's own is code: it runs only with `--allow-code`. A custom view is drawn as `C4Context`; an image view's Mermaid source is drawn as written, and a PlantUML, Kroki
-or image picture is not drawn (`C4206`). Mermaid draws no styles and no
+or image picture is not drawn (`C4206`). Of styles Mermaid draws only shapes (`shape Cylinder` as Db, `shape Pipe` as Queue), and no
 drill-down: a view's `$link` is written but Mermaid does not follow it yet.

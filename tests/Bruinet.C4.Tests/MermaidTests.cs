@@ -143,6 +143,56 @@ public sealed class MermaidTests(MermaidPage page) : IClassFixture<MermaidPage>
         Assert.Equal(labels.Split('|'), drawing.Lines.Select(l => l.Label));
     }
 
+    // A Cylinder is drawn as Db and a Pipe as Queue, by the style of a tag the element has; the last style read wins,
+    // and a dark one is not read.
+    [Fact]
+    public async Task A_cylinder_is_a_Db_and_a_pipe_a_Queue()
+    {
+        var workspace = Workspace("""
+            model {
+                s = softwareSystem "S" "Sells." {
+                    db = container "Db" "Holds." "SQL" "Store"
+                    q = container "Q" "Queues." "Bus" "Bus"
+                    api = container "Api" "Serves." "C#"
+                }
+                p = softwareSystem "P" "Pays." "Store"
+                api -> db "Reads" "SQL"
+                api -> q "Sends" "AMQP"
+                api -> p "Pays" "HTTPS"
+            }
+            views {
+                container s "Containers" {
+                    include *
+                }
+                styles {
+                    element "Store" {
+                        shape Box
+                    }
+                    element "Store" {
+                        shape Cylinder
+                    }
+                    element "Bus" {
+                        shape Pipe
+                    }
+                    dark {
+                        element "Element" {
+                            shape Pipe
+                        }
+                    }
+                }
+            }
+            """);
+        var view = Assert.Single(MermaidWriter.Write(workspace));
+
+        var drawing = await page.DrawAsync(view.Source);
+
+        Assert.Null(drawing.Error);
+        Assert.Contains("ContainerDb(db,", view.Source, StringComparison.Ordinal);
+        Assert.Contains("ContainerQueue(q,", view.Source, StringComparison.Ordinal);
+        Assert.Contains("Container(api,", view.Source, StringComparison.Ordinal);
+        Assert.Contains("SystemDb_Ext(p,", view.Source, StringComparison.Ordinal);
+    }
+
     // Mermaid has no shape for an infrastructure node: a container, with its kind in the technology.
     [Fact]
     public async Task An_infrastructure_node_is_drawn_as_a_container()

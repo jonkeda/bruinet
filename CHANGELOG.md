@@ -127,6 +127,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Then custom and image views: a custom view is drawn as `C4Context`; an image view's Mermaid source is drawn as
   written, a view key draws that view, and a PlantUML, Kroki or image picture is kept but not drawn (`C4206`). Every
   upstream example now reads to the model Structurizr's Java reads.
+  Then shapes: an element style's `shape Cylinder` draws a database (`ContainerDb` and the like), `shape Pipe` a
+  queue.
 - **`bruinet architecture check` holds a decided state to the code.** In a migration, each project of the new app (a
   `.csproj`, a crate) belongs to the part whose `Where` path holds it, and each reference between two parts must be one
   the state's `Depends on` allows; a project no part holds and a part whose path is not there are findings too. Cargo's

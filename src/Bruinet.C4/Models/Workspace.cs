@@ -20,6 +20,9 @@ public sealed class Workspace(string name, string description) : IDocumentable
 
     public SortedDictionary<string, string> Properties { get; } = new(StringComparer.Ordinal);
 
+    // The element styles of the views block, in the order written.
+    public List<ElementStyle> ElementStyles { get; } = [];
+
     // The properties of the views block: plantuml.url, mermaid.format and the like.
     public SortedDictionary<string, string> ViewProperties { get; } = new(StringComparer.Ordinal);
 

@@ -388,3 +388,11 @@ Bruinet.C4.Models.ImageView.ContentType.get -> string?
 Bruinet.C4.Models.ImageView.ContentType.set -> void
 override Bruinet.C4.Models.ImageView.Type.get -> string!
 Bruinet.C4.Models.Workspace.ViewProperties.get -> System.Collections.Generic.SortedDictionary<string!, string!>!
+Bruinet.C4.Models.ElementStyle
+Bruinet.C4.Models.ElementStyle.ColorScheme.get -> string?
+Bruinet.C4.Models.ElementStyle.ElementStyle(string! tag, string? colorScheme = null) -> void
+Bruinet.C4.Models.ElementStyle.Shape.get -> string?
+Bruinet.C4.Models.ElementStyle.Shape.set -> void
+Bruinet.C4.Models.ElementStyle.Tag.get -> string!
+static Bruinet.C4.Models.ElementStyle.ShapeOf(Bruinet.C4.Models.Element! element, System.Collections.Generic.IEnumerable<Bruinet.C4.Models.ElementStyle!>! styles) -> string!
+Bruinet.C4.Models.Workspace.ElementStyles.get -> System.Collections.Generic.List<Bruinet.C4.Models.ElementStyle!>!

@@ -379,13 +379,13 @@ internal sealed class MermaidWriter
                     Line($"Person({alias}, {Quote(person.Name)}, {Quote(person.Description)}{Link(element)})");
                     break;
                 case Models.SoftwareSystem system:
-                    Line($"System{external}({alias}, {Quote(system.Name)}, {Quote(system.Description)}{Link(element)})");
+                    Line($"System{Suffix(element)}{external}({alias}, {Quote(system.Name)}, {Quote(system.Description)}{Link(element)})");
                     break;
                 case Models.Container container:
-                    Line($"Container{external}({alias}, {Quote(container.Name)}, {Quote(container.Technology)}, {Quote(container.Description)}{Link(element)})");
+                    Line($"Container{Suffix(element)}{external}({alias}, {Quote(container.Name)}, {Quote(container.Technology)}, {Quote(container.Description)}{Link(element)})");
                     break;
                 case Component component:
-                    Line($"Component{external}({alias}, {Quote(component.Name)}, {Quote(component.Technology)}, {Quote(component.Description)}{Link(element)})");
+                    Line($"Component{Suffix(element)}{external}({alias}, {Quote(component.Name)}, {Quote(component.Technology)}, {Quote(component.Description)}{Link(element)})");
                     break;
                 case InfrastructureNode infrastructure:
                     AsContainer(infrastructure, infrastructure.Name, Kind("Infrastructure Node", infrastructure.Technology));
@@ -397,6 +397,15 @@ internal sealed class MermaidWriter
 
             shapes++;
         }
+
+        // A Cylinder is drawn as Db, a Pipe as Queue, as upstream's C4-PlantUML exporter draws containers and components;
+        // Mermaid has SystemDb and SystemQueue too.
+        private string Suffix(Element element) => ElementStyle.ShapeOf(element, writer.workspace.ElementStyles) switch
+        {
+            "Cylinder" => "Db",
+            "Pipe" => "Queue",
+            _ => string.Empty,
+        };
 
         private static string Kind(string kind, string? technology) => string.IsNullOrEmpty(technology) ? kind : kind + ": " + technology;
 

@@ -49,6 +49,8 @@ internal sealed partial class WorkspaceReader
                 ReadProperties(statement, workspace.ViewProperties);
                 break;
             case "styles":
+                Each(statement, s => ReadStyle(s, null));
+                break;
             case "theme":
             case "themes":
             case "branding":
@@ -59,6 +61,35 @@ internal sealed partial class WorkspaceReader
                 break;
             default:
                 throw Unexpected(statement, "systemLandscape, systemContext, container, component, dynamic, deployment, filtered, custom, image, styles, theme, themes, branding, terminology, properties, configuration");
+        }
+    }
+
+    // styles { element "Tag" { shape … } relationship "Tag" { … } light { … } dark { … } }: an element style's shape is
+    // kept; the rest changes only colours, sizes and lines, which Mermaid's C4 does not draw from the model.
+    private void ReadStyle(Statement statement, string? colorScheme)
+    {
+        var tokens = Values(statement);
+        switch (tokens[0].ToLowerInvariant())
+        {
+            case "element":
+                var style = new ElementStyle(Arg(tokens, 1), colorScheme);
+                workspace.ElementStyles.Add(style);
+                Each(statement, s =>
+                {
+                    var line = Values(s);
+                    if (Is(line[0], "shape"))
+                    {
+                        style.Shape = Arg(line, 1);
+                    }
+                });
+                break;
+            case "light":
+            case "dark":
+                Each(statement, s => ReadStyle(s, tokens[0].ToLowerInvariant()));
+                break;
+            default:
+                Each(statement, _ => { });
+                break;
         }
     }
 

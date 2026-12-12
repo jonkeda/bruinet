@@ -142,4 +142,6 @@ is next to it), `"* -> db"`, `"relationship.tag==Async"`; two joined by ` && ` o
   shows, a key the reader made up. Fix it unless the person wants it so.
 - An **info** or warning `C42xx` is what Mermaid cannot draw as the view says: two relationships of a pair on one line,
   a view of more than 22 shapes, dynamic steps out of order. Split the view or accept it.
-- Styles, themes and `autoLayout` are read and not drawn. Mermaid has no database or queue shape yet.
+- Styles, themes and `autoLayout` are read and not drawn, but for one thing: an element style's `shape Cylinder`
+  draws a system, container or component as `SystemDb`, `ContainerDb` or `ComponentDb`, and `shape Pipe` as `…Queue`.
+  Tag a database `"Database"` and give that tag `shape Cylinder`. A theme's shapes are not known: themes are not fetched.
