@@ -5,7 +5,7 @@ using Bruinet.C4.Syntax;
 namespace Bruinet.Cli.C4;
 
 /// <summary><c>bruinet c4</c>: C4 models in the Structurizr DSL, checked and drawn as Mermaid C4.</summary>
-internal static class C4Commands
+internal static partial class C4Commands
 {
     private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web) { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
@@ -13,6 +13,7 @@ internal static class C4Commands
     {
         Validate(io),
         Render(io),
+        Hook(io),
     };
 
     private static Argument<string[]> Paths() => new("paths")
@@ -52,28 +53,36 @@ internal static class C4Commands
         command.Action(io, parsed =>
         {
             var results = Read(io, parsed.GetValue(paths)!, parsed.GetValue(beside));
-            var states = new List<(string File, string State)>();
-            foreach (var output in results.SelectMany(r => r.Outputs))
-            {
-                var state = State(output);
-                if (state is "unchanged")
-                    continue;
-                if (state is "changed" or "new" or "removed" && !parsed.GetValue(check))
-                {
-                    Write(output);
-                    state = output.Text is null ? "deleted" : "written";
-                }
-                else if (state is "changed" or "new" or "removed")
-                {
-                    state = "stale";
-                }
-
-                states.Add((output.Path, state));
-            }
+            var states = Apply(results, parsed.GetValue(check));
 
             return Report(io, results, states, parsed.GetValue(json), parsed.GetValue(check) ? "check" : "render");
         });
         return command;
+    }
+
+    // What each output needs, done unless check: written, deleted, stale or not-ours; an unchanged one is left out.
+    private static List<(string File, string State)> Apply(List<C4Result> results, bool check)
+    {
+        var states = new List<(string File, string State)>();
+        foreach (var output in results.SelectMany(r => r.Outputs))
+        {
+            var state = State(output);
+            if (state is "unchanged")
+                continue;
+            if (state is "changed" or "new" or "removed" && !check)
+            {
+                Write(output);
+                state = output.Text is null ? "deleted" : "written";
+            }
+            else if (state is "changed" or "new" or "removed")
+            {
+                state = "stale";
+            }
+
+            states.Add((output.Path, state));
+        }
+
+        return states;
     }
 
     // Every source's diagnostics and outputs.

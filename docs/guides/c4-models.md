@@ -146,6 +146,43 @@ nothing; paths are relative to the server's solution folder, and nothing outside
 
 An agent checks after every change until the model is valid, then runs `bruinet c4 render` to write the diagrams.
 
+The skill `c4-model` (`.github/skills/c4-model`) teaches an agent the steps and the DSL Bruinet reads.
+
+## Hooks
+
+Two Claude Code hooks hand the checks to an agent without it asking. After each `Write` or `Edit` of a `.md` or
+`.dsl` file, `bruinet c4 hook after-write` checks the model of that file; a written fragment is checked through the
+documents of its folder that include it. On an error it exits 2, and the agent gets each error at its line with its
+hint. It writes nothing, so the file stays as the agent left it, and a file without a model costs one read. At the
+stop, `bruinet c4 hook before-stop` takes the files handled in the session: when one still has an error, it sends
+the agent back once with the errors; otherwise it writes the diagrams that changed and tells the person which.
+
+In a repository's `.claude/settings.json`, with `bruinet` on the path:
+
+```json
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          { "type": "command", "command": "bruinet", "args": ["c4", "hook", "after-write"], "if": "Edit(*.md)", "timeout": 20 },
+          { "type": "command", "command": "bruinet", "args": ["c4", "hook", "after-write"], "if": "Write(*.md)", "timeout": 20 },
+          { "type": "command", "command": "bruinet", "args": ["c4", "hook", "after-write"], "if": "Edit(*.dsl)", "timeout": 20 },
+          { "type": "command", "command": "bruinet", "args": ["c4", "hook", "after-write"], "if": "Write(*.dsl)", "timeout": 20 }
+        ]
+      }
+    ],
+    "Stop": [
+      { "hooks": [ { "type": "command", "command": "bruinet", "args": ["c4", "hook", "before-stop"], "timeout": 30 } ] }
+    ]
+  }
+}
+```
+
+A change made by a shell command fires no hook: `bruinet c4 render --check` in CI catches what the hooks did not
+see. `BRUINET_C4_HOOK_STOP=off` turns the stop hook off.
+
 ## What It Does Not Do Yet
 
 Structurizr's workspace JSON, `workspace extends`, `!script` and `!plugin` come later. Mermaid draws no styles and no

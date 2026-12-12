@@ -80,7 +80,7 @@ public sealed class McpC4Tests : IDisposable
         Assert.Equal(("Context", "C4Context"), ((string?)view["key"], (string?)view["kind"]));
         Assert.StartsWith("C4Context\n", (string?)view["mermaid"], StringComparison.Ordinal);
         Assert.Contains("Rel(u, s, \"Buys\", \"HTTPS\")", (string?)view["mermaid"], StringComparison.Ordinal);
-        Assert.Contains("<!-- c4:begin block=<id> -->", (string?)answer["note"], StringComparison.Ordinal);
+        Assert.Equal("Nothing was written. bruinet c4 render shop.dsl writes these into shop.c4.md beside it. bruinet c4 render --check shop.dsl says whether they are current.", (string?)answer["note"]);
         Assert.Equal(["shop.dsl"], Directory.EnumerateFiles(Path.Combine(_folder, "docs")).Select(Path.GetFileName));
     }
 

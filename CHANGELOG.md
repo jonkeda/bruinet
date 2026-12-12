@@ -99,6 +99,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   1 when an output is stale, as CI now does for `docs/`. The guide is `docs/guides/c4-models.md`.
   Its sixth part is two MCP tools, `c4_validate_dsl` and `c4_render_mermaid`: a model on disk or a draft, checked and
   drawn without writing, in the same shape as `--json`, and nothing read outside the solution folder.
+  Its seventh part is two Claude Code hooks and a skill: `bruinet c4 hook after-write` hands an agent the errors of
+  the model it just wrote, at their lines, and writes nothing; `bruinet c4 hook before-stop` sends it back once while
+  an error remains, else writes the diagrams of the files it handled. The skill `c4-model` teaches the steps and the
+  DSL Bruinet reads. An unknown identifier is offered only names one letter in three away from it.
 - **`bruinet migrate gate` takes a capability.** Where a migration's record has a capabilities table, the name is a
   capability's id first, then a unit. The gate of a capability is what its Switched asks before the route table: it
   is Proven, no known difference due with a unit of it is open, with or without an address, and without a spec the

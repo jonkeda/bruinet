@@ -811,14 +811,15 @@ internal sealed partial class WorkspaceReader
         return e.Code == Codes.WrongArguments && expected >= 0 ? "write it as: " + e.Message[(expected + "xpected: ".Length)..] : e.Hint;
     }
 
-    // An identifier that is not known: the known ones nearest to it, or all of them when there are few.
+    // An identifier that is not known: the known ones nearest to it, or all of them when there are few. Near is one
+    // letter in three: `web` is not near `db`, since a renamed identifier is far from the old one.
     private ModelException Unknown(string identifier, string message)
     {
         var known = identifiers.Names.ToList();
         var near = known
             .Where(k => !string.Equals(k, identifier, StringComparison.OrdinalIgnoreCase))
             .Select(k => (Name: k, Distance: Distance(identifier.ToLowerInvariant(), k.ToLowerInvariant())))
-            .Where(k => k.Distance <= Math.Max(2, identifier.Length / 3))
+            .Where(k => k.Distance <= Math.Max(1, identifier.Length / 3))
             .OrderBy(k => k.Distance)
             .ThenBy(k => k.Name, StringComparer.Ordinal)
             .Select(k => k.Name)

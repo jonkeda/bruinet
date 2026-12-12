@@ -33,8 +33,18 @@ public sealed partial class BddMcpServer
                 Diagnostics = Diagnostics(a),
                 Views = a.Views.Where(v => view is null || v.Key == view),
             }),
-            Note = "Nothing was written. bruinet c4 render <path> writes these: shop.dsl -> shop.c4.md beside it; a Markdown block -> under its closing fence, between <!-- c4:begin block=<id> --> and <!-- c4:end -->. bruinet c4 render --check <path> says whether they are current.",
+            Note = RenderNote(answers.Count > 0 ? Path.GetRelativePath(_solutionDir, answers[0].File) : "<path>"),
         };
+    }
+
+    // Where bruinet c4 render writes these diagrams, said for the file asked about.
+    private static string RenderNote(string path)
+    {
+        var file = path.Replace('\\', '/');
+        var where = file.EndsWith(".dsl", StringComparison.OrdinalIgnoreCase)
+            ? $"into {Path.GetFileNameWithoutExtension(file)}.c4.md beside it"
+            : $"into {Path.GetFileName(file)} itself, under the closing fence of each block, between <!-- c4:begin block=<id> --> and <!-- c4:end -->";
+        return $"Nothing was written. bruinet c4 render {file} writes these {where}. bruinet c4 render --check {file} says whether they are current.";
     }
 
     private IReadOnlyList<C4Answer> C4Read(string tool, JsonObject arguments)

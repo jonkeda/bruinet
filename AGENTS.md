@@ -100,6 +100,8 @@ Task workflows live in `.github/skills/` (Claude Code reads them through stubs i
   worked around twice made a task before the next unit (`bruinet friction gaps`).
 - [migration-close](.github/skills/migration-close/SKILL.md) - Migrate: the close-out after the last Retired tick:
   what the new app keeps moves to its folder, what is reusable to the pack, the rest is removed.
+- [c4-model](.github/skills/c4-model/SKILL.md) - write or change a C4 model in the Structurizr DSL, check it with
+  `bruinet c4` until it is valid, and write its Mermaid C4 diagrams.
 - [docs-upkeep](.github/skills/docs-upkeep/SKILL.md) - the documentation checklist when a piece
   of work lands.
 

@@ -75,6 +75,33 @@ public sealed partial class DiagnosticTests
         Assert.Equal(row.Groups["message"].Value, first.Message);
     }
 
+    // A misspelt identifier gets the near one; a renamed one, far from every name, gets the list of them.
+    [Fact]
+    public void An_unknown_identifier_is_told_the_near_name_or_else_every_name()
+    {
+        var misspelt = Check("""
+            workspace {
+                model {
+                    customer = person "C" "Buys."
+                    shop = softwareSystem "S" "Sells."
+                    custmer -> shop "Buys from"
+                }
+            }
+            """).Single();
+        var renamed = Check("""
+            workspace {
+                model {
+                    storefront = softwareSystem "S" "Sells."
+                    db = softwareSystem "D" "Holds."
+                    web -> db "Reads"
+                }
+            }
+            """).Single();
+
+        Assert.Equal("did you mean `customer`?", misspelt.Hint);
+        Assert.Equal("the identifiers defined before this line are `storefront`, `db`", renamed.Hint);
+    }
+
     // Each statement with an error is left out with its block, and reading goes on: three errors, three diagnostics.
     [Fact]
     public void The_reader_names_every_independent_error()
