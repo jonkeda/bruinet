@@ -6,7 +6,7 @@ The words, and only the words. Read it aloud. What is seen comes in the storyboa
 | --- | --- |
 | Brief | [010-Brief.md](./010-Brief.md) |
 | Length | 2:00; 220 words, about 96 s of voice at 2.3 words a second, a fifth of the time without words |
-| State | draft 3, 12 December 2026: part 11 is how Bruinet moves a test to its lowest layer, and a bridge to the improved test pyramid closes it (the owner) |
+| State | accepted, 12 December 2026: the owner, on draft 3, "Accept as they are". Draft 3: part 11 is how Bruinet moves a test to its lowest layer, and a bridge to the improved test pyramid closes it (the owner) |
 
 The beats are the brief's story, part for part. A beat's budget is its seconds × 0.8 × 2.3 words, rounded; the seconds
 are rounded too, so they add up to a little over 120. The counts are mine (`awk` over each beat), not a tool's: nothing
@@ -71,7 +71,7 @@ Next: the improved pyramid, where the top gets fast and steady.
 
 ## Critique
 
-Offered with the draft; nothing below is taken until you pick it. Strongest first.
+Offered with the draft. None was taken: the owner accepted draft 3 as it is (12 December 2026). Strongest first.
 
 1. **Beat 11 holds two parts of the brief.** Part 10, "every test its layer", is in it ("each test says its layer"),
    as the report needs it; apart, it cost 12 words the new part 11 needed. The brief says so. If you want it on its own
