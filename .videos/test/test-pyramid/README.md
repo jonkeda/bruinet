@@ -6,7 +6,7 @@ layer. Made with the `video-production` skill (`.github/skills/video-production/
 ## Where it stands
 
 12 December 2026: step 1 done. The brief and the words are accepted: 263 words in five acts, each beat with what it says,
-how it is said and the claims it rests on. No storyboard or maker's file yet.
+how it is said and the claims it rests on. `030-Storyboard.md` is draft 1, with five questions. No maker's file yet.
 
 ## Make it again
 
