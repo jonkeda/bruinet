@@ -63,13 +63,13 @@ Two custom controls, each with a matching ControlObject on the test side:
 
 ## The five tiers
 
-| # | Tier | `Pyramid` trait | What is real | What is fake | Tests (cases) |
+| # | Tier | `Pyramid` trait | What is real | What is fake | Tests (cases), as the coverage report counts them |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Unit | `Unit` | View models, rules, the sync planner | Repository, API client, navigator, dialogs (NSubstitute); the clock | 70 (114) |
-| 2 | Integration | `Integration` | DI composition, SQLite, `HttpClient`, sync | The backend: WireMock | 24 |
-| 2b | Contract | `Contract` | The real `Todo.Api`, in process | nothing | 4 |
-| 3 | UI hermetic | `UiHermetic` | The app, SQLite, HTTP | The backend: WireMock; the database is seeded; the clock is pinned | 34 (36) |
-| 4 | UI live | `UiLive` | The app and the real `Todo.Api` | nothing | 3 |
+| 1 | Unit | `Unit` | View models, rules, the sync planner | Repository, API client, navigator, dialogs (NSubstitute); the clock | 113 (198) |
+| 2 | Integration | `Integration` | DI composition, SQLite, `HttpClient`, sync | The backend: WireMock | 44 (50) |
+| 2b | Contract | `Contract` | The real `Todo.Api`, in process | nothing | 9 (14) |
+| 3 | UI hermetic | `UiHermetic` | The app, SQLite, HTTP | The backend: WireMock; the database is seeded; the clock is pinned | 102 (104) |
+| 4 | UI live | `UiLive` | The app and the real `Todo.Api` | nothing | 4 |
 | 5 | Manual | - | Everything, on real devices | nothing | 5 charters |
 
 Two gates run inside tier 3: **Smoke** (`Gate=Smoke`, under 30 s: the app starts, the list
