@@ -18,7 +18,7 @@ public sealed class VideoListCommandTests : IDisposable
         Write("suite/Features/tour.video.md", "# Video: A tour\n");
         // A video's chapter is a module: its brief's Chapter, else its folder under .videos, else Migrate under a
         // migration's record and Test elsewhere.
-        Write("suite/Features/tour.brief.md", "# Brief: A tour\n\n| Field | Value |\n| --- | --- |\n| Chapter | Spec |\n");
+        Write("suite/Features/tour.brief.md", "# Brief: A tour\n\n| Field | Value |\n| --- | --- |\n| Chapter | Spec (the owner, 12 December 2026) |\n");
         Write("shop/.migration/README.md", "# The record\n");
         Write("shop/suite/VideoScripts/move/move.video.md", "# Video: Move the shop\n");
         Write(".videos/develop/loops/loops.video.md", "# Video: The loops\n");

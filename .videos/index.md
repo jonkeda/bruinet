@@ -18,7 +18,6 @@ no longer what the repository holds. A chapter is a module: a brief's `Chapter`,
 | [Meet Emma](../.my/AppVideos/spike/VsCode.Videos/VideoScripts/meet-emma.video.md) |  | `.my/AppVideos/spike/VsCode.Videos/VideoScripts` |
 | [Meet Finn](../.my/AppVideos/spike/VsCode.Videos/VideoScripts/meet-finn.video.md) |  | `.my/AppVideos/spike/VsCode.Videos/VideoScripts` |
 | [The test pyramid, and what Bruinet does with it](test/test-pyramid/010-Brief.md) | explainer | `.videos/test/test-pyramid`, no script yet |
-| [The automated specs](../samples/Todo/tests/Bruinet.Samples.Todo.Uat/VideoScripts/automated-specs/automated-specs.video.md) | explainer | `samples/Todo/tests/Bruinet.Samples.Todo.Uat/VideoScripts/automated-specs` |
 | [How the Todo app works](../samples/Todo/tests/Bruinet.Samples.Todo.Uat/VideoScripts/how-todo-works.video.md) |  | `samples/Todo/tests/Bruinet.Samples.Todo.Uat/VideoScripts` |
 | [UI tests on MAUI](../samples/Todo/tests/Bruinet.Samples.Todo.Uat/VideoScripts/maui-ui-tests/maui-ui-tests.video.md) | demo | `samples/Todo/tests/Bruinet.Samples.Todo.Uat/VideoScripts/maui-ui-tests` |
 | [Todo in a minute, spoken by Azure Speech](../samples/Todo/tests/Bruinet.Samples.Todo.Uat/VideoScripts/todo-in-a-minute-azure-speech.video.md) |  | `samples/Todo/tests/Bruinet.Samples.Todo.Uat/VideoScripts` |
@@ -31,4 +30,10 @@ no longer what the repository holds. A chapter is a module: a brief's `Chapter`,
 | [The video that made itself](../tests/Bruinet.Blazor.UITests/VideoScripts/in-two-minutes/the-video-that-made-itself.video.md) |  | `tests/Bruinet.Blazor.UITests/VideoScripts/in-two-minutes` |
 | [A tour of the sample app](../tests/Bruinet.Maui.UITests/Features/sample-tour.video.md) |  | `tests/Bruinet.Maui.UITests/Features` |
 
-21 videos in 1 chapters.
+## Spec
+
+| Video | Kind | Where |
+| --- | --- | --- |
+| [The automated specs](../samples/Todo/tests/Bruinet.Samples.Todo.Uat/VideoScripts/automated-specs/automated-specs.video.md) | explainer | `samples/Todo/tests/Bruinet.Samples.Todo.Uat/VideoScripts/automated-specs` |
+
+21 videos in 2 chapters.

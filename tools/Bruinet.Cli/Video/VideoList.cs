@@ -105,9 +105,11 @@ internal static class VideoList
     /// </summary>
     internal static string ChapterOf(string root, string path, IReadOnlyDictionary<string, (string Value, int Line)>? fields)
     {
+        // "Spec (the owner, 12 December 2026)" is Spec: the module it names, without what is said of it.
         if (Field(fields, "Chapter") is { Length: > 0 } named)
         {
-            return named;
+            return Modules.FirstOrDefault(module => named.StartsWith(module, StringComparison.OrdinalIgnoreCase))
+                ?? (named.IndexOf('(', StringComparison.Ordinal) is > 0 and var open ? named[..open].Trim() : named);
         }
 
         var parts = Relative(root, path).Split('/');

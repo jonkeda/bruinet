@@ -11,6 +11,7 @@ rounds 1 to 3 and accepted the story on draft 4.
 | Action | read the table of ways and pick the one their app needs most |
 | Length | 2:00 → about 220 words (2.3 words a second, a fifth without words) |
 | Name of the product | Bruinet |
+| Chapter | Spec (the owner, 12 December 2026), the module `bruinet video list` lists it under |
 | App | the Todo sample, `samples/Todo` (the owner: "Use the bruinet todo sample app") |
 | State | accepted, 10 December 2026: the owner, on draft 4, "Accept, write words" |
 
@@ -115,6 +116,7 @@ One row per sentence of the parts. Run or read on 10 December 2026. No shot exis
 | 2 | "Take all six points" (the owner, 10 December 2026) | Draft 2's parts; see Python2Rust 00c4200 |
 | 3 | Round 2: scope (a), Bruinet, "Use the bruinet todo sample app", the table of ways into Bruinet's docs | Draft 3: the story on the Todo sample; the folder moved here |
 | 4 | Round 3 (the owner, 10 December 2026): "the audience is for people that need to define specs for software"; "try spec draft"; "seven is ok"; the SDK: "no you do it" | Audience changed. `spec draft` tried: it runs, on an inventory written by hand from `TodoEditPage.razor`, since no reader exists for Blazor or MAUI; it drafted a screen of four fields and two messages, every cell a question mark. `spec ask --write` on the web head at `/edit` then answered none of 16 cells: "has no form with a button Save", as a Blazor Server page posts no form. So part 6 names it as planned. "Seven" was my count by grep; `spec trace` says ten, so part 4a says ten: the gap the owner wanted kept is R11. The .NET SDK 10.0.405 and the MAUI workloads were installed; the checks were run (Claims). Part 7 says twelve cases, as the run shows |
+| 5 | The owner, 12 December 2026, asked whether this video goes under the Spec chapter of `bruinet video list`: "Yes, set it" | The `Chapter` field; nothing of the video changes |
 
 ## Not checked
 
